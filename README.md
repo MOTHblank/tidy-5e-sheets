@@ -1,220 +1,94 @@
-# Tidy 5e Sheets
+# Tidy 5e Sheets — projeto_rpg Adaptation
 
-![GitHub issues](https://img.shields.io/github/issues/kgar/foundry-vtt-tidy-5e-sheets?style=for-the-badge)
-![Latest Release Download Count](https://img.shields.io/github/downloads/kgar/foundry-vtt-tidy-5e-sheets/latest/module.zip?color=2b82fc&label=Latest+Release+Download+Count&style=for-the-badge) ![GitHub release (with filter)](https://img.shields.io/github/v/release/kgar/foundry-vtt-tidy-5e-sheets?style=for-the-badge) [![Forge Installs](https://img.shields.io/badge/dynamic/json?label=Forge%20Installs&query=package.installs&suffix=%25&url=https%3A%2F%2Fforge-vtt.com%2Fapi%2Fbazaar%2Fpackage%2Ftidy5e-sheet&colorB=006400&style=for-the-badge)](https://forge-vtt.com/bazaar#package=tidy5e-sheet) ![Foundry Core Compatible Version](https://img.shields.io/badge/dynamic/json.svg?url=https%3A%2F%2Fgithub.com%2Fkgar%2Ffoundry-vtt-tidy-5e-sheets%2Freleases%2Flatest%2Fdownload%2Fmodule.json&label=Foundry%20Version&query=$.compatibility.verified&colorB=orange&style=for-the-badge) [![Foundry Hub Endorsements](https://img.shields.io/endpoint?logoColor=white&url=https%3A%2F%2Fwww.foundryvtt-hub.com%2Fwp-json%2Fhubapi%2Fv1%2Fpackage%2Ftidy5e-sheet%2Fshield%2Fendorsements&style=for-the-badge)](https://www.foundryvtt-hub.com/package/tidy5e-sheet/) ![GitHub all releases](https://img.shields.io/github/downloads/kgar/foundry-vtt-tidy-5e-sheets/total?style=for-the-badge)
+This repository contains a project-specific adaptation of **Tidy 5e Sheets** for use in [**projeto_rpg**](https://github.com/Leoz-v/projeto_rpg), a standalone desktop virtual tabletop for D&D 5e.
 
-<a href="https://hosted.weblate.org/engage/foundry-vtt-tidy-5e-sheets/">
-<img src="https://hosted.weblate.org/widget/foundry-vtt-tidy-5e-sheets/287x66-grey.png" alt="Translation status" />
-</a>
+The goal is to bring the useful presentation, layout, and interaction ideas from Tidy 5e Sheets into projeto_rpg's own character and game-management experience. This repository is maintained for that integration target; it is not intended to be a general-purpose Foundry VTT module or an independent character-sheet application.
 
-## What are Tidy 5e Sheets?
+## Target application
 
-Alternate [D&D 5e](https://github.com/foundryvtt/dnd5e) sheet layouts for [Foundry Virtual Tabletop](https://foundryvtt.com/), focused on a clean UI, usability, flexibility, and extensibility.
+[**Leoz-v/projeto_rpg**](https://github.com/Leoz-v/projeto_rpg) is the host application and the source of truth for runtime behavior, game data, and rules.
 
-Completely rewritten from the ground up, based on the original [Tidy5e Sheet](https://github.com/sdenec/tidy5e-sheet) module by [sdenec](https://github.com/sdenec) and [4535992](https://github.com/p4535992), and the excellent foundation laid by the 5e system module.
+Its relevant architecture includes:
 
-| Helpful links | In this document |
-| ------------- | ----------- |
-| [Foundry Package](<https://foundryvtt.com/packages/tidy5e-sheet/>) | [Installation guide](https://github.com/kgar/foundry-vtt-tidy-5e-sheets#installation) |
-| [Tidy 5e Sheets API](https://kgar.github.io/foundry-vtt-tidy-5e-sheets/) | [Sheet overview](https://github.com/kgar/foundry-vtt-tidy-5e-sheets#tidy-5e-sheets-ui) |
-| [Tidy 5e Wiki](https://github.com/kgar/foundry-vtt-tidy-5e-sheets/wiki) | [Reporting issues](https://github.com/kgar/foundry-vtt-tidy-5e-sheets#reporting-issues)|
-| | [API-Extensible Sheets](https://github.com/kgar/foundry-vtt-tidy-5e-sheets#api-extensible-sheets) |
-| | [Module Compatibility](https://github.com/kgar/foundry-vtt-tidy-5e-sheets#module-compatibility) |
-| | [Tidy 5e Sheets Manifesto](https://github.com/kgar/foundry-vtt-tidy-5e-sheets#tidy-5e-sheets-manifesto) |
+- **Electron desktop application** with a React and TypeScript renderer.
+- **Dedicated rules engine** in `packages/rules-engine`, responsible for deriving character sheets from character choices and resolving game rules.
+- **Typed IPC and session state** connecting the renderer to the main process and the multiplayer Host.
+- **PixiJS map interface**, with both 2D and 3D map rendering.
 
+The adaptation must fit this architecture instead of introducing a parallel application model.
 
-## Get Involved
+## Adaptation goals
 
-Tidy runs on community feedback! If you like something you see, reach out in the [Tidy 5e Sheets community Discord](https://discord.gg/dQWAnm59vq), or put in a [GitHub issue](https://github.com/kgar/foundry-vtt-tidy-5e-sheets/issues) if you find something amiss.
+The work focuses on translating Tidy's sheet experience into the host application's native components and data contracts.
 
+Areas that may be adapted include:
 
-### **kgar**  • 📜 The Keeper of Sheets, Head Modron 👨‍💻 development, ✨ some design
+- Character-sheet layout, information hierarchy, and navigation.
+- Clear presentation of abilities, defenses, skills, proficiencies, resources, and derived statistics.
+- Inventory, equipment, item details, and spell presentation.
+- Readable feature descriptions and contextual actions.
+- Consistent visual behavior across character and other supported sheet views.
 
-[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/iamkgar) [!["Buy Me A Coffee"](https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png)](https://www.buymeacoffee.com/kgar)
+The exact scope of each feature depends on what projeto_rpg's data model and rules engine support. A Tidy feature should not be copied blindly when it conflicts with the host application's design or rules.
 
-### **hightouch** • Rogue Modron ✨ design, 👨‍💻 some development
+## Integration principles
 
-[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/hightouch)
+1. **The host application owns the rules.** Character values are derived by projeto_rpg's `rules-engine`. Sheet UI code must display and interact with those results rather than reimplementing D&D calculations.
+2. **Use native application data contracts.** Integrations should consume the typed view models and IPC/session interfaces exposed by projeto_rpg.
+3. **Keep the UI native to the host.** The target renderer is React + TypeScript. Tidy's Svelte components and styling are references and source material to adapt, not a requirement to embed a second UI framework.
+4. **Replace Foundry-specific behavior.** Foundry document APIs, globals, hooks, sheet registration, and module lifecycle assumptions must be translated into projeto_rpg's own state and interaction model.
+5. **Avoid parallel sources of truth.** Character choices, inventory, effects, and session changes must continue to follow the host application's rules and Host-authoritative session flow.
+6. **Prefer focused adaptations.** Reuse the parts of Tidy that improve the experience, but do not carry over unrelated Foundry functionality or dependencies merely for feature parity.
 
-### Community Discord
+## Current repository status
 
-Join us on the [Tidy 5e Sheets community discord](https://discord.gg/865zzNscRA) to receive insider updates, dream up new features, report bugs more easily than GitHub, and or just say hi.
+This codebase retains substantial parts of the upstream Tidy 5e Sheets implementation, including its Svelte 5 components, Vite build setup, and Foundry-oriented entry points and development proxy.
 
-&nbsp;
+That inherited implementation is **not, by itself, a native integration with projeto_rpg**. Treat it as the starting point and reference material for the adaptation. Features should be considered integrated only when they use projeto_rpg's own rendering stack, data contracts, and rules flow.
 
-## Installation
+In particular:
 
-We recommend installing this module through Foundry, the Forge Bazaar, or a similar interface for official Foundry packages.
+- This repository is not installed into Foundry as the intended deployment path.
+- Running the inherited development setup does not launch projeto_rpg.
+- Not every feature available in upstream Tidy 5e Sheets is expected to be ported.
+- The target application's current implementation and architecture take precedence over assumptions inherited from Foundry.
 
+## Development
 
-Or, you can still install Tidy manually via the `module.json` URL:
+The current source still uses the inherited Svelte/Vite toolchain.
 
-1. Inside the initial Foundry Configuration and Setup screen, open the **Add-on Modules** tab.
-2. Press the **Install Module** button.
-3. In the **Manifest URL** field, paste in a manifest URL. The "Latest Stable" URL is: 
-   `https://github.com/kgar/foundry-vtt-tidy-5e-sheets/releases/latest/download/module.json`
-   - See [the foundry package page](<https://foundryvtt.com/packages/tidy5e-sheet/>) for Last Versions for different dnd5e system versions.
-4. Press **Install** and wait for installation to complete.
-   
-### Quick start
+Prerequisites:
 
-1. Enable the module in your game in the **Game Settings** sidebar tab, pressing the **Manage Modules** button and activating **Tidy 5e Sheets**. This activates the module, but you still need to switch sheets to Tidy verions. 
-2. Change individual sheets to Tidy using the **three-dot Toggle Controls menu** at the top of each sheet and choosing **Configure sheet.**
-3. Globally change all sheets from the **Game Settings** sidebar tab, choosing **Configure Settings**. Here you can change **Core** → **Configure Default Sheets**, or **Tidy 5e Sheets** → **Set Tidy as Default Sheet**.
+- Node.js LTS
+- npm
 
-![Set up Tidy Sheets](readme-assets/t5e-pick-sheet.webp)
+Install dependencies:
 
-&nbsp;
+```bash
+npm install
+```
 
-## Tidy 5e Sheets has a Trailer?
+Available checks and build:
 
-[![The Tidy Trailer](https://img.youtube.com/vi/Rrfd9VPGQNA/0.jpg)](https://www.youtube.com/watch?v=Rrfd9VPGQNA)
+```bash
+npm run check
+npm run build
+```
 
-## Character sheets
-Evocative character sheets that give players and DMs more control, with more ways of sorting, filtering, and organizing character details.
+The existing `npm run dev` workflow is still configured around a Foundry development server at `http://localhost:30000` and proxies through Vite on port `30001`. It is part of the inherited setup, not a development launcher for projeto_rpg. The native integration should ultimately be developed and exercised through the host application's workflow.
 
-![Character sheet](readme-assets/t5e-pc-hero.webp)
-![Character sheet](readme-assets/t5e-pc-organize.webp)
-![Character sheet](readme-assets/t5e-pc-edit-mode.webp)
-*Dragonborn Warlock Channels Magic by [Iqnatius Budi](https://b03di.artstation.com/), © Wizards of the Coast.*
- 
-![Character sheet](readme-assets/t5e-pc-theme.webp)
+For the host application's requirements, setup, scripts, and contribution conventions, see the [projeto_rpg README](https://github.com/Leoz-v/projeto_rpg#readme) and [CLAUDE.md](https://github.com/Leoz-v/projeto_rpg/blob/main/CLAUDE.md).
 
-### What's unique about Tidy's Character sheets?
+## Upstream project and attribution
 
-| Core Functionality | New Features |
-| --- | --- |
-| Sheet tab for all a character's most used items, grouped by type or action action | Custom sections |
-| Custom sheet themes, colors, and images | Journal Tab |
-| Sidebar for quick access to Favorites and Skills | Hidden Tabs |
-| Easy module integration | Extensible inspiration and exhaustion |
-| Fully expandable containers | Easy to expand items |
-| Quick edit with middle click, open with double-click | Expanded context menus |
-| Responsive design | Rarity colors |
+This adaptation is based on [Tidy 5e Sheets by kgar](https://github.com/kgar/foundry-vtt-tidy-5e-sheets).
 
-&nbsp;
+Tidy 5e Sheets was itself built on the D&D 5e sheet ecosystem and the earlier Tidy5e Sheet work by [sdenec](https://github.com/sdenec) and [p4535992](https://github.com/p4535992).
 
-## Item sheets
+This repository is an independent adaptation for projeto_rpg. It is not an official Tidy 5e Sheets release, is not affiliated with the Foundry VTT team, and is not endorsed by Wizards of the Coast.
 
-An alternate view of items that brings more functionality to the surface.
+## License
 
-![Item Sheets](readme-assets/t5e-items-featured.webp)
-![Spell Sheets](readme-assets/t5e-item-spells.webp)
-![Equipment Sheets](readme-assets/t5e-item-equipment.webp)
-*Thundrous Refrain image by community member [CRASH](https://github.com/crash1115), all rights reserved.*
-![Equipment Sheets](readme-assets/t5e-item-advancements.webp)
+The code in this repository is covered by the [MIT License](LICENSE.txt). Preserve the copyright and license notices when redistributing covered source.
 
-### What's unique about Tidy's item sheets?
-
-| Core Functionality | Additional Features |
-| --- | --- |
-| All reference data on one page | Additional item fields |
-| All editable data on one page | Section selection |
-| Equip, attune, identify from the sidebar | Prominent rarity/spellcasting mode theming |
-| Container contents as powerful as Character inventory | Player identification optionally hidden |
-| Fully themed descriptions including statblocks | Feat origin source selection |
-| Resizable and responsive sheets | Quick temp and max HP editing |
-
-&nbsp;
-
-## NPC Sheets
-
-![NPC Sheets](readme-assets/t5e-npc-spellbook.webp)
-![NPC Sheets](readme-assets/t5e-npc-edit-mode.webp)
-![NPC Sheets](readme-assets/t5e-npc-theming.webp)
-
-### What's unique about Tidy's NPC sheets?
-
-| Core Functionality | Additional Features |
-| --- | --- |
-| Sheets closely aligned with character sheet functionality | Tab selection |
-| Detailed tables with drag and drop, sorting, and filtering | Custom sections |
-| Statblock tab with all traits, actions, and spells in one place | NPC journal |
-| HP and vitals in one spot similar to character sheets | Roll HP |
-| NPC sheet theming | |
-
-&nbsp;
-
-## Vehicle Sheets
-
-![Vehicle Sheet](readme-assets/t5e-vehicle-hero.webp)
-![Vehicle Sheet](readme-assets/t5e-vehicle-edit.webp)
-
-### What's unique about Tidy's Vehicle sheets?
-
-| Core Functionality | Additional Features |
-| --- | --- |
-| Sheets closely aligned with character sheet functionality | Vehicle sheet theming |
-| Drag and drop organization, including crew, passengers, and working creatures | Easy crew assignment |
-| Structure mirroring all other sheets | Improved speeds display |
-
-
-&nbsp;
-
-## Group Sheets
-
-![Group Sheet](readme-assets/t5e-group-hero.webp)
-*Adventuring Party commissioned work by [Sar Cousins](https://sarcousins.co.uk/), © Sar Cousins.
-
-![Group Sheet Sidebar](readme-assets/t5e-group-sidebar.webp)
-
-### What's unique about Tidy's Group sheets?
-
-| Core Functionality | Additional Features |
-| --- | --- |
-| At a glance party traits, stats, and skills | Party languages and skills lists |
-| Hover states to show and compare individual member abilities | High / Low / Passive stats |
-| Inventory sorting, filtering, and customization matching other sheets | Hide and reorder sections |
-| Group sheet theming | Party inspiration |
-
-&nbsp;
-
-## Encounter Sheets
-
-![Encounter Sheet](readme-assets/t5e-encounter-hero.webp)
-
-![Encounter Sheet](readme-assets/t5e-encounter-other-states.webp)
-
-
-### What's unique about Tidy's Encounter sheets?
-
-| Core Functionality | Additional Features |
-| --- | --- |
-| Combat tab to pre-build encounters, initiative, and placeholders to start encounters quickly | Create placeholders for groups of creatures |
-| At a glance encounter makeup. Traits, stats, languages, and skills. | Encounter sheet theming |
-| Structure mirroring all other sheets | Total gold calculation |
-
-&nbsp;
-
-## Reporting Issues and Requesting Features
-
-If you are experiencing a bug or have an idea for a new feature, submit a [github issue](https://github.com/kgar/foundry-vtt-tidy-5e-sheets/issues) or begin a discussion in the community discord.
-
-## API-Extensible Sheets
-
-The [Tidy 5e Sheets API](https://kgar.github.io/foundry-vtt-tidy-5e-sheets/) is here to allow for extending the sheets in a variety of supported ways. Because this module uses alternate web technology from the normal Foundry sheets, integrating by API is essential for other modules and for those making world scripts.
-
-### Need API Functions for Something? Let's Talk
-
-If you need API support for a feature or customization that you have in mind, submit a [github issue](https://github.com/kgar/foundry-vtt-tidy-5e-sheets/issues) or begin a discussion in the community discord.
-
-## Module Compatibility
-
-If a module is not compatible with Tidy 5e Sheets, submit a [github issue](https://github.com/kgar/foundry-vtt-tidy-5e-sheets/issues), and the author will work with other module authors to establish compatibility.
-
-### Compatibility Modules
-
-Some modules call for a supplemental "Compatibility Module" to bridge the gap between Tidy and the module in question. Usually, these are premium modules where innate compatibility cannot be established. If you are using a module from this table, we recommend installing the linked "Compatibility Module" to ensure you get the best experience with Tidy 5e Sheets for that particular module.
-
-| Module                                         | Compatibility Module                                                             |
-| ---------------------------------------------- | -------------------------------------------------------------------------------- |
-| [Ember](https://foundryvtt.com/packages/ember) | [Ember Tidy Integration](https://foundryvtt.com/packages/ember-tidy-integration) |
-
-
-## Tidy 5e Sheets Manifesto
-
-- Tidy 5e Sheets are meant to be nice sheets that make it easy to do D&D in style.
-- Tidy 5e Sheets are intended to remain compatible with the current version of the D&D 5e system, including mirroring its Foundry compatibility settings. When there's a system update that has breaking changes, Tidy 5e Sheets will move all current efforts forward to the new D&D 5e version and adjust its minimum system version accordingly.
-- This module cannot and should not try to bootstrap all sheet-augmenting modules within its own source code. Modules come and go.
-- This module should not become a Kitchen Sink module. Requests that go out of scope cannot be fulfilled.
-- This is a community effort. The Maintainer(s) strive to keep an open dialogue with interested users / devs while continuing maintenance and adding features.
+The target application's code and its SRD content have their own licensing and attribution requirements. This repository does not change or replace them.
