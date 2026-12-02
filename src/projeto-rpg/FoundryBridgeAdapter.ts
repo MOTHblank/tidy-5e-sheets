@@ -218,6 +218,74 @@ export class FoundryBridgeAdapter {
     return this.dispatch({ kind: 'roll.damage', data: { characterId, instanceId, critical, visibility } });
   }
 
+  // --- NPC / Monster Token Intents ---
+
+  changeTokenHitPoints(
+    tokenId: string,
+    kind: 'damage' | 'healing' | 'temp',
+    amount: number,
+  ): Promise<string | null> {
+    return this.dispatch({
+      kind: 'hp.change',
+      data: { target: { tokenId }, change: { kind, amount: Math.max(0, Math.floor(amount)) } },
+    });
+  }
+
+  toggleTokenCondition(
+    tokenId: string,
+    condition: string,
+    currentlyActive: boolean,
+  ): Promise<string | null> {
+    return this.dispatch({
+      kind: currentlyActive ? 'condition.remove' : 'condition.add',
+      data: { target: { tokenId }, condition },
+    });
+  }
+
+  setTokenExhaustion(tokenId: string, level: number): Promise<string | null> {
+    const clamped = Math.max(0, Math.min(6, Math.round(level)));
+    return this.dispatch({ kind: 'exhaustion.set', data: { target: { tokenId }, level: clamped } });
+  }
+
+  monsterUse(
+    tokenId: string,
+    featureId: string,
+    change: 'spend' | 'restore',
+  ): Promise<string | null> {
+    return this.dispatch({
+      kind: 'monster.use',
+      data: { tokenId, featureId, change },
+    });
+  }
+
+  monsterCast(tokenId: string, spellId: string, actionId?: string): Promise<string | null> {
+    return this.dispatch({
+      kind: 'monster.cast',
+      data: { tokenId, spellId, ...(actionId ? { actionId } : {}) },
+    });
+  }
+
+  monsterSetLair(tokenId: string, lair: boolean): Promise<string | null> {
+    return this.dispatch({
+      kind: 'monster.lair',
+      data: { tokenId, lair },
+    });
+  }
+
+  monsterRest(tokenId: string, kind: 'short' | 'long'): Promise<string | null> {
+    return this.dispatch({
+      kind: 'monster.rest',
+      data: { tokenId, kind },
+    });
+  }
+
+  startGroupRest(characterIds: readonly string[], kind: 'short' | 'long'): Promise<string | null> {
+    return this.dispatch({
+      kind: 'rest.start',
+      data: { kind, characterIds },
+    });
+  }
+
   // --- Foundry-only APIs stubbed for future projeto_rpg support ---
 
   /** STUB: ActiveEffect creation dialog is Foundry-only. Use projeto_rpg GM Adjustments instead. */

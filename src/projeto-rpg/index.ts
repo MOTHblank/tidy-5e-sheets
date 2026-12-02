@@ -1,8 +1,19 @@
 /**
  * Standalone entry point for the `projeto_rpg` adaptation of Tidy 5e Sheets (Quadrone).
  *
- * Exports:
- * - `TidyCharacterSheet` & subcomponents (`TidyHeader`, `TidySidebar`, tabs)
+ * Exports all ported Quadrone React sheets:
+ * - `TidyCharacterSheet` (+ `TidyHeader`, `TidySidebar`, 6 tabs)
+ * - `TidyNpcSheet`
+ * - `TidyItemSheet` (all 13 Quadrone item subtypes)
+ * - `TidyContainerSheet`
+ * - `TidyGroupSheet`
+ * - `TidyEncounterSheet`
+ * - `TidyVehicleSheet`
+ * - `TidyFactionSheet`
+ * - `TidyActorLimitedSheet`
+ * - `SheetWindow` (shared Quadrone ApplicationV2 shell)
+ *
+ * Plus the Foundry-free API & bridge layer:
  * - `ProjetoRpgTidyApi` / `tidy5eProjetoRpgApi` (replacement for `Tidy5eSheetsApi`)
  * - `FoundryBridgeAdapter` (replacement for `FoundryAdapter`)
  * - `ProjetoRpgHostBridge` & `createWindowVttBridge` (`window.vtt` IPC contract)
@@ -21,6 +32,16 @@ export { EffectsTab } from './tabs/EffectsTab';
 export { FeaturesTab } from './tabs/FeaturesTab';
 export { InventoryTab } from './tabs/InventoryTab';
 export { SpellbookTab } from './tabs/SpellbookTab';
+
+export { SheetWindow, type SheetWindowProps } from './sheets/SheetWindow';
+export { TidyNpcSheet, type TidyNpcSheetProps } from './sheets/TidyNpcSheet';
+export { TidyItemSheet, type TidyItemSheetProps } from './sheets/TidyItemSheet';
+export { TidyContainerSheet, type TidyContainerSheetProps } from './sheets/TidyContainerSheet';
+export { TidyGroupSheet, type TidyGroupSheetProps } from './sheets/TidyGroupSheet';
+export { TidyEncounterSheet, type TidyEncounterSheetProps } from './sheets/TidyEncounterSheet';
+export { TidyVehicleSheet, type TidyVehicleSheetProps } from './sheets/TidyVehicleSheet';
+export { TidyFactionSheet, type TidyFactionSheetProps } from './sheets/TidyFactionSheet';
+export { TidyActorLimitedSheet, type TidyActorLimitedSheetProps } from './sheets/TidyActorLimitedSheet';
 
 export {
   ProjetoRpgTidyApi,
@@ -99,6 +120,10 @@ export {
   type CharacterSheetView,
   type Condition,
   type ConditionState,
+  type CreatureAction,
+  type CreatureData,
+  type CreatureSpeed,
+  type CreatureTrait,
   type Currency,
   type DamageType,
   type DeathSaves,
@@ -106,6 +131,9 @@ export {
   type InventoryLine,
   type IpcError,
   type IpcResult,
+  type MonsterBlockView,
+  type MonsterSpellEntry,
+  type MonsterUseLimit,
   type ProjetoRpgDerivedSheet,
   type ProjetoRpgHostBridge,
   type ProjetoRpgIntent,
@@ -123,6 +151,23 @@ export {
   type StatPart,
   type TableCondition,
   type TableView,
+  type TidyActorLimitedData,
+  type TidyContainerItem,
+  type TidyContainerSheetData,
+  type TidyEncounterMember,
+  type TidyEncounterSheetData,
+  type TidyFactionMember,
+  type TidyFactionSheetData,
+  type TidyGroupMember,
+  type TidyGroupSheetData,
+  type TidyItemActivity,
+  type TidyItemAdvancement,
+  type TidyItemEffect,
+  type TidyItemSheetData,
+  type TidyItemSubtype,
+  type TidyVehiclePassenger,
+  type TidyVehicleSheetData,
+  type TidyVehicleStation,
   type VisionProfile,
   type WeaponAttack,
 } from './host-api';

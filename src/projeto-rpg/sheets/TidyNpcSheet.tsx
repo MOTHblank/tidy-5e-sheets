@@ -1,0 +1,904 @@
+import { type CSSProperties, type ReactNode, useEffect, useState } from 'react';
+import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
+import { splitModifier } from '../adapter';
+import type {
+  CreatureAction,
+  CreatureTrait,
+  MonsterBlockView,
+  MonsterUseLimit,
+  SessionToken,
+} from '../host-api';
+import {
+  ABILITIES,
+  ABILITY_LABEL,
+  CONDITION_LABEL,
+  MAX_EXHAUSTION_LEVEL,
+  SKILL_LABEL,
+  TABLE_CONDITIONS,
+  humanizeId,
+  signed,
+  sizeLabel,
+} from '../labels';
+import type { TidyTheme } from '../types';
+import { SheetWindow } from './SheetWindow';
+
+export interface TidyNpcSheetProps {
+  /** Linked map token (optional for compendium-only previews). */
+  token?: SessionToken;
+  /** Pre-loaded `MonsterBlockView` (if omitted, loads via `api.loadMonsterBlock(token.monsterId)`). */
+  block?: MonsterBlockView | null;
+  isGm?: boolean;
+  onClose: () => void;
+  api?: ProjetoRpgTidyApi;
+}
+
+type NpcTabId = 'statblock' | 'inventory' | 'spellbook' | 'effects' | 'biography' | (string & {});
+
+const ACTION_GROUPS = [
+  { activation: 'action', title: 'Ações', icon: 'fas fa-dice-d20' },
+  { activation: 'bonus_action', title: 'Ações Bônus', icon: 'fas fa-bolt' },
+  { activation: 'reaction', title: 'Reações', icon: 'fas fa-shield-halved' },
+  { activation: 'legendary', title: 'Ações Lendárias', icon: 'fas fa-crown' },
+] as const;
+
+const PER_LABEL: Record<string, string> = {
+  day: 'por dia',
+  short_rest: 'por descanso curto/longo',
+  long_rest: 'por descanso longo',
+  turn: 'por turno',
+  round: 'por rodada',
+};
+
+function formatCr(cr: number): string {
+  if (cr === 0.125) return '1/8';
+  if (cr === 0.25) return '1/4';
+  if (cr === 0.5) return '1/2';
+  return String(cr);
+}
+
+function abilityMod(score: number): number {
+  return Math.floor((score - 10) / 2);
+}
+
+function formatUses(limit: MonsterUseLimit, spent: number, lair: boolean): { text: string; available: number } {
+  if ('recharge' in limit) {
+    const available = spent > 0 ? 0 : 1;
+    const range = limit.recharge === 6 ? '6' : `${limit.recharge}–6`;
+    return { text: `Recarga ${range}${available === 0 ? ' · gasta' : ''}`, available };
+  }
+  const max = lair && limit.lairCount !== undefined ? limit.lairCount : limit.count;
+  const available = Math.max(0, max - spent);
+  return { text: `${available}/${max} ${PER_LABEL[limit.per] ?? limit.per}`, available };
+}
+
+/**
+ * React port of `Tidy5eNpcSheetQuadrone` (`NpcSheet.svelte`), aligned with
+ * `projeto_rpg`'s `MonsterBlockView`, `CreatureData`, and `monster.*` intents.
+ */
+export function TidyNpcSheet({
+  token,
+  block: providedBlock,
+  isGm = false,
+  onClose,
+  api = tidy5eProjetoRpgApi,
+}: TidyNpcSheetProps) {
+  const [loadedBlock, setLoadedBlock] = useState<MonsterBlockView | null>(providedBlock ?? null);
+  const [loading, setLoading] = useState(providedBlock === undefined && token?.monsterId != null);
+  const [errorBanner, setErrorBanner] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<NpcTabId>('statblock');
+  const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
+  const [search, setSearch] = useState('');
+  const [hpInput, setHpInput] = useState<string | null>(null);
+
+  const monsterId = token?.monsterId ?? null;
+
+  useEffect(() => {
+    if (providedBlock !== undefined) {
+      setLoadedBlock(providedBlock);
+      setLoading(false);
+      return;
+    }
+    if (!monsterId) {
+      setLoading(false);
+      return;
+    }
+    let alive = true;
+    setLoading(true);
+    void api.loadMonsterBlock(monsterId).then((res) => {
+      if (!alive) return;
+      setLoading(false);
+      if (!res.ok) setErrorBanner(res.error.message);
+      else if (res.value === null) setErrorBanner('Este monstro não está no compêndio.');
+      else setLoadedBlock(res.value);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [api, monsterId, providedBlock]);
+
+  const creature = loadedBlock?.creature ?? null;
+  const spells = loadedBlock?.spells ?? [];
+  const defenses = loadedBlock?.defenses;
+  const tokenId = token?.id;
+  const uses = token?.uses ?? { spent: {}, lair: false };
+  const conditions = token?.conditions ?? { active: [], exhaustion: 0 };
+  const activeConditionSet = new Set(conditions.active.map((c) => c.condition));
+
+  const hpMax = token?.hp?.max ?? creature?.hp.average ?? 0;
+  const hpCurrent = token?.hp?.current ?? hpMax;
+  const hpTemp = token?.hp?.temp ?? 0;
+  const hpPct = hpMax > 0 ? Math.max(0, Math.min(100, Math.round((hpCurrent / hpMax) * 100))) : 0;
+
+  const canEdit = isGm && tokenId !== undefined;
+  const portraitSrc = token?.image ? `vtt-asset://${token.image}` : null;
+  const title = token?.name ?? creature?.name ?? 'PdM / Monstro';
+
+  const sheetCtx = { sheetKind: 'npc' as const, token, block: loadedBlock, isGm };
+  const headerControls = api
+    .getRegisteredHeaderControls()
+    .filter((c) => (c.visible ? c.visible(sheetCtx) : true));
+  const customTabs = api
+    .getRegisteredNpcTabs()
+    .filter((t) => (t.enabled ? t.enabled(sheetCtx) : true));
+  const activeCustomTab = customTabs.find((t) => t.id === activeTab);
+
+  const runAction = (promise: Promise<string | null>): void => {
+    void promise.then((err) => {
+      setErrorBanner(err);
+    });
+  };
+
+  const commitHp = (): void => {
+    const raw = hpInput?.trim() ?? '';
+    setHpInput(null);
+    if (!tokenId || raw === '') return;
+    let delta: number;
+    if (raw.startsWith('+') || raw.startsWith('-')) {
+      delta = Number.parseInt(raw, 10);
+    } else {
+      const target = Number.parseInt(raw, 10);
+      delta = Number.isFinite(target) ? target - hpCurrent : Number.NaN;
+    }
+    if (!Number.isFinite(delta) || delta === 0) return;
+    runAction(
+      api.adapter.changeTokenHitPoints(
+        tokenId,
+        delta < 0 ? 'damage' : 'healing',
+        Math.abs(delta),
+      ),
+    );
+  };
+
+  const query = search.trim().toLowerCase();
+  const matchesQuery = (name: string, desc?: string): boolean =>
+    query === '' ||
+    name.toLowerCase().includes(query) ||
+    (desc?.toLowerCase().includes(query) ?? false);
+
+  const renderFeatureRow = (feature: CreatureTrait | CreatureAction) => {
+    const spent = uses.spent[feature.id] ?? 0;
+    const limitInfo = feature.limit ? formatUses(feature.limit, spent, uses.lair) : null;
+    const isLegendary = 'activation' in feature && feature.activation === 'legendary';
+
+    return (
+      <div
+        key={feature.id}
+        className="tidy-table-row flexcol"
+        style={{ padding: '0.45rem 0.65rem', gap: '0.25rem' }}
+      >
+        <div className="flexrow" style={{ gap: '0.5rem', width: '100%' }}>
+          <strong className="font-label-medium color-text-default flex1">{feature.name}</strong>
+          {limitInfo && (
+            <span className="pill pill-small color-text-gold">{limitInfo.text}</span>
+          )}
+          {canEdit && (limitInfo || isLegendary) && (
+            <div className="flexrow" style={{ gap: '0.25rem' }}>
+              <button
+                type="button"
+                className="button button-secondary button-small"
+                disabled={limitInfo !== null && limitInfo.available === 0}
+                onClick={() => {
+                  runAction(api.adapter.monsterUse(tokenId, feature.id, 'spend'));
+                }}
+              >
+                Usar
+              </button>
+              {spent > 0 && (
+                <button
+                  type="button"
+                  className="button button-borderless button-small"
+                  onClick={() => {
+                    runAction(api.adapter.monsterUse(tokenId, feature.id, 'restore'));
+                  }}
+                >
+                  Recuperar
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+        {feature.description && (
+          <p className="font-default-longform color-text-lighter" style={{ margin: 0, whiteSpace: 'pre-wrap' }}>
+            {feature.description}
+          </p>
+        )}
+      </div>
+    );
+  };
+
+  const speedParts: string[] = [];
+  if (creature) {
+    speedParts.push(`${creature.speed.walk} ft`);
+    if (creature.speed.fly) speedParts.push(`Voo ${creature.speed.fly} ft${creature.speed.hover ? ' (pairar)' : ''}`);
+    if (creature.speed.swim) speedParts.push(`Natação ${creature.speed.swim} ft`);
+    if (creature.speed.climb) speedParts.push(`Escalada ${creature.speed.climb} ft`);
+    if (creature.speed.burrow) speedParts.push(`Escavação ${creature.speed.burrow} ft`);
+  }
+
+  return (
+    <SheetWindow
+      sheetClass="actor npc"
+      title={title}
+      subtitle={creature ? `ND ${formatCr(creature.cr)} · ${creature.xp} XP` : undefined}
+      iconClass="fas fa-skull"
+      theme={theme}
+      onToggleTheme={() => {
+        setTheme((t) => (t === 'theme-dark' ? 'theme-light' : 'theme-dark'));
+      }}
+      headerControls={headerControls}
+      controlContext={sheetCtx}
+      errorBanner={errorBanner}
+      onDismissError={() => {
+        setErrorBanner(null);
+      }}
+      onClose={onClose}
+    >
+      {loading && (
+        <div style={{ padding: '1.5rem' }}>
+          <p className="color-text-lighter">Carregando bloco de criatura…</p>
+        </div>
+      )}
+
+      {!loading && !creature && (
+        <div style={{ padding: '1.5rem' }}>
+          <p className="color-text-lighter">Nenhum dado de criatura disponível.</p>
+        </div>
+      )}
+
+      {creature && (
+        <>
+          <header className="sheet-header flexcol theme-dark">
+            <div className="sheet-header-content flexrow">
+              <div className="actor-details-container flexcol">
+                <div className="actor-context-row flexrow">
+                  <div className="flexcol flex1">
+                    <div className="actor-details-name-row">
+                      <h1 className="actor-name flex1">
+                        <span>{title}</span>
+                      </h1>
+                      {canEdit && (
+                        <div className="sheet-header-actions flexrow">
+                          <button
+                            type="button"
+                            className={`button button-small ${uses.lair ? 'button-primary' : 'button-secondary'}`}
+                            title="Alternar modo no covil (ajusta usos lendários)"
+                            onClick={() => {
+                              runAction(api.adapter.monsterSetLair(tokenId, !uses.lair));
+                            }}
+                          >
+                            <i className="fas fa-dungeon" /> Covil
+                          </button>
+                          <button
+                            type="button"
+                            className="button button-icon-only button-gold"
+                            title="Descanso curto do monstro"
+                            aria-label="Descanso curto"
+                            onClick={() => {
+                              runAction(api.adapter.monsterRest(tokenId, 'short'));
+                            }}
+                          >
+                            <i className="fas fa-utensils" />
+                          </button>
+                          <button
+                            type="button"
+                            className="button button-icon-only button-gold"
+                            title="Descanso longo do monstro"
+                            aria-label="Descanso longo"
+                            onClick={() => {
+                              runAction(api.adapter.monsterRest(tokenId, 'long'));
+                            }}
+                          >
+                            <i className="fas fa-campground" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="actor-details-subtitle-row">
+                      <div className="actor-subtitle flexrow">
+                        <span className="font-label-medium color-text-gold">
+                          {creature.size.map(sizeLabel).join(' / ')} · {humanizeId(creature.type)}
+                          {creature.tags && creature.tags.length > 0 ? ` (${creature.tags.join(', ')})` : ''}
+                        </span>
+                        {creature.alignment && (
+                          <>
+                            <div className="divider-dot" />
+                            <span className="font-label-medium color-text-lighter">{creature.alignment}</span>
+                          </>
+                        )}
+                        <div className="divider-dot" />
+                        <span className="font-default-medium color-text-default">{speedParts.join(', ')}</span>
+                        <div className="divider-dot" />
+                        <span className="font-label-medium color-text-lighter">
+                          Perc. Passiva {creature.passivePerception}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="level-container flex0 flexrow">
+                    <div className="level-block">
+                      <span className="level bonus font-data-xlarge color-text-default" title="Nível de Desafio">
+                        {formatCr(creature.cr)}
+                      </span>
+                      <div className="proficiency-bonus flexrow" title="Pontos de Experiência">
+                        <span className="label font-label-medium color-text-gold">ND</span>
+                        <span className="value font-data-small color-text-lighter">
+                          {creature.xp} XP
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* AC + 6 Abilities + Initiative */}
+                <div className="abilities-container">
+                  <div className="abilities-container-inner">
+                    <div className="ac-container flexcol">
+                      <div className="shield" title="Classe de Armadura">
+                        <span className="ac-value color-text-default">{creature.ac}</span>
+                        <span className="ac-label font-label-medium color-text-gold">CA</span>
+                      </div>
+                      <div className="ability-labels flexcol">
+                        <span className="label font-label-medium color-text-gold">Valor</span>
+                        <span className="divider" />
+                        <span className="label font-label-medium color-text-gold">Salv.</span>
+                      </div>
+                    </div>
+
+                    {ABILITIES.map((ab) => {
+                      const score = creature.abilities[ab];
+                      const mod = abilityMod(score);
+                      const saveBonus = creature.saves?.[ab] ?? mod;
+                      const modParts = splitModifier(mod);
+                      const saveParts = splitModifier(saveBonus);
+                      const hasSaveProf = creature.saves?.[ab] !== undefined;
+
+                      return (
+                        <div
+                          key={ab}
+                          className={`ability ${ab}${hasSaveProf ? ' has-proficiency' : ''}`}
+                        >
+                          <div className={`ability-bonus-container${hasSaveProf ? ' proficient' : ''}`}>
+                            <button
+                              type="button"
+                              className="button-borderless ability-roll-button"
+                              title={`Rolar teste de ${ABILITY_LABEL[ab].long}`}
+                              onClick={() => {
+                                runAction(
+                                  api.adapter.rollAbilityCheck(title, ABILITY_LABEL[ab].long, mod),
+                                );
+                              }}
+                            >
+                              <span className="ability-abbr color-text-gold">
+                                {ABILITY_LABEL[ab].short}
+                              </span>
+                              <span className="ability-label-container">
+                                <span className="modifier font-label-xlarge color-text-lightest">
+                                  {modParts.sign}
+                                </span>
+                                <span className="value bonus font-data-xlarge color-text-default">
+                                  {modParts.value}
+                                </span>
+                              </span>
+                            </button>
+                          </div>
+                          <div className="ability-score-container">
+                            <span className="ability-score font-title-small color-text-default">
+                              {score}
+                            </span>
+                          </div>
+                          <div className="ability-save-container">
+                            <button
+                              type="button"
+                              className="button-borderless ability-save flexrow saving-throw"
+                              title={`Rolar salvaguarda de ${ABILITY_LABEL[ab].long}`}
+                              onClick={() => {
+                                runAction(
+                                  api.adapter.rollAbilityCheck(
+                                    title,
+                                    `Salvaguarda de ${ABILITY_LABEL[ab].long}`,
+                                    saveBonus,
+                                  ),
+                                );
+                              }}
+                            >
+                              <span className="modifier font-label-medium color-text-lightest">
+                                {saveParts.sign}
+                              </span>
+                              <span className="value save font-data-medium color-text-default">
+                                {saveParts.value}
+                              </span>
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+
+                    <div className="ability initiative flexcol">
+                      <div className="initiative-score-container">
+                        <button
+                          type="button"
+                          className="ability-roll-button button-borderless"
+                          title="Rolar Iniciativa"
+                          onClick={() => {
+                            runAction(
+                              api.adapter.rollAbilityCheck(title, 'Iniciativa', creature.initiative),
+                            );
+                          }}
+                        >
+                          <span className="ability-abbr color-text-gold">INI</span>
+                          <span className="ability-label-container initiative-bonus">
+                            <span className="modifier color-text-lightest">
+                              {creature.initiative < 0 ? '-' : '+'}
+                            </span>
+                            <span className="bonus color-text-default">
+                              {Math.abs(creature.initiative)}
+                            </span>
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Portrait + HP Bar */}
+              <div className="actor-vitals-container">
+                <div className="actor-image round" style={{ position: 'relative' }}>
+                  {portraitSrc ? (
+                    <img src={portraitSrc} alt={title} />
+                  ) : (
+                    <div className="portrait-placeholder">
+                      <i className="fas fa-dragon" />
+                    </div>
+                  )}
+                </div>
+
+                <div className="actor-vitals theme-dark">
+                  <div className="hp-row flexrow">
+                    <div
+                      className="meter progress hit-points"
+                      style={{ '--bar-percentage': `${hpPct}%` } as CSSProperties}
+                    >
+                      {hpInput === null ? (
+                        <button
+                          type="button"
+                          className="label pointer"
+                          disabled={!canEdit}
+                          title={`PV (${creature.hp.formula})${canEdit ? ' — clique para alterar (-N, +N ou valor)' : ''}`}
+                          onClick={() => {
+                            setHpInput(String(hpCurrent));
+                          }}
+                        >
+                          <div className="value">{hpCurrent}</div>
+                          <div className="separator">/</div>
+                          <div className="max">{hpMax}</div>
+                        </button>
+                      ) : (
+                        <input
+                          type="text"
+                          className="hp-input uninput"
+                          autoFocus
+                          value={hpInput}
+                          onChange={(e) => {
+                            setHpInput(e.target.value);
+                          }}
+                          onBlur={commitHp}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') commitHp();
+                            else if (e.key === 'Escape') setHpInput(null);
+                          }}
+                        />
+                      )}
+                    </div>
+                    {hpTemp > 0 && (
+                      <span className="temp-hp font-data-medium color-text-gold">+{hpTemp}</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Tabs Row */}
+            <div className="tabs-row">
+              <nav className="tidy-tabs actor-tabs" role="tablist" aria-label="Seções do monstro">
+                {[
+                  { id: 'statblock', label: 'Estatísticas', icon: 'fas fa-scroll' },
+                  { id: 'inventory', label: 'Equipamento', icon: 'fas fa-box-open' },
+                  { id: 'spellbook', label: 'Magias', icon: 'fas fa-wand-sparkles' },
+                  { id: 'effects', label: 'Efeitos', icon: 'fas fa-bolt' },
+                  { id: 'biography', label: 'Notas', icon: 'fas fa-book-open' },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === tab.id}
+                    className={`item${activeTab === tab.id ? ' active' : ''}`}
+                    onClick={() => {
+                      setActiveTab(tab.id);
+                    }}
+                  >
+                    <i className={tab.icon} />
+                    <span className="tab-title">{tab.label}</span>
+                  </button>
+                ))}
+                {customTabs.map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === tab.id}
+                    className={`item${activeTab === tab.id ? ' active' : ''}`}
+                    onClick={() => {
+                      setActiveTab(tab.id);
+                    }}
+                  >
+                    {tab.iconClass && <i className={tab.iconClass} />}
+                    <span className="tab-title">{tab.title}</span>
+                  </button>
+                ))}
+              </nav>
+            </div>
+          </header>
+
+          <div className="sheet-body">
+            <div className="main-content">
+              {/* NPC Sidebar: Skills, Defenses, Languages */}
+              <div className="sidebar flexcol expanded">
+                <div className="sidebar-tab-contents flexcol" style={{ overflowY: 'auto', flex: '1 1 0%', padding: '0.5rem', gap: '0.6rem' }}>
+                  {creature.skills && Object.keys(creature.skills).length > 0 && (
+                    <div className="skills card">
+                      <div className="card-header flexrow">
+                        <h3>
+                          <i className="fas fa-briefcase" /> Perícias
+                        </h3>
+                      </div>
+                      <ul className="skill-list unlist">
+                        {Object.entries(creature.skills).map(([skillKey, bonus]) => {
+                          if (bonus === undefined) return null;
+                          const label =
+                            (SKILL_LABEL as Record<string, string>)[skillKey] ?? humanizeId(skillKey);
+                          return (
+                            <li key={skillKey} className="skill-list-item flexrow" style={{ justifyContent: 'space-between', padding: '0.2rem 0.4rem' }}>
+                              <button
+                                type="button"
+                                className="button button-borderless flex1"
+                                style={{ justifyContent: 'flex-start' }}
+                                onClick={() => {
+                                  runAction(api.adapter.rollAbilityCheck(title, label, bonus));
+                                }}
+                              >
+                                {label}
+                              </button>
+                              <strong className="font-data-medium">{signed(bonus)}</strong>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  )}
+
+                  {defenses?.senses && defenses.senses.length > 0 && (
+                    <div className="list-entry">
+                      <h4 className="font-weight-label color-text-gold">Sentidos</h4>
+                      <p className="font-default-small color-text-lighter" style={{ margin: '0.2rem 0 0' }}>
+                        {defenses.senses.join(', ')}
+                      </p>
+                    </div>
+                  )}
+
+                  {defenses?.resistances && defenses.resistances.length > 0 && (
+                    <div className="list-entry">
+                      <h4 className="font-weight-label color-text-gold">Resistências</h4>
+                      <p className="font-default-small color-text-lighter" style={{ margin: '0.2rem 0 0' }}>
+                        {defenses.resistances.join(', ')}
+                      </p>
+                    </div>
+                  )}
+
+                  {defenses?.immunities && defenses.immunities.length > 0 && (
+                    <div className="list-entry">
+                      <h4 className="font-weight-label color-text-gold">Imunidades a Dano</h4>
+                      <p className="font-default-small color-text-lighter" style={{ margin: '0.2rem 0 0' }}>
+                        {defenses.immunities.join(', ')}
+                      </p>
+                    </div>
+                  )}
+
+                  {defenses?.conditionImmunities && defenses.conditionImmunities.length > 0 && (
+                    <div className="list-entry">
+                      <h4 className="font-weight-label color-text-gold">Imunidades a Condições</h4>
+                      <p className="font-default-small color-text-lighter" style={{ margin: '0.2rem 0 0' }}>
+                        {defenses.conditionImmunities.join(', ')}
+                      </p>
+                    </div>
+                  )}
+
+                  {creature.languages && (
+                    <div className="list-entry">
+                      <h4 className="font-weight-label color-text-gold">Idiomas</h4>
+                      <p className="font-default-small color-text-lighter" style={{ margin: '0.2rem 0 0' }}>
+                        {creature.languages}
+                        {creature.telepathy ? ` · Telepatia ${creature.telepathy} ft` : ''}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Main Tab Contents */}
+              <div className="tidy-tab-contents">
+                {activeTab === 'statblock' && (
+                  <div className="tidy-tab active" data-tab="statblock">
+                    <div className="action-bar">
+                      <div className="search-container flex1">
+                        <i className="fas fa-search" />
+                        <input
+                          type="search"
+                          className="search uninput"
+                          placeholder="Filtrar traços e ações…"
+                          value={search}
+                          onChange={(e) => {
+                            setSearch(e.target.value);
+                          }}
+                        />
+                      </div>
+                    </div>
+                    <div className="tab-content">
+                      <div className="tidy-table-container">
+                        {creature.traits && creature.traits.length > 0 && (
+                          <section className="tidy-table">
+                            <header className="tidy-table-header-row theme-dark">
+                              <div className="tidy-table-header-cell header-label-cell primary">
+                                <h3>Traços</h3>
+                                <span className="table-header-count">{creature.traits.length}</span>
+                              </div>
+                            </header>
+                            <div className="item-table-body">
+                              {creature.traits
+                                .filter((t) => matchesQuery(t.name, t.description))
+                                .map(renderFeatureRow)}
+                            </div>
+                          </section>
+                        )}
+
+                        {ACTION_GROUPS.map(({ activation, title: groupTitle, icon }) => {
+                          const groupActions = (creature.actions ?? []).filter(
+                            (a) =>
+                              (a.activation ?? 'action') === activation &&
+                              matchesQuery(a.name, a.description),
+                          );
+                          if (groupActions.length === 0) return null;
+                          return (
+                            <section key={activation} className="tidy-table">
+                              <header className="tidy-table-header-row theme-dark">
+                                <div className="tidy-table-header-cell header-label-cell primary flexrow" style={{ gap: '0.4rem' }}>
+                                  <i className={icon} />
+                                  <h3>{groupTitle}</h3>
+                                  <span className="table-header-count">{groupActions.length}</span>
+                                </div>
+                              </header>
+                              <div className="item-table-body">
+                                {groupActions.map(renderFeatureRow)}
+                              </div>
+                            </section>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {activeTab === 'inventory' && (
+                  <div className="tidy-tab active" data-tab="inventory">
+                    <div className="tab-content">
+                      <section className="tidy-table">
+                        <header className="tidy-table-header-row theme-dark">
+                          <div className="tidy-table-header-cell header-label-cell primary">
+                            <h3>Equipamento</h3>
+                            <span className="table-header-count">{creature.gear?.length ?? 0}</span>
+                          </div>
+                        </header>
+                        <div className="item-table-body">
+                          {!creature.gear || creature.gear.length === 0 ? (
+                            <div className="empty-state-container" style={{ padding: '1rem' }}>
+                              <span className="color-text-lighter font-default-medium">
+                                Nenhum equipamento listado no bloco.
+                              </span>
+                            </div>
+                          ) : (
+                            creature.gear.map((item, idx) => (
+                              <div key={`${item.name}-${idx}`} className="tidy-table-row flexrow" style={{ padding: '0.4rem 0.65rem' }}>
+                                <span className="font-label-medium color-text-default flex1">{item.name}</span>
+                                <span className="font-data-medium color-text-lighter">×{item.quantity ?? 1}</span>
+                              </div>
+                            ))
+                          )}
+                        </div>
+                      </section>
+                    </div>
+                  </div>
+                )}
+
+                {activeTab === 'spellbook' && (
+                  <div className="tidy-tab active" data-tab="spellbook">
+                    <div className="tab-content">
+                      <section className="tidy-table">
+                        <header className="tidy-table-header-row theme-dark">
+                          <div className="tidy-table-header-cell header-label-cell primary">
+                            <h3>Magias</h3>
+                            <span className="table-header-count">{spells.length}</span>
+                          </div>
+                        </header>
+                        <div className="item-table-body">
+                          {spells.length === 0 ? (
+                            <div className="empty-state-container" style={{ padding: '1rem' }}>
+                              <span className="color-text-lighter font-default-medium">
+                                Esta criatura não possui magias listadas.
+                              </span>
+                            </div>
+                          ) : (
+                            spells.map((s) => (
+                              <div
+                                key={`${s.action?.id ?? ''}:${s.spellId}`}
+                                className="tidy-table-row flexrow"
+                                style={{ padding: '0.4rem 0.65rem', gap: '0.5rem' }}
+                              >
+                                <div className="flexcol flex1">
+                                  <span className="font-label-medium color-text-default">{s.name}</span>
+                                  <span className="font-default-small color-text-lighter">
+                                    {s.level === 0 ? 'Truque' : `${s.level}º círculo`}
+                                    {s.concentration ? ' · Concentração' : ''}
+                                    {s.note ? ` · ${s.note}` : ''}
+                                  </span>
+                                </div>
+                                {canEdit && (
+                                  <button
+                                    type="button"
+                                    className="button button-primary button-small"
+                                    onClick={() => {
+                                      runAction(api.adapter.monsterCast(tokenId, s.spellId, s.action?.id));
+                                    }}
+                                  >
+                                    Conjurar
+                                  </button>
+                                )}
+                              </div>
+                            ))
+                          )}
+                        </div>
+                      </section>
+                    </div>
+                  </div>
+                )}
+
+                {activeTab === 'effects' && (
+                  <div className="tidy-tab active" data-tab="effects">
+                    <div className="tab-content">
+                      <section className="tidy-table">
+                        <header className="tidy-table-header-row theme-dark">
+                          <div className="tidy-table-header-cell header-label-cell primary">
+                            <h3>Condições</h3>
+                          </div>
+                        </header>
+                        <ul className="conditions-list">
+                          {TABLE_CONDITIONS.map((cond) => {
+                            const isActive = activeConditionSet.has(cond);
+                            return (
+                              <li key={cond} className={`condition${isActive ? ' active' : ''}`}>
+                                <button
+                                  type="button"
+                                  className="unbutton flexrow"
+                                  style={{ width: '100%', gap: '0.45rem', padding: '0.35rem 0.5rem' }}
+                                  disabled={!canEdit}
+                                  aria-pressed={isActive}
+                                  onClick={() => {
+                                    if (tokenId) {
+                                      runAction(api.adapter.toggleTokenCondition(tokenId, cond, isActive));
+                                    }
+                                  }}
+                                >
+                                  <i className={`fas ${isActive ? 'fa-circle-check color-text-gold' : 'fa-circle color-text-lightest'}`} />
+                                  <span className="font-label-medium">{CONDITION_LABEL[cond]}</span>
+                                </button>
+                              </li>
+                            );
+                          })}
+                          <li className={`condition exhaustion${conditions.exhaustion > 0 ? ' active' : ''}`}>
+                            <div className="flexrow" style={{ width: '100%', gap: '0.35rem', padding: '0.35rem 0.5rem' }}>
+                              <i className="fas fa-heart-pulse color-text-gold" />
+                              <span className="font-label-medium flex1">
+                                Exaustão ({conditions.exhaustion}/{MAX_EXHAUSTION_LEVEL})
+                              </span>
+                              {canEdit && (
+                                <>
+                                  <button
+                                    type="button"
+                                    className="button button-borderless button-icon-only"
+                                    disabled={conditions.exhaustion <= 0}
+                                    onClick={() => {
+                                      runAction(api.adapter.setTokenExhaustion(tokenId, conditions.exhaustion - 1));
+                                    }}
+                                  >
+                                    <i className="fas fa-minus" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="button button-borderless button-icon-only"
+                                    disabled={conditions.exhaustion >= MAX_EXHAUSTION_LEVEL}
+                                    onClick={() => {
+                                      runAction(api.adapter.setTokenExhaustion(tokenId, conditions.exhaustion + 1));
+                                    }}
+                                  >
+                                    <i className="fas fa-plus" />
+                                  </button>
+                                </>
+                              )}
+                            </div>
+                          </li>
+                        </ul>
+                      </section>
+                    </div>
+                  </div>
+                )}
+
+                {activeTab === 'biography' && (
+                  <div className="tidy-tab active" data-tab="biography">
+                    <div className="tab-content">
+                      {creature.notes && creature.notes.length > 0 ? (
+                        <div className="tidy5e-embedded-panel">
+                          <h4 className="font-title-small color-text-gold">Notas do Bloco</h4>
+                          <ul className="unlist" style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                            {creature.notes.map((note, idx) => (
+                              <li key={idx} className="font-default-longform color-text-default">
+                                {note}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ) : (
+                        <p className="color-text-lighter font-default-medium">
+                          Nenhuma nota adicional para esta criatura.
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {activeCustomTab && (
+                  <div className="tidy-tab active" data-tab={activeCustomTab.id}>
+                    <div className="tab-content">
+                      {(activeCustomTab.render?.(sheetCtx) as ReactNode) ?? null}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+    </SheetWindow>
+  );
+}

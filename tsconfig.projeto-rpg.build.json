@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.projeto-rpg.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "outDir": "./dist-projeto-rpg"
+  },
+  "exclude": [
+    "./src/projeto-rpg/**/*.test.ts"
+  ]
+}

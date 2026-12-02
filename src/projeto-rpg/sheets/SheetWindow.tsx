@@ -1,0 +1,167 @@
+import { type ReactNode, useEffect } from 'react';
+import '../../css/foundry-bridge.css';
+import type { ProjetoRpgHeaderControl } from '../ProjetoRpgTidyApi';
+import type { TidyTheme } from '../types';
+
+export interface SheetWindowProps {
+  /** Extra Quadrone sheet classes, e.g. `"actor npc"` or `"item weapon"`. */
+  sheetClass: string;
+  title: string;
+  subtitle?: string;
+  iconClass?: string;
+  theme: TidyTheme;
+  onToggleTheme: () => void;
+  canEdit?: boolean;
+  unlocked?: boolean;
+  onToggleUnlocked?: () => void;
+  headerControls?: readonly ProjetoRpgHeaderControl[];
+  controlContext?: unknown;
+  extraHeaderActions?: ReactNode;
+  errorBanner?: string | null;
+  onDismissError?: () => void;
+  onClose: () => void;
+  children: ReactNode;
+}
+
+/**
+ * Shared Quadrone ApplicationV2 modal/window frame used by all ported React sheets
+ * (`TidyNpcSheet`, `TidyItemSheet`, `TidyContainerSheet`, `TidyGroupSheet`,
+ * `TidyEncounterSheet`, `TidyVehicleSheet`, `TidyFactionSheet`, `TidyActorLimitedSheet`).
+ */
+export function SheetWindow({
+  sheetClass,
+  title,
+  subtitle,
+  iconClass = 'fas fa-scroll',
+  theme,
+  onToggleTheme,
+  canEdit = false,
+  unlocked = false,
+  onToggleUnlocked,
+  headerControls = [],
+  controlContext,
+  extraHeaderActions,
+  errorBanner,
+  onDismissError,
+  onClose,
+  children,
+}: SheetWindowProps) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [onClose]);
+
+  return (
+    <div
+      className="tidy5e-modal-backdrop"
+      role="presentation"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div
+        className={`tidy5e-sheet application quadrone ${sheetClass} themed ${theme}`}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+      >
+        <div className="window-header">
+          <div className="window-header-left">
+            <i className={`${iconClass} color-text-gold`} />
+            <h2 className="window-title">{title}</h2>
+            {subtitle && (
+              <span className="font-default-small color-text-lighter">({subtitle})</span>
+            )}
+          </div>
+
+          <div className="window-controls">
+            {headerControls.map((control) => (
+              <button
+                key={control.id}
+                type="button"
+                className="header-control"
+                title={control.label}
+                aria-label={control.label}
+                onClick={() => {
+                  control.onClick(controlContext);
+                }}
+              >
+                <i className={control.icon} />
+                <span>{control.label}</span>
+              </button>
+            ))}
+
+            {extraHeaderActions}
+
+            {canEdit && onToggleUnlocked && (
+              <button
+                type="button"
+                className={`header-control${unlocked ? ' active' : ''}`}
+                title={unlocked ? 'Alternar para Modo Jogo' : 'Alternar para Modo Edição'}
+                onClick={onToggleUnlocked}
+              >
+                <i className={`fas fa-${unlocked ? 'lock-open' : 'lock'}`} />
+                <span>{unlocked ? 'Edição' : 'Jogo'}</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              className="header-control"
+              title={theme === 'theme-dark' ? 'Mudar para tema claro' : 'Mudar para tema escuro'}
+              onClick={onToggleTheme}
+            >
+              <i className={`fas fa-${theme === 'theme-dark' ? 'sun' : 'moon'}`} />
+            </button>
+
+            <button
+              type="button"
+              className="header-control"
+              aria-label="Fechar ficha"
+              title="Fechar ficha (Esc)"
+              onClick={onClose}
+            >
+              <i className="fas fa-times" />
+            </button>
+          </div>
+        </div>
+
+        <div className="window-content">
+          {errorBanner && (
+            <div
+              className="flexrow"
+              role="alert"
+              style={{
+                padding: '0.4rem 0.85rem',
+                background: 'rgba(154, 42, 48, 0.35)',
+                borderBottom: '1px solid rgba(255, 120, 120, 0.35)',
+                color: '#ffd5d7',
+                gap: '0.5rem',
+              }}
+            >
+              <i className="fas fa-triangle-exclamation" />
+              <span className="flex1 font-default-small">{errorBanner}</span>
+              {onDismissError && (
+                <button
+                  type="button"
+                  className="unbutton"
+                  aria-label="Dispensar aviso"
+                  onClick={onDismissError}
+                >
+                  <i className="fas fa-times" />
+                </button>
+              )}
+            </div>
+          )}
+
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+}

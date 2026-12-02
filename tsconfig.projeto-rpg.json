@@ -18,8 +18,5 @@
   "include": [
     "./src/projeto-rpg/**/*.ts",
     "./src/projeto-rpg/**/*.tsx"
-  ],
-  "exclude": [
-    "./src/projeto-rpg/**/*.test.ts"
   ]
 }

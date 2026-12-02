@@ -150,6 +150,9 @@ export interface SessionToken {
   monsterId: string | null;
   image: string | null;
   ownerIds: readonly string[];
+  hp?: { current: number; max: number; temp: number };
+  conditions?: ConditionState;
+  uses?: { spent: Readonly<Record<string, number>>; lair: boolean };
 }
 
 export interface SessionState {
@@ -289,6 +292,298 @@ export interface CharacterSheetView {
   details?: Record<string, string>;
 }
 
+// --- NPC / Monster Sheet Types (aligned with projeto_rpg CreatureSchema & MonsterBlockView) ---
+
+export type MonsterUseLimit =
+  | { recharge: number }
+  | { per: 'day' | 'short_rest' | 'long_rest' | 'turn' | 'round' | string; count: number; lairCount?: number };
+
+export interface CreatureTrait {
+  id: string;
+  name: string;
+  limit?: MonsterUseLimit;
+  description?: string;
+}
+
+export interface CreatureAction {
+  id: string;
+  name: string;
+  activation?: 'action' | 'bonus_action' | 'reaction' | 'legendary' | string;
+  limit?: MonsterUseLimit;
+  description?: string;
+}
+
+export interface CreatureSpeed {
+  walk: number;
+  fly?: number;
+  swim?: number;
+  climb?: number;
+  burrow?: number;
+  hover?: boolean;
+  note?: string;
+}
+
+export interface CreatureData {
+  id: string;
+  name: string;
+  size: readonly string[];
+  swarmOf?: string;
+  type: string;
+  tags?: readonly string[];
+  alignment?: string;
+  ac: number;
+  initiative: number;
+  hp: { average: number; formula: string };
+  speed: CreatureSpeed;
+  abilities: Record<Ability, number>;
+  saves?: Partial<Record<Ability, number>>;
+  skills?: Partial<Record<Skill, number>>;
+  passivePerception: number;
+  languages?: string;
+  telepathy?: number;
+  gear?: readonly { name: string; itemId?: string; quantity?: number }[];
+  cr: number;
+  xp: number;
+  lairXp?: number;
+  notes?: readonly string[];
+  traits?: readonly CreatureTrait[];
+  legendaryActionUses?: { count: number; lairCount?: number };
+  actions?: readonly CreatureAction[];
+}
+
+export interface MonsterSpellEntry {
+  spellId: string;
+  name: string;
+  level: number;
+  concentration?: boolean;
+  structured?: boolean;
+  note?: string;
+  action?: { id: string; name: string; limit?: MonsterUseLimit };
+  use?: { id: string; perDay: number };
+}
+
+export interface MonsterBlockView {
+  creature: CreatureData;
+  spells: readonly MonsterSpellEntry[];
+  defenses?: {
+    resistances?: readonly string[];
+    immunities?: readonly string[];
+    conditionImmunities?: readonly string[];
+    vulnerabilities?: readonly string[];
+    senses?: readonly string[];
+  };
+}
+
+// --- Item Sheet Types (all 13 Quadrone Item subtypes) ---
+
+export type TidyItemSubtype =
+  | 'background'
+  | 'class'
+  | 'consumable'
+  | 'equipment'
+  | 'facility'
+  | 'feat'
+  | 'loot'
+  | 'renown'
+  | 'species'
+  | 'spell'
+  | 'subclass'
+  | 'tool'
+  | 'weapon';
+
+export interface TidyItemActivity {
+  id: string;
+  name: string;
+  type: string;
+  activation?: string;
+  damage?: string;
+  save?: string;
+  description?: string;
+}
+
+export interface TidyItemAdvancement {
+  id: string;
+  level: number;
+  title: string;
+  type: string;
+  summary?: string;
+}
+
+export interface TidyItemEffect {
+  id: string;
+  name: string;
+  disabled?: boolean;
+  summary?: string;
+}
+
+export interface TidyItemSheetData {
+  id: string;
+  name: string;
+  subtype: TidyItemSubtype;
+  image?: string | null;
+  subtitle?: string;
+  description?: string;
+  rarity?: string;
+  quantity?: number;
+  weight?: number;
+  price?: { value: number; denomination: string };
+  attunement?: 'none' | 'optional' | 'required' | 'attuned';
+  equipped?: boolean;
+  identified?: boolean;
+  properties?: readonly string[];
+  /** Subtype-specific key-value details (e.g. Weapon damage/range/mastery, Spell level/school/castingTime, Class hitDie/levels, etc.). */
+  details?: Readonly<Record<string, string | number | boolean | undefined>>;
+  activities?: readonly TidyItemActivity[];
+  advancements?: readonly TidyItemAdvancement[];
+  effects?: readonly TidyItemEffect[];
+}
+
+// --- Container Sheet Types ---
+
+export interface TidyContainerItem {
+  id: string;
+  name: string;
+  kind?: string;
+  quantity: number;
+  weight?: number;
+  rarity?: string;
+  equipped?: boolean;
+}
+
+export interface TidyContainerSheetData {
+  id: string;
+  name: string;
+  image?: string | null;
+  description?: string;
+  capacity?: { type: 'weight' | 'items'; value: number; max: number; units?: string };
+  weightlessContents?: boolean;
+  currency: Currency;
+  items: readonly TidyContainerItem[];
+}
+
+// --- Group Sheet Types ---
+
+export interface TidyGroupMember {
+  id: string;
+  name: string;
+  image?: string | null;
+  subtitle?: string;
+  hp: { value: number; max: number; temp?: number };
+  ac?: number;
+  passivePerception?: number;
+  passiveInvestigation?: number;
+  passiveInsight?: number;
+  isCharacter?: boolean;
+}
+
+export interface TidyGroupSheetData {
+  id: string;
+  name: string;
+  image?: string | null;
+  description?: string;
+  travelPace?: string;
+  members: readonly TidyGroupMember[];
+  inventory: readonly TidyContainerItem[];
+  currency: Currency;
+  bastions?: readonly { id: string; name: string; ownerName?: string; summary?: string }[];
+}
+
+// --- Encounter Sheet Types ---
+
+export interface TidyEncounterMember {
+  id: string;
+  name: string;
+  image?: string | null;
+  quantity: number;
+  cr: number;
+  xp: number;
+  ac?: number;
+  hp?: { value: number; max: number };
+  initiative?: number | null;
+  tokenId?: string;
+}
+
+export interface TidyEncounterSheetData {
+  id: string;
+  name: string;
+  image?: string | null;
+  description?: string;
+  difficulty?: string;
+  members: readonly TidyEncounterMember[];
+  inventory: readonly TidyContainerItem[];
+  currency: Currency;
+  inCombat?: boolean;
+}
+
+// --- Vehicle Sheet Types ---
+
+export interface TidyVehicleStation {
+  id: string;
+  name: string;
+  activation?: string;
+  crewRequired?: number;
+  description?: string;
+}
+
+export interface TidyVehiclePassenger {
+  id: string;
+  name: string;
+  role: 'crew' | 'passenger';
+  station?: string;
+  image?: string | null;
+}
+
+export interface TidyVehicleSheetData {
+  id: string;
+  name: string;
+  image?: string | null;
+  vehicleType?: string;
+  size?: string;
+  description?: string;
+  ac: number;
+  hp: { value: number; max: number; temp?: number };
+  damageThreshold?: number;
+  mishapThreshold?: number;
+  speed?: string;
+  cargoCapacity?: { value: number; max: number; units?: string };
+  crewCapacity?: number;
+  passengerCapacity?: number;
+  abilities?: Record<Ability, number>;
+  traits?: readonly CreatureTrait[];
+  actions?: readonly TidyVehicleStation[];
+  crewAndPassengers?: readonly TidyVehiclePassenger[];
+  cargo?: readonly TidyContainerItem[];
+  conditions?: readonly string[];
+}
+
+// --- Faction & Limited Actor Sheet Types ---
+
+export interface TidyFactionMember {
+  id: string;
+  name: string;
+  rank?: string;
+  renown?: number;
+  image?: string | null;
+}
+
+export interface TidyFactionSheetData {
+  id: string;
+  name: string;
+  image?: string | null;
+  description?: string;
+  motto?: string;
+  members: readonly TidyFactionMember[];
+}
+
+export interface TidyActorLimitedData {
+  id: string;
+  name: string;
+  image?: string | null;
+  subtitle?: string;
+  appearance?: string;
+  biography?: string;
+}
+
 export type SheetRollTarget =
   | { kind: 'initiative' }
   | { kind: 'death_save' }
@@ -369,6 +664,8 @@ export type ProjetoRpgIntent =
 export interface ProjetoRpgHostBridge {
   /** Fetches the derived character sheet from projeto_rpg's main process. */
   characterSheet(characterId: string): Promise<IpcResult<CharacterSheetView>>;
+  /** Optional: fetches a creature statblock view from projeto_rpg's main process. */
+  monsterBlock?(monsterId: string): Promise<IpcResult<MonsterBlockView | null>>;
   /** Dispatches an authoritative Intent to projeto_rpg's Host session executor. */
   sendIntent(intent: ProjetoRpgIntent): Promise<IpcResult<{ accepted: boolean; reason?: string }>>;
   /** Optional: searches compendium items for inventory addition. */
@@ -393,6 +690,13 @@ export function createWindowVttBridge(): ProjetoRpgHostBridge {
         return { ok: false, error: { code: 'NO_HOST', message: 'window.vtt bridge not available' } };
       }
       return vtt.characterSheet(characterId);
+    },
+    async monsterBlock(monsterId) {
+      const vtt = getVtt();
+      if (!vtt?.monsterBlock) {
+        return { ok: false, error: { code: 'NO_HOST', message: 'window.vtt.monsterBlock not available' } };
+      }
+      return vtt.monsterBlock(monsterId);
     },
     async sendIntent(intent) {
       const vtt = getVtt();

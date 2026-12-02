@@ -4,6 +4,7 @@ import { FoundryBridgeAdapter } from './FoundryBridgeAdapter';
 import {
   type CharacterSheetView,
   type IpcResult,
+  type MonsterBlockView,
   type ProjetoRpgHostBridge,
   type ProjetoRpgIntent,
   createWindowVttBridge,
@@ -71,14 +72,24 @@ export class ProjetoRpgTidyApi {
     showDeathSavesToggle: true,
     defaultSheets: {
       character: true,
-      npc: false,
-      item: false,
+      npc: true,
+      item: true,
+      container: true,
+      group: true,
+      encounter: true,
+      vehicle: true,
+      faction: true,
     },
   };
 
   private readonly characterTabs: ProjetoRpgTabDefinition[] = [];
   private readonly npcTabs: ProjetoRpgTabDefinition[] = [];
   private readonly itemTabs: ProjetoRpgTabDefinition[] = [];
+  private readonly containerTabs: ProjetoRpgTabDefinition[] = [];
+  private readonly groupTabs: ProjetoRpgTabDefinition[] = [];
+  private readonly encounterTabs: ProjetoRpgTabDefinition[] = [];
+  private readonly vehicleTabs: ProjetoRpgTabDefinition[] = [];
+  private readonly factionTabs: ProjetoRpgTabDefinition[] = [];
   private readonly characterContent: ProjetoRpgContentDefinition[] = [];
   private readonly headerControls: ProjetoRpgHeaderControl[] = [];
   private readonly readyListeners = new Set<ReadyListener>();
@@ -156,6 +167,51 @@ export class ProjetoRpgTidyApi {
     );
   }
 
+  isTidy5eContainerSheet(app: unknown): boolean {
+    return (
+      typeof app === 'object' &&
+      app !== null &&
+      'sheetKind' in app &&
+      (app as { sheetKind?: string }).sheetKind === 'container'
+    );
+  }
+
+  isTidy5eGroupSheet(app: unknown): boolean {
+    return (
+      typeof app === 'object' &&
+      app !== null &&
+      'sheetKind' in app &&
+      (app as { sheetKind?: string }).sheetKind === 'group'
+    );
+  }
+
+  isTidy5eEncounterSheet(app: unknown): boolean {
+    return (
+      typeof app === 'object' &&
+      app !== null &&
+      'sheetKind' in app &&
+      (app as { sheetKind?: string }).sheetKind === 'encounter'
+    );
+  }
+
+  isTidy5eVehicleSheet(app: unknown): boolean {
+    return (
+      typeof app === 'object' &&
+      app !== null &&
+      'sheetKind' in app &&
+      (app as { sheetKind?: string }).sheetKind === 'vehicle'
+    );
+  }
+
+  isTidy5eFactionSheet(app: unknown): boolean {
+    return (
+      typeof app === 'object' &&
+      app !== null &&
+      'sheetKind' in app &&
+      (app as { sheetKind?: string }).sheetKind === 'faction'
+    );
+  }
+
   registerCharacterTab(tab: ProjetoRpgTabDefinition): void {
     if (!this.characterTabs.some((t) => t.id === tab.id)) {
       this.characterTabs.push(tab);
@@ -176,7 +232,6 @@ export class ProjetoRpgTidyApi {
     return this.characterContent;
   }
 
-  /** TODO(projeto_rpg): Wire NPC Quadrone sheet registration when MonsterBlock is adapted. */
   registerNpcTab(tab: ProjetoRpgTabDefinition): void {
     if (!this.npcTabs.some((t) => t.id === tab.id)) {
       this.npcTabs.push(tab);
@@ -187,7 +242,6 @@ export class ProjetoRpgTidyApi {
     return this.npcTabs;
   }
 
-  /** TODO(projeto_rpg): Wire Item Quadrone sheet registration when item detail sheets are added. */
   registerItemTab(tab: ProjetoRpgTabDefinition): void {
     if (!this.itemTabs.some((t) => t.id === tab.id)) {
       this.itemTabs.push(tab);
@@ -196,6 +250,56 @@ export class ProjetoRpgTidyApi {
 
   getRegisteredItemTabs(): readonly ProjetoRpgTabDefinition[] {
     return this.itemTabs;
+  }
+
+  registerContainerTab(tab: ProjetoRpgTabDefinition): void {
+    if (!this.containerTabs.some((t) => t.id === tab.id)) {
+      this.containerTabs.push(tab);
+    }
+  }
+
+  getRegisteredContainerTabs(): readonly ProjetoRpgTabDefinition[] {
+    return this.containerTabs;
+  }
+
+  registerGroupTab(tab: ProjetoRpgTabDefinition): void {
+    if (!this.groupTabs.some((t) => t.id === tab.id)) {
+      this.groupTabs.push(tab);
+    }
+  }
+
+  getRegisteredGroupTabs(): readonly ProjetoRpgTabDefinition[] {
+    return this.groupTabs;
+  }
+
+  registerEncounterTab(tab: ProjetoRpgTabDefinition): void {
+    if (!this.encounterTabs.some((t) => t.id === tab.id)) {
+      this.encounterTabs.push(tab);
+    }
+  }
+
+  getRegisteredEncounterTabs(): readonly ProjetoRpgTabDefinition[] {
+    return this.encounterTabs;
+  }
+
+  registerVehicleTab(tab: ProjetoRpgTabDefinition): void {
+    if (!this.vehicleTabs.some((t) => t.id === tab.id)) {
+      this.vehicleTabs.push(tab);
+    }
+  }
+
+  getRegisteredVehicleTabs(): readonly ProjetoRpgTabDefinition[] {
+    return this.vehicleTabs;
+  }
+
+  registerFactionTab(tab: ProjetoRpgTabDefinition): void {
+    if (!this.factionTabs.some((t) => t.id === tab.id)) {
+      this.factionTabs.push(tab);
+    }
+  }
+
+  getRegisteredFactionTabs(): readonly ProjetoRpgTabDefinition[] {
+    return this.factionTabs;
   }
 
   registerHeaderControl(control: ProjetoRpgHeaderControl): void {
@@ -212,7 +316,10 @@ export class ProjetoRpgTidyApi {
    * Toggles whether a sheet type uses the Tidy 5e Quadrone sheet by default.
    * Replaces Foundry's `DocumentSheetConfig.updateDefaultSheets`.
    */
-  useDefaultSheet(sheetType: 'character' | 'npc' | 'item', enabled = true): void {
+  useDefaultSheet(
+    sheetType: 'character' | 'npc' | 'item' | 'container' | 'group' | 'encounter' | 'vehicle' | 'faction',
+    enabled = true,
+  ): void {
     this.config.defaultSheets[sheetType] = enabled;
   }
 
@@ -220,6 +327,17 @@ export class ProjetoRpgTidyApi {
 
   loadCharacterSheet(characterId: string): Promise<IpcResult<CharacterSheetView>> {
     return this.adapter.getHostBridge().characterSheet(characterId);
+  }
+
+  loadMonsterBlock(monsterId: string): Promise<IpcResult<MonsterBlockView | null>> {
+    const bridge = this.adapter.getHostBridge();
+    if (!bridge.monsterBlock) {
+      return Promise.resolve({
+        ok: false,
+        error: { code: 'NO_HOST', message: 'Host bridge does not implement monsterBlock()' },
+      });
+    }
+    return bridge.monsterBlock(monsterId);
   }
 
   dispatchIntent(intent: ProjetoRpgIntent): Promise<string | null> {
@@ -230,17 +348,15 @@ export class ProjetoRpgTidyApi {
 
   /**
    * STUB: Handlebars tabs are Foundry VTT-specific.
-   * Use `registerCharacterTab` with a React/DOM render callback instead.
+   * Use `registerCharacterTab` (or `registerNpcTab`, `registerItemTab`, etc.) with a React render callback.
    */
   registerHandlebarsTabStub(_tabId: string): void {
     // TODO(projeto_rpg): Intentionally unsupported (no Handlebars runtime in projeto_rpg).
   }
 
-  /**
-   * STUB: Group / Encounter / Vehicle / Container sheets are not yet implemented in projeto_rpg.
-   */
-  registerGroupTabStub(_tab: ProjetoRpgTabDefinition): void {
-    // TODO(projeto_rpg): Implement if party/group sheets are added to projeto_rpg.
+  /** @deprecated Use `registerGroupTab` instead. */
+  registerGroupTabStub(tab: ProjetoRpgTabDefinition): void {
+    this.registerGroupTab(tab);
   }
 }
 

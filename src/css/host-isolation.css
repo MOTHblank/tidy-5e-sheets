@@ -1,0 +1,43 @@
+/*
+ * Host CSS isolation for `.tidy5e-sheet`.
+ *
+ * Loaded immediately before `tidy5e.css` so that:
+ * 1. Bare element rules from a host app (e.g. `projeto_rpg`'s global `button`,
+ *    `input`, `select`, `textarea`, `h2` rules in `styles.css`) do not bleed
+ *    into Tidy 5e's Quadrone layout.
+ * 2. Tidy 5e's own component selectors (loaded after this file) take precedence.
+ * 3. Native host panels inside `.tidy5e-embedded-panel` are excluded so they
+ *    retain the host app's native form/button styling.
+ */
+
+.tidy5e-sheet :is(button, input, select, textarea):not(.tidy5e-embedded-panel *) {
+  box-sizing: border-box;
+  font: inherit;
+  color: inherit;
+}
+
+.tidy5e-sheet button:not(.tidy5e-embedded-panel *) {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  margin: 0;
+  font-weight: inherit;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.tidy5e-sheet :is(input, select, textarea):not(.tidy5e-embedded-panel *) {
+  width: auto;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+}
+
+.tidy5e-sheet :is(h1, h2, h3, h4):not(.tidy5e-embedded-panel *) {
+  margin: 0;
+  text-transform: none;
+  letter-spacing: normal;
+  color: inherit;
+}

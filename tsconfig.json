@@ -17,5 +17,6 @@
     "esModuleInterop": true,
     "lib": ["DOM", "ESNext"]
   },
-  "include": ["./src/**/*.ts", "./src/**/*.svelte"]
+  "include": ["./src/**/*.ts", "./src/**/*.svelte"],
+  "exclude": ["./src/projeto-rpg/**"]
 }

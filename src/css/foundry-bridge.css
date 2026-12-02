@@ -6,6 +6,7 @@
  */
 
 @import '@fortawesome/fontawesome-free/css/all.min.css';
+@import './host-isolation.css';
 @import './tidy5e.css';
 
 /* Modal backdrop hosting the Quadrone sheet window */
@@ -23,6 +24,7 @@
 
 /* Application window shell matching Foundry's ApplicationV2 structure */
 .tidy5e-sheet.application.quadrone {
+  isolation: isolate;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -287,30 +289,72 @@
   font-size: 3rem;
 }
 
-/* Font Awesome Free fallbacks for Pro-only icon classes used in Tidy 5e */
+/* Font Awesome Free fallbacks for Pro-only icon classes used in Tidy 5e (FA 6 & FA 7) */
+.tidy5e-sheet .fa-sidebar,
+.tidy5e-sheet .fa-sidebar-flip {
+  --fa: '\f0db'; /* fa-table-columns */
+}
 .tidy5e-sheet .fa-sidebar::before,
 .tidy5e-sheet .fa-sidebar-flip::before {
-  content: '\f0db'; /* fa-table-columns */
+  content: '\f0db';
 }
 
+.tidy5e-sheet .fa-head-side-brain {
+  --fa: '\f5dc'; /* fa-brain */
+}
 .tidy5e-sheet .fa-head-side-brain::before {
-  content: '\f5dc'; /* fa-brain */
+  content: '\f5dc';
 }
 
+.tidy5e-sheet .fa-hexagon-plus {
+  --fa: '\f055'; /* fa-circle-plus */
+}
 .tidy5e-sheet .fa-hexagon-plus::before {
-  content: '\f055'; /* fa-circle-plus */
+  content: '\f055';
 }
 
+.tidy5e-sheet .fa-hexagon-minus {
+  --fa: '\f056'; /* fa-circle-minus */
+}
 .tidy5e-sheet .fa-hexagon-minus::before {
-  content: '\f056'; /* fa-circle-minus */
+  content: '\f056';
 }
 
+.tidy5e-sheet .fa-book-user {
+  --fa: '\f02d'; /* fa-book */
+}
 .tidy5e-sheet .fa-book-user::before {
-  content: '\f02d'; /* fa-book */
+  content: '\f02d';
 }
 
+.tidy5e-sheet .fa-square-user {
+  --fa: '\f2bd'; /* fa-circle-user */
+}
 .tidy5e-sheet .fa-square-user::before {
-  content: '\f2bd'; /* fa-circle-user */
+  content: '\f2bd';
+}
+
+.tidy5e-sheet .fa-sword,
+.tidy5e-sheet .fa-swords {
+  --fa: '\f66d'; /* fa-khanda */
+}
+.tidy5e-sheet .fa-sword::before,
+.tidy5e-sheet .fa-swords::before {
+  content: '\f66d';
+}
+
+.tidy5e-sheet .fa-sparkles {
+  --fa: '\e2ca'; /* fa-wand-magic-sparkles */
+}
+.tidy5e-sheet .fa-sparkles::before {
+  content: '\e2ca';
+}
+
+.tidy5e-sheet .fa-backpack {
+  --fa: '\f290'; /* fa-bag-shopping */
+}
+.tidy5e-sheet .fa-backpack::before {
+  content: '\f290';
 }
 
 /* Inline stat breakdown popover (projeto_rpg derived formula inspector) */
