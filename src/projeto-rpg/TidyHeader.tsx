@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
-import { MAX_EXHAUSTION_LEVEL } from '../../../../shared/protocol';
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import type { ProjetoRpgTabDefinition } from './ProjetoRpgTidyApi';
+import { MAX_EXHAUSTION_LEVEL } from './labels';
 import type { PortraitShape, TidyCharacterContext, TidyTabId } from './types';
 
 interface TidyHeaderProps {
   ctx: TidyCharacterContext;
   activeTab: TidyTabId;
   onSelectTab: (tab: TidyTabId) => void;
+  customTabs?: readonly ProjetoRpgTabDefinition[];
   sidebarExpanded: boolean;
   onToggleSidebar: () => void;
   onOpenScoreEditor: () => void;
@@ -31,6 +33,7 @@ export function TidyHeader({
   ctx,
   activeTab,
   onSelectTab,
+  customTabs = [],
   sidebarExpanded,
   onToggleSidebar,
   onOpenScoreEditor,
@@ -595,7 +598,7 @@ export function TidyHeader({
             <div className="hp-row flexrow aux-config">
               <div
                 className="meter progress hit-points"
-                style={{ '--bar-percentage': `${ctx.hp.pct}%` } as React.CSSProperties}
+                style={{ '--bar-percentage': `${ctx.hp.pct}%` } as CSSProperties}
               >
                 {!hpInputFocused ? (
                   <button
@@ -774,7 +777,7 @@ export function TidyHeader({
                     >
                       <div
                         className="meter progress hit-die view-only"
-                        style={{ '--bar-percentage': `${ctx.hd.pct}%` } as React.CSSProperties}
+                        style={{ '--bar-percentage': `${ctx.hd.pct}%` } as CSSProperties}
                       >
                         <span className="label">
                           <div className="value">{ctx.hd.current}</div>
@@ -786,7 +789,7 @@ export function TidyHeader({
                     </button>
                   </div>
 
-                  {(canEdit || ctx.exhaustion > 0) && (
+                  {ctx.api.config.showExhaustionBar && (canEdit || ctx.exhaustion > 0) && (
                     <div className={`exhaustion${ctx.exhaustion > 0 ? ' exhausted' : ''}`}>
                       <button
                         type="button"
@@ -804,7 +807,7 @@ export function TidyHeader({
                     </div>
                   )}
 
-                  {(canEdit || unlocked) && (
+                  {ctx.api.config.showDeathSavesToggle && (canEdit || unlocked) && (
                     <div className={`death-saves aux-config${ctx.showDeathSaves ? ' dying' : ''}`}>
                       <button
                         type="button"
@@ -865,6 +868,25 @@ export function TidyHeader({
               >
                 <i className={tab.icon} />
                 <span className="tab-title">{tab.label}</span>
+              </button>
+            );
+          })}
+          {customTabs.map((tab) => {
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                className={`item${active ? ' active' : ''}`}
+                data-tab={tab.id}
+                onClick={() => {
+                  onSelectTab(tab.id);
+                }}
+              >
+                {tab.iconClass && <i className={tab.iconClass} />}
+                <span className="tab-title">{tab.title}</span>
               </button>
             );
           })}

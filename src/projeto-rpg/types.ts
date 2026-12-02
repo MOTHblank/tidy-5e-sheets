@@ -1,10 +1,27 @@
-import type { DerivedSheet, Stat } from 'rules-engine';
-import type { Ability, Skill } from 'rules-engine/schemas';
-import type { CharacterSheetView, TableView } from '../../../../shared/ipc';
-import type { SessionCharacter } from '../../../../shared/protocol';
-import type { RollState, Roller } from '../SheetRolls';
+import type { ReactNode } from 'react';
+import type { FoundryBridgeAdapter } from './FoundryBridgeAdapter';
+import type { ProjetoRpgTidyApi } from './ProjetoRpgTidyApi';
+import type {
+  Ability,
+  CharacterSheetView,
+  InventoryLine,
+  ProjetoRpgDerivedSheet,
+  RollState,
+  Roller,
+  SessionCharacter,
+  Skill,
+  Stat,
+  TableView,
+} from './host-api';
 
-export type TidyTabId = 'actions' | 'inventory' | 'spellbook' | 'features' | 'effects' | 'biography';
+export type TidyBuiltInTabId =
+  | 'actions'
+  | 'inventory'
+  | 'spellbook'
+  | 'features'
+  | 'effects'
+  | 'biography';
+export type TidyTabId = TidyBuiltInTabId | (string & {});
 export type TidySidebarTabId = 'skills' | 'traits' | 'favorites';
 export type TidyTheme = 'theme-dark' | 'theme-light';
 export type PortraitShape = 'round' | 'square' | 'transparent' | 'token';
@@ -103,11 +120,60 @@ export interface TidySheetActions {
   rollConcentration: () => void;
 }
 
+/**
+ * Optional host-injected UI slots allowing `projeto_rpg` (or any host app) to plug
+ * its specialized sub-panels into the Tidy Quadrone sheet without creating circular
+ * or relative-path dependencies inside `tidy-5e-sheets`.
+ */
+export interface TidyHostSlots {
+  abilityScoresEditor?: (props: {
+    character: SessionCharacter;
+    isGm: boolean;
+    onDone: () => void;
+  }) => ReactNode;
+  rollToolbar?: (props: {
+    ctx: TidyCharacterContext;
+    targets: readonly { id: string; name: string }[];
+  }) => ReactNode;
+  deathSavesPanel?: (props: {
+    ctx: TidyCharacterContext;
+    currentHp: number;
+    inCombat: boolean;
+  }) => ReactNode;
+  hitDiceControl?: (props: { ctx: TidyCharacterContext }) => ReactNode;
+  resourcesControl?: (props: { ctx: TidyCharacterContext }) => ReactNode;
+  heldInspiration?: (props: { ctx: TidyCharacterContext }) => ReactNode;
+  featureUses?: (props: { ctx: TidyCharacterContext }) => ReactNode;
+  saveEffectForm?: (props: {
+    ctx: TidyCharacterContext;
+    targets: readonly { id: string; name: string }[];
+  }) => ReactNode;
+  inventoryDrawer?: (props: { ctx: TidyCharacterContext }) => ReactNode;
+  itemChargesControl?: (props: { ctx: TidyCharacterContext; line: InventoryLine }) => ReactNode;
+  itemUseForm?: (props: {
+    ctx: TidyCharacterContext;
+    line: InventoryLine;
+    onDone: () => void;
+  }) => ReactNode;
+  concentrationControl?: (props: { ctx: TidyCharacterContext }) => ReactNode;
+  spellSlotsControl?: (props: { ctx: TidyCharacterContext }) => ReactNode;
+  castSpellForm?: (props: { ctx: TidyCharacterContext }) => ReactNode;
+  buildPanel?: (props: { ctx: TidyCharacterContext }) => ReactNode;
+  conditionsControl?: (props: {
+    ctx: TidyCharacterContext;
+    combatants: readonly { tokenId: string; name: string }[];
+  }) => ReactNode;
+  adjustments?: (props: { ctx: TidyCharacterContext }) => ReactNode;
+}
+
 export interface TidyCharacterContext {
+  api: ProjetoRpgTidyApi;
+  adapter: FoundryBridgeAdapter;
+  slots: TidyHostSlots;
   view: TableView;
   character: SessionCharacter;
   sheetView: CharacterSheetView;
-  sheet: DerivedSheet;
+  sheet: ProjetoRpgDerivedSheet;
   ownerName: string;
   isGm: boolean;
   canEdit: boolean;

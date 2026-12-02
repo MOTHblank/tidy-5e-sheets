@@ -1,12 +1,24 @@
-import type { DerivedSheet } from 'rules-engine';
-import { currentHitPoints } from 'rules-engine/hit-points';
-import { availableHitDice } from 'rules-engine/rest';
-import { ABILITIES, SKILLS } from 'rules-engine/schemas';
-import type { CharacterSheetView, TableView } from '../../../../shared/ipc';
-import { MAX_EXHAUSTION_LEVEL, type SessionCharacter, TableConditionSchema } from '../../../../shared/protocol';
-import { sendIntent } from '../../store/table';
-import type { Roller } from '../SheetRolls';
-import { ABILITY_LABEL, nameOf, SENSE_LABEL, SIZE_LABEL, SKILL_LABEL } from '../sheet-labels';
+import type { FoundryBridgeAdapter } from './FoundryBridgeAdapter';
+import type {
+  CharacterSheetView,
+  ProjetoRpgDerivedSheet,
+  Roller,
+  SessionCharacter,
+  TableView,
+} from './host-api';
+import {
+  ABILITIES,
+  ABILITY_LABEL,
+  MAX_EXHAUSTION_LEVEL,
+  SKILL_LABEL,
+  SKILLS,
+  availableHitDice,
+  currentHitPoints,
+  isTableCondition,
+  nameOf,
+  senseLabel,
+  sizeLabel,
+} from './labels';
 import type {
   ModifierParts,
   TidyAbilityEntry,
@@ -56,7 +68,7 @@ export function resolveCharacterPortrait(view: TableView, characterId: string): 
   return null;
 }
 
-export function buildAbilities(sheet: DerivedSheet): TidyAbilityEntry[] {
+export function buildAbilities(sheet: ProjetoRpgDerivedSheet): TidyAbilityEntry[] {
   return ABILITIES.map((key) => {
     const stat = sheet.abilities[key];
     const saveStat = sheet.saves[key];
@@ -74,7 +86,7 @@ export function buildAbilities(sheet: DerivedSheet): TidyAbilityEntry[] {
   });
 }
 
-export function buildSkills(sheet: DerivedSheet): TidySkillEntry[] {
+export function buildSkills(sheet: ProjetoRpgDerivedSheet): TidySkillEntry[] {
   return [...SKILLS]
     .sort((a, b) => SKILL_LABEL[a].localeCompare(SKILL_LABEL[b], 'pt-BR'))
     .map((key) => {
@@ -92,7 +104,7 @@ export function buildSkills(sheet: DerivedSheet): TidySkillEntry[] {
     });
 }
 
-export function buildSpeeds(sheet: DerivedSheet): TidySpeedSenseEntry[] {
+export function buildSpeeds(sheet: ProjetoRpgDerivedSheet): TidySpeedSenseEntry[] {
   const entries: TidySpeedSenseEntry[] = [
     {
       key: 'walk',
@@ -122,17 +134,17 @@ export function buildSpeeds(sheet: DerivedSheet): TidySpeedSenseEntry[] {
   return entries;
 }
 
-export function buildSenses(sheet: DerivedSheet): TidySpeedSenseEntry[] {
+export function buildSenses(sheet: ProjetoRpgDerivedSheet): TidySpeedSenseEntry[] {
   return sheet.senses.map((s) => ({
     key: s.sense,
-    label: SENSE_LABEL[s.sense],
+    label: senseLabel(s.sense),
     value: s.range,
     units: 'ft',
   }));
 }
 
 export function buildSubtitleClasses(
-  sheet: DerivedSheet,
+  sheet: ProjetoRpgDerivedSheet,
   names: Record<string, string>,
 ): TidyClassSubtitleEntry[] {
   return sheet.classes.map((c) => {
@@ -155,7 +167,7 @@ export function buildSubtitleClasses(
 }
 
 export function computeHitDiceSummary(
-  sheet: DerivedSheet,
+  sheet: ProjetoRpgDerivedSheet,
   character: SessionCharacter,
 ): { current: number; max: number; pct: number } {
   const pools = availableHitDice(sheet.hitDice, character.hitDiceSpent);
@@ -166,7 +178,7 @@ export function computeHitDiceSummary(
 }
 
 export function computeHpSummary(
-  sheet: DerivedSheet,
+  sheet: ProjetoRpgDerivedSheet,
   character: SessionCharacter,
 ): { value: number; max: number; temp: number; pct: number } {
   const max = sheet.hpMax.total;
@@ -177,12 +189,45 @@ export function computeHpSummary(
 
 export function resolveHeaderMetadata(
   sheetView: CharacterSheetView,
-  sheet: DerivedSheet,
+  sheet: ProjetoRpgDerivedSheet,
 ): { speciesName: string | null; backgroundName: string | null; sizeLabel: string | null } {
   return {
     speciesName: sheet.speciesId ? nameOf(sheet.speciesId, sheetView.names) : null,
     backgroundName: sheet.backgroundId ? nameOf(sheet.backgroundId, sheetView.names) : null,
-    sizeLabel: sheet.size ? SIZE_LABEL[sheet.size] : null,
+    sizeLabel: sheet.size ? sizeLabel(sheet.size) : null,
+  };
+}
+
+/**
+ * Default standalone `Roller` backed by `FoundryBridgeAdapter` when a host does not
+ * supply a custom `useRoller` hook (e.g. with advantage/target/rider toolbar state).
+ */
+export function createDefaultRoller(
+  characterId: string,
+  adapter: FoundryBridgeAdapter,
+  onError: (msg: string | null) => void,
+): Roller {
+  const report = (promise: Promise<string | null>): void => {
+    void promise.then((err) => {
+      if (err) onError(err);
+    });
+  };
+
+  return {
+    roll: (target) => {
+      report(
+        adapter.dispatch({
+          kind: 'roll.d20',
+          data: { characterId, target, visibility: 'public' },
+        }),
+      );
+    },
+    attack: (attack) => {
+      report(adapter.rollAttack(characterId, attack.instanceId));
+    },
+    damage: (instanceId, critical) => {
+      report(adapter.rollDamage(characterId, instanceId, critical));
+    },
   };
 }
 
@@ -205,16 +250,16 @@ function parseDeltaOrAbsolute(raw: string, current: number): { delta: number } |
 
 export function createTidyActions(params: {
   character: SessionCharacter;
-  sheet: DerivedSheet;
+  sheet: ProjetoRpgDerivedSheet;
+  adapter: FoundryBridgeAdapter;
   roller: Roller | undefined;
   onError: (msg: string | null) => void;
 }): TidySheetActions {
-  const { character, sheet, roller, onError } = params;
+  const { character, sheet, adapter, roller, onError } = params;
   const characterId = character.id;
-  const target = { characterId };
 
-  const dispatch = async (intent: Parameters<typeof sendIntent>[0]): Promise<string | null> => {
-    const err = await sendIntent(intent);
+  const run = async (action: Promise<string | null>): Promise<string | null> => {
+    const err = await action;
     onError(err);
     return err;
   };
@@ -223,11 +268,11 @@ export function createTidyActions(params: {
     rename: async (name) => {
       const trimmed = name.trim();
       if (trimmed === '' || trimmed === character.name) return null;
-      return dispatch({ kind: 'character.update', data: { characterId, name: trimmed } });
+      return run(adapter.renameCharacter(characterId, trimmed));
     },
 
     remove: async () => {
-      return dispatch({ kind: 'character.remove', data: { characterId } });
+      return run(adapter.removeCharacter(characterId));
     },
 
     applyHpValue: async (rawInput) => {
@@ -235,15 +280,9 @@ export function createTidyActions(params: {
       const parsed = parseDeltaOrAbsolute(rawInput, current);
       if (!parsed || parsed.delta === 0) return null;
       if (parsed.delta < 0) {
-        return dispatch({
-          kind: 'hp.change',
-          data: { target, change: { kind: 'damage', amount: Math.abs(parsed.delta) } },
-        });
+        return run(adapter.changeHitPoints(characterId, 'damage', Math.abs(parsed.delta)));
       }
-      return dispatch({
-        kind: 'hp.change',
-        data: { target, change: { kind: 'healing', amount: parsed.delta } },
-      });
+      return run(adapter.changeHitPoints(characterId, 'healing', parsed.delta));
     },
 
     applyTempHp: async (rawInput) => {
@@ -259,117 +298,119 @@ export function createTidyActions(params: {
         if (!Number.isFinite(parsed) || parsed < 0) return null;
         nextTemp = parsed;
       }
-      return dispatch({
-        kind: 'hp.change',
-        data: { target, change: { kind: 'temp', amount: nextTemp } },
-      });
+      return run(adapter.changeHitPoints(characterId, 'temp', nextTemp));
     },
 
     applyTempMaxStub: () => {
-      // TODO(projeto_rpg): Add tempmax HP override intent or adjustment helper.
-      const msg = 'Ajuste de PV máximo temporário (Temp Max) ainda não suportado pelo protocolo; use Ajustes do Mestre.';
-      onError(msg);
-      return Promise.resolve(msg);
+      return run(adapter.setTempMaxHpStub(characterId, 0));
     },
 
     setExhaustion: async (level) => {
       const clamped = Math.max(0, Math.min(MAX_EXHAUSTION_LEVEL, Math.round(level)));
-      return dispatch({ kind: 'exhaustion.set', data: { target, level: clamped } });
+      return run(adapter.setExhaustion(characterId, clamped));
     },
 
     toggleCondition: async (condition, active) => {
-      const parsed = TableConditionSchema.safeParse(condition);
-      if (!parsed.success) return null;
-      if (active) {
-        return dispatch({ kind: 'condition.remove', data: { target, condition: parsed.data } });
-      }
-      return dispatch({ kind: 'condition.add', data: { target, condition: parsed.data } });
+      if (!isTableCondition(condition)) return null;
+      return run(adapter.toggleCondition(characterId, condition, active));
     },
 
     setDeathSaves: async (successes, failures) => {
       const clampedS = Math.max(0, Math.min(3, successes));
       const clampedF = Math.max(0, Math.min(3, failures));
-      return dispatch({
-        kind: 'death.set',
-        data: {
-          characterId,
-          deathSaves: {
-            successes: clampedS,
-            failures: clampedF,
-            stable: clampedS >= 3,
-            dead: clampedF >= 3,
-          },
-        },
-      });
+      return run(
+        adapter.setDeathSaves(characterId, {
+          successes: clampedS,
+          failures: clampedF,
+          stable: clampedS >= 3,
+          dead: clampedF >= 3,
+        }),
+      );
     },
 
     resetDeathSaves: async () => {
-      return dispatch({
-        kind: 'death.set',
-        data: {
-          characterId,
-          deathSaves: { successes: 0, failures: 0, stable: false, dead: false },
-        },
-      });
+      return run(
+        adapter.setDeathSaves(characterId, {
+          successes: 0,
+          failures: 0,
+          stable: false,
+          dead: false,
+        }),
+      );
     },
 
     rollDeathSave: () => {
-      roller?.roll({ kind: 'death_save' });
+      if (roller) {
+        roller.roll({ kind: 'death_save' });
+      } else {
+        void run(adapter.rollDeathSave(characterId));
+      }
     },
 
     startRest: async (kind) => {
-      return dispatch({ kind: 'rest.start', data: { kind, characterIds: [characterId] } });
+      return run(adapter.startRest(characterId, kind));
     },
 
     toggleEquip: async (instanceId, equipped) => {
-      return dispatch({ kind: 'inventory.update', data: { characterId, instanceId, equipped } });
+      return run(adapter.updateInventoryItem(characterId, instanceId, { equipped }));
     },
 
     toggleAttune: async (instanceId, attuned) => {
-      return dispatch({ kind: 'inventory.update', data: { characterId, instanceId, attuned } });
+      return run(adapter.updateInventoryItem(characterId, instanceId, { attuned }));
     },
 
     setQuantity: async (instanceId, quantity) => {
-      return dispatch({
-        kind: 'inventory.update',
-        data: { characterId, instanceId, quantity: Math.max(1, Math.floor(quantity)) },
-      });
+      return run(
+        adapter.updateInventoryItem(characterId, instanceId, {
+          quantity: Math.max(1, Math.floor(quantity)),
+        }),
+      );
     },
 
     removeItem: async (instanceId) => {
-      return dispatch({ kind: 'inventory.remove', data: { characterId, instanceId } });
+      return run(adapter.removeInventoryItem(characterId, instanceId));
     },
 
     updateCurrency: async (currency) => {
-      return dispatch({ kind: 'inventory.currency', data: { characterId, currency } });
+      return run(adapter.updateCurrency(characterId, currency));
     },
 
     rollAbility: (ability) => {
-      // TODO(projeto_rpg): Add `kind: 'ability'` to SheetRollTarget so raw ability checks
-      // get native advantage/disadvantage/exhaustion rules from the Host rules-engine.
       const mod = sheet.abilities[ability].modifier;
-      const formula = mod === 0 ? '1d20' : mod > 0 ? `1d20+${mod}` : `1d20${mod}`;
-      void dispatch({
-        kind: 'dice.roll',
-        data: { formula, label: `${character.name} · ${ABILITY_LABEL[ability].long}`, visibility: 'public' },
-      });
+      void run(adapter.rollAbilityCheck(character.name, ABILITY_LABEL[ability].long, mod));
     },
 
     rollSave: (ability) => {
-      roller?.roll({ kind: 'save', ability });
+      if (roller) {
+        roller.roll({ kind: 'save', ability });
+      } else {
+        void run(adapter.rollSave(characterId, ability));
+      }
     },
 
     rollSkill: (skill) => {
-      roller?.roll({ kind: 'skill', skill });
+      if (roller) {
+        roller.roll({ kind: 'skill', skill });
+      } else {
+        void run(adapter.rollSkill(characterId, skill));
+      }
     },
 
     rollInitiative: () => {
-      roller?.roll({ kind: 'initiative' });
+      if (roller) {
+        roller.roll({ kind: 'initiative' });
+      } else {
+        void run(adapter.rollInitiative(characterId));
+      }
     },
 
     rollConcentration: () => {
       // Concentration save is a Constitution saving throw in 5e.
-      roller?.roll({ kind: 'save', ability: 'con' });
+      if (roller) {
+        roller.roll({ kind: 'save', ability: 'con' });
+      } else {
+        void run(adapter.rollSave(characterId, 'con'));
+      }
     },
   };
 }

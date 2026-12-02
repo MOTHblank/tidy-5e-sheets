@@ -1,17 +1,18 @@
 import { useState } from 'react';
-import { BuildPanel } from '../../BuildPanel';
-import { humanizeId } from '../../sheet-labels';
+import { humanizeId } from '../labels';
 import type { TidyCharacterContext } from '../types';
 
 export function FeaturesTab({ ctx }: { ctx: TidyCharacterContext }) {
-  const { character, sheet, sheetView, canEdit, setDetail } = ctx;
+  const { sheet, canEdit, setDetail, slots } = ctx;
   const [search, setSearch] = useState('');
   const [expandedKeys, setExpandedKeys] = useState<ReadonlySet<string>>(new Set());
 
   const query = search.trim().toLowerCase();
+  const pending = sheet.pending ?? [];
+  const issues = sheet.issues ?? [];
 
   // Group features by source name
-  const grouped = new Map<string, typeof sheet.features>();
+  const grouped = new Map<string, (typeof sheet.features)[number][]>();
   for (const entry of sheet.features) {
     if (
       query !== '' &&
@@ -53,13 +54,13 @@ export function FeaturesTab({ ctx }: { ctx: TidyCharacterContext }) {
 
       <div className="tab-content">
         {/* Pending Choices & Issues */}
-        {!canEdit && (sheet.pending.length > 0 || sheet.issues.length > 0) && (
+        {!canEdit && (pending.length > 0 || issues.length > 0) && (
           <div className="tidy5e-embedded-panel">
-            {sheet.pending.length > 0 && (
+            {pending.length > 0 && (
               <>
                 <h4 className="font-title-small color-text-gold">Escolhas pendentes</h4>
                 <ul className="unlist">
-                  {sheet.pending.map((p, i) => (
+                  {pending.map((p, i) => (
                     <li key={i} className="font-default-small">
                       {p.source.name}: {humanizeId(p.choiceId)} ({p.count})
                     </li>
@@ -67,7 +68,7 @@ export function FeaturesTab({ ctx }: { ctx: TidyCharacterContext }) {
                 </ul>
               </>
             )}
-            {sheet.issues.map((issue, i) => (
+            {issues.map((issue, i) => (
               <p key={i} className={issue.severity === 'error' ? 'error' : 'color-text-lighter font-default-small'}>
                 {issue.message}
               </p>
@@ -76,16 +77,9 @@ export function FeaturesTab({ ctx }: { ctx: TidyCharacterContext }) {
         )}
 
         {/* Build / Level-up Panel (projeto_rpg derived choices) */}
-        {canEdit && (
+        {canEdit && slots.buildPanel && (
           <div className="tidy5e-embedded-panel">
-            <BuildPanel
-              record={character}
-              view={sheetView}
-              sheet={sheet}
-              onDetail={(title, text) => {
-                setDetail({ title, text });
-              }}
-            />
+            {slots.buildPanel({ ctx })}
           </div>
         )}
 

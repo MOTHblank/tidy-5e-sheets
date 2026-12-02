@@ -1,8 +1,5 @@
 import { useState } from 'react';
-import type { InventoryLine } from 'rules-engine';
-import { Inventory } from '../../Inventory';
-import { ItemChargesControl } from '../../ItemCharges';
-import { ItemUseForm } from '../../ItemUse';
+import type { InventoryLine } from '../host-api';
 import type { TidyCharacterContext } from '../types';
 
 const KIND_GROUPS: readonly { kind: NonNullable<InventoryLine['kind']>; label: string; icon: string }[] = [
@@ -25,7 +22,7 @@ const canEquip = (line: InventoryLine): boolean =>
   line.kind === 'weapon' || line.kind === 'armor' || line.kind === 'magic_item';
 
 export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
-  const { character, sheet, view, canEdit, actions } = ctx;
+  const { character, sheet, canEdit, actions, slots } = ctx;
   const [search, setSearch] = useState('');
   const [showAddDrawer, setShowAddDrawer] = useState(false);
   const [usingId, setUsingId] = useState<string | null>(null);
@@ -72,7 +69,7 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
             }}
           />
         </div>
-        {canEdit && (
+        {canEdit && slots.inventoryDrawer && (
           <button
             type="button"
             className={`button button-small ${showAddDrawer ? 'button-primary' : 'button-secondary'}`}
@@ -88,9 +85,9 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
 
       <div className="tab-content">
         {/* Full projeto_rpg Compendium Add-Item Drawer */}
-        {showAddDrawer && canEdit && (
+        {showAddDrawer && canEdit && slots.inventoryDrawer && (
           <div className="tidy5e-embedded-panel">
-            <Inventory character={character} sheet={sheet} state={view.state} canEdit={canEdit} />
+            {slots.inventoryDrawer({ ctx })}
           </div>
         )}
 
@@ -196,7 +193,7 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
                               </div>
 
                               <div className="tidy-table-cell flexrow" style={{ width: '7rem', justifyContent: 'flex-end', gap: '0.2rem' }}>
-                                {canEdit && line.use && (
+                                {canEdit && line.use !== undefined && slots.itemUseForm !== undefined && (
                                   <button
                                     type="button"
                                     className="button button-borderless button-icon-only"
@@ -252,28 +249,24 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
                             </div>
 
                             {/* Charges & Item Use controls when applicable */}
-                            {canEdit && (line.charges || (line.use && usingId === line.instanceId)) && (
-                              <div className="flexrow" style={{ gap: '0.5rem', paddingLeft: '1.75rem', flexWrap: 'wrap' }}>
-                                {line.charges && (
-                                  <ItemChargesControl
-                                    character={character}
-                                    line={line}
-                                    charges={line.charges}
-                                  />
-                                )}
-                                {line.use && usingId === line.instanceId && (
-                                  <ItemUseForm
-                                    character={character}
-                                    line={line}
-                                    use={line.use}
-                                    state={view.state}
-                                    onDone={() => {
-                                      setUsingId(null);
-                                    }}
-                                  />
-                                )}
-                              </div>
-                            )}
+                            {canEdit &&
+                              ((line.charges !== undefined && slots.itemChargesControl !== undefined) ||
+                                (line.use !== undefined &&
+                                  usingId === line.instanceId &&
+                                  slots.itemUseForm !== undefined)) && (
+                                <div className="flexrow" style={{ gap: '0.5rem', paddingLeft: '1.75rem', flexWrap: 'wrap' }}>
+                                  {line.charges !== undefined && slots.itemChargesControl?.({ ctx, line })}
+                                  {line.use !== undefined &&
+                                    usingId === line.instanceId &&
+                                    slots.itemUseForm?.({
+                                      ctx,
+                                      line,
+                                      onDone: () => {
+                                        setUsingId(null);
+                                      },
+                                    })}
+                                </div>
+                              )}
                           </div>
                         );
                       })}
@@ -333,7 +326,7 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
           ))}
         </div>
 
-        {canEdit && (
+        {canEdit && slots.inventoryDrawer && (
           <div className="footer-content-right flexrow flexshrink">
             <button
               type="button"

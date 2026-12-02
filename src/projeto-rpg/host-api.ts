@@ -28,6 +28,43 @@ export type Skill =
   | 'stealth'
   | 'survival';
 
+export type TableCondition =
+  | 'blinded'
+  | 'charmed'
+  | 'deafened'
+  | 'frightened'
+  | 'grappled'
+  | 'incapacitated'
+  | 'invisible'
+  | 'paralyzed'
+  | 'petrified'
+  | 'poisoned'
+  | 'prone'
+  | 'restrained'
+  | 'stunned'
+  | 'unconscious';
+
+export type Condition = TableCondition | 'exhaustion';
+
+export type DamageType =
+  | 'acid'
+  | 'bludgeoning'
+  | 'cold'
+  | 'fire'
+  | 'force'
+  | 'lightning'
+  | 'necrotic'
+  | 'piercing'
+  | 'poison'
+  | 'psychic'
+  | 'radiant'
+  | 'slashing'
+  | 'thunder';
+
+export type Sense = 'blindsight' | 'darkvision' | 'tremorsense' | 'truesight';
+
+export type Size = 'tiny' | 'small' | 'medium' | 'large' | 'huge' | 'gargantuan';
+
 export type Role = 'gm' | 'player';
 
 export type IpcError = { code: string; message: string };
@@ -135,6 +172,44 @@ export interface TableView {
   state: SessionState;
 }
 
+export interface VisionProfile {
+  blinded: boolean;
+  normalRangeFeet: number | null;
+  darkvisionFeet: number;
+  magicalDarknessVisionFeet: number;
+  blindsightFeet: number;
+  tremorsenseFeet: number;
+  truesightFeet: number;
+}
+
+export interface InventoryLine {
+  instanceId: string;
+  name: string;
+  kind?: 'weapon' | 'armor' | 'tool' | 'gear' | 'magic_item';
+  quantity: number;
+  equipped: boolean;
+  attuned: boolean;
+  requiresAttunement: boolean;
+  use?: unknown;
+  charges?: unknown;
+}
+
+export interface WeaponAttack {
+  instanceId: string;
+  name: string;
+  proficient: boolean;
+  pact?: boolean;
+  attack: Stat;
+  damage: { dice: string; type: string; bonus: Stat };
+  extraDamage: readonly { dice: string; type: string }[];
+  damageTypes?: readonly string[];
+  reach: number;
+  range?: { normal: number; long: number };
+  versatileDice?: string;
+  mastery?: { available: boolean; property: string };
+  riders?: readonly unknown[];
+}
+
 export interface ProjetoRpgDerivedSheet {
   level: number;
   speciesId?: string;
@@ -162,31 +237,16 @@ export interface ProjetoRpgDerivedSheet {
     }
   >;
   senses: readonly { sense: string; range: number }[];
+  vision?: VisionProfile;
   classes: readonly { classId: string; subclassId?: string; level: number }[];
   hitDice: readonly { die: number; count: number }[];
   attunement: { used: number; limit: number };
-  inventory: readonly {
-    instanceId: string;
-    name: string;
-    kind?: 'weapon' | 'armor' | 'tool' | 'gear' | 'magic_item';
-    quantity: number;
-    equipped: boolean;
-    attuned: boolean;
-    requiresAttunement: boolean;
-  }[];
-  attacks: readonly {
-    instanceId: string;
-    name: string;
-    proficient: boolean;
-    pact?: boolean;
-    attack: Stat;
-    damage: { dice: string; type: string; bonus: Stat };
-    extraDamage: readonly { dice: string; type: string }[];
-    reach: number;
-    range?: { normal: number; long: number };
-    versatileDice?: string;
-    mastery?: { available: boolean; property: string };
-  }[];
+  inventory: readonly InventoryLine[];
+  attacks: readonly WeaponAttack[];
+  attackAction?: { attacks: number; pactAttacks: number };
+  masterySwap?: unknown;
+  resources?: readonly unknown[];
+  slotConversion?: unknown;
   spellcasting: {
     classes: readonly {
       classId: string;
@@ -206,6 +266,8 @@ export interface ProjetoRpgDerivedSheet {
     feature: { id: string; name: string; description: string };
   }[];
   feats: readonly { source: { name: string } }[];
+  pending?: readonly { source: { name: string }; choiceId: string; count: number }[];
+  issues?: readonly { severity: string; message: string }[];
   defenses: {
     resistances: readonly { damageType: string }[];
     damageImmunities: readonly { damageType: string }[];
@@ -225,6 +287,25 @@ export interface CharacterSheetView {
   sheet: ProjetoRpgDerivedSheet | null;
   names: Record<string, string>;
   details?: Record<string, string>;
+}
+
+export type SheetRollTarget =
+  | { kind: 'initiative' }
+  | { kind: 'death_save' }
+  | { kind: 'save'; ability: Ability }
+  | { kind: 'skill'; skill: Skill }
+  | { kind: 'attack'; instanceId: string };
+
+export interface Roller {
+  roll: (target: SheetRollTarget) => void;
+  attack: (attack: WeaponAttack) => void;
+  damage: (instanceId: string, critical: boolean) => void;
+}
+
+export interface RollState {
+  roller: Roller;
+  error?: string | null;
+  [key: string]: unknown;
 }
 
 export type ProjetoRpgIntent =
@@ -269,12 +350,7 @@ export type ProjetoRpgIntent =
       kind: 'roll.d20';
       data: {
         characterId: string;
-        target:
-          | { kind: 'initiative' }
-          | { kind: 'death_save' }
-          | { kind: 'save'; ability: Ability }
-          | { kind: 'skill'; skill: Skill }
-          | { kind: 'attack'; instanceId: string };
+        target: SheetRollTarget;
         visibility: 'public' | 'gm';
         advantage?: boolean;
         disadvantage?: boolean;

@@ -1,18 +1,17 @@
 import { useState } from 'react';
-import { CastSpellForm } from '../../Casting';
-import { ConcentrationControl } from '../../Concentration';
-import { SpellSlotsControl } from '../../SpellSlots';
-import { ABILITY_LABEL, nameOf, signed } from '../../sheet-labels';
+import { ABILITY_LABEL, nameOf, signed } from '../labels';
 import type { TidyCharacterContext } from '../types';
 
 export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
-  const { character, sheet, sheetView, canEdit, setDetail } = ctx;
+  const { sheet, sheetView, canEdit, setDetail, slots } = ctx;
   const { names } = sheetView;
   const [search, setSearch] = useState('');
   const query = search.trim().toLowerCase();
 
   const { classes, granted } = sheet.spellcasting;
   const hasAnyMagic = classes.length > 0 || granted.length > 0;
+  const hasSlotControls =
+    slots.concentrationControl !== undefined || slots.spellSlotsControl !== undefined;
 
   return (
     <div className="tidy-tab active" data-tab="spellbook">
@@ -42,29 +41,17 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
         ) : (
           <div className="tidy-table-container">
             {/* Concentration & Spell Slots */}
-            <div className="tidy5e-embedded-panel">
-              <ConcentrationControl
-                characterId={character.id}
-                current={character.concentration}
-                spells={sheet.spellcasting.concentration.map((id) => ({
-                  id,
-                  name: names[id] ?? id,
-                }))}
-                canEdit={canEdit}
-              />
-              <SpellSlotsControl
-                character={character}
-                spellcasting={sheet.spellcasting}
-                canEdit={canEdit}
-                conversion={sheet.slotConversion}
-                resources={sheet.resources}
-              />
-            </div>
+            {hasSlotControls && (
+              <div className="tidy5e-embedded-panel">
+                {slots.concentrationControl?.({ ctx })}
+                {slots.spellSlotsControl?.({ ctx })}
+              </div>
+            )}
 
             {/* Cast Spell / Metamagic / Upcasting Form */}
-            {canEdit && (
+            {canEdit && slots.castSpellForm && (
               <div className="tidy5e-embedded-panel">
-                <CastSpellForm character={character} sheet={sheet} names={names} />
+                {slots.castSpellForm({ ctx })}
               </div>
             )}
 

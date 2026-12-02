@@ -1,15 +1,15 @@
-import { MAX_EXHAUSTION_LEVEL, TableConditionSchema } from '../../../../../shared/protocol';
-import { combatantOptions } from '../../../canvas/conditions';
-import { Adjustments } from '../../Adjustments';
-import { ConditionsControl } from '../../Conditions';
-import { CONDITION_LABEL } from '../../sheet-labels';
+import {
+  CONDITION_LABEL,
+  MAX_EXHAUSTION_LEVEL,
+  TABLE_CONDITIONS,
+  combatantOptions,
+} from '../labels';
 import type { TidyCharacterContext } from '../types';
 
-const ALL_CONDITIONS = TableConditionSchema.options;
-
 export function EffectsTab({ ctx }: { ctx: TidyCharacterContext }) {
-  const { character, view, canEdit, isGm, actions } = ctx;
+  const { character, view, canEdit, actions, slots } = ctx;
   const activeSet = new Set(character.conditions.active.map((a) => a.condition));
+  const combatants = combatantOptions(view.state);
 
   return (
     <div className="tidy-tab active" data-tab="effects">
@@ -24,7 +24,7 @@ export function EffectsTab({ ctx }: { ctx: TidyCharacterContext }) {
             </header>
 
             <ul className="conditions-list">
-              {ALL_CONDITIONS.map((condition) => {
+              {TABLE_CONDITIONS.map((condition) => {
                 const isActive = activeSet.has(condition);
                 return (
                   <li
@@ -90,24 +90,21 @@ export function EffectsTab({ ctx }: { ctx: TidyCharacterContext }) {
           </section>
 
           {/* Combat duration picker for conditions */}
-          {canEdit && combatantOptions(view.state).length > 0 && (
+          {canEdit && combatants.length > 0 && slots.conditionsControl && (
             <div className="tidy5e-embedded-panel">
               <h4 className="font-title-small color-text-gold" style={{ marginBottom: '0.35rem' }}>
                 Condições com duração em combate
               </h4>
-              <ConditionsControl
-                target={{ characterId: character.id }}
-                state={character.conditions}
-                canEdit={canEdit}
-                combatants={combatantOptions(view.state)}
-              />
+              {slots.conditionsControl({ ctx, combatants })}
             </div>
           )}
 
           {/* GM Adjustments (Active Effects equivalent in projeto_rpg) */}
-          <div className="tidy5e-embedded-panel">
-            <Adjustments character={character} isGm={isGm} canEdit={canEdit} />
-          </div>
+          {slots.adjustments && (
+            <div className="tidy5e-embedded-panel">
+              {slots.adjustments({ ctx })}
+            </div>
+          )}
         </div>
       </div>
     </div>

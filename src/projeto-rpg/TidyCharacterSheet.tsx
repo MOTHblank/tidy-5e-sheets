@@ -1,25 +1,28 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { CharacterSheetView, TableView } from '../../../../shared/ipc';
-import '../../styles/tidy5e/foundry-bridge.css';
-import { AbilityScoresEditor } from '../AbilityScoresEditor';
-import { useRoller } from '../SheetRolls';
-import { signed } from '../sheet-labels';
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import '../css/foundry-bridge.css';
 import {
+  type ProjetoRpgTidyApi,
+  tidy5eProjetoRpgApi,
+} from './ProjetoRpgTidyApi';
+import { TidyHeader } from './TidyHeader';
+import { TidySidebar } from './TidySidebar';
+import {
+  EMPTY_BIO_STUB,
   buildAbilities,
-  buildSkills,
   buildSenses,
+  buildSkills,
   buildSpeeds,
   buildSubtitleClasses,
   computeHitDiceSummary,
   computeHpSummary,
+  createDefaultRoller,
   createTidyActions,
-  EMPTY_BIO_STUB,
   resolveCharacterPortrait,
   resolveHeaderMetadata,
   splitModifier,
 } from './adapter';
-import { TidyHeader } from './TidyHeader';
-import { TidySidebar } from './TidySidebar';
+import type { CharacterSheetView, RollState, TableView } from './host-api';
+import { signed } from './labels';
 import { ActionsTab } from './tabs/ActionsTab';
 import { BiographyTab } from './tabs/BiographyTab';
 import { EffectsTab } from './tabs/EffectsTab';
@@ -31,20 +34,35 @@ import type {
   SheetDetail,
   TidyBiographyStub,
   TidyCharacterContext,
+  TidyHostSlots,
   TidyTabId,
   TidyTheme,
 } from './types';
+
+export interface TidyCharacterSheetProps {
+  view: TableView;
+  characterId: string;
+  onClose: () => void;
+  /** Optional `ProjetoRpgTidyApi` instance (defaults to the `tidy5eProjetoRpgApi` singleton). */
+  api?: ProjetoRpgTidyApi;
+  /** Optional host-injected React sub-panels (BuildPanel, RollToolbar, CastSpellForm, etc.). */
+  slots?: TidyHostSlots;
+  /** Optional host roll state (e.g. from `projeto_rpg`'s `useRoller`). Defaults to a `FoundryBridgeAdapter`-backed roller. */
+  rollState?: RollState;
+}
 
 type Load =
   | { status: 'loading' }
   | { status: 'ready'; view: CharacterSheetView }
   | { status: 'error'; message: string };
 
-function useSheet(characterId: string, revision: string): Load {
+const EMPTY_SLOTS: TidyHostSlots = {};
+
+function useSheet(api: ProjetoRpgTidyApi, characterId: string, revision: string): Load {
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   useEffect(() => {
     let alive = true;
-    void window.vtt.characterSheet(characterId).then((result) => {
+    void api.loadCharacterSheet(characterId).then((result) => {
       if (!alive) return;
       setLoad(
         result.ok
@@ -55,7 +73,7 @@ function useSheet(characterId: string, revision: string): Load {
     return () => {
       alive = false;
     };
-  }, [characterId, revision]);
+  }, [api, characterId, revision]);
   return load;
 }
 
@@ -64,7 +82,9 @@ function readLocalSet(key: string): Set<string> {
     const raw = window.localStorage.getItem(key);
     if (!raw) return new Set();
     const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? new Set(parsed.filter((x): x is string => typeof x === 'string')) : new Set();
+    return Array.isArray(parsed)
+      ? new Set(parsed.filter((x): x is string => typeof x === 'string'))
+      : new Set();
   } catch {
     return new Set();
   }
@@ -86,21 +106,20 @@ export function TidyCharacterSheet({
   view,
   characterId,
   onClose,
-}: {
-  view: TableView;
-  characterId: string;
-  onClose: () => void;
-}) {
+  api = tidy5eProjetoRpgApi,
+  slots = EMPTY_SLOTS,
+  rollState,
+}: TidyCharacterSheetProps) {
   const record = view.state.characters[characterId];
   const isGm = view.info.role === 'gm';
   const canEdit = record !== undefined && (isGm || record.ownerId === view.info.playerId);
-  const load = useSheet(characterId, JSON.stringify(record ?? null));
+  const load = useSheet(api, characterId, JSON.stringify(record ?? null));
 
   const [activeTab, setActiveTab] = useState<TidyTabId>('actions');
   const [sidebarExpanded, setSidebarExpanded] = useState(true);
   const [unlocked, setUnlocked] = useState(false);
-  const [theme, setTheme] = useState<TidyTheme>('theme-dark');
-  const [portraitShape, setPortraitShape] = useState<PortraitShape>('round');
+  const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
+  const [portraitShape, setPortraitShape] = useState<PortraitShape>(api.config.defaultPortraitShape);
   const [showDeathSaves, setShowDeathSaves] = useState(false);
   const [editingScores, setEditingScores] = useState(false);
   const [detail, setDetail] = useState<SheetDetail | null>(null);
@@ -111,7 +130,18 @@ export function TidyCharacterSheet({
   const [favorites, setFavorites] = useState<ReadonlySet<string>>(() => readLocalSet(favStorageKey));
   const [bioStub, setBioStub] = useState<TidyBiographyStub>(() => readLocalBio(bioStorageKey));
 
-  const rolls = useRoller(characterId);
+  useEffect(() => {
+    api.adapter.setUserIsGm(isGm);
+  }, [api, isGm]);
+
+  const fallbackRollState = useMemo<RollState>(
+    () => ({
+      roller: createDefaultRoller(characterId, api.adapter, setErrorBanner),
+      error: errorBanner,
+    }),
+    [characterId, api.adapter, errorBanner],
+  );
+  const rolls = rollState ?? fallbackRollState;
   const roller = canEdit ? rolls.roller : undefined;
 
   useEffect(() => {
@@ -131,31 +161,37 @@ export function TidyCharacterSheet({
     };
   }, [onClose, detail]);
 
-  const toggleFavorite = useCallback((id: string): void => {
-    setFavorites((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      try {
-        window.localStorage.setItem(favStorageKey, JSON.stringify([...next]));
-      } catch {
-        // Ignore storage quota errors
-      }
-      return next;
-    });
-  }, [favStorageKey]);
+  const toggleFavorite = useCallback(
+    (id: string): void => {
+      setFavorites((prev) => {
+        const next = new Set(prev);
+        if (next.has(id)) next.delete(id);
+        else next.add(id);
+        try {
+          window.localStorage.setItem(favStorageKey, JSON.stringify([...next]));
+        } catch {
+          // Ignore storage quota errors
+        }
+        return next;
+      });
+    },
+    [favStorageKey],
+  );
 
-  const setBioStubField = useCallback((field: keyof TidyBiographyStub, value: string): void => {
-    setBioStub((prev) => {
-      const next = { ...prev, [field]: value };
-      try {
-        window.localStorage.setItem(bioStorageKey, JSON.stringify(next));
-      } catch {
-        // Ignore storage quota errors
-      }
-      return next;
-    });
-  }, [bioStorageKey]);
+  const setBioStubField = useCallback(
+    (field: keyof TidyBiographyStub, value: string): void => {
+      setBioStub((prev) => {
+        const next = { ...prev, [field]: value };
+        try {
+          window.localStorage.setItem(bioStorageKey, JSON.stringify(next));
+        } catch {
+          // Ignore storage quota errors
+        }
+        return next;
+      });
+    },
+    [bioStorageKey],
+  );
 
   const sheetView = load.status === 'ready' ? load.view : null;
   const sheet = sheetView?.sheet ?? null;
@@ -168,10 +204,14 @@ export function TidyCharacterSheet({
     const actions = createTidyActions({
       character: record,
       sheet,
+      adapter: api.adapter,
       roller,
       onError: setErrorBanner,
     });
     return {
+      api,
+      adapter: api.adapter,
+      slots,
       view,
       character: record,
       sheetView,
@@ -216,6 +256,8 @@ export function TidyCharacterSheet({
       setBioStubField,
     };
   }, [
+    api,
+    slots,
     record,
     sheetView,
     sheet,
@@ -240,7 +282,19 @@ export function TidyCharacterSheet({
   if (!record) return null;
 
   const ownerName = view.state.players[record.ownerId]?.displayName ?? 'Desconhecido';
-  const showScoreEditor = canEdit && (record.baseScores === null || editingScores);
+  const showScoreEditor =
+    canEdit && slots.abilityScoresEditor !== undefined && (record.baseScores === null || editingScores);
+
+  const registeredHeaderControls = ctx
+    ? api.getRegisteredHeaderControls().filter((c) => (c.visible ? c.visible(ctx) : true))
+    : [];
+  const registeredTabs = ctx
+    ? api.getRegisteredCharacterTabs().filter((t) => (t.enabled ? t.enabled(ctx) : true))
+    : [];
+  const registeredContent = ctx
+    ? api.getRegisteredCharacterContent().filter((c) => (c.enabled ? c.enabled(ctx) : true))
+    : [];
+  const activeCustomTab = registeredTabs.find((t) => t.id === activeTab);
 
   const handleDelete = (): void => {
     if (!window.confirm(`Excluir ${record.name}? Isso não pode ser desfeito.`)) return;
@@ -274,6 +328,22 @@ export function TidyCharacterSheet({
           </div>
 
           <div className="window-controls">
+            {registeredHeaderControls.map((control) => (
+              <button
+                key={control.id}
+                type="button"
+                className="header-control"
+                title={control.label}
+                aria-label={control.label}
+                onClick={() => {
+                  control.onClick(ctx);
+                }}
+              >
+                <i className={control.icon} />
+                <span>{control.label}</span>
+              </button>
+            ))}
+
             {canEdit && (
               <button
                 type="button"
@@ -352,17 +422,16 @@ export function TidyCharacterSheet({
             </div>
           )}
 
-          {showScoreEditor && (
+          {showScoreEditor && slots.abilityScoresEditor && (
             <div style={{ padding: '0.75rem 1rem', overflowY: 'auto' }}>
               <div className="tidy5e-embedded-panel">
-                <AbilityScoresEditor
-                  key={record.baseScores?.method ?? 'none'}
-                  character={record}
-                  isGm={isGm}
-                  onDone={() => {
+                {slots.abilityScoresEditor({
+                  character: record,
+                  isGm,
+                  onDone: () => {
                     setEditingScores(false);
-                  }}
-                />
+                  },
+                })}
               </div>
             </div>
           )}
@@ -391,6 +460,7 @@ export function TidyCharacterSheet({
                 ctx={ctx}
                 activeTab={activeTab}
                 onSelectTab={setActiveTab}
+                customTabs={registeredTabs}
                 sidebarExpanded={sidebarExpanded}
                 onToggleSidebar={() => {
                   setSidebarExpanded((s) => !s);
@@ -411,6 +481,22 @@ export function TidyCharacterSheet({
                     {activeTab === 'features' && <FeaturesTab ctx={ctx} />}
                     {activeTab === 'effects' && <EffectsTab ctx={ctx} />}
                     {activeTab === 'biography' && <BiographyTab ctx={ctx} />}
+                    {activeCustomTab && (
+                      <div className="tidy-tab active" data-tab={activeCustomTab.id}>
+                        <div className="tab-content">
+                          {(activeCustomTab.render?.(ctx) as ReactNode) ?? null}
+                        </div>
+                      </div>
+                    )}
+                    {registeredContent.length > 0 && (
+                      <div className="tidy5e-custom-content">
+                        {registeredContent.map((entry) => (
+                          <div key={entry.id} data-tidy-custom-content={entry.id}>
+                            {(entry.render?.(ctx) as ReactNode) ?? null}
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>

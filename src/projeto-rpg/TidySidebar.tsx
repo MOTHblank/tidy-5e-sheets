@@ -1,6 +1,12 @@
 import { useState } from 'react';
-import { formatVisionSummary } from '../lighting-hud-helpers';
-import { CONDITION_LABEL, DAMAGE_LABEL, nameOf, SENSE_LABEL, signed } from '../sheet-labels';
+import {
+  conditionLabel,
+  damageLabel,
+  formatVisionSummary,
+  nameOf,
+  senseLabel,
+  signed,
+} from './labels';
 import type { TidyCharacterContext, TidySidebarTabId } from './types';
 
 interface TidySidebarProps {
@@ -232,25 +238,25 @@ export function TidySidebar({ ctx, expanded }: TidySidebarProps) {
             <TraitPillList
               icon="fas fa-binoculars"
               label="Sentidos"
-              items={sheet.senses.map((s) => `${SENSE_LABEL[s.sense]} ${s.range} ft`)}
+              items={sheet.senses.map((s) => `${senseLabel(s.sense)} ${s.range} ft`)}
             />
             <TraitPillList
               icon="fas fa-shield-halved"
               label="Resistências"
-              items={defenses.resistances.map((r) => DAMAGE_LABEL[r.damageType])}
+              items={defenses.resistances.map((r) => damageLabel(r.damageType))}
             />
             <TraitPillList
               icon="fas fa-shield"
               label="Imunidades"
               items={[
-                ...defenses.damageImmunities.map((r) => DAMAGE_LABEL[r.damageType]),
-                ...defenses.conditionImmunities.map((c) => CONDITION_LABEL[c.condition]),
+                ...defenses.damageImmunities.map((r) => damageLabel(r.damageType)),
+                ...defenses.conditionImmunities.map((c) => conditionLabel(c.condition)),
               ]}
             />
             <TraitPillList
               icon="fas fa-heart-crack"
               label="Vulnerabilidades"
-              items={defenses.vulnerabilities.map((r) => DAMAGE_LABEL[r.damageType])}
+              items={defenses.vulnerabilities.map((r) => damageLabel(r.damageType))}
             />
             <TraitPillList
               icon="fas fa-vest"

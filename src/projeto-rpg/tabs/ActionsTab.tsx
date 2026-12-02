@@ -1,17 +1,9 @@
 import { useState } from 'react';
-import { currentHitPoints } from 'rules-engine/hit-points';
-import { DeathSavesPanel } from '../../DeathSaves';
-import { FeatureUses } from '../../FeatureUses';
-import { HeldInspiration } from '../../Inspiration';
-import { ResourcesControl } from '../../Resources';
-import { HitDiceControl } from '../../Rest';
-import { SaveEffectForm } from '../../SaveEffect';
-import { choiceRiders, RollToolbar } from '../../SheetRolls';
-import { DAMAGE_LABEL, humanizeId, signed } from '../../sheet-labels';
+import { currentHitPoints, damageLabel, humanizeId, signed } from '../labels';
 import type { TidyCharacterContext } from '../types';
 
 export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
-  const { character, sheet, view, canEdit, isGm, rolls, roller, setDetail } = ctx;
+  const { character, sheet, view, canEdit, roller, setDetail, slots } = ctx;
   const [search, setSearch] = useState('');
   const [attacksOpen, setAttacksOpen] = useState(true);
 
@@ -30,6 +22,11 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
     .map((t) => ({ id: t.id, name: t.name }));
 
   const currentHp = currentHitPoints(sheet.hpMax.total, character.hp);
+  const attackAction = sheet.attackAction ?? { attacks: 1, pactAttacks: 1 };
+  const hasResourceSlots =
+    slots.hitDiceControl !== undefined ||
+    slots.resourcesControl !== undefined ||
+    slots.heldInspiration !== undefined;
 
   return (
     <div className="tidy-tab active" data-tab="actions">
@@ -62,16 +59,9 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
       </div>
 
       {/* Roll Modifiers Toolbar (Advantage / Disadvantage / Target / Riders / Mastery) */}
-      {canEdit && (
+      {canEdit && slots.rollToolbar && (
         <div className="tidy5e-roll-toolbar-bar">
-          <RollToolbar
-            state={rolls}
-            hasVersatile={sheet.attacks.some((a) => a.versatileDice !== undefined)}
-            targets={targets}
-            riders={choiceRiders(sheet)}
-            damageTypes={[...new Set(sheet.attacks.flatMap((a) => a.damageTypes ?? []))]}
-            masterySwap={sheet.masterySwap}
-          />
+          {slots.rollToolbar({ ctx, targets })}
         </div>
       )}
 
@@ -91,9 +81,9 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
                 <i className={`fas fa-chevron-${attacksOpen ? 'down' : 'right'} font-default-small`} />
                 <h3>Ataques</h3>
                 <span className="table-header-count">{filteredAttacks.length}</span>
-                {(sheet.attackAction.attacks > 1 || sheet.attackAction.pactAttacks > 1) && (
+                {(attackAction.attacks > 1 || attackAction.pactAttacks > 1) && (
                   <span className="font-default-small color-text-lighter" style={{ marginLeft: '0.5rem' }}>
-                    ({sheet.attackAction.attacks} ataque{sheet.attackAction.attacks > 1 ? 's' : ''} por ação Attack)
+                    ({attackAction.attacks} ataque{attackAction.attacks > 1 ? 's' : ''} por ação Attack)
                   </span>
                 )}
               </button>
@@ -122,7 +112,7 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
                 ) : (
                   filteredAttacks.map((a) => {
                     const bonus = a.damage.bonus.total;
-                    const damageText = `${a.damage.dice}${bonus !== 0 ? signed(bonus) : ''} ${DAMAGE_LABEL[a.damage.type].toLowerCase()}`;
+                    const damageText = `${a.damage.dice}${bonus !== 0 ? signed(bonus) : ''} ${damageLabel(a.damage.type).toLowerCase()}`;
                     const reach = a.range ? `${a.range.normal}/${a.range.long} ft` : `${a.reach} ft`;
                     const favKey = `attack:${a.instanceId}`;
                     const isFav = ctx.favorites.has(favKey);
@@ -179,7 +169,7 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
                             {a.extraDamage.length > 0 && (
                               <span className="color-text-lighter">
                                 {' '}
-                                {a.extraDamage.map((x) => `+${x.dice} ${DAMAGE_LABEL[x.type].toLowerCase()}`).join(' ')}
+                                {a.extraDamage.map((x) => `+${x.dice} ${damageLabel(x.type).toLowerCase()}`).join(' ')}
                               </span>
                             )}
                           </button>
@@ -234,43 +224,33 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
           </section>
 
           {/* Death Saves Panel (when at 0 HP or active) */}
-          <DeathSavesPanel
-            characterId={character.id}
-            state={character.deathSaves}
-            currentHp={currentHp}
-            canRoll={roller !== undefined}
-            inCombat={inCombat}
-            isGm={isGm}
-            onRoll={() => {
-              roller?.roll({ kind: 'death_save' });
-            }}
-          />
+          {slots.deathSavesPanel?.({ ctx, currentHp, inCombat })}
 
           {/* Resources, Feature Uses, Hit Dice, Held Inspiration */}
-          <div className="tidy5e-embedded-panel">
-            <h4 className="font-title-small color-text-gold" style={{ marginBottom: '0.4rem' }}>
-              Recursos &amp; Dados de Vida
-            </h4>
-            <div style={{ marginBottom: '0.5rem' }}>
-              <HitDiceControl character={character} hitDice={sheet.hitDice} state={view.state} canEdit={canEdit} />
-            </div>
-            <ResourcesControl character={character} resources={sheet.resources} canEdit={canEdit} />
-            <HeldInspiration character={character} canEdit={canEdit} />
-          </div>
-
-          {canEdit && (
+          {hasResourceSlots && (
             <div className="tidy5e-embedded-panel">
-              <FeatureUses character={character} sheet={sheet} state={view.state} />
+              <h4 className="font-title-small color-text-gold" style={{ marginBottom: '0.4rem' }}>
+                Recursos &amp; Dados de Vida
+              </h4>
+              {slots.hitDiceControl && (
+                <div style={{ marginBottom: '0.5rem' }}>
+                  {slots.hitDiceControl({ ctx })}
+                </div>
+              )}
+              {slots.resourcesControl?.({ ctx })}
+              {slots.heldInspiration?.({ ctx })}
             </div>
           )}
 
-          {canEdit && view.state.activeMapId !== null && (
+          {canEdit && slots.featureUses && (
             <div className="tidy5e-embedded-panel">
-              <SaveEffectForm
-                title="Magia ou efeito com salvaguarda"
-                defaultDc={sheet.spellcasting.classes[0]?.saveDc.total}
-                targets={targets}
-              />
+              {slots.featureUses({ ctx })}
+            </div>
+          )}
+
+          {canEdit && view.state.activeMapId !== null && slots.saveEffectForm && (
+            <div className="tidy5e-embedded-panel">
+              {slots.saveEffectForm({ ctx, targets })}
             </div>
           )}
         </div>
