@@ -1,14 +1,21 @@
 import { type CSSProperties, type ReactNode, useState } from 'react';
 import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
 import { splitModifier } from '../adapter';
+import { useTidyContextMenu } from '../context-menu/FloatingContextMenu';
+import { buildVehicleMemberContextMenu } from '../context-menu/builders';
 import type { TidyVehicleSheetData } from '../host-api';
 import { ABILITIES, ABILITY_LABEL, conditionLabel, sizeLabel } from '../labels';
+import { useTidyTheme } from '../theme/engine';
+import { OccupantSummaryTooltip } from '../tooltips/QuadroneTooltips';
+import { TidyTooltip } from '../tooltips/TooltipPortal';
 import type { TidyTheme } from '../types';
 import { SheetWindow } from './SheetWindow';
 
 export interface TidyVehicleSheetProps {
   vehicle: TidyVehicleSheetData;
   isGm?: boolean;
+  onSwitchMemberRole?: (memberId: string) => void;
+  onRemoveMember?: (memberId: string) => void;
   onClose: () => void;
   api?: ProjetoRpgTidyApi;
 }
@@ -21,11 +28,15 @@ type VehicleTabId = 'statblock' | 'crew' | 'cargo' | 'effects' | 'description' |
 export function TidyVehicleSheet({
   vehicle,
   isGm = false,
+  onSwitchMemberRole,
+  onRemoveMember,
   onClose,
   api = tidy5eProjetoRpgApi,
 }: TidyVehicleSheetProps) {
   const [activeTab, setActiveTab] = useState<VehicleTabId>('statblock');
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
+  const { openMenu } = useTidyContextMenu();
+  useTidyTheme({ id: vehicle.id, documentName: 'Actor', type: 'vehicle' });
 
   const hpPct =
     vehicle.hp.max > 0
@@ -46,6 +57,7 @@ export function TidyVehicleSheet({
   return (
     <SheetWindow
       sheetClass="actor vehicle"
+      sheetId={vehicle.id}
       title={vehicle.name}
       subtitle={vehicle.vehicleType ?? 'Veículo'}
       iconClass="fas fa-ship"
@@ -268,7 +280,18 @@ export function TidyVehicleSheet({
                     <section className="tidy-table">
                       <header className="tidy-table-header-row theme-dark">
                         <div className="tidy-table-header-cell header-label-cell primary">
-                          <h3>Tripulação</h3>
+                          <TidyTooltip
+                            theme={theme}
+                            content={
+                              <OccupantSummaryTooltip
+                                title="Tripulação"
+                                occupants={crew.map((c) => ({ id: c.id, name: c.name, role: c.station }))}
+                                capacity={vehicle.crewCapacity}
+                              />
+                            }
+                          >
+                            <h3>Tripulação</h3>
+                          </TidyTooltip>
                           <span className="table-header-count">
                             {crew.length}
                             {vehicle.crewCapacity !== undefined ? `/${vehicle.crewCapacity}` : ''}
@@ -282,7 +305,23 @@ export function TidyVehicleSheet({
                           </div>
                         ) : (
                           crew.map((p) => (
-                            <div key={p.id} className="tidy-table-row flexrow" style={{ padding: '0.4rem 0.65rem' }}>
+                            <div
+                              key={p.id}
+                              className="tidy-table-row flexrow"
+                              style={{ padding: '0.4rem 0.65rem' }}
+                              onContextMenu={(e) => {
+                                openMenu(
+                                  e,
+                                  buildVehicleMemberContextMenu({
+                                    canEdit: isGm,
+                                    role: 'crew',
+                                    onSwitchRole: onSwitchMemberRole ? () => onSwitchMemberRole(p.id) : undefined,
+                                    onRemove: onRemoveMember ? () => onRemoveMember(p.id) : undefined,
+                                  }),
+                                  theme,
+                                );
+                              }}
+                            >
                               <span className="font-label-medium flex1">{p.name}</span>
                               {p.station && <span className="pill pill-small">{p.station}</span>}
                             </div>

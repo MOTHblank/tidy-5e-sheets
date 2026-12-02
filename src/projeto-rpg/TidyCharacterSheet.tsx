@@ -23,11 +23,16 @@ import {
 } from './adapter';
 import type { CharacterSheetView, RollState, TableView } from './host-api';
 import { signed } from './labels';
+import { TidyContextMenuProvider } from './context-menu/FloatingContextMenu';
+import { useTidyTheme } from './theme/engine';
 import { ActionsTab } from './tabs/ActionsTab';
+import { AttributesTab } from './tabs/AttributesTab';
+import { BastionTab } from './tabs/BastionTab';
 import { BiographyTab } from './tabs/BiographyTab';
 import { EffectsTab } from './tabs/EffectsTab';
 import { FeaturesTab } from './tabs/FeaturesTab';
 import { InventoryTab } from './tabs/InventoryTab';
+import { JournalTab } from './tabs/JournalTab';
 import { SpellbookTab } from './tabs/SpellbookTab';
 import type {
   PortraitShape,
@@ -43,6 +48,8 @@ export interface TidyCharacterSheetProps {
   view: TableView;
   characterId: string;
   onClose: () => void;
+  /** When true, omits the full-screen modal backdrop so the sheet fits inside a floating window manager. */
+  floating?: boolean;
   /** Optional `ProjetoRpgTidyApi` instance (defaults to the `tidy5eProjetoRpgApi` singleton). */
   api?: ProjetoRpgTidyApi;
   /** Optional host-injected React sub-panels (BuildPanel, RollToolbar, CastSpellForm, etc.). */
@@ -106,6 +113,7 @@ export function TidyCharacterSheet({
   view,
   characterId,
   onClose,
+  floating = false,
   api = tidy5eProjetoRpgApi,
   slots = EMPTY_SLOTS,
   rollState,
@@ -119,7 +127,14 @@ export function TidyCharacterSheet({
   const [sidebarExpanded, setSidebarExpanded] = useState(true);
   const [unlocked, setUnlocked] = useState(false);
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
-  const [portraitShape, setPortraitShape] = useState<PortraitShape>(api.config.defaultPortraitShape);
+  const themeSettings = useTidyTheme({
+    id: characterId,
+    documentName: 'Actor',
+    type: 'character',
+  });
+  const [portraitShape, setPortraitShape] = useState<PortraitShape>(
+    themeSettings.portraitShape ?? api.config.defaultPortraitShape,
+  );
   const [showDeathSaves, setShowDeathSaves] = useState(false);
   const [editingScores, setEditingScores] = useState(false);
   const [detail, setDetail] = useState<SheetDetail | null>(null);
@@ -303,20 +318,14 @@ export function TidyCharacterSheet({
     }
   };
 
-  return (
+  const sheetElement = (
     <div
-      className="tidy5e-modal-backdrop"
-      role="presentation"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
+      className={`tidy5e-sheet application quadrone actor character themed ${theme}${floating ? ' floating' : ''}`}
+      data-tidy-sheet-id={characterId}
+      role="dialog"
+      aria-modal={!floating}
+      aria-labelledby="tidy-sheet-title"
     >
-      <div
-        className={`tidy5e-sheet application quadrone actor character themed ${theme}`}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="tidy-sheet-title"
-      >
         {/* Foundry ApplicationV2-style Window Header */}
         <div className="window-header">
           <div className="window-header-left">
@@ -476,11 +485,14 @@ export function TidyCharacterSheet({
 
                   <div className="tidy-tab-contents">
                     {activeTab === 'actions' && <ActionsTab ctx={ctx} />}
+                    {activeTab === 'attributes' && <AttributesTab ctx={ctx} />}
                     {activeTab === 'inventory' && <InventoryTab ctx={ctx} />}
                     {activeTab === 'spellbook' && <SpellbookTab ctx={ctx} />}
                     {activeTab === 'features' && <FeaturesTab ctx={ctx} />}
                     {activeTab === 'effects' && <EffectsTab ctx={ctx} />}
                     {activeTab === 'biography' && <BiographyTab ctx={ctx} />}
+                    {activeTab === 'journal' && <JournalTab ctx={ctx} />}
+                    {activeTab === 'bastion' && <BastionTab ctx={ctx} />}
                     {activeCustomTab && (
                       <div className="tidy-tab active" data-tab={activeCustomTab.id}>
                         <div className="tab-content">
@@ -544,7 +556,24 @@ export function TidyCharacterSheet({
             )}
           </aside>
         )}
-      </div>
     </div>
+  );
+
+  return (
+    <TidyContextMenuProvider>
+      {floating ? (
+        sheetElement
+      ) : (
+        <div
+          className="tidy5e-modal-backdrop"
+          role="presentation"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) onClose();
+          }}
+        >
+          {sheetElement}
+        </div>
+      )}
+    </TidyContextMenuProvider>
   );
 }

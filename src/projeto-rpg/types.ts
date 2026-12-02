@@ -16,13 +16,16 @@ import type {
 
 export type TidyBuiltInTabId =
   | 'actions'
+  | 'attributes'
   | 'inventory'
   | 'spellbook'
   | 'features'
   | 'effects'
-  | 'biography';
+  | 'biography'
+  | 'journal'
+  | 'bastion';
 export type TidyTabId = TidyBuiltInTabId | (string & {});
-export type TidySidebarTabId = 'skills' | 'traits' | 'favorites';
+export type TidySidebarTabId = 'skills' | 'traits' | 'skills-and-traits' | 'favorites';
 export type TidyTheme = 'theme-dark' | 'theme-light';
 export type PortraitShape = 'round' | 'square' | 'transparent' | 'token';
 
@@ -103,6 +106,7 @@ export interface TidySheetActions {
   /** TODO(projeto_rpg): hp.change does not yet support tempmax overrides on characters. */
   applyTempMaxStub: () => Promise<string | null>;
   setExhaustion: (level: number) => Promise<string | null>;
+  setHeroicInspiration: (value: boolean) => Promise<string | null>;
   toggleCondition: (condition: string, active: boolean) => Promise<string | null>;
   setDeathSaves: (successes: number, failures: number) => Promise<string | null>;
   resetDeathSaves: () => Promise<string | null>;

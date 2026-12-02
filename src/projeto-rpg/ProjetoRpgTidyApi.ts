@@ -9,6 +9,8 @@ import {
   type ProjetoRpgIntent,
   createWindowVttBridge,
 } from './host-api';
+import { tidySettingsStore } from './settings/store';
+import { tidyThemeEngine } from './theme/engine';
 
 export interface ProjetoRpgTabDefinition {
   id: string;
@@ -64,6 +66,8 @@ export class ProjetoRpgTidyApi {
 
   readonly constants = ApiConstants;
   readonly adapter: FoundryBridgeAdapter;
+  readonly theme = tidyThemeEngine;
+  readonly settings = tidySettingsStore;
 
   readonly config: ProjetoRpgSheetConfig = {
     defaultTheme: 'theme-dark',

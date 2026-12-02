@@ -1,6 +1,8 @@
 import { type CSSProperties, type ReactNode, useEffect, useState } from 'react';
 import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
 import { splitModifier } from '../adapter';
+import { useTidyContextMenu } from '../context-menu/FloatingContextMenu';
+import { buildSkillRollContextMenu } from '../context-menu/builders';
 import type {
   CreatureAction,
   CreatureTrait,
@@ -19,6 +21,7 @@ import {
   signed,
   sizeLabel,
 } from '../labels';
+import { useTidyTheme } from '../theme/engine';
 import type { TidyTheme } from '../types';
 import { SheetWindow } from './SheetWindow';
 
@@ -28,11 +31,12 @@ export interface TidyNpcSheetProps {
   /** Pre-loaded `MonsterBlockView` (if omitted, loads via `api.loadMonsterBlock(token.monsterId)`). */
   block?: MonsterBlockView | null;
   isGm?: boolean;
+  floating?: boolean;
   onClose: () => void;
   api?: ProjetoRpgTidyApi;
 }
 
-type NpcTabId = 'statblock' | 'inventory' | 'spellbook' | 'effects' | 'biography' | (string & {});
+type NpcTabId = 'statblock' | 'inventory' | 'spellbook' | 'effects' | 'biography' | 'journal' | (string & {});
 
 const ACTION_GROUPS = [
   { activation: 'action', title: 'Ações', icon: 'fas fa-dice-d20' },
@@ -79,6 +83,7 @@ export function TidyNpcSheet({
   token,
   block: providedBlock,
   isGm = false,
+  floating = false,
   onClose,
   api = tidy5eProjetoRpgApi,
 }: TidyNpcSheetProps) {
@@ -89,6 +94,17 @@ export function TidyNpcSheet({
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
   const [search, setSearch] = useState('');
   const [hpInput, setHpInput] = useState<string | null>(null);
+  const { openMenu } = useTidyContextMenu();
+  const sheetId = token?.id ?? providedBlock?.creature.id ?? 'npc';
+  useTidyTheme({ id: sheetId, documentName: 'Actor', type: 'npc' });
+  const journalKey = `vtt:tidy5e:npc-journal:${sheetId}`;
+  const [journalDraft, setJournalDraft] = useState<string>(() => {
+    try {
+      return globalThis.localStorage?.getItem(journalKey) ?? '';
+    } catch {
+      return '';
+    }
+  });
 
   const monsterId = token?.monsterId ?? null;
 
@@ -238,6 +254,8 @@ export function TidyNpcSheet({
   return (
     <SheetWindow
       sheetClass="actor npc"
+      sheetId={sheetId}
+      floating={floating}
       title={title}
       subtitle={creature ? `ND ${formatCr(creature.cr)} · ${creature.xp} XP` : undefined}
       iconClass="fas fa-skull"
@@ -529,6 +547,7 @@ export function TidyNpcSheet({
                   { id: 'spellbook', label: 'Magias', icon: 'fas fa-wand-sparkles' },
                   { id: 'effects', label: 'Efeitos', icon: 'fas fa-bolt' },
                   { id: 'biography', label: 'Notas', icon: 'fas fa-book-open' },
+                  { id: 'journal', label: 'Diário', icon: 'fas fa-feather' },
                 ].map((tab) => (
                   <button
                     key={tab.id}
@@ -588,6 +607,19 @@ export function TidyNpcSheet({
                                 style={{ justifyContent: 'flex-start' }}
                                 onClick={() => {
                                   runAction(api.adapter.rollAbilityCheck(title, label, bonus));
+                                }}
+                                onContextMenu={(e) => {
+                                  openMenu(
+                                    e,
+                                    buildSkillRollContextMenu({
+                                      label,
+                                      canRoll: true,
+                                      onRollNormal: () => {
+                                        runAction(api.adapter.rollAbilityCheck(title, label, bonus));
+                                      },
+                                    }),
+                                    theme,
+                                  );
                                 }}
                               >
                                 {label}
@@ -883,6 +915,38 @@ export function TidyNpcSheet({
                           Nenhuma nota adicional para esta criatura.
                         </p>
                       )}
+                    </div>
+                  </div>
+                )}
+
+                {activeTab === 'journal' && (
+                  <div className="tidy-tab active" data-tab="journal">
+                    <div className="tab-content">
+                      <textarea
+                        rows={14}
+                        disabled={!isGm}
+                        placeholder="Anotações do mestre sobre este PdM / Monstro…"
+                        value={journalDraft}
+                        onChange={(e) => {
+                          const next = e.target.value;
+                          setJournalDraft(next);
+                          try {
+                            globalThis.localStorage?.setItem(journalKey, next);
+                          } catch {
+                            // Ignore quota errors
+                          }
+                        }}
+                        style={{
+                          width: '100%',
+                          resize: 'vertical',
+                          background: 'rgba(0,0,0,0.2)',
+                          color: 'var(--t5e-color-text-default)',
+                          border: '1px solid rgba(159, 146, 117, 0.35)',
+                          borderRadius: '4px',
+                          padding: '0.55rem',
+                          fontFamily: 'var(--t5e-font-family-longform)',
+                        }}
+                      />
                     </div>
                   </div>
                 )}

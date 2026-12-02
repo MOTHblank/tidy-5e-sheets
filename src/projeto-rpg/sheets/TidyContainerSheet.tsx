@@ -1,7 +1,13 @@
 import { type CSSProperties, type ReactNode, useState } from 'react';
 import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
+import { useTidyContextMenu } from '../context-menu/FloatingContextMenu';
+import { buildItemContextMenu } from '../context-menu/builders';
+import { createDropZoneHandlers, type TidyDragPayload } from '../features/drag-and-drop';
 import type { Currency, TidyContainerSheetData } from '../host-api';
 import { humanizeId } from '../labels';
+import { useTidyTheme } from '../theme/engine';
+import { ContainerCapacityTooltip } from '../tooltips/QuadroneTooltips';
+import { TidyTooltip } from '../tooltips/TooltipPortal';
 import type { TidyTheme } from '../types';
 import { SheetWindow } from './SheetWindow';
 
@@ -10,6 +16,7 @@ export interface TidyContainerSheetProps {
   canEdit?: boolean;
   onRemoveItem?: (itemId: string) => void;
   onOpenItem?: (itemId: string) => void;
+  onDropItem?: (payload: TidyDragPayload) => void;
   onUpdateCurrency?: (currency: Currency) => void;
   onClose: () => void;
   api?: ProjetoRpgTidyApi;
@@ -33,6 +40,7 @@ export function TidyContainerSheet({
   canEdit = false,
   onRemoveItem,
   onOpenItem,
+  onDropItem,
   onUpdateCurrency,
   onClose,
   api = tidy5eProjetoRpgApi,
@@ -41,6 +49,20 @@ export function TidyContainerSheet({
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
   const [search, setSearch] = useState('');
   const [currencyDraft, setCurrencyDraft] = useState<Currency>(container.currency);
+  const [dragOver, setDragOver] = useState(false);
+  const { openMenu } = useTidyContextMenu();
+  useTidyTheme({ id: container.id, documentName: 'Item', type: 'container' });
+
+  const dropHandlers =
+    canEdit && onDropItem
+      ? createDropZoneHandlers({
+          accept: ['item', 'compendium-item'],
+          onDrop: (payload) => {
+            onDropItem(payload);
+          },
+          onDragStateChange: setDragOver,
+        })
+      : {};
 
   const query = search.trim().toLowerCase();
   const filteredItems = container.items.filter(
@@ -63,6 +85,7 @@ export function TidyContainerSheet({
   return (
     <SheetWindow
       sheetClass="container item"
+      sheetId={container.id}
       title={container.name}
       subtitle="Recipiente"
       iconClass="fas fa-backpack"
@@ -81,15 +104,26 @@ export function TidyContainerSheet({
               <span>{container.name}</span>
             </h1>
             {cap && (
-              <div
-                className="meter progress"
-                style={{ '--bar-percentage': `${capPct}%`, maxWidth: '18rem' } as CSSProperties}
-                title="Capacidade do recipiente"
+              <TidyTooltip
+                theme={theme}
+                content={
+                  <ContainerCapacityTooltip
+                    value={cap.value}
+                    max={cap.max}
+                    units={cap.units ?? (cap.type === 'weight' ? 'lb' : 'itens')}
+                    itemCount={container.items.length}
+                  />
+                }
               >
-                <span className="label font-data-small">
-                  {cap.value} / {cap.max} {cap.units ?? (cap.type === 'weight' ? 'lb' : 'itens')}
-                </span>
-              </div>
+                <div
+                  className="meter progress"
+                  style={{ '--bar-percentage': `${capPct}%`, minWidth: '14rem', maxWidth: '18rem' } as CSSProperties}
+                >
+                  <span className="label font-data-small">
+                    {cap.value} / {cap.max} {cap.units ?? (cap.type === 'weight' ? 'lb' : 'itens')}
+                  </span>
+                </div>
+              </TidyTooltip>
             )}
           </div>
         </div>
@@ -158,7 +192,15 @@ export function TidyContainerSheet({
                     />
                   </div>
                 </div>
-                <div className="tab-content">
+                <div
+                  className="tab-content"
+                  {...dropHandlers}
+                  style={
+                    dragOver
+                      ? { outline: '2px dashed var(--t5e-color-gold, #9f9275)', outlineOffset: '-4px' }
+                      : undefined
+                  }
+                >
                   <section className="tidy-table">
                     <header className="tidy-table-header-row theme-dark">
                       <div className="tidy-table-header-cell header-label-cell primary">
@@ -185,6 +227,17 @@ export function TidyContainerSheet({
                             key={item.id}
                             className="tidy-table-row flexrow"
                             style={{ padding: '0.35rem 0.6rem', gap: '0.4rem' }}
+                            onContextMenu={(e) => {
+                              openMenu(
+                                e,
+                                buildItemContextMenu({
+                                  canEdit,
+                                  onInspect: onOpenItem ? () => onOpenItem(item.id) : undefined,
+                                  onDelete: onRemoveItem ? () => onRemoveItem(item.id) : undefined,
+                                }),
+                                theme,
+                              );
+                            }}
                           >
                             <div className="flexrow flex1" style={{ gap: '0.4rem', minWidth: 0 }}>
                               {onOpenItem ? (
@@ -257,7 +310,15 @@ export function TidyContainerSheet({
 
             {activeTab === 'details' && (
               <div className="tidy-tab active" data-tab="details">
-                <div className="tab-content">
+                <div
+                  className="tab-content"
+                  {...dropHandlers}
+                  style={
+                    dragOver
+                      ? { outline: '2px dashed var(--t5e-color-gold, #9f9275)', outlineOffset: '-4px' }
+                      : undefined
+                  }
+                >
                   <div className="tidy5e-embedded-panel flexcol" style={{ gap: '0.4rem' }}>
                     <div className="flexrow" style={{ justifyContent: 'space-between' }}>
                       <span className="font-label-medium color-text-gold">Conteúdo sem peso</span>
@@ -283,7 +344,15 @@ export function TidyContainerSheet({
 
             {activeCustomTab && (
               <div className="tidy-tab active" data-tab={activeCustomTab.id}>
-                <div className="tab-content">
+                <div
+                  className="tab-content"
+                  {...dropHandlers}
+                  style={
+                    dragOver
+                      ? { outline: '2px dashed var(--t5e-color-gold, #9f9275)', outlineOffset: '-4px' }
+                      : undefined
+                  }
+                >
                   {(activeCustomTab.render?.(sheetCtx) as ReactNode) ?? null}
                 </div>
               </div>

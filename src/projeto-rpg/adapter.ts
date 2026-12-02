@@ -310,6 +310,10 @@ export function createTidyActions(params: {
       return run(adapter.setExhaustion(characterId, clamped));
     },
 
+    setHeroicInspiration: async (value) => {
+      return run(adapter.setHeroicInspiration(characterId, value));
+    },
+
     toggleCondition: async (condition, active) => {
       if (!isTableCondition(condition)) return null;
       return run(adapter.toggleCondition(characterId, condition, active));

@@ -27,21 +27,42 @@ export {
 export { TidyHeader } from './TidyHeader';
 export { TidySidebar } from './TidySidebar';
 export { ActionsTab } from './tabs/ActionsTab';
+export { AttributesTab } from './tabs/AttributesTab';
+export { BastionTab, type BastionFacility } from './tabs/BastionTab';
 export { BiographyTab } from './tabs/BiographyTab';
 export { EffectsTab } from './tabs/EffectsTab';
 export { FeaturesTab } from './tabs/FeaturesTab';
 export { InventoryTab } from './tabs/InventoryTab';
+export { JournalTab, type JournalEntry } from './tabs/JournalTab';
 export { SpellbookTab } from './tabs/SpellbookTab';
 
 export { SheetWindow, type SheetWindowProps } from './sheets/SheetWindow';
 export { TidyNpcSheet, type TidyNpcSheetProps } from './sheets/TidyNpcSheet';
 export { TidyItemSheet, type TidyItemSheetProps } from './sheets/TidyItemSheet';
+export {
+  ITEM_SUBTYPE_FIELDS,
+  ItemSubtypeDetails,
+  type ItemDetailFieldSpec,
+  type ItemSubtypeDetailsProps,
+} from './sheets/item/ItemSubtypeDetails';
 export { TidyContainerSheet, type TidyContainerSheetProps } from './sheets/TidyContainerSheet';
 export { TidyGroupSheet, type TidyGroupSheetProps } from './sheets/TidyGroupSheet';
 export { TidyEncounterSheet, type TidyEncounterSheetProps } from './sheets/TidyEncounterSheet';
 export { TidyVehicleSheet, type TidyVehicleSheetProps } from './sheets/TidyVehicleSheet';
 export { TidyFactionSheet, type TidyFactionSheetProps } from './sheets/TidyFactionSheet';
 export { TidyActorLimitedSheet, type TidyActorLimitedSheetProps } from './sheets/TidyActorLimitedSheet';
+
+export {
+  DocumentSheetDialog,
+  JournalEntryDialog,
+  MaxPreparedSpellsDialog,
+  SectionSelectorDialog,
+  type DocumentSheetDialogProps,
+} from './applications/Dialogs';
+export {
+  TidySheetSettingsDialog,
+  TidyWorldSettingsDialog,
+} from './applications/SettingsDialogs';
 
 export {
   ProjetoRpgTidyApi,
@@ -53,6 +74,145 @@ export {
 } from './ProjetoRpgTidyApi';
 
 export { FoundryBridgeAdapter } from './FoundryBridgeAdapter';
+
+export {
+  TidyThemeEngine,
+  tidyThemeEngine,
+  useTidyTheme,
+} from './theme/engine';
+export { ThemeStylesProvider } from './theme/styles-provider';
+export { ThemeImportService } from './theme/import-service';
+export {
+  BASE_CARD_COLOR,
+  BASE_THEME_FOREGROUNDS,
+  TEXT_COLOR_DARK,
+  TEXT_COLOR_LIGHT,
+  THEME_CLASS_DARK,
+  THEME_CLASS_LIGHT,
+  checkContrastBoth,
+  deriveDarkerAccent,
+  getColorWithContrast,
+  getForegroundAtContrast,
+  type ContrastLevel,
+  type ContrastOptions,
+  type ContrastResult,
+  type ThemeVariant,
+} from './theme/color-functions';
+export type {
+  ThemeBundle,
+  ThemeColorSetting,
+  ThemeData,
+  ThemeDataV1,
+  ThemeDataV2,
+  ThemeDataV3,
+  ThemeDocumentTarget,
+  ThemeQuadroneStyleDeclaration,
+  ThemeQuadroneStyleRule,
+  ThemeSettings,
+  ThemeSettingsConfigurationOptions,
+  WorldThemeSetting,
+  WorldThemesSetting,
+} from './theme/types';
+
+export {
+  DEFAULT_TIDY_SETTINGS,
+  TidySettingsStore,
+  tidySettingsStore,
+  useTidySetting,
+  useTidySettings,
+} from './settings/store';
+export type {
+  CharacterSheetTabOrganization,
+  GlobalCustomSectionSetting,
+  GlobalCustomSectionSheetFilters,
+  HeaderControlConfiguration,
+  InlineActivitiesPosition,
+  SheetHeaderControlConfiguration,
+  SheetTabConfigEntry,
+  SheetTabsConfiguration,
+  TabConfiguration,
+  TidySettingKey,
+  TidySettingsState,
+  TidySettingsStorage,
+} from './settings/types';
+
+export {
+  TidyContextMenuProvider,
+  useTidyContextMenu,
+  type ContextMenuItem,
+} from './context-menu/FloatingContextMenu';
+export {
+  buildActivityContextMenu,
+  buildEffectContextMenu,
+  buildEncounterMemberContextMenu,
+  buildFacilityContextMenu,
+  buildFavoriteContextMenu,
+  buildGroupMemberContextMenu,
+  buildItemContextMenu,
+  buildJournalContextMenu,
+  buildSectionContextMenu,
+  buildSkillRollContextMenu,
+  buildVehicleMemberContextMenu,
+  buildWorldThemeContextMenu,
+} from './context-menu/builders';
+
+export { TidyTooltip, type TidyTooltipProps } from './tooltips/TooltipPortal';
+export {
+  AttunementSummaryTooltip,
+  ContainerCapacityTooltip,
+  GroupAbilityTooltip,
+  GroupMemberHpTooltip,
+  GroupSkillTooltip,
+  GroupToolTooltip,
+  GroupTraitTooltip,
+  ListItemsTooltip,
+  OccupantSummaryTooltip,
+  WeightDistributionTooltip,
+} from './tooltips/QuadroneTooltips';
+
+export {
+  CollapsibleSection,
+  FiligreeDivider,
+  InlineDrawer,
+  MeterBar,
+  PillList,
+  PinCard,
+  PipTracker,
+  SearchActionBar,
+  TidyToggle,
+  useResizeWidth,
+} from './components/QuadronePrimitives';
+
+export {
+  applyTableFiltersAndSort,
+  cycleTriState,
+  useTableFilterSort,
+  type FilterDefinition,
+  type SortMode,
+  type SortOption,
+  type TriStateFilter,
+} from './features/filtering';
+export {
+  loadCustomSections,
+  loadSheetPins,
+  resolveVisibleColumns,
+  saveCustomSections,
+  useCustomSections,
+  useExpansionTracker,
+  useSheetPins,
+  type ColumnSpec,
+  type CustomSectionMap,
+  type SheetPin,
+} from './features/sections-and-columns';
+export {
+  TIDY_DRAG_MIME,
+  createDragHandlers,
+  createDropZoneHandlers,
+  parseDragPayload,
+  reorderArray,
+  serializeDragPayload,
+  type TidyDragPayload,
+} from './features/drag-and-drop';
 
 export {
   EMPTY_BIO_STUB,

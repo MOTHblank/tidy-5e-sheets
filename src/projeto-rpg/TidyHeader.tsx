@@ -15,11 +15,14 @@ interface TidyHeaderProps {
 
 const TABS: readonly { id: TidyTabId; label: string; icon: string }[] = [
   { id: 'actions', label: 'Ações', icon: 'fas fa-dice-d20' },
+  { id: 'attributes', label: 'Atributos', icon: 'fas fa-sliders' },
   { id: 'inventory', label: 'Inventário', icon: 'fas fa-box-open' },
   { id: 'spellbook', label: 'Magias', icon: 'fas fa-wand-sparkles' },
   { id: 'features', label: 'Características', icon: 'fas fa-star' },
   { id: 'effects', label: 'Efeitos', icon: 'fas fa-bolt' },
   { id: 'biography', label: 'Biografia', icon: 'fas fa-book-open' },
+  { id: 'journal', label: 'Diário', icon: 'fas fa-feather' },
+  { id: 'bastion', label: 'Bastião', icon: 'fas fa-chess-rook' },
 ];
 
 const PORTRAIT_SHAPES: readonly { shape: PortraitShape; label: string; icon: string }[] = [
@@ -105,6 +108,7 @@ export function TidyHeader({
     (ctx.hp.value === 0 && ctx.hp.max > 0 && character.deathSaves.failures >= 3 && character.deathSaves.successes < 3);
 
   const hasHeldInspiration = character.inspiration !== null;
+  const hasHeroicInspiration = character.heroicInspiration === true;
 
   return (
     <header className="sheet-header flexcol theme-dark">
@@ -259,25 +263,27 @@ export function TidyHeader({
                 className={`inspiration-badge theme-dark ${hasHeldInspiration ? 'stacked' : 'single'}`}
                 data-tidy-sheet-part="inspiration-tracker-container"
               >
-                {/* TODO(projeto_rpg): Heroic Inspiration toggle is not yet in SessionCharacter;
-                    currently reflects held Bardic Inspiration dice when present. */}
                 <button
                   type="button"
-                  className={`inspiration button button-borderless button-icon-only single${hasHeldInspiration ? ' inspired' : ''}`}
-                  aria-label="Inspiração"
+                  className={`inspiration button button-borderless button-icon-only single${hasHeroicInspiration || hasHeldInspiration ? ' inspired' : ''}`}
+                  aria-label="Inspiração Heroica"
+                  aria-pressed={hasHeroicInspiration}
+                  disabled={!canEdit && !hasHeldInspiration}
                   title={
-                    character.inspiration
-                      ? `${character.inspiration.name} (${character.inspiration.dice}) — de ${character.inspiration.giverName}`
-                      : 'Inspiração Heroica (TODO: ainda não implementado no protocolo)'
+                    hasHeroicInspiration
+                      ? 'Inspiração Heroica ativa — clique para gastar/desativar'
+                      : character.inspiration
+                        ? `${character.inspiration.name} (${character.inspiration.dice}) — clique para ativar Inspiração Heroica`
+                        : 'Inspiração Heroica — clique para ativar'
                   }
                   onClick={() => {
-                    if (character.inspiration) {
+                    if (canEdit) {
+                      void actions.setHeroicInspiration(!hasHeroicInspiration);
+                    } else if (character.inspiration) {
                       setDetail({
                         title: character.inspiration.name,
-                        text: `Dado guardado: ${character.inspiration.dice} (concedido por ${character.inspiration.giverName}). Use-o na aba de Ações ou após uma rolagem.`,
+                        text: `Dado guardado: ${character.inspiration.dice} (concedido por ${character.inspiration.giverName}).`,
                       });
-                    } else {
-                      ctx.setErrorBanner('Inspiração Heroica (toggle simples) ainda não está no protocolo — dados de Inspiração Bárdica aparecem aqui quando recebidos.');
                     }
                   }}
                 >
@@ -860,7 +866,7 @@ export function TidyHeader({
                 type="button"
                 role="tab"
                 aria-selected={active}
-                className={`item${active ? ' active' : ''}`}
+                className={`tab-option item${active ? ' active' : ''}`}
                 data-tab={tab.id}
                 onClick={() => {
                   onSelectTab(tab.id);
@@ -879,7 +885,7 @@ export function TidyHeader({
                 type="button"
                 role="tab"
                 aria-selected={active}
-                className={`item${active ? ' active' : ''}`}
+                className={`tab-option item${active ? ' active' : ''}`}
                 data-tab={tab.id}
                 onClick={() => {
                   onSelectTab(tab.id);

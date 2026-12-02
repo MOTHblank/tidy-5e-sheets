@@ -1,6 +1,9 @@
 import { type ReactNode, useState } from 'react';
 import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
+import { useTidyContextMenu } from '../context-menu/FloatingContextMenu';
+import { buildGroupMemberContextMenu } from '../context-menu/builders';
 import type { TidyFactionSheetData } from '../host-api';
+import { useTidyTheme } from '../theme/engine';
 import type { TidyTheme } from '../types';
 import { SheetWindow } from './SheetWindow';
 
@@ -8,6 +11,7 @@ export interface TidyFactionSheetProps {
   faction: TidyFactionSheetData;
   isGm?: boolean;
   onOpenMember?: (memberId: string) => void;
+  onRemoveMember?: (memberId: string) => void;
   onClose: () => void;
   api?: ProjetoRpgTidyApi;
 }
@@ -21,11 +25,14 @@ export function TidyFactionSheet({
   faction,
   isGm = false,
   onOpenMember,
+  onRemoveMember,
   onClose,
   api = tidy5eProjetoRpgApi,
 }: TidyFactionSheetProps) {
   const [activeTab, setActiveTab] = useState<FactionTabId>('members');
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
+  const { openMenu } = useTidyContextMenu();
+  useTidyTheme({ id: faction.id, documentName: 'Actor', type: 'faction' });
 
   const sheetCtx = { sheetKind: 'faction' as const, faction, isGm };
   const headerControls = api
@@ -39,6 +46,7 @@ export function TidyFactionSheet({
   return (
     <SheetWindow
       sheetClass="actor group faction"
+      sheetId={faction.id}
       title={faction.name}
       subtitle="Facção"
       iconClass="fas fa-flag"
@@ -134,7 +142,22 @@ export function TidyFactionSheet({
                         </div>
                       ) : (
                         faction.members.map((m) => (
-                          <div key={m.id} className="tidy-table-row flexrow" style={{ padding: '0.4rem 0.65rem' }}>
+                          <div
+                            key={m.id}
+                            className="tidy-table-row flexrow"
+                            style={{ padding: '0.4rem 0.65rem' }}
+                            onContextMenu={(e) => {
+                              openMenu(
+                                e,
+                                buildGroupMemberContextMenu({
+                                  canEdit: isGm,
+                                  onOpenSheet: onOpenMember ? () => onOpenMember(m.id) : undefined,
+                                  onRemoveMember: onRemoveMember ? () => onRemoveMember(m.id) : undefined,
+                                }),
+                                theme,
+                              );
+                            }}
+                          >
                             <div className="flex1">
                               {onOpenMember ? (
                                 <button

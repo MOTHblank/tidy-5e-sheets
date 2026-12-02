@@ -60,7 +60,7 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
 
       {/* Roll Modifiers Toolbar (Advantage / Disadvantage / Target / Riders / Mastery) */}
       {canEdit && slots.rollToolbar && (
-        <div className="tidy5e-roll-toolbar-bar">
+        <div className="tidy5e-roll-toolbar-bar tidy5e-embedded-panel">
           {slots.rollToolbar({ ctx, targets })}
         </div>
       )}
@@ -87,16 +87,16 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
                   </span>
                 )}
               </button>
-              <div className="tidy-table-header-cell" style={{ width: '4rem', flexShrink: 0, justifyContent: 'center' }}>
+              <div className="tidy-table-header-cell" style={{ width: '3.75rem', flexShrink: 0, justifyContent: 'center' }}>
                 Acerto
               </div>
-              <div className="tidy-table-header-cell" style={{ width: '8.5rem', flexShrink: 0, justifyContent: 'center' }}>
+              <div className="tidy-table-header-cell" style={{ width: '7.5rem', flexShrink: 0, justifyContent: 'center' }}>
                 Dano
               </div>
-              <div className="tidy-table-header-cell" style={{ width: '4.5rem', flexShrink: 0, justifyContent: 'center' }}>
+              <div className="tidy-table-header-cell" style={{ width: '3.75rem', flexShrink: 0, justifyContent: 'center' }}>
                 Alcance
               </div>
-              <div className="tidy-table-header-cell" style={{ width: '9.5rem', flexShrink: 0, justifyContent: 'flex-end' }}>
+              <div className="tidy-table-header-cell" style={{ width: '10.75rem', flexShrink: 0, justifyContent: 'flex-end' }}>
                 Ações
               </div>
             </header>
@@ -143,7 +143,7 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
                           </div>
                         </div>
 
-                        <div className="tidy-table-cell" style={{ width: '4rem', flexShrink: 0, justifyContent: 'center' }}>
+                        <div className="tidy-table-cell" style={{ width: '3.75rem', flexShrink: 0, justifyContent: 'center' }}>
                           <button
                             type="button"
                             className="button button-secondary button-small"
@@ -156,7 +156,7 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
                           </button>
                         </div>
 
-                        <div className="tidy-table-cell" style={{ width: '8.5rem', flexShrink: 0, justifyContent: 'center', textAlign: 'center' }}>
+                        <div className="tidy-table-cell" style={{ width: '7.5rem', flexShrink: 0, justifyContent: 'center', textAlign: 'center' }}>
                           <button
                             type="button"
                             className="unbutton font-default-small color-text-default"
@@ -175,11 +175,11 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
                           </button>
                         </div>
 
-                        <div className="tidy-table-cell font-default-small color-text-lighter" style={{ width: '4.5rem', flexShrink: 0, justifyContent: 'center' }}>
+                        <div className="tidy-table-cell font-default-small color-text-lighter" style={{ width: '3.75rem', flexShrink: 0, justifyContent: 'center' }}>
                           {reach}
                         </div>
 
-                        <div className="tidy-table-cell flexrow" style={{ width: '9.5rem', flexShrink: 0, justifyContent: 'flex-end', gap: '0.25rem' }}>
+                        <div className="tidy-table-cell flexrow" style={{ width: '10.75rem', flexShrink: 0, justifyContent: 'flex-end', gap: '0.25rem' }}>
                           {roller && (
                             <>
                               <button

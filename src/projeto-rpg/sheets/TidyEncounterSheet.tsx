@@ -1,6 +1,9 @@
 import { type ReactNode, useState } from 'react';
 import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
+import { useTidyContextMenu } from '../context-menu/FloatingContextMenu';
+import { buildEncounterMemberContextMenu } from '../context-menu/builders';
 import type { TidyEncounterSheetData } from '../host-api';
+import { useTidyTheme } from '../theme/engine';
 import type { TidyTheme } from '../types';
 import { SheetWindow } from './SheetWindow';
 
@@ -9,6 +12,8 @@ export interface TidyEncounterSheetProps {
   isGm?: boolean;
   onStartCombat?: () => void;
   onOpenMember?: (memberId: string) => void;
+  onRollMemberInitiative?: (memberId: string) => void;
+  onRemoveMember?: (memberId: string) => void;
   onClose: () => void;
   api?: ProjetoRpgTidyApi;
 }
@@ -30,11 +35,15 @@ export function TidyEncounterSheet({
   isGm = false,
   onStartCombat,
   onOpenMember,
+  onRollMemberInitiative,
+  onRemoveMember,
   onClose,
   api = tidy5eProjetoRpgApi,
 }: TidyEncounterSheetProps) {
   const [activeTab, setActiveTab] = useState<EncounterTabId>('members');
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
+  const { openMenu } = useTidyContextMenu();
+  useTidyTheme({ id: encounter.id, documentName: 'Actor', type: 'encounter' });
 
   const totalCreatures = encounter.members.reduce((sum, m) => sum + m.quantity, 0);
   const totalXp = encounter.members.reduce((sum, m) => sum + m.xp * m.quantity, 0);
@@ -51,6 +60,7 @@ export function TidyEncounterSheet({
   return (
     <SheetWindow
       sheetClass="actor encounter"
+      sheetId={encounter.id}
       title={encounter.name}
       subtitle={`${totalCreatures} criatura${totalCreatures === 1 ? '' : 's'} · ${totalXp} XP`}
       iconClass="fas fa-swords"
@@ -162,7 +172,27 @@ export function TidyEncounterSheet({
                         </div>
                       ) : (
                         encounter.members.map((m) => (
-                          <div key={m.id} className="tidy-table-row flexrow" style={{ padding: '0.4rem 0.65rem', gap: '0.4rem' }}>
+                          <div
+                            key={m.id}
+                            className="tidy-table-row flexrow"
+                            style={{ padding: '0.4rem 0.65rem', gap: '0.4rem' }}
+                            onContextMenu={(e) => {
+                              openMenu(
+                                e,
+                                buildEncounterMemberContextMenu({
+                                  canEdit: isGm,
+                                  onOpenSheet: onOpenMember ? () => onOpenMember(m.id) : undefined,
+                                  onRollInitiative: onRollMemberInitiative
+                                    ? () => onRollMemberInitiative(m.id)
+                                    : undefined,
+                                  onRemoveMember: onRemoveMember
+                                    ? () => onRemoveMember(m.id)
+                                    : undefined,
+                                }),
+                                theme,
+                              );
+                            }}
+                          >
                             <div className="flex1">
                               {onOpenMember ? (
                                 <button

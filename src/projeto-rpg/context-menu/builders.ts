@@ -1,0 +1,361 @@
+import type { ContextMenuItem } from './FloatingContextMenu';
+
+/**
+ * 1-to-1 React/TS context menu builders replacing all 12 Foundry context menus
+ * in `src/context-menu/tidy5e-*-context-menu.ts`.
+ */
+
+export function buildItemContextMenu(params: {
+  canEdit: boolean;
+  equipped?: boolean;
+  attuned?: boolean;
+  requiresAttunement?: boolean;
+  isFavorite?: boolean;
+  isPinned?: boolean;
+  onUse?: () => void;
+  onInspect?: () => void;
+  onToggleEquip?: () => void;
+  onToggleAttune?: () => void;
+  onToggleFavorite?: () => void;
+  onTogglePin?: () => void;
+  onChooseSection?: () => void;
+  onDelete?: () => void;
+}): ContextMenuItem[] {
+  const items: ContextMenuItem[] = [];
+  if (params.onUse) {
+    items.push({ id: 'use', label: 'Usar / Ativar', icon: 'fas fa-dice-d20', group: 'action', onSelect: params.onUse });
+  }
+  if (params.onInspect) {
+    items.push({ id: 'inspect', label: 'Ver Detalhes', icon: 'fas fa-circle-info', group: 'action', onSelect: params.onInspect });
+  }
+  if (params.canEdit && params.onToggleEquip) {
+    items.push({
+      id: 'equip',
+      label: params.equipped ? 'Desequipar' : 'Equipar',
+      icon: 'fas fa-shield-halved',
+      group: 'state',
+      onSelect: params.onToggleEquip,
+    });
+  }
+  if (params.canEdit && params.requiresAttunement && params.onToggleAttune) {
+    items.push({
+      id: 'attune',
+      label: params.attuned ? 'Encerrar Sintonia' : 'Sintonizar',
+      icon: 'fas fa-sun',
+      group: 'state',
+      onSelect: params.onToggleAttune,
+    });
+  }
+  if (params.onToggleFavorite) {
+    items.push({
+      id: 'favorite',
+      label: params.isFavorite ? 'Remover dos Favoritos' : 'Fixar nos Favoritos',
+      icon: params.isFavorite ? 'fas fa-star' : 'far fa-star',
+      group: 'organize',
+      onSelect: params.onToggleFavorite,
+    });
+  }
+  if (params.onTogglePin) {
+    items.push({
+      id: 'pin',
+      label: params.isPinned ? 'Desafixar da Ficha' : 'Fixar na Ficha',
+      icon: 'fas fa-thumbtack',
+      group: 'organize',
+      onSelect: params.onTogglePin,
+    });
+  }
+  if (params.canEdit && params.onChooseSection) {
+    items.push({
+      id: 'section',
+      label: 'Escolher Seção…',
+      icon: 'fas fa-folder-open',
+      group: 'organize',
+      onSelect: params.onChooseSection,
+    });
+  }
+  if (params.canEdit && params.onDelete) {
+    items.push({
+      id: 'delete',
+      label: 'Remover',
+      icon: 'fas fa-trash',
+      group: 'danger',
+      danger: true,
+      onSelect: params.onDelete,
+    });
+  }
+  return items;
+}
+
+export function buildEffectContextMenu(params: {
+  canEdit: boolean;
+  disabled?: boolean;
+  onToggle?: () => void;
+  onInspect?: () => void;
+  onDelete?: () => void;
+}): ContextMenuItem[] {
+  const items: ContextMenuItem[] = [];
+  if (params.onInspect) {
+    items.push({ id: 'inspect', label: 'Ver Efeito', icon: 'fas fa-eye', group: 'action', onSelect: params.onInspect });
+  }
+  if (params.canEdit && params.onToggle) {
+    items.push({
+      id: 'toggle',
+      label: params.disabled ? 'Ativar Efeito' : 'Desativar Efeito',
+      icon: params.disabled ? 'fas fa-toggle-on' : 'fas fa-toggle-off',
+      group: 'state',
+      onSelect: params.onToggle,
+    });
+  }
+  if (params.canEdit && params.onDelete) {
+    items.push({
+      id: 'delete',
+      label: 'Remover Efeito',
+      icon: 'fas fa-trash',
+      group: 'danger',
+      danger: true,
+      onSelect: params.onDelete,
+    });
+  }
+  return items;
+}
+
+export function buildActivityContextMenu(params: {
+  canEdit: boolean;
+  onUse?: () => void;
+  onEdit?: () => void;
+  onDelete?: () => void;
+}): ContextMenuItem[] {
+  const items: ContextMenuItem[] = [];
+  if (params.onUse) {
+    items.push({ id: 'use', label: 'Executar Atividade', icon: 'fas fa-bolt', group: 'action', onSelect: params.onUse });
+  }
+  if (params.canEdit && params.onEdit) {
+    items.push({ id: 'edit', label: 'Editar Atividade', icon: 'fas fa-pen', group: 'action', onSelect: params.onEdit });
+  }
+  if (params.canEdit && params.onDelete) {
+    items.push({ id: 'delete', label: 'Remover Atividade', icon: 'fas fa-trash', group: 'danger', danger: true, onSelect: params.onDelete });
+  }
+  return items;
+}
+
+export function buildSkillRollContextMenu(params: {
+  label: string;
+  canRoll: boolean;
+  onRollNormal: () => void;
+  onRollAdvantage?: () => void;
+  onRollDisadvantage?: () => void;
+  onInspect?: () => void;
+}): ContextMenuItem[] {
+  const items: ContextMenuItem[] = [
+    {
+      id: 'roll-normal',
+      label: `Rolar ${params.label}`,
+      icon: 'fas fa-dice-d20',
+      group: 'roll',
+      disabled: !params.canRoll,
+      onSelect: params.onRollNormal,
+    },
+  ];
+  if (params.onRollAdvantage) {
+    items.push({
+      id: 'roll-adv',
+      label: 'Rolar com Vantagem',
+      icon: 'fas fa-angles-up',
+      group: 'roll',
+      disabled: !params.canRoll,
+      onSelect: params.onRollAdvantage,
+    });
+  }
+  if (params.onRollDisadvantage) {
+    items.push({
+      id: 'roll-dis',
+      label: 'Rolar com Desvantagem',
+      icon: 'fas fa-angles-down',
+      group: 'roll',
+      disabled: !params.canRoll,
+      onSelect: params.onRollDisadvantage,
+    });
+  }
+  if (params.onInspect) {
+    items.push({
+      id: 'inspect',
+      label: 'Ver Conta / Modificadores',
+      icon: 'fas fa-calculator',
+      group: 'info',
+      onSelect: params.onInspect,
+    });
+  }
+  return items;
+}
+
+export function buildFavoriteContextMenu(params: {
+  onUse?: () => void;
+  onRemoveFavorite: () => void;
+}): ContextMenuItem[] {
+  const items: ContextMenuItem[] = [];
+  if (params.onUse) {
+    items.push({ id: 'use', label: 'Usar', icon: 'fas fa-dice-d20', group: 'action', onSelect: params.onUse });
+  }
+  items.push({
+    id: 'unfav',
+    label: 'Remover dos Favoritos',
+    icon: 'far fa-star',
+    group: 'danger',
+    danger: true,
+    onSelect: params.onRemoveFavorite,
+  });
+  return items;
+}
+
+export function buildSectionContextMenu(params: {
+  canEdit: boolean;
+  collapsed: boolean;
+  onToggleCollapse: () => void;
+  onMoveUp?: () => void;
+  onMoveDown?: () => void;
+  onResetSort?: () => void;
+}): ContextMenuItem[] {
+  const items: ContextMenuItem[] = [
+    {
+      id: 'collapse',
+      label: params.collapsed ? 'Expandir Seção' : 'Recolher Seção',
+      icon: params.collapsed ? 'fas fa-chevron-down' : 'fas fa-chevron-right',
+      group: 'view',
+      onSelect: params.onToggleCollapse,
+    },
+  ];
+  if (params.canEdit && params.onMoveUp) {
+    items.push({ id: 'up', label: 'Mover para Cima', icon: 'fas fa-arrow-up', group: 'sort', onSelect: params.onMoveUp });
+  }
+  if (params.canEdit && params.onMoveDown) {
+    items.push({ id: 'down', label: 'Mover para Baixo', icon: 'fas fa-arrow-down', group: 'sort', onSelect: params.onMoveDown });
+  }
+  if (params.canEdit && params.onResetSort) {
+    items.push({ id: 'reset', label: 'Restaurar Ordem Padrão', icon: 'fas fa-rotate-left', group: 'sort', onSelect: params.onResetSort });
+  }
+  return items;
+}
+
+export function buildJournalContextMenu(params: {
+  canEdit: boolean;
+  onOpen: () => void;
+  onEdit?: () => void;
+  onDelete?: () => void;
+}): ContextMenuItem[] {
+  const items: ContextMenuItem[] = [
+    { id: 'open', label: 'Abrir Anotação', icon: 'fas fa-book-open', group: 'action', onSelect: params.onOpen },
+  ];
+  if (params.canEdit && params.onEdit) {
+    items.push({ id: 'edit', label: 'Editar', icon: 'fas fa-pen', group: 'action', onSelect: params.onEdit });
+  }
+  if (params.canEdit && params.onDelete) {
+    items.push({ id: 'delete', label: 'Excluir', icon: 'fas fa-trash', group: 'danger', danger: true, onSelect: params.onDelete });
+  }
+  return items;
+}
+
+export function buildFacilityContextMenu(params: {
+  canEdit: boolean;
+  disabled?: boolean;
+  onIssueOrder?: () => void;
+  onToggleDisabled?: () => void;
+  onDelete?: () => void;
+}): ContextMenuItem[] {
+  const items: ContextMenuItem[] = [];
+  if (params.canEdit && params.onIssueOrder) {
+    items.push({ id: 'order', label: 'Emitir Ordem', icon: 'fas fa-scroll', group: 'action', onSelect: params.onIssueOrder });
+  }
+  if (params.canEdit && params.onToggleDisabled) {
+    items.push({
+      id: 'toggle',
+      label: params.disabled ? 'Reativar Instalação' : 'Desativar Instalação',
+      icon: 'fas fa-power-off',
+      group: 'state',
+      onSelect: params.onToggleDisabled,
+    });
+  }
+  if (params.canEdit && params.onDelete) {
+    items.push({ id: 'delete', label: 'Remover Instalação', icon: 'fas fa-trash', group: 'danger', danger: true, onSelect: params.onDelete });
+  }
+  return items;
+}
+
+export function buildGroupMemberContextMenu(params: {
+  canEdit: boolean;
+  onOpenSheet?: () => void;
+  onRemoveMember?: () => void;
+}): ContextMenuItem[] {
+  const items: ContextMenuItem[] = [];
+  if (params.onOpenSheet) {
+    items.push({ id: 'open', label: 'Abrir Ficha', icon: 'fas fa-address-card', group: 'action', onSelect: params.onOpenSheet });
+  }
+  if (params.canEdit && params.onRemoveMember) {
+    items.push({ id: 'remove', label: 'Remover do Grupo', icon: 'fas fa-user-minus', group: 'danger', danger: true, onSelect: params.onRemoveMember });
+  }
+  return items;
+}
+
+export function buildEncounterMemberContextMenu(params: {
+  canEdit: boolean;
+  onOpenSheet?: () => void;
+  onRollInitiative?: () => void;
+  onRemoveMember?: () => void;
+}): ContextMenuItem[] {
+  const items: ContextMenuItem[] = [];
+  if (params.onOpenSheet) {
+    items.push({ id: 'open', label: 'Abrir Bloco', icon: 'fas fa-skull', group: 'action', onSelect: params.onOpenSheet });
+  }
+  if (params.canEdit && params.onRollInitiative) {
+    items.push({ id: 'init', label: 'Rolar Iniciativa', icon: 'fas fa-dice-d20', group: 'action', onSelect: params.onRollInitiative });
+  }
+  if (params.canEdit && params.onRemoveMember) {
+    items.push({ id: 'remove', label: 'Remover do Encontro', icon: 'fas fa-trash', group: 'danger', danger: true, onSelect: params.onRemoveMember });
+  }
+  return items;
+}
+
+export function buildVehicleMemberContextMenu(params: {
+  canEdit: boolean;
+  role: 'crew' | 'passenger';
+  onSwitchRole?: () => void;
+  onRemove?: () => void;
+}): ContextMenuItem[] {
+  const items: ContextMenuItem[] = [];
+  if (params.canEdit && params.onSwitchRole) {
+    items.push({
+      id: 'switch-role',
+      label: params.role === 'crew' ? 'Mover para Passageiros' : 'Designar como Tripulação',
+      icon: 'fas fa-right-left',
+      group: 'action',
+      onSelect: params.onSwitchRole,
+    });
+  }
+  if (params.canEdit && params.onRemove) {
+    items.push({ id: 'remove', label: 'Remover do Veículo', icon: 'fas fa-user-minus', group: 'danger', danger: true, onSelect: params.onRemove });
+  }
+  return items;
+}
+
+export function buildWorldThemeContextMenu(params: {
+  isWorldDefault: boolean;
+  onEdit: () => void;
+  onExport: () => void;
+  onSetDefault?: () => void;
+  onDuplicate?: () => void;
+  onDelete?: () => void;
+}): ContextMenuItem[] {
+  const items: ContextMenuItem[] = [
+    { id: 'edit', label: 'Editar Tema', icon: 'fas fa-palette', group: 'action', onSelect: params.onEdit },
+    { id: 'export', label: 'Exportar (.tidy5e-theme)', icon: 'fas fa-file-export', group: 'action', onSelect: params.onExport },
+  ];
+  if (!params.isWorldDefault && params.onSetDefault) {
+    items.push({ id: 'default', label: 'Definir como Padrão da Mesa', icon: 'fas fa-star', group: 'state', onSelect: params.onSetDefault });
+  }
+  if (params.onDuplicate) {
+    items.push({ id: 'duplicate', label: 'Duplicar', icon: 'fas fa-copy', group: 'state', onSelect: params.onDuplicate });
+  }
+  if (params.onDelete) {
+    items.push({ id: 'delete', label: 'Excluir Tema', icon: 'fas fa-trash', group: 'danger', danger: true, onSelect: params.onDelete });
+  }
+  return items;
+}

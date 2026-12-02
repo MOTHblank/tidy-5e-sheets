@@ -22,6 +22,20 @@
   backdrop-filter: blur(2px);
 }
 
+/* Floating multi-window shell (no full-screen backdrop; fills draggable host frame) */
+.tidy5e-sheet.application.quadrone.floating {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-width: none;
+  max-height: none;
+}
+
+.tidy5e-sheet.application.quadrone.floating.minimized {
+  height: auto;
+}
+
 /* Application window shell matching Foundry's ApplicationV2 structure */
 .tidy5e-sheet.application.quadrone {
   isolation: isolate;
@@ -36,6 +50,8 @@
   max-height: 94vh;
   border-radius: 6px;
   overflow: hidden;
+  background-color: var(--t5e-theme-color-default, #4a1c2b);
+  --t5e-font-family-title: 'Roboto Condensed', 'Signika Negative', sans-serif;
   box-shadow:
     0 24px 64px rgba(0, 0, 0, 0.75),
     0 0 0 1px var(--t5e-color-gold, #9f9275);
@@ -126,17 +142,17 @@
   visibility: hidden !important;
 }
 
-/* ApplicationV2 Window Header bar (title, play/edit toggle, theme toggle, close) */
+/* ApplicationV2 Window Header bar (transparent overlay over header banner art, matching Foundry Quadrone) */
 .tidy5e-sheet.application.quadrone > .window-header {
   display: flex;
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  min-height: 2.25rem;
-  padding: 0 0.75rem;
-  background: rgba(12, 14, 18, 0.92);
-  border-bottom: 1px solid rgba(159, 146, 117, 0.35);
+  min-height: 1.9rem;
+  padding: 0.15rem 0.75rem 0;
+  background: transparent;
+  border-bottom: none;
   color: var(--t5e-color-palette-grey-92, #dfe2eb);
   z-index: 10;
   flex-shrink: 0;
@@ -150,6 +166,7 @@
 }
 
 .tidy5e-sheet.application.quadrone > .window-header .window-title {
+  visibility: visible;
   margin: 0;
   font-family: var(--t5e-font-family-default);
   font-size: 0.8125rem;
@@ -198,7 +215,7 @@
   color: #ffd5d7;
 }
 
-/* Window content area */
+/* Window content area (transparent so ::before header banner artwork shines through .sheet-header) */
 .tidy5e-sheet.application.quadrone > .window-content {
   display: flex;
   flex-direction: column;
@@ -207,34 +224,143 @@
   overflow: hidden;
   padding: 0;
   margin-block-start: 0 !important;
-  background: var(--t5e-sheet-background, var(--app-background));
+  background: transparent;
+}
+
+.tidy5e-sheet.application.quadrone.actor .actor-name {
+  text-transform: uppercase;
+  font-family: var(--t5e-font-family-title);
+  font-weight: 700;
+  letter-spacing: 0.02em;
 }
 
 .tidy5e-sheet.application.quadrone.actor .sheet-header {
   padding-top: 0.75rem;
 }
 
+.tidy5e-sheet.application.quadrone.actor .sheet-header-content {
+  width: 100%;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.tidy5e-sheet.application.quadrone.actor .sheet-header-content > .actor-details-container {
+  flex: 1 1 0%;
+  min-width: 0;
+}
+
+.tidy5e-sheet.application.quadrone.actor .actor-context-row {
+  width: 100%;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
 .tidy5e-sheet.application.quadrone.actor .actor-vitals-container {
   margin-top: 0;
+  flex: 0 0 auto;
 }
 
-.tidy5e-sheet.application.quadrone.actor .actor-image {
-  min-height: 6.5rem;
+/* Keep sidebar toggle clear of the leftmost actor tab */
+.tidy5e-sheet.application.quadrone .tabs-row .tidy-tabs.actor-tabs {
+  flex: 1 1 0%;
+  min-width: 0;
+  padding-inline: 2.5rem 0.5rem;
+  gap: 0.9rem;
 }
 
-/* Ensure FA solid icons keep solid font weight inside Tidy table headers */
-.tidy5e-sheet .tidy-table-header-row i.fas,
-.tidy5e-sheet .tidy-table-header-row i.fa-solid {
-  font-family: 'Font Awesome 7 Free', 'Font Awesome 6 Free';
-  font-weight: 900;
+.tidy5e-sheet.application.quadrone .tabs-row .tidy-tabs.actor-tabs > .tab-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
 }
 
-/* Clean search input bar alignment */
+/* Evenly distribute sidebar tab buttons across full sidebar width */
+.tidy5e-sheet .sidebar-tab-strip {
+  width: 100%;
+}
+
+.tidy5e-sheet .sidebar-tab-strip > button {
+  flex: 1 1 0%;
+  min-width: 0;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+/* Inventory & Spellbook footers fit cleanly without overlapping tab content */
+.tidy5e-sheet .sheet-footer.spellbook-footer {
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
+  height: auto;
+  min-height: 2.5rem;
+  padding: 0.4rem 0.75rem;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  background: var(--t5e-sheet-background, var(--app-background));
+  border-top: 1px solid rgba(159, 146, 117, 0.25);
+}
+
+.tidy5e-sheet .inventory-footer {
+  gap: 0.5rem;
+  padding: 0.4rem 0.75rem;
+}
+
+.tidy5e-sheet .inventory-footer .currency-container {
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.tidy5e-sheet .inventory-footer .currency-container .input-group {
+  flex: 1 1 0%;
+  min-width: 0;
+}
+
+.tidy5e-sheet .inventory-footer .currency-container input.currency-item {
+  width: 100%;
+  min-width: 0;
+}
+
+/* Protect Font Awesome glyphs from typography utility classes (e.g. font-default-small) */
+.tidy5e-sheet i.fas,
+.tidy5e-sheet i.fa-solid {
+  font-family: 'Font Awesome 7 Free', 'Font Awesome 6 Free' !important;
+  font-weight: 900 !important;
+  font-style: normal;
+}
+
+.tidy5e-sheet i.far,
+.tidy5e-sheet i.fa-regular {
+  font-family: 'Font Awesome 7 Free', 'Font Awesome 6 Free' !important;
+  font-weight: 400 !important;
+  font-style: normal;
+}
+
+.tidy5e-sheet i.fab,
+.tidy5e-sheet i.fa-brands {
+  font-family: 'Font Awesome 7 Brands', 'Font Awesome 6 Brands' !important;
+  font-weight: 400 !important;
+  font-style: normal;
+}
+
+/* Clean search input bar alignment (matching Quadrone bordered search box) */
+.tidy5e-sheet .action-bar {
+  padding: 0.45rem 0.75rem;
+}
+
 .tidy5e-sheet .action-bar .search-container {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0 0.6rem;
+  gap: 0.45rem;
+  height: 2rem;
+  padding: 0 0.65rem;
+  border-radius: 4px;
+  background: var(--t5e-component-field-background, rgba(0, 0, 0, 0.28));
+  border: 1px solid var(--t5e-component-field-border, rgba(255, 255, 255, 0.16));
+}
+
+.tidy5e-sheet .action-bar .search-container input.search {
+  flex: 1 1 0%;
+  min-width: 0;
 }
 
 .tidy5e-sheet.application.quadrone .sheet-body {
@@ -243,6 +369,7 @@
   flex: 1 1 0%;
   min-height: 0;
   overflow: hidden;
+  background: var(--app-background, #1a1c22);
 }
 
 .tidy5e-sheet.application.quadrone .main-content {
@@ -279,14 +406,14 @@
 
 /* Portrait default fallback when character has no portrait image yet */
 .tidy5e-sheet .actor-image .portrait-placeholder {
-  width: 100%;
-  height: 100%;
+  width: var(--vitals-width, 11.25rem);
+  height: var(--vitals-width, 11.25rem);
   display: flex;
   align-items: center;
   justify-content: center;
   background: radial-gradient(circle at 50% 35%, rgba(159, 146, 117, 0.28), rgba(20, 22, 28, 0.92));
   color: var(--t5e-color-palette-gold-75, #c0ad81);
-  font-size: 3rem;
+  font-size: 3.5rem;
 }
 
 /* Font Awesome Free fallbacks for Pro-only icon classes used in Tidy 5e (FA 6 & FA 7) */
@@ -444,9 +571,13 @@
 
 /* Compact roll toolbar bar inside Actions/Attributes tab */
 .tidy5e-roll-toolbar-bar {
-  padding: 0.5rem 1rem;
+  margin-bottom: 0;
+  padding: 0.45rem 0.85rem;
+  border-radius: 0;
+  border-inline: none;
+  border-top: none;
   border-bottom: 1px solid rgba(159, 146, 117, 0.2);
-  background: rgba(0, 0, 0, 0.12);
+  background: rgba(0, 0, 0, 0.14);
 }
 
 .tidy5e-sheet.theme-light .tidy5e-roll-toolbar-bar {

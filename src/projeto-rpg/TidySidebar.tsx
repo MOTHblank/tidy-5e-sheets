@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { useTidyContextMenu } from './context-menu/FloatingContextMenu';
+import { buildFavoriteContextMenu, buildSkillRollContextMenu } from './context-menu/builders';
 import {
   conditionLabel,
   damageLabel,
@@ -66,8 +68,9 @@ function TraitPillList({
 export function TidySidebar({ ctx, expanded }: TidySidebarProps) {
   const [sidebarTab, setSidebarTab] = useState<TidySidebarTabId>('skills');
   const [onlyProficient, setOnlyProficient] = useState(false);
+  const { openMenu } = useTidyContextMenu();
 
-  const { sheet, sheetView, canEdit, actions, setDetail } = ctx;
+  const { sheet, sheetView, canEdit, actions, setDetail, theme } = ctx;
   const { names } = sheetView;
   const visibleSkills = onlyProficient
     ? ctx.skills.filter((s) => s.proficiency !== 'none')
@@ -110,6 +113,18 @@ export function TidySidebar({ ctx, expanded }: TidySidebarProps) {
             <button
               type="button"
               role="tab"
+              aria-selected={sidebarTab === 'skills-and-traits'}
+              className={`button button-secondary button-toggle${sidebarTab === 'skills-and-traits' ? ' active' : ''}`}
+              title="Perícias & Traços combinados"
+              onClick={() => {
+                setSidebarTab('skills-and-traits');
+              }}
+            >
+              Tudo
+            </button>
+            <button
+              type="button"
+              role="tab"
               aria-selected={sidebarTab === 'favorites'}
               className={`button button-secondary button-toggle${sidebarTab === 'favorites' ? ' active' : ''}`}
               onClick={() => {
@@ -123,7 +138,7 @@ export function TidySidebar({ ctx, expanded }: TidySidebarProps) {
       </div>
 
       <div className="sidebar-tab-contents flexcol" style={{ overflowY: 'auto', flex: '1 1 0%' }}>
-        {sidebarTab === 'skills' && (
+        {(sidebarTab === 'skills' || sidebarTab === 'skills-and-traits') && (
           <>
             <div className="skills card">
               <div className="card-header flexrow">
@@ -176,8 +191,20 @@ export function TidySidebar({ ctx, expanded }: TidySidebarProps) {
                           actions.rollSkill(skill.key);
                         }}
                         onContextMenu={(e) => {
-                          e.preventDefault();
-                          setDetail({ title: skill.label, stat: skill.stat, signedTotal: true });
+                          openMenu(
+                            e,
+                            buildSkillRollContextMenu({
+                              label: skill.label,
+                              canRoll: canEdit,
+                              onRollNormal: () => {
+                                actions.rollSkill(skill.key);
+                              },
+                              onInspect: () => {
+                                setDetail({ title: skill.label, stat: skill.stat, signedTotal: true });
+                              },
+                            }),
+                            theme,
+                          );
                         }}
                       >
                         {skill.label}
@@ -232,7 +259,7 @@ export function TidySidebar({ ctx, expanded }: TidySidebarProps) {
           </>
         )}
 
-        {sidebarTab === 'traits' && (
+        {(sidebarTab === 'traits' || sidebarTab === 'skills-and-traits') && (
           <div className="list traits">
             <TraitPillList icon="fas fa-eye" label="Visão" items={visionLines} />
             <TraitPillList
@@ -304,6 +331,18 @@ export function TidySidebar({ ctx, expanded }: TidySidebarProps) {
                       disabled={!ctx.roller}
                       onClick={() => {
                         ctx.roller?.attack(a);
+                      }}
+                      onContextMenu={(e) => {
+                        openMenu(
+                          e,
+                          buildFavoriteContextMenu({
+                            onUse: ctx.roller ? () => ctx.roller?.attack(a) : undefined,
+                            onRemoveFavorite: () => {
+                              ctx.toggleFavorite(`attack:${a.instanceId}`);
+                            },
+                          }),
+                          theme,
+                        );
                       }}
                     >
                       <span>

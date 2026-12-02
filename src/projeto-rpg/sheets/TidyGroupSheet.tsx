@@ -1,6 +1,11 @@
 import { type CSSProperties, type ReactNode, useState } from 'react';
 import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
+import { useTidyContextMenu } from '../context-menu/FloatingContextMenu';
+import { buildGroupMemberContextMenu } from '../context-menu/builders';
 import type { TidyGroupSheetData } from '../host-api';
+import { useTidyTheme } from '../theme/engine';
+import { GroupMemberHpTooltip } from '../tooltips/QuadroneTooltips';
+import { TidyTooltip } from '../tooltips/TooltipPortal';
 import type { TidyTheme } from '../types';
 import { SheetWindow } from './SheetWindow';
 
@@ -8,6 +13,7 @@ export interface TidyGroupSheetProps {
   group: TidyGroupSheetData;
   isGm?: boolean;
   onOpenMember?: (memberId: string) => void;
+  onRemoveMember?: (memberId: string) => void;
   onClose: () => void;
   api?: ProjetoRpgTidyApi;
 }
@@ -22,12 +28,15 @@ export function TidyGroupSheet({
   group,
   isGm = false,
   onOpenMember,
+  onRemoveMember,
   onClose,
   api = tidy5eProjetoRpgApi,
 }: TidyGroupSheetProps) {
   const [activeTab, setActiveTab] = useState<GroupTabId>('members');
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
+  const { openMenu } = useTidyContextMenu();
+  useTidyTheme({ id: group.id, documentName: 'Actor', type: 'group' });
 
   const characterIds = group.members.filter((m) => m.isCharacter !== false).map((m) => m.id);
   const sheetCtx = { sheetKind: 'group' as const, group, isGm };
@@ -47,6 +56,7 @@ export function TidyGroupSheet({
   return (
     <SheetWindow
       sheetClass="actor group"
+      sheetId={group.id}
       title={group.name}
       subtitle={`${group.members.length} membro${group.members.length === 1 ? '' : 's'}`}
       iconClass="fas fa-users"
@@ -115,7 +125,7 @@ export function TidyGroupSheet({
             {[
               { id: 'members', label: `Membros (${group.members.length})`, icon: 'fas fa-users' },
               { id: 'inventory', label: 'Inventário', icon: 'fas fa-box-open' },
-              { id: 'bastions', label: 'Bastiões', icon: 'fas fa-fort-awesome' },
+              { id: 'bastions', label: 'Bastiões', icon: 'fas fa-chess-rook' },
               { id: 'description', label: 'Descrição', icon: 'fas fa-book-open' },
             ].map((tab) => (
               <button
@@ -163,7 +173,22 @@ export function TidyGroupSheet({
                         <h3>Membros do Grupo</h3>
                       </div>
                       <div className="tidy-table-header-cell" style={{ width: '9rem', justifyContent: 'center' }}>
-                        PV
+                        <TidyTooltip
+                          theme={theme}
+                          content={
+                            <GroupMemberHpTooltip
+                              members={group.members.map((m) => ({
+                                id: m.id,
+                                name: m.name,
+                                value: m.hp.value,
+                                max: m.hp.max,
+                                temp: m.hp.temp,
+                              }))}
+                            />
+                          }
+                        >
+                          <span>PV</span>
+                        </TidyTooltip>
                       </div>
                       <div className="tidy-table-header-cell" style={{ width: '3.5rem', justifyContent: 'center' }}>
                         CA
@@ -184,7 +209,22 @@ export function TidyGroupSheet({
                               ? Math.max(0, Math.min(100, Math.round((m.hp.value / m.hp.max) * 100)))
                               : 0;
                           return (
-                            <div key={m.id} className="tidy-table-row flexrow" style={{ padding: '0.45rem 0.65rem', gap: '0.5rem' }}>
+                            <div
+                              key={m.id}
+                              className="tidy-table-row flexrow"
+                              style={{ padding: '0.45rem 0.65rem', gap: '0.5rem' }}
+                              onContextMenu={(e) => {
+                                openMenu(
+                                  e,
+                                  buildGroupMemberContextMenu({
+                                    canEdit: isGm,
+                                    onOpenSheet: onOpenMember ? () => onOpenMember(m.id) : undefined,
+                                    onRemoveMember: onRemoveMember ? () => onRemoveMember(m.id) : undefined,
+                                  }),
+                                  theme,
+                                );
+                              }}
+                            >
                               <div className="flexcol flex1" style={{ minWidth: 0 }}>
                                 {onOpenMember ? (
                                   <button

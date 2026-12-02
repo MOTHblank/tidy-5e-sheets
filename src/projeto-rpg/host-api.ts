@@ -128,6 +128,7 @@ export interface SessionCharacter {
   };
   resourcesSpent: Readonly<Partial<Record<string, number>>>;
   inspiration: HeldInspirationState | null;
+  heroicInspiration?: boolean;
   inventory: {
     currency: Currency;
     items: readonly {
@@ -423,6 +424,8 @@ export interface TidyItemSheetData {
   image?: string | null;
   subtitle?: string;
   description?: string;
+  unidentifiedDescription?: string;
+  chatDescription?: string;
   rarity?: string;
   quantity?: number;
   weight?: number;
@@ -626,6 +629,7 @@ export type ProjetoRpgIntent =
       data: { target: { characterId: string } | { tokenId: string }; condition: string };
     }
   | { kind: 'death.set'; data: { characterId: string; deathSaves: DeathSaves } }
+  | { kind: 'heroic.set'; data: { characterId: string; value: boolean } }
   | { kind: 'rest.start'; data: { kind: 'short' | 'long'; characterIds: readonly string[] } }
   | { kind: 'hit_dice.spend'; data: { characterId: string; die: 6 | 8 | 10 | 12 } }
   | {

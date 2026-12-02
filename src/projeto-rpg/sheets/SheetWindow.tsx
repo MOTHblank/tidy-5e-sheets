@@ -1,11 +1,16 @@
 import { type ReactNode, useEffect } from 'react';
 import '../../css/foundry-bridge.css';
 import type { ProjetoRpgHeaderControl } from '../ProjetoRpgTidyApi';
+import { TidyContextMenuProvider } from '../context-menu/FloatingContextMenu';
 import type { TidyTheme } from '../types';
 
 export interface SheetWindowProps {
   /** Extra Quadrone sheet classes, e.g. `"actor npc"` or `"item weapon"`. */
   sheetClass: string;
+  /** Optional document ID for per-sheet Theme 3.0 CSS custom properties. */
+  sheetId?: string;
+  /** When true, omits the full-screen modal backdrop so the sheet fits inside a floating window manager. */
+  floating?: boolean;
   title: string;
   subtitle?: string;
   iconClass?: string;
@@ -30,6 +35,8 @@ export interface SheetWindowProps {
  */
 export function SheetWindow({
   sheetClass,
+  sheetId,
+  floating = false,
   title,
   subtitle,
   iconClass = 'fas fa-scroll',
@@ -56,20 +63,14 @@ export function SheetWindow({
     };
   }, [onClose]);
 
-  return (
+  const windowElement = (
     <div
-      className="tidy5e-modal-backdrop"
-      role="presentation"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
+      className={`tidy5e-sheet application quadrone ${sheetClass} themed ${theme}${floating ? ' floating' : ''}`}
+      {...(sheetId ? { 'data-tidy-sheet-id': sheetId } : {})}
+      role="dialog"
+      aria-modal={!floating}
+      aria-label={title}
     >
-      <div
-        className={`tidy5e-sheet application quadrone ${sheetClass} themed ${theme}`}
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-      >
         <div className="window-header">
           <div className="window-header-left">
             <i className={`${iconClass} color-text-gold`} />
@@ -161,7 +162,24 @@ export function SheetWindow({
 
           {children}
         </div>
-      </div>
     </div>
+  );
+
+  return (
+    <TidyContextMenuProvider>
+      {floating ? (
+        windowElement
+      ) : (
+        <div
+          className="tidy5e-modal-backdrop"
+          role="presentation"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) onClose();
+          }}
+        >
+          {windowElement}
+        </div>
+      )}
+    </TidyContextMenuProvider>
   );
 }

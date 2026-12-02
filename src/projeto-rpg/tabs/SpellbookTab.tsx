@@ -6,17 +6,20 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
   const { sheet, sheetView, canEdit, setDetail, slots } = ctx;
   const { names } = sheetView;
   const [search, setSearch] = useState('');
+  const [showSlotDrawer, setShowSlotDrawer] = useState(false);
   const query = search.trim().toLowerCase();
 
   const { classes, granted } = sheet.spellcasting;
   const hasAnyMagic = classes.length > 0 || granted.length > 0;
   const hasSlotControls =
-    slots.concentrationControl !== undefined || slots.spellSlotsControl !== undefined;
+    slots.concentrationControl !== undefined ||
+    slots.spellSlotsControl !== undefined ||
+    (canEdit && slots.castSpellForm !== undefined);
 
   return (
     <div className="tidy-tab active" data-tab="spellbook">
       {/* Spellbook Action Bar */}
-      <div className="action-bar">
+      <div className="action-bar flexrow" style={{ gap: '0.5rem' }}>
         <div className="search-container flex1">
           <i className="fas fa-search" />
           <input
@@ -29,6 +32,18 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
             }}
           />
         </div>
+        {hasSlotControls && (
+          <button
+            type="button"
+            className={`button button-small ${showSlotDrawer ? 'button-primary' : 'button-secondary'}`}
+            onClick={() => {
+              setShowSlotDrawer((v) => !v);
+            }}
+          >
+            <i className={`fas fa-${showSlotDrawer ? 'times' : 'wand-sparkles'}`} />{' '}
+            {showSlotDrawer ? 'Fechar espaços' : 'Espaços & Conjurar'}
+          </button>
+        )}
       </div>
 
       <div className="tab-content">
@@ -40,19 +55,21 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
           </div>
         ) : (
           <div className="tidy-table-container">
-            {/* Concentration & Spell Slots */}
-            {hasSlotControls && (
-              <div className="tidy5e-embedded-panel">
-                {slots.concentrationControl?.({ ctx })}
-                {slots.spellSlotsControl?.({ ctx })}
-              </div>
-            )}
-
-            {/* Cast Spell / Metamagic / Upcasting Form */}
-            {canEdit && slots.castSpellForm && (
-              <div className="tidy5e-embedded-panel">
-                {slots.castSpellForm({ ctx })}
-              </div>
+            {/* Collapsible Concentration, Spell Slots & Cast Form */}
+            {showSlotDrawer && hasSlotControls && (
+              <>
+                {(slots.concentrationControl || slots.spellSlotsControl) && (
+                  <div className="tidy5e-embedded-panel">
+                    {slots.concentrationControl?.({ ctx })}
+                    {slots.spellSlotsControl?.({ ctx })}
+                  </div>
+                )}
+                {canEdit && slots.castSpellForm && (
+                  <div className="tidy5e-embedded-panel">
+                    {slots.castSpellForm({ ctx })}
+                  </div>
+                )}
+              </>
             )}
 
             {/* Spell Tables per Class */}

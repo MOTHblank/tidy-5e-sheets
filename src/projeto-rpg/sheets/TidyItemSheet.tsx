@@ -1,9 +1,13 @@
 import { type ReactNode, useState } from 'react';
 import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
+import { useTidyContextMenu } from '../context-menu/FloatingContextMenu';
+import { buildActivityContextMenu, buildEffectContextMenu } from '../context-menu/builders';
 import type { TidyItemSheetData, TidyItemSubtype } from '../host-api';
 import { humanizeId } from '../labels';
+import { useTidyTheme } from '../theme/engine';
 import type { TidyTheme } from '../types';
 import { SheetWindow } from './SheetWindow';
+import { ItemSubtypeDetails } from './item/ItemSubtypeDetails';
 
 export interface TidyItemSheetProps {
   item: TidyItemSheetData;
@@ -21,7 +25,7 @@ const SUBTYPE_META: Record<TidyItemSubtype, { label: string; icon: string; hasAd
   class: { label: 'Classe', icon: 'fas fa-shield-halved', hasAdvancement: true },
   consumable: { label: 'Consumível', icon: 'fas fa-flask' },
   equipment: { label: 'Equipamento', icon: 'fas fa-vest' },
-  facility: { label: 'Instalação (Bastião)', icon: 'fas fa-fort-awesome' },
+  facility: { label: 'Instalação (Bastião)', icon: 'fas fa-chess-rook' },
   feat: { label: 'Talento / Característica', icon: 'fas fa-star' },
   loot: { label: 'Tesouro / Saque', icon: 'fas fa-coins' },
   renown: { label: 'Renome', icon: 'fas fa-award' },
@@ -48,10 +52,11 @@ export function TidyItemSheet({
   const [activeTab, setActiveTab] = useState<ItemTabId>('description');
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
   const [unlocked, setUnlocked] = useState(false);
+  const { openMenu } = useTidyContextMenu();
+  useTidyTheme({ id: item.id, documentName: 'Item', type: item.subtype });
 
   const meta = SUBTYPE_META[item.subtype];
   const showAdvancement = Boolean(meta.hasAdvancement || (item.advancements && item.advancements.length > 0));
-  const detailEntries = Object.entries(item.details ?? {}).filter(([, v]) => v !== undefined && v !== '');
 
   const sheetCtx = { sheetKind: 'item' as const, item, canEdit, unlocked };
   const headerControls = api
@@ -65,6 +70,7 @@ export function TidyItemSheet({
   return (
     <SheetWindow
       sheetClass={`item ${item.subtype}`}
+      sheetId={item.id}
       title={item.name}
       subtitle={meta.label}
       iconClass={meta.icon}
@@ -253,30 +259,97 @@ export function TidyItemSheet({
           <div className="tidy-tab-contents">
             {activeTab === 'description' && (
               <div className="tidy-tab active" data-tab="description">
-                <div className="tab-content">
-                  {unlocked && onChange ? (
-                    <textarea
-                      rows={12}
-                      style={{
-                        width: '100%',
-                        resize: 'vertical',
-                        background: 'rgba(0,0,0,0.2)',
-                        color: 'var(--t5e-color-text-default)',
-                        border: '1px solid rgba(159, 146, 117, 0.35)',
-                        borderRadius: '4px',
-                        padding: '0.5rem',
-                        fontFamily: 'var(--t5e-font-family-longform)',
-                      }}
-                      value={item.description ?? ''}
-                      onChange={(e) => {
-                        onChange({ description: e.target.value });
-                      }}
-                    />
-                  ) : (
-                    <div className="font-default-longform color-text-default" style={{ whiteSpace: 'pre-wrap' }}>
-                      {item.description && item.description.trim() !== ''
-                        ? item.description
-                        : 'Sem descrição cadastrada.'}
+                <div className="tab-content" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                  <div>
+                    <h4 className="font-title-small color-text-gold" style={{ marginBottom: '0.3rem' }}>
+                      Descrição
+                    </h4>
+                    {unlocked && onChange ? (
+                      <textarea
+                        rows={8}
+                        style={{
+                          width: '100%',
+                          resize: 'vertical',
+                          background: 'rgba(0,0,0,0.2)',
+                          color: 'var(--t5e-color-text-default)',
+                          border: '1px solid rgba(159, 146, 117, 0.35)',
+                          borderRadius: '4px',
+                          padding: '0.5rem',
+                          fontFamily: 'var(--t5e-font-family-longform)',
+                        }}
+                        value={item.description ?? ''}
+                        onChange={(e) => {
+                          onChange({ description: e.target.value });
+                        }}
+                      />
+                    ) : (
+                      <div className="font-default-longform color-text-default" style={{ whiteSpace: 'pre-wrap' }}>
+                        {item.description && item.description.trim() !== ''
+                          ? item.description
+                          : 'Sem descrição cadastrada.'}
+                      </div>
+                    )}
+                  </div>
+
+                  {(unlocked || (item.unidentifiedDescription && item.unidentifiedDescription.trim() !== '')) && (
+                    <div>
+                      <h4 className="font-title-small color-text-gold" style={{ marginBottom: '0.3rem' }}>
+                        Descrição Não-Identificada
+                      </h4>
+                      {unlocked && onChange ? (
+                        <textarea
+                          rows={3}
+                          style={{
+                            width: '100%',
+                            resize: 'vertical',
+                            background: 'rgba(0,0,0,0.2)',
+                            color: 'var(--t5e-color-text-default)',
+                            border: '1px solid rgba(159, 146, 117, 0.35)',
+                            borderRadius: '4px',
+                            padding: '0.5rem',
+                            fontFamily: 'var(--t5e-font-family-longform)',
+                          }}
+                          value={item.unidentifiedDescription ?? ''}
+                          onChange={(e) => {
+                            onChange({ unidentifiedDescription: e.target.value });
+                          }}
+                        />
+                      ) : (
+                        <div className="font-default-longform color-text-lighter" style={{ whiteSpace: 'pre-wrap' }}>
+                          {item.unidentifiedDescription}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {(unlocked || (item.chatDescription && item.chatDescription.trim() !== '')) && (
+                    <div>
+                      <h4 className="font-title-small color-text-gold" style={{ marginBottom: '0.3rem' }}>
+                        Descrição de Chat
+                      </h4>
+                      {unlocked && onChange ? (
+                        <textarea
+                          rows={2}
+                          style={{
+                            width: '100%',
+                            resize: 'vertical',
+                            background: 'rgba(0,0,0,0.2)',
+                            color: 'var(--t5e-color-text-default)',
+                            border: '1px solid rgba(159, 146, 117, 0.35)',
+                            borderRadius: '4px',
+                            padding: '0.5rem',
+                            fontFamily: 'var(--t5e-font-family-longform)',
+                          }}
+                          value={item.chatDescription ?? ''}
+                          onChange={(e) => {
+                            onChange({ chatDescription: e.target.value });
+                          }}
+                        />
+                      ) : (
+                        <div className="font-default-longform color-text-lighter" style={{ whiteSpace: 'pre-wrap' }}>
+                          {item.chatDescription}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -292,28 +365,18 @@ export function TidyItemSheet({
                         <h3>Detalhes — {meta.label}</h3>
                       </div>
                     </header>
-                    <div className="item-table-body">
-                      {detailEntries.length === 0 ? (
-                        <div className="empty-state-container" style={{ padding: '1rem' }}>
-                          <span className="color-text-lighter font-default-medium">
-                            Nenhum detalhe específico para este {meta.label.toLowerCase()}.
-                          </span>
-                        </div>
-                      ) : (
-                        detailEntries.map(([key, val]) => (
-                          <div
-                            key={key}
-                            className="tidy-table-row flexrow"
-                            style={{ padding: '0.4rem 0.65rem', justifyContent: 'space-between' }}
-                          >
-                            <span className="font-label-medium color-text-gold">{humanizeId(key)}</span>
-                            <span className="font-data-medium color-text-default">
-                              {typeof val === 'boolean' ? (val ? 'Sim' : 'Não') : String(val)}
-                            </span>
-                          </div>
-                        ))
-                      )}
-                    </div>
+                    <ItemSubtypeDetails
+                      subtype={item.subtype}
+                      details={item.details ?? {}}
+                      editable={unlocked && canEdit && onChange !== undefined}
+                      onChangeDetail={
+                        onChange
+                          ? (key, val) => {
+                              onChange({ details: { ...(item.details ?? {}), [key]: val } });
+                            }
+                          : undefined
+                      }
+                    />
                   </section>
                 </div>
               </div>
@@ -338,7 +401,21 @@ export function TidyItemSheet({
                         </div>
                       ) : (
                         item.activities.map((act) => (
-                          <div key={act.id} className="tidy-table-row flexcol" style={{ padding: '0.45rem 0.65rem', gap: '0.25rem' }}>
+                          <div
+                            key={act.id}
+                            className="tidy-table-row flexcol"
+                            style={{ padding: '0.45rem 0.65rem', gap: '0.25rem' }}
+                            onContextMenu={(e) => {
+                              openMenu(
+                                e,
+                                buildActivityContextMenu({
+                                  canEdit,
+                                  onUse: onUseActivity ? () => onUseActivity(act.id) : undefined,
+                                }),
+                                theme,
+                              );
+                            }}
+                          >
                             <div className="flexrow" style={{ gap: '0.5rem', width: '100%' }}>
                               <strong className="font-label-medium color-text-default flex1">{act.name}</strong>
                               <span className="pill pill-small">{humanizeId(act.type)}</span>
@@ -429,7 +506,37 @@ export function TidyItemSheet({
                         </div>
                       ) : (
                         item.effects.map((eff) => (
-                          <div key={eff.id} className="tidy-table-row flexrow" style={{ padding: '0.4rem 0.65rem', gap: '0.5rem' }}>
+                          <div
+                            key={eff.id}
+                            className="tidy-table-row flexrow"
+                            style={{ padding: '0.4rem 0.65rem', gap: '0.5rem' }}
+                            onContextMenu={(e) => {
+                              openMenu(
+                                e,
+                                buildEffectContextMenu({
+                                  canEdit,
+                                  disabled: eff.disabled,
+                                  onToggle: onChange
+                                    ? () => {
+                                        onChange({
+                                          effects: (item.effects ?? []).map((x) =>
+                                            x.id === eff.id ? { ...x, disabled: !x.disabled } : x,
+                                          ),
+                                        });
+                                      }
+                                    : undefined,
+                                  onDelete: onChange
+                                    ? () => {
+                                        onChange({
+                                          effects: (item.effects ?? []).filter((x) => x.id !== eff.id),
+                                        });
+                                      }
+                                    : undefined,
+                                }),
+                                theme,
+                              );
+                            }}
+                          >
                             <i className={`fas fa-bolt ${eff.disabled ? 'color-text-lightest' : 'color-text-gold'}`} />
                             <div className="flexcol flex1">
                               <strong className="font-label-medium color-text-default">{eff.name}</strong>

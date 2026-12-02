@@ -294,10 +294,13 @@ export class FoundryBridgeAdapter {
     return Promise.resolve('TODO(projeto_rpg): Use Ajustes do Mestre para adicionar efeitos.');
   }
 
-  /** STUB: Heroic Inspiration boolean toggle is not yet in SessionCharacter schema. */
-  toggleHeroicInspirationStub(_characterId: string): Promise<string | null> {
-    // TODO(projeto_rpg): Add `heroicInspiration: boolean` to SessionCharacter and intent.
-    return Promise.resolve('TODO(projeto_rpg): Inspiração Heroica ainda não está no protocolo.');
+  setHeroicInspiration(characterId: string, value: boolean): Promise<string | null> {
+    return this.dispatch({ kind: 'heroic.set', data: { characterId, value } });
+  }
+
+  /** @deprecated Use `setHeroicInspiration(characterId, value)` instead. */
+  toggleHeroicInspirationStub(characterId: string, currentValue = false): Promise<string | null> {
+    return this.setHeroicInspiration(characterId, !currentValue);
   }
 
   /** STUB: Compendium browser opens Foundry's CompendiumBrowser; projeto_rpg uses `window.vtt.searchItems`. */

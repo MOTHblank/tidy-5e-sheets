@@ -27,6 +27,7 @@ describe('tidy-sheet adapter helpers', () => {
     expect(await adapter.monsterSetLair('tok-1', true)).toBeNull();
     expect(await adapter.monsterRest('tok-1', 'long')).toBeNull();
     expect(await adapter.startGroupRest(['pc-1', 'pc-2'], 'short')).toBeNull();
+    expect(await adapter.setHeroicInspiration('pc-1', true)).toBeNull();
 
     expect(sent.map((i) => i.kind)).toEqual([
       'monster.use',
@@ -34,6 +35,7 @@ describe('tidy-sheet adapter helpers', () => {
       'monster.lair',
       'monster.rest',
       'rest.start',
+      'heroic.set',
     ]);
   });
 

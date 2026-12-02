@@ -174,7 +174,7 @@
           --t5e-button-size: var(--t5e-icon-size-6x);
           --t5e-button-width: var(--t5e-icon-size-6x);
           --t5e-button-radius: 100%;
-          font-family: 'Font Awesome 7 Pro',
+          font-family: 'Font Awesome 7 Free', 'Font Awesome 6 Free', 'Font Awesome 7 Pro',
             /* generation < 14 */
             'Font Awesome 6 Pro';
           font-weight: var(--icon-weight-bold);
