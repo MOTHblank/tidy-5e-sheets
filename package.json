@@ -20,6 +20,7 @@
     "public/fonts"
   ],
   "scripts": {
+    "prepare": "npm run build",
     "build": "vite build --config vite.projeto-rpg.config.ts && npm run build:projeto-rpg:types",
     "build:projeto-rpg": "npm run build",
     "build:projeto-rpg:types": "tsc -p tsconfig.projeto-rpg.build.json",
