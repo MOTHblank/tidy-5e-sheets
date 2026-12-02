@@ -196,6 +196,7 @@ export interface InventoryLine {
   requiresAttunement: boolean;
   use?: unknown;
   charges?: unknown;
+  spells?: readonly unknown[];
 }
 
 export interface WeaponAttack {

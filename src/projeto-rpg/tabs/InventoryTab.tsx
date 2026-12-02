@@ -248,14 +248,16 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
                               </div>
                             </div>
 
-                            {/* Charges & Item Use controls when applicable */}
+                            {/* Charges, Item Spells & Item Use controls when applicable */}
                             {canEdit &&
-                              ((line.charges !== undefined && slots.itemChargesControl !== undefined) ||
+                              (((line.charges !== undefined || line.spells !== undefined) &&
+                                slots.itemChargesControl !== undefined) ||
                                 (line.use !== undefined &&
                                   usingId === line.instanceId &&
                                   slots.itemUseForm !== undefined)) && (
                                 <div className="flexrow" style={{ gap: '0.5rem', paddingLeft: '1.75rem', flexWrap: 'wrap' }}>
-                                  {line.charges !== undefined && slots.itemChargesControl?.({ ctx, line })}
+                                  {(line.charges !== undefined || line.spells !== undefined) &&
+                                    slots.itemChargesControl?.({ ctx, line })}
                                   {line.use !== undefined &&
                                     usingId === line.instanceId &&
                                     slots.itemUseForm?.({

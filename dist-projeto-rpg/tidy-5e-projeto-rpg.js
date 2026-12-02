@@ -8326,14 +8326,14 @@ function pa({ ctx: e }) {
 													]
 												})
 											]
-										}), r && (t.charges !== void 0 && a.itemChargesControl !== void 0 || t.use !== void 0 && p === t.instanceId && a.itemUseForm !== void 0) && /* @__PURE__ */ d("div", {
+										}), r && ((t.charges !== void 0 || t.spells !== void 0) && a.itemChargesControl !== void 0 || t.use !== void 0 && p === t.instanceId && a.itemUseForm !== void 0) && /* @__PURE__ */ d("div", {
 											className: "flexrow",
 											style: {
 												gap: "0.5rem",
 												paddingLeft: "1.75rem",
 												flexWrap: "wrap"
 											},
-											children: [t.charges !== void 0 && a.itemChargesControl?.({
+											children: [(t.charges !== void 0 || t.spells !== void 0) && a.itemChargesControl?.({
 												ctx: e,
 												line: t
 											}), t.use !== void 0 && p === t.instanceId && a.itemUseForm?.({
