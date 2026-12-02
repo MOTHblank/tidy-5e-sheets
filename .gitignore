@@ -9,7 +9,6 @@ lerna-debug.log*
 
 node_modules
 dist
-dist-projeto-rpg
 dist-ssr
 *.local
 foundry-data-path-config.json
