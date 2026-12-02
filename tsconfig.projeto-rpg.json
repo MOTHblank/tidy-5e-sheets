@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "ES2024",
+    "module": "ES2022",
+    "moduleResolution": "bundler",
+    "paths": {
+      "src/*": ["./src/*"]
+    },
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "resolveJsonModule": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "lib": ["DOM", "ESNext"]
+  },
+  "include": [
+    "./src/projeto-rpg/host-api.ts",
+    "./src/projeto-rpg/FoundryBridgeAdapter.ts",
+    "./src/projeto-rpg/ProjetoRpgTidyApi.ts",
+    "./src/projeto-rpg/index.ts"
+  ]
+}

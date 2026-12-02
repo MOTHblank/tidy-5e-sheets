@@ -1,0 +1,24 @@
+# Tidy 5e Sheets — `projeto_rpg` Adaptation
+
+This directory adapts **Tidy 5e Sheets (Quadrone)** for [projeto_rpg](https://github.com/Leoz-v/projeto_rpg), keeping **100% of Tidy 5e's visuals and layout** (`src/css/` + `public/images/` + `public/fonts/`) while replacing **100% of Foundry VTT's runtime and API** with `projeto_rpg`'s derived sheet & `Intent` IPC architecture.
+
+## Architecture
+
+| Tidy 5e (Foundry VTT) | `projeto_rpg` Replacement | Status |
+| --- | --- | --- |
+| `Tidy5eSheetsApi` (`src/api/Tidy5eSheetsApi.ts`) | `ProjetoRpgTidyApi` (`src/projeto-rpg/ProjetoRpgTidyApi.ts`) | Implemented (+ STUBs for Foundry-only APIs) |
+| `FoundryAdapter` (`src/foundry/foundry-adapter.ts`) | `FoundryBridgeAdapter` (`src/projeto-rpg/FoundryBridgeAdapter.ts`) | Implemented (+ STUBs for Foundry-only dialogs) |
+| `game` / `foundry` / `Hooks` globals | `ProjetoRpgHostBridge` (`src/projeto-rpg/host-api.ts` → `window.vtt`) | Implemented |
+| `CharacterSheet.svelte` + Quadrone tabs | `TidyCharacterSheet.tsx`, `TidyHeader.tsx`, `TidySidebar.tsx`, `tabs/*.tsx` | Implemented (Character Sheet) |
+| Foundry ApplicationV2 layout + FA Pro | `src/css/foundry-bridge.css` + Font Awesome Free fallbacks | Implemented |
+| Foundry `systems/dnd5e` coin icons | Inline SVG coins in `src/css/sheets/forms.css` | Implemented |
+
+## Explicit `TODO` / `STUB` Items (Awaiting `projeto_rpg` Protocol Support)
+
+- **Temp Max HP (`setTempMaxHpStub`)**: `hp.change` does not yet support temporary max HP overrides on characters.
+- **Raw Ability Checks (`rollAbilityCheck`)**: `SheetRollTarget` does not yet include `kind: 'ability'`; currently falls back to `dice.roll` (`1d20+mod`).
+- **Heroic Inspiration (`toggleHeroicInspirationStub`)**: `SessionCharacter` currently models held Bardic Inspiration dice rather than a boolean Heroic Inspiration flag.
+- **Character Portrait**: resolves from any linked map token's `image` (`vtt-asset://...`); dedicated `portrait` field on `SessionCharacter` is pending.
+- **Biography & Personality tab**: fully interactive Quadrone layout persisted locally in `localStorage` until `character.biography` is added to the protocol.
+- **Favorites / Pins & Encumbrance**: favorites persist in `localStorage`; encumbrance bar awaits carried weight exposure on `DerivedSheet`.
+- **NPC / Item / Container / Group / Encounter / Vehicle sheets**: stubbed in `ProjetoRpgTidyApi` for follow-up phases.

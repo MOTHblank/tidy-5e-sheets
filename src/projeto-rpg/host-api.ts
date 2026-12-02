@@ -1,0 +1,336 @@
+/**
+ * Standalone TypeScript contract for projeto_rpg's renderer IPC API (`window.vtt`),
+ * derived sheet model (`DerivedSheet`), and session intents (`Intent`).
+ *
+ * Keeps `tidy-5e-sheets` 100% decoupled from Foundry VTT globals (`game`, `foundry`,
+ * `Hooks`, `Actor`, `Item`) while also avoiding brittle relative imports outside this repo.
+ */
+
+export type Ability = 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha';
+
+export type Skill =
+  | 'acrobatics'
+  | 'animal_handling'
+  | 'arcana'
+  | 'athletics'
+  | 'deception'
+  | 'history'
+  | 'insight'
+  | 'intimidation'
+  | 'investigation'
+  | 'medicine'
+  | 'nature'
+  | 'perception'
+  | 'performance'
+  | 'persuasion'
+  | 'religion'
+  | 'sleight_of_hand'
+  | 'stealth'
+  | 'survival';
+
+export type Role = 'gm' | 'player';
+
+export type IpcError = { code: string; message: string };
+export type IpcResult<T> = { ok: true; value: T } | { ok: false; error: IpcError };
+
+export interface StatPart {
+  label: string;
+  value: number;
+}
+
+export interface Stat {
+  total: number;
+  parts: readonly StatPart[];
+}
+
+export interface Currency {
+  pp: number;
+  gp: number;
+  ep: number;
+  sp: number;
+  cp: number;
+}
+
+export interface DeathSaves {
+  successes: number;
+  failures: number;
+  stable: boolean;
+  dead: boolean;
+}
+
+export interface ActiveCondition {
+  condition: string;
+  until?: { at: 'turn_start' | 'turn_end'; tokenId: string; round: number };
+}
+
+export interface ConditionState {
+  active: readonly ActiveCondition[];
+  exhaustion: number;
+}
+
+export interface HeldInspirationState {
+  name: string;
+  dice: string;
+  giverName: string;
+}
+
+export interface SessionCharacter {
+  id: string;
+  name: string;
+  ownerId: string;
+  baseScores: { method: string; scores: Record<Ability, number> } | null;
+  hp: { damage: number; temp: number };
+  hitDiceSpent: Readonly<Partial<Record<string, number>>>;
+  deathSaves: DeathSaves;
+  conditions: ConditionState;
+  concentration: { spellId?: string; name: string } | null;
+  spellSlotsSpent: {
+    byLevel: Readonly<Partial<Record<string, number>>>;
+    pact: number;
+    created?: Readonly<Partial<Record<string, number>>>;
+  };
+  resourcesSpent: Readonly<Partial<Record<string, number>>>;
+  inspiration: HeldInspirationState | null;
+  inventory: {
+    currency: Currency;
+    items: readonly {
+      instanceId: string;
+      itemId: string;
+      quantity: number;
+      equipped?: boolean;
+      attuned?: boolean;
+      chargesSpent?: number;
+    }[];
+  };
+  adjustments: readonly { id: string; name: string; effects: readonly unknown[] }[];
+}
+
+export interface SessionToken {
+  id: string;
+  mapId: string;
+  name: string;
+  characterId: string | null;
+  monsterId: string | null;
+  image: string | null;
+  ownerIds: readonly string[];
+}
+
+export interface SessionState {
+  campaign: { id: string; name: string };
+  players: Readonly<Record<string, { displayName: string; role: Role; connected: boolean }>>;
+  characters: Readonly<Record<string, SessionCharacter>>;
+  tokens: Readonly<Record<string, SessionToken>>;
+  activeMapId: string | null;
+  combat: { combatants: readonly { tokenId: string }[] } | null;
+  rest: { kind: 'short' | 'long'; characterIds: readonly string[] } | null;
+}
+
+export interface TableView {
+  info: {
+    mode: 'host' | 'player';
+    role: Role;
+    playerId: string;
+    campaignName: string;
+  };
+  state: SessionState;
+}
+
+export interface ProjetoRpgDerivedSheet {
+  level: number;
+  speciesId?: string;
+  backgroundId?: string;
+  size?: string;
+  proficiencyBonus: number;
+  ac: Stat;
+  hpMax: Stat;
+  initiative: Stat;
+  speed: {
+    walk: Stat;
+    fly: Stat;
+    swim: Stat;
+    climb: Stat;
+    burrow: Stat;
+  };
+  abilities: Record<Ability, Stat & { modifier: number }>;
+  saves: Record<Ability, Stat & { proficient: boolean }>;
+  skills: Record<
+    Skill,
+    Stat & {
+      ability: Ability;
+      proficiency: 'none' | 'half' | 'proficient' | 'expertise';
+      passive: Stat;
+    }
+  >;
+  senses: readonly { sense: string; range: number }[];
+  classes: readonly { classId: string; subclassId?: string; level: number }[];
+  hitDice: readonly { die: number; count: number }[];
+  attunement: { used: number; limit: number };
+  inventory: readonly {
+    instanceId: string;
+    name: string;
+    kind?: 'weapon' | 'armor' | 'tool' | 'gear' | 'magic_item';
+    quantity: number;
+    equipped: boolean;
+    attuned: boolean;
+    requiresAttunement: boolean;
+  }[];
+  attacks: readonly {
+    instanceId: string;
+    name: string;
+    proficient: boolean;
+    pact?: boolean;
+    attack: Stat;
+    damage: { dice: string; type: string; bonus: Stat };
+    extraDamage: readonly { dice: string; type: string }[];
+    reach: number;
+    range?: { normal: number; long: number };
+    versatileDice?: string;
+    mastery?: { available: boolean; property: string };
+  }[];
+  spellcasting: {
+    classes: readonly {
+      classId: string;
+      ability: Ability;
+      saveDc: Stat;
+      attack: Stat;
+      preparedSpells: number;
+      cantrips: readonly string[];
+      spells: readonly string[];
+    }[];
+    granted: readonly { spellId: string; source: { name: string } }[];
+    concentration: readonly string[];
+    slots: readonly number[];
+  };
+  features: readonly {
+    source: { id: string; name: string };
+    feature: { id: string; name: string; description: string };
+  }[];
+  feats: readonly { source: { name: string } }[];
+  defenses: {
+    resistances: readonly { damageType: string }[];
+    damageImmunities: readonly { damageType: string }[];
+    conditionImmunities: readonly { condition: string }[];
+    vulnerabilities: readonly { damageType: string }[];
+  };
+  proficiencies: {
+    armor: readonly string[];
+    weapons: readonly string[];
+    tools: readonly { id: string; level: 'proficient' | 'expertise' }[];
+    languages: readonly string[];
+  };
+  weaponMasteries: readonly string[];
+}
+
+export interface CharacterSheetView {
+  sheet: ProjetoRpgDerivedSheet | null;
+  names: Record<string, string>;
+  details?: Record<string, string>;
+}
+
+export type ProjetoRpgIntent =
+  | { kind: 'character.update'; data: { characterId: string; name: string } }
+  | { kind: 'character.remove'; data: { characterId: string } }
+  | {
+      kind: 'hp.change';
+      data: {
+        target: { characterId: string } | { tokenId: string };
+        change: { kind: 'damage' | 'healing' | 'temp' | 'max'; amount: number };
+      };
+    }
+  | {
+      kind: 'exhaustion.set';
+      data: { target: { characterId: string } | { tokenId: string }; level: number };
+    }
+  | {
+      kind: 'condition.add';
+      data: { target: { characterId: string } | { tokenId: string }; condition: string };
+    }
+  | {
+      kind: 'condition.remove';
+      data: { target: { characterId: string } | { tokenId: string }; condition: string };
+    }
+  | { kind: 'death.set'; data: { characterId: string; deathSaves: DeathSaves } }
+  | { kind: 'rest.start'; data: { kind: 'short' | 'long'; characterIds: readonly string[] } }
+  | { kind: 'hit_dice.spend'; data: { characterId: string; die: 6 | 8 | 10 | 12 } }
+  | {
+      kind: 'inventory.update';
+      data: {
+        characterId: string;
+        instanceId: string;
+        equipped?: boolean;
+        attuned?: boolean;
+        quantity?: number;
+        pact?: boolean;
+      };
+    }
+  | { kind: 'inventory.remove'; data: { characterId: string; instanceId: string; quantity?: number } }
+  | { kind: 'inventory.currency'; data: { characterId: string; currency: Currency } }
+  | {
+      kind: 'roll.d20';
+      data: {
+        characterId: string;
+        target:
+          | { kind: 'initiative' }
+          | { kind: 'death_save' }
+          | { kind: 'save'; ability: Ability }
+          | { kind: 'skill'; skill: Skill }
+          | { kind: 'attack'; instanceId: string };
+        visibility: 'public' | 'gm';
+        advantage?: boolean;
+        disadvantage?: boolean;
+      };
+    }
+  | {
+      kind: 'roll.damage';
+      data: { characterId: string; instanceId: string; critical: boolean; visibility: 'public' | 'gm' };
+    }
+  | {
+      kind: 'dice.roll';
+      data: { formula: string; label?: string; visibility: 'public' | 'gm' };
+    }
+  | { kind: string; data: Record<string, unknown> };
+
+export interface ProjetoRpgHostBridge {
+  /** Fetches the derived character sheet from projeto_rpg's main process. */
+  characterSheet(characterId: string): Promise<IpcResult<CharacterSheetView>>;
+  /** Dispatches an authoritative Intent to projeto_rpg's Host session executor. */
+  sendIntent(intent: ProjetoRpgIntent): Promise<IpcResult<{ accepted: boolean; reason?: string }>>;
+  /** Optional: searches compendium items for inventory addition. */
+  searchItems?(query: string): Promise<IpcResult<readonly unknown[]>>;
+  /** Optional: returns the current table viewer role (`gm` | `player`). */
+  getViewerRole?(): Role;
+}
+
+/**
+ * Default host bridge that delegates to `window.vtt` exposed by projeto_rpg's Electron preload.
+ */
+export function createWindowVttBridge(): ProjetoRpgHostBridge {
+  const getVtt = (): ProjetoRpgHostBridge | undefined => {
+    const g = globalThis as unknown as { vtt?: ProjetoRpgHostBridge };
+    return g.vtt;
+  };
+
+  return {
+    async characterSheet(characterId) {
+      const vtt = getVtt();
+      if (!vtt) {
+        return { ok: false, error: { code: 'NO_HOST', message: 'window.vtt bridge not available' } };
+      }
+      return vtt.characterSheet(characterId);
+    },
+    async sendIntent(intent) {
+      const vtt = getVtt();
+      if (!vtt) {
+        return { ok: false, error: { code: 'NO_HOST', message: 'window.vtt bridge not available' } };
+      }
+      return vtt.sendIntent(intent);
+    },
+    async searchItems(query) {
+      const vtt = getVtt();
+      if (!vtt?.searchItems) {
+        return { ok: true, value: [] };
+      }
+      return vtt.searchItems(query);
+    },
+  };
+}
