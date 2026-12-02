@@ -1,94 +1,143 @@
-# Tidy 5e Sheets — projeto_rpg Adaptation
+# Tidy 5e Sheets — React/TypeScript Edition for `projeto_rpg`
 
-This repository contains a project-specific adaptation of **Tidy 5e Sheets** for use in [**projeto_rpg**](https://github.com/Leoz-v/projeto_rpg), a standalone desktop virtual tabletop for D&D 5e.
+A complete **1-to-1 React 19 + TypeScript port** of **Tidy 5e Sheets (Quadrone)** packaged as a standalone ESM library (`tidy5e-sheet`) for [**projeto_rpg**](https://github.com/Leoz-v/projeto_rpg), a desktop Virtual Tabletop for D&D 5e (Electron + React + PixiJS).
 
-The goal is to bring the useful presentation, layout, and interaction ideas from Tidy 5e Sheets into projeto_rpg's own character and game-management experience. This repository is maintained for that integration target; it is not intended to be a general-purpose Foundry VTT module or an independent character-sheet application.
+All upstream Foundry VTT and Svelte 5 code has been retired and replaced by native React components, TypeScript services, and an Electron CSP-compliant CSS bundle while preserving Tidy 5e's Quadrone visual design, layout, and Theme 3.0 engine.
 
-## Target application
+---
 
-[**Leoz-v/projeto_rpg**](https://github.com/Leoz-v/projeto_rpg) is the host application and the source of truth for runtime behavior, game data, and rules.
+## What's Included
 
-Its relevant architecture includes:
+- **Full Quadrone Sheet Suite:**
+  - `TidyCharacterSheet` — all 9 Quadrone tabs (`Actions`, `Attributes`, `Inventory`, `Spellbook`, `Features`, `Effects`, `Biography`, `Journal`, `Bastion`), 4-mode collapsible sidebar (`Skills`, `Traits`, `All`, `Favorites`), Heroic Inspiration, Death Saves overlay, HP/Temp HP/Hit Dice/Exhaustion controls, and `floating` mode for multi-window managers.
+  - `TidyNpcSheet` — statblock, traits, journal, and GM/owner controls.
+  - `TidyItemSheet` — dedicated editable detail views for all **13 D&D 5e item subtypes** (`background`, `class`, `consumable`, `equipment`, `facility`, `feat`, `loot`, `renown`, `species`, `spell`, `subclass`, `tool`, `weapon`), plus Main/Unidentified/Chat descriptions and Activity/Effect context menus.
+  - `TidyContainerSheet`, `TidyGroupSheet`, `TidyEncounterSheet`, `TidyVehicleSheet`, `TidyFactionSheet`, and `TidyActorLimitedSheet`.
+- **Theme 3.0 & Settings:**
+  - Full OKLCH/APCA perceptual contrast engine powered by `chroma-js`, supporting v1/v2/v3 theme import/export.
+  - Persistent settings store (`useTidySettings`, `useTidySetting`) and configuration dialogs (`TidySheetSettingsDialog`, `TidyWorldSettingsDialog`, `DocumentSheetDialog`, `JournalEntryDialog`, `SectionSelectorDialog`, `MaxPreparedSpellsDialog`).
+- **Quadrone Primitives & Interaction Systems:**
+  - Floating context menus, rich hover tooltip portal, filtering/sorting/column/pin registries, and drag-and-drop helpers.
+  - Typed host-slot system (`TidyHostSlots`) and `FoundryBridgeAdapter` so `projeto_rpg`'s `rules-engine` and Host-authoritative intents remain the single source of truth.
+- **Electron CSP-Compliant Styling:**
+  - Build pipeline resolves all Quadrone banner art, badges, and fonts into externalized static files under `dist-projeto-rpg/assets/` (zero `data:font/*` URIs, compatible with `default-src 'self'`).
+  - Scoped host isolation (`src/css/host-isolation.css`) prevents host stylesheets from bleeding into `.tidy5e-sheet` while leaving `.tidy5e-embedded-panel` untouched.
+  - Uses `@fortawesome/fontawesome-free` (FA 7 Free) with CSS fallbacks for Pro-only glyphs.
 
-- **Electron desktop application** with a React and TypeScript renderer.
-- **Dedicated rules engine** in `packages/rules-engine`, responsible for deriving character sheets from character choices and resolving game rules.
-- **Typed IPC and session state** connecting the renderer to the main process and the multiplayer Host.
-- **PixiJS map interface**, with both 2D and 3D map rendering.
+---
 
-The adaptation must fit this architecture instead of introducing a parallel application model.
+## Using in `projeto_rpg`
 
-## Adaptation goals
+`projeto_rpg` consumes this repository directly from GitHub as a prebuilt plugin package — contributors and CI do **not** need to clone this repo separately:
 
-The work focuses on translating Tidy's sheet experience into the host application's native components and data contracts.
+```json
+"dependencies": {
+  "tidy5e-sheet": "github:MOTHblank/tidy-5e-sheets#main"
+}
+```
 
-Areas that may be adapted include:
+### Importing in the Host App
 
-- Character-sheet layout, information hierarchy, and navigation.
-- Clear presentation of abilities, defenses, skills, proficiencies, resources, and derived statistics.
-- Inventory, equipment, item details, and spell presentation.
-- Readable feature descriptions and contextual actions.
-- Consistent visual behavior across character and other supported sheet views.
+```tsx
+import 'tidy5e-sheet/styles.css';
+import {
+  TidyCharacterSheet,
+  TidyNpcSheet,
+  TidyWorldSettingsDialog,
+} from 'tidy5e-sheet';
+```
 
-The exact scope of each feature depends on what projeto_rpg's data model and rules engine support. A Tidy feature should not be copied blindly when it conflicts with the host application's design or rules.
+### Pulling the Latest Sheet Updates into `projeto_rpg`
 
-## Integration principles
+Whenever new fixes are pushed to `MOTHblank/tidy-5e-sheets` (`main`), update the lockfile in `projeto_rpg` with:
 
-1. **The host application owns the rules.** Character values are derived by projeto_rpg's `rules-engine`. Sheet UI code must display and interact with those results rather than reimplementing D&D calculations.
-2. **Use native application data contracts.** Integrations should consume the typed view models and IPC/session interfaces exposed by projeto_rpg.
-3. **Keep the UI native to the host.** The target renderer is React + TypeScript. Tidy's Svelte components and styling are references and source material to adapt, not a requirement to embed a second UI framework.
-4. **Replace Foundry-specific behavior.** Foundry document APIs, globals, hooks, sheet registration, and module lifecycle assumptions must be translated into projeto_rpg's own state and interaction model.
-5. **Avoid parallel sources of truth.** Character choices, inventory, effects, and session changes must continue to follow the host application's rules and Host-authoritative session flow.
-6. **Prefer focused adaptations.** Reuse the parts of Tidy that improve the experience, but do not carry over unrelated Foundry functionality or dependencies merely for feature parity.
+```bash
+pnpm run update:tidy
+# (runs: pnpm update tidy5e-sheet)
+```
 
-## Current repository status
-
-This codebase retains substantial parts of the upstream Tidy 5e Sheets implementation, including its Svelte 5 components, Vite build setup, and Foundry-oriented entry points and development proxy.
-
-That inherited implementation is **not, by itself, a native integration with projeto_rpg**. Treat it as the starting point and reference material for the adaptation. Features should be considered integrated only when they use projeto_rpg's own rendering stack, data contracts, and rules flow.
-
-In particular:
-
-- This repository is not installed into Foundry as the intended deployment path.
-- Running the inherited development setup does not launch projeto_rpg.
-- Not every feature available in upstream Tidy 5e Sheets is expected to be ported.
-- The target application's current implementation and architecture take precedence over assumptions inherited from Foundry.
+---
 
 ## Development
 
-The current source still uses the inherited Svelte/Vite toolchain.
+### Prerequisites
 
-Prerequisites:
-
-- Node.js LTS
+- Node.js >= 22.13
 - npm
 
-Install dependencies:
+### Setup & Commands
 
 ```bash
 npm install
+npm run check   # TypeScript strict typecheck (tsconfig.projeto-rpg.json)
+npm run test    # Vitest unit tests (vitest.projeto-rpg.config.ts)
+npm run build   # Builds dist-projeto-rpg/ (JS, CSP-safe CSS, assets, .d.ts)
 ```
 
-Available checks and build:
+### Shipping Fixes to `projeto_rpg`
+
+Because `projeto_rpg` uses `pnpm 10` (which blocks lifecycle build scripts on git-hosted dependencies by default), **`dist-projeto-rpg/` is committed to this repository**.
+
+When making changes in `tidy-5e-sheets`:
+
+1. Edit source files under `src/projeto-rpg/` or `src/css/`.
+2. Run verification and rebuild the prebuilt bundle:
+   ```bash
+   npm run check && npm run test && npm run build
+   ```
+3. Commit both your source changes and the updated `dist-projeto-rpg/` files, then push to `main`.
+4. In `projeto_rpg`, run `pnpm run update:tidy` to pull the new commit.
+
+### Live Local Iteration Across Both Repos
+
+If you have both repos checked out side-by-side (`../tidy-5e-sheets` and `../projeto_rpg`):
 
 ```bash
-npm run check
-npm run build
+# Inside projeto_rpg:
+pnpm link ../tidy-5e-sheets
 ```
 
-The existing `npm run dev` workflow is still configured around a Foundry development server at `http://localhost:30000` and proxies through Vite on port `30001`. It is part of the inherited setup, not a development launcher for projeto_rpg. The native integration should ultimately be developed and exercised through the host application's workflow.
+Rebuild `tidy-5e-sheets` (`npm run build`) as you iterate, and run `pnpm install` in `projeto_rpg` when finished to restore the GitHub lockfile link before committing.
 
-For the host application's requirements, setup, scripts, and contribution conventions, see the [projeto_rpg README](https://github.com/Leoz-v/projeto_rpg#readme) and [CLAUDE.md](https://github.com/Leoz-v/projeto_rpg/blob/main/CLAUDE.md).
+---
 
-## Upstream project and attribution
+## Repository Structure
 
-This adaptation is based on [Tidy 5e Sheets by kgar](https://github.com/kgar/foundry-vtt-tidy-5e-sheets).
+```text
+src/
+├── projeto-rpg/
+│   ├── TidyCharacterSheet.tsx   # Main 9-tab Quadrone character sheet
+│   ├── TidyHeader.tsx           # Banner header, vitals, abilities, tabs
+│   ├── TidySidebar.tsx          # Skills, traits, combined, favorites sidebar
+│   ├── ProjetoRpgTidyApi.ts     # Sheet/tab/header registration API
+│   ├── FoundryBridgeAdapter.ts  # Intent & roller bridge to projeto_rpg
+│   ├── host-api.ts              # Host data & IPC type contracts
+│   ├── adapter.ts               # DerivedSheet -> Quadrone view-model mappers
+│   ├── tabs/                    # 9 character sheet tabs
+│   ├── sheets/                  # NPC, Item (13 subtypes), Container, Group, Vehicle, Faction, Encounter, Limited
+│   ├── theme/                   # Theme 3.0 engine (OKLCH/APCA, import/export, CSS variables)
+│   ├── settings/                # Reactive settings store & hooks
+│   ├── context-menu/            # Floating context menu & builders
+│   ├── tooltips/                # Hover tooltip portal & Quadrone tooltips
+│   ├── features/                # Filtering, sorting, sections/columns, drag-and-drop
+│   ├── components/              # Shared Quadrone UI primitives
+│   └── applications/            # Sheet/World Settings & auxiliary dialogs
+└── css/
+    ├── foundry-bridge.css       # Entry stylesheet (FA 7 Free + isolation + Quadrone + bridge)
+    ├── host-isolation.css       # Zero-specificity host element resets
+    └── tidy5e.css & sheets/     # Quadrone stylesheet suite
+public/                          # Fonts, banners, badges, and imagery
+dist-projeto-rpg/                # Prebuilt ESM library, CSS, assets, and .d.ts declarations
+```
 
-Tidy 5e Sheets was itself built on the D&D 5e sheet ecosystem and the earlier Tidy5e Sheet work by [sdenec](https://github.com/sdenec) and [p4535992](https://github.com/p4535992).
+---
 
-This repository is an independent adaptation for projeto_rpg. It is not an official Tidy 5e Sheets release, is not affiliated with the Foundry VTT team, and is not endorsed by Wizards of the Coast.
+## Upstream Attribution
+
+Based on [Tidy 5e Sheets by kgar](https://github.com/kgar/foundry-vtt-tidy-5e-sheets), which builds on earlier Tidy5e Sheet work by [sdenec](https://github.com/sdenec) and [p4535992](https://github.com/p4535992).
+
+This repository is an independent adaptation for `projeto_rpg`. It is not an official Tidy 5e Sheets release, is not affiliated with the Foundry VTT team, and is not endorsed by Wizards of the Coast.
 
 ## License
 
-The code in this repository is covered by the [MIT License](LICENSE.txt). Preserve the copyright and license notices when redistributing covered source.
-
-The target application's code and its SRD content have their own licensing and attribution requirements. This repository does not change or replace them.
+Licensed under the [MIT License](LICENSE.txt). Preserve copyright and license notices when redistributing covered source.
