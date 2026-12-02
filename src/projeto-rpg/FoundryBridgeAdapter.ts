@@ -1,0 +1,255 @@
+import ptBr from '../../public/lang/pt-BR.json';
+import {
+  type Ability,
+  type Currency,
+  type DeathSaves,
+  type ProjetoRpgHostBridge,
+  type ProjetoRpgIntent,
+  type Skill,
+  createWindowVttBridge,
+} from './host-api';
+
+const SETTINGS_STORAGE_PREFIX = 'tidy5e:projeto-rpg:setting:';
+
+/**
+ * Replacement for Tidy 5e's `FoundryAdapter` (`src/foundry/foundry-adapter.ts`).
+ *
+ * Preserves Tidy 5e's adapter ergonomics while routing 100% of mutations, rolls,
+ * settings, and localization through `projeto_rpg`'s Host Intent API and local
+ * browser storage instead of Foundry VTT globals (`game`, `foundry`, `Hooks`).
+ *
+ * Features that do not yet exist in `projeto_rpg`'s protocol are explicitly marked
+ * with `TODO(projeto_rpg)` / `STUB`.
+ */
+export class FoundryBridgeAdapter {
+  private bridge: ProjetoRpgHostBridge;
+  private isGmFlag = false;
+  private localeMap: Record<string, string>;
+
+  constructor(bridge: ProjetoRpgHostBridge = createWindowVttBridge()) {
+    this.bridge = bridge;
+    this.localeMap = flattenTranslations(ptBr);
+  }
+
+  setHostBridge(bridge: ProjetoRpgHostBridge): void {
+    this.bridge = bridge;
+  }
+
+  getHostBridge(): ProjetoRpgHostBridge {
+    return this.bridge;
+  }
+
+  setUserIsGm(isGm: boolean): void {
+    this.isGmFlag = isGm;
+  }
+
+  userIsGm(): boolean {
+    if (this.bridge.getViewerRole) {
+      return this.bridge.getViewerRole() === 'gm';
+    }
+    return this.isGmFlag;
+  }
+
+  deepClone<T>(obj: T): T {
+    return structuredClone(obj);
+  }
+
+  localize(key: string, params?: Record<string, string | number>): string {
+    const raw = this.localeMap[key] ?? key;
+    if (!params) return raw;
+    return raw.replace(/\{(\w+)\}/g, (_, token: string) =>
+      token in params ? String(params[token]) : `{${token}}`,
+    );
+  }
+
+  formatNumber(value: number, locale = 'pt-BR'): string {
+    return new Intl.NumberFormat(locale).format(value);
+  }
+
+  getTidySetting<T = unknown>(settingName: string, fallback?: T): T | undefined {
+    try {
+      const raw = globalThis.localStorage?.getItem(`${SETTINGS_STORAGE_PREFIX}${settingName}`);
+      if (raw == null) return fallback;
+      return JSON.parse(raw) as T;
+    } catch {
+      return fallback;
+    }
+  }
+
+  setTidySetting(key: string, value: unknown): void {
+    try {
+      globalThis.localStorage?.setItem(`${SETTINGS_STORAGE_PREFIX}${key}`, JSON.stringify(value));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+
+  async dispatch(intent: ProjetoRpgIntent): Promise<string | null> {
+    const res = await this.bridge.sendIntent(intent);
+    if (!res.ok) return res.error.message;
+    if (!res.value.accepted) return res.value.reason ?? 'Ação recusada pelo Host.';
+    return null;
+  }
+
+  // --- Character & Vitals Intents ---
+
+  renameCharacter(characterId: string, name: string): Promise<string | null> {
+    return this.dispatch({ kind: 'character.update', data: { characterId, name: name.trim() } });
+  }
+
+  removeCharacter(characterId: string): Promise<string | null> {
+    return this.dispatch({ kind: 'character.remove', data: { characterId } });
+  }
+
+  changeHitPoints(
+    characterId: string,
+    kind: 'damage' | 'healing' | 'temp',
+    amount: number,
+  ): Promise<string | null> {
+    return this.dispatch({
+      kind: 'hp.change',
+      data: { target: { characterId }, change: { kind, amount: Math.max(0, Math.floor(amount)) } },
+    });
+  }
+
+  /**
+   * STUB: `projeto_rpg`'s `hp.change` does not yet support temporary max HP overrides on characters.
+   * TODO(projeto_rpg): Wire once `tempmax` or max-HP adjustment helper is added to protocol.
+   */
+  setTempMaxHpStub(_characterId: string, _tempMax: number): Promise<string | null> {
+    return Promise.resolve(
+      'TODO(projeto_rpg): Temp Max HP ainda não suportado pelo protocolo; use Ajustes do Mestre.',
+    );
+  }
+
+  setExhaustion(characterId: string, level: number): Promise<string | null> {
+    const clamped = Math.max(0, Math.min(6, Math.round(level)));
+    return this.dispatch({ kind: 'exhaustion.set', data: { target: { characterId }, level: clamped } });
+  }
+
+  toggleCondition(characterId: string, condition: string, currentlyActive: boolean): Promise<string | null> {
+    return this.dispatch({
+      kind: currentlyActive ? 'condition.remove' : 'condition.add',
+      data: { target: { characterId }, condition },
+    });
+  }
+
+  setDeathSaves(characterId: string, deathSaves: DeathSaves): Promise<string | null> {
+    return this.dispatch({ kind: 'death.set', data: { characterId, deathSaves } });
+  }
+
+  startRest(characterId: string, kind: 'short' | 'long'): Promise<string | null> {
+    return this.dispatch({ kind: 'rest.start', data: { kind, characterIds: [characterId] } });
+  }
+
+  spendHitDie(characterId: string, die: 6 | 8 | 10 | 12): Promise<string | null> {
+    return this.dispatch({ kind: 'hit_dice.spend', data: { characterId, die } });
+  }
+
+  // --- Inventory Intents ---
+
+  updateInventoryItem(
+    characterId: string,
+    instanceId: string,
+    change: { equipped?: boolean; attuned?: boolean; quantity?: number; pact?: boolean },
+  ): Promise<string | null> {
+    return this.dispatch({ kind: 'inventory.update', data: { characterId, instanceId, ...change } });
+  }
+
+  removeInventoryItem(characterId: string, instanceId: string, quantity?: number): Promise<string | null> {
+    return this.dispatch({
+      kind: 'inventory.remove',
+      data: { characterId, instanceId, ...(quantity !== undefined ? { quantity } : {}) },
+    });
+  }
+
+  updateCurrency(characterId: string, currency: Currency): Promise<string | null> {
+    return this.dispatch({ kind: 'inventory.currency', data: { characterId, currency } });
+  }
+
+  // --- Rolls ---
+
+  rollSave(characterId: string, ability: Ability, visibility: 'public' | 'gm' = 'public'): Promise<string | null> {
+    return this.dispatch({ kind: 'roll.d20', data: { characterId, target: { kind: 'save', ability }, visibility } });
+  }
+
+  rollSkill(characterId: string, skill: Skill, visibility: 'public' | 'gm' = 'public'): Promise<string | null> {
+    return this.dispatch({ kind: 'roll.d20', data: { characterId, target: { kind: 'skill', skill }, visibility } });
+  }
+
+  rollInitiative(characterId: string, visibility: 'public' | 'gm' = 'public'): Promise<string | null> {
+    return this.dispatch({ kind: 'roll.d20', data: { characterId, target: { kind: 'initiative' }, visibility } });
+  }
+
+  rollDeathSave(characterId: string, visibility: 'public' | 'gm' = 'public'): Promise<string | null> {
+    return this.dispatch({ kind: 'roll.d20', data: { characterId, target: { kind: 'death_save' }, visibility } });
+  }
+
+  /**
+   * TODO(projeto_rpg): Add `kind: 'ability'` to `SheetRollTarget` so raw ability checks
+   * receive native advantage/disadvantage/exhaustion rules from the Host rules-engine.
+   */
+  rollAbilityCheck(
+    characterName: string,
+    abilityLabel: string,
+    modifier: number,
+    visibility: 'public' | 'gm' = 'public',
+  ): Promise<string | null> {
+    const formula = modifier === 0 ? '1d20' : modifier > 0 ? `1d20+${modifier}` : `1d20${modifier}`;
+    return this.dispatch({
+      kind: 'dice.roll',
+      data: { formula, label: `${characterName} · ${abilityLabel}`, visibility },
+    });
+  }
+
+  rollAttack(characterId: string, instanceId: string, visibility: 'public' | 'gm' = 'public'): Promise<string | null> {
+    return this.dispatch({
+      kind: 'roll.d20',
+      data: { characterId, target: { kind: 'attack', instanceId }, visibility },
+    });
+  }
+
+  rollDamage(
+    characterId: string,
+    instanceId: string,
+    critical: boolean,
+    visibility: 'public' | 'gm' = 'public',
+  ): Promise<string | null> {
+    return this.dispatch({ kind: 'roll.damage', data: { characterId, instanceId, critical, visibility } });
+  }
+
+  // --- Foundry-only APIs stubbed for future projeto_rpg support ---
+
+  /** STUB: ActiveEffect creation dialog is Foundry-only. Use projeto_rpg GM Adjustments instead. */
+  addEffectStub(_effectType: string, _characterId: string): Promise<string | null> {
+    // TODO(projeto_rpg): Map to `adjustment.add` modal when custom effect builder is exposed.
+    return Promise.resolve('TODO(projeto_rpg): Use Ajustes do Mestre para adicionar efeitos.');
+  }
+
+  /** STUB: Heroic Inspiration boolean toggle is not yet in SessionCharacter schema. */
+  toggleHeroicInspirationStub(_characterId: string): Promise<string | null> {
+    // TODO(projeto_rpg): Add `heroicInspiration: boolean` to SessionCharacter and intent.
+    return Promise.resolve('TODO(projeto_rpg): Inspiração Heroica ainda não está no protocolo.');
+  }
+
+  /** STUB: Compendium browser opens Foundry's CompendiumBrowser; projeto_rpg uses `window.vtt.searchItems`. */
+  openCompendiumStub(_tabId: string): void {
+    // TODO(projeto_rpg): Open projeto_rpg compendium modal once available.
+  }
+}
+
+function flattenTranslations(
+  obj: Record<string, unknown>,
+  prefix = '',
+  out: Record<string, string> = {},
+): Record<string, string> {
+  for (const [k, v] of Object.entries(obj)) {
+    const nextKey = prefix ? `${prefix}.${k}` : k;
+    if (typeof v === 'string') {
+      out[nextKey] = v;
+    } else if (v !== null && typeof v === 'object' && !Array.isArray(v)) {
+      flattenTranslations(v as Record<string, unknown>, nextKey, out);
+    }
+  }
+  return out;
+}
