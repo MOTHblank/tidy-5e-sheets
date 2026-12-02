@@ -224,23 +224,23 @@
 
       &.currency {
         &.cp::after {
-          background-image: url('../../systems/dnd5e/icons/currency/copper.webp');
+          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='%23b87333' stroke='%236e3f16' stroke-width='2'/%3E%3Ccircle cx='12' cy='12' r='6.5' fill='none' stroke='%23e0a96d' stroke-width='1.2'/%3E%3C/svg%3E");
         }
 
         &.sp::after {
-          background-image: url('../../systems/dnd5e/icons/currency/silver.webp');
+          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='%23c0c5ce' stroke='%236b7280' stroke-width='2'/%3E%3Ccircle cx='12' cy='12' r='6.5' fill='none' stroke='%23eef2f7' stroke-width='1.2'/%3E%3C/svg%3E");
         }
 
         &.ep::after {
-          background-image: url('../../systems/dnd5e/icons/currency/electrum.webp');
+          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='%2393b5c6' stroke='%2347687a' stroke-width='2'/%3E%3Ccircle cx='12' cy='12' r='6.5' fill='none' stroke='%23d7e8f0' stroke-width='1.2'/%3E%3C/svg%3E");
         }
 
         &.gp::after {
-          background-image: url('../../systems/dnd5e/icons/currency/gold.webp');
+          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='%23d4af37' stroke='%23856404' stroke-width='2'/%3E%3Ccircle cx='12' cy='12' r='6.5' fill='none' stroke='%23fae38c' stroke-width='1.2'/%3E%3C/svg%3E");
         }
 
         &.pp::after {
-          background-image: url('../../systems/dnd5e/icons/currency/platinum.webp');
+          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='%23e5e7eb' stroke='%237e8ba3' stroke-width='2'/%3E%3Ccircle cx='12' cy='12' r='6.5' fill='none' stroke='%23ffffff' stroke-width='1.2'/%3E%3C/svg%3E");
         }
       }
     }
