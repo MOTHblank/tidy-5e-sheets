@@ -1,4 +1,4 @@
-import { type Ability, type Currency, type DeathSaves, type ProjetoRpgHostBridge, type ProjetoRpgIntent, type Skill } from './host-api';
+import { type Ability, type Currency, type DeathSaves, type ImportedAsset, type ProjetoRpgHostBridge, type ProjetoRpgIntent, type Skill } from './host-api';
 /**
  * Replacement for Tidy 5e's `FoundryAdapter` (`src/foundry/foundry-adapter.ts`).
  *
@@ -25,6 +25,14 @@ export declare class FoundryBridgeAdapter {
     setTidySetting(key: string, value: unknown): void;
     dispatch(intent: ProjetoRpgIntent): Promise<string | null>;
     renameCharacter(characterId: string, name: string): Promise<string | null>;
+    setCharacterPortrait(characterId: string, portrait: string | null): Promise<string | null>;
+    importAsset(): Promise<{
+        ok: true;
+        asset: ImportedAsset | null;
+    } | {
+        ok: false;
+        error: string;
+    }>;
     removeCharacter(characterId: string): Promise<string | null>;
     changeHitPoints(characterId: string, kind: 'damage' | 'healing' | 'temp', amount: number): Promise<string | null>;
     /**

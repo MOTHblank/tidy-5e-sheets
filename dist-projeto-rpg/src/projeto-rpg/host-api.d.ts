@@ -66,6 +66,7 @@ export interface SessionCharacter {
     id: string;
     name: string;
     ownerId: string;
+    portrait?: string | null;
     baseScores: {
         method: string;
         scores: Record<Ability, number>;
@@ -657,11 +658,17 @@ export interface RollState {
     error?: string | null;
     [key: string]: unknown;
 }
+export interface ImportedAsset {
+    sha256: string;
+    mime: string;
+    size: number;
+}
 export type ProjetoRpgIntent = {
     kind: 'character.update';
     data: {
         characterId: string;
-        name: string;
+        name?: string;
+        portrait?: string | null;
     };
 } | {
     kind: 'character.remove';
@@ -804,6 +811,8 @@ export interface ProjetoRpgHostBridge {
     }>>;
     /** Optional: searches compendium items for inventory addition. */
     searchItems?(query: string): Promise<IpcResult<readonly unknown[]>>;
+    /** Optional: opens the native image picker and imports/uploads the image to the Host AssetStore. */
+    importAsset?(): Promise<IpcResult<ImportedAsset | null>>;
     /** Optional: returns the current table viewer role (`gm` | `player`). */
     getViewerRole?(): Role;
 }

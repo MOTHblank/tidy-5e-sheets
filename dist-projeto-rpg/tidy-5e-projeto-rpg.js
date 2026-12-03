@@ -855,6 +855,16 @@ function _() {
 				ok: !0,
 				value: []
 			};
+		},
+		async importAsset() {
+			let t = e();
+			return t?.importAsset ? t.importAsset() : {
+				ok: !1,
+				error: {
+					code: "NO_HOST",
+					message: "window.vtt.importAsset not available"
+				}
+			};
 		}
 	};
 }
@@ -914,6 +924,29 @@ var v = "tidy5e:projeto-rpg:setting:", y = class {
 				name: t.trim()
 			}
 		});
+	}
+	setCharacterPortrait(e, t) {
+		return this.dispatch({
+			kind: "character.update",
+			data: {
+				characterId: e,
+				portrait: t
+			}
+		});
+	}
+	async importAsset() {
+		if (!this.bridge.importAsset) return {
+			ok: !1,
+			error: "Importação de imagens indisponível neste ambiente."
+		};
+		let e = await this.bridge.importAsset();
+		return e.ok ? {
+			ok: !0,
+			asset: e.value
+		} : {
+			ok: !1,
+			error: e.error.message
+		};
 	}
 	removeCharacter(e) {
 		return this.dispatch({
@@ -4820,17 +4853,34 @@ function ti({ ctx: e, activeTab: t, onSelectTab: n, customTabs: i = [], sidebarE
 				className: "actor-vitals-container",
 				children: [
 					/* @__PURE__ */ d("div", {
-						className: `actor-image ${e.portraitShape}${e.showDeathSaves ? " death-saves-open" : ""}${ie ? " dead" : ""}`,
+						className: `actor-image ${e.portraitShape}${e.showDeathSaves ? " death-saves-open" : ""}${ie ? " dead" : ""}${h ? " portrait-editable" : ""}`,
 						style: { position: "relative" },
-						children: [e.portraitSrc ? /* @__PURE__ */ u("img", {
-							src: e.portraitSrc,
-							alt: p.name,
-							className: `pointer${ie ? " dead" : ""}`
-						}) : /* @__PURE__ */ u("div", {
-							className: "portrait-placeholder",
-							title: "Retrato do personagem (vinculado à imagem do token no mapa)",
-							children: /* @__PURE__ */ u("i", { className: "fas fa-user-shield" })
-						}), ie && /* @__PURE__ */ u("div", { className: "dead-overlay" })]
+						role: h ? "button" : void 0,
+						tabIndex: h ? 0 : void 0,
+						"aria-label": h ? "Escolher retrato do personagem" : void 0,
+						title: h ? "Clique para escolher retrato / token" : "Retrato do personagem",
+						onClick: () => {
+							h && _.choosePortrait();
+						},
+						onKeyDown: (e) => {
+							h && (e.key === "Enter" || e.key === " ") && (e.preventDefault(), _.choosePortrait());
+						},
+						children: [
+							e.portraitSrc ? /* @__PURE__ */ u("img", {
+								src: e.portraitSrc,
+								alt: p.name,
+								className: `${h ? "pointer" : ""}${ie ? " dead" : ""}`
+							}) : /* @__PURE__ */ u("div", {
+								className: "portrait-placeholder",
+								children: /* @__PURE__ */ u("i", { className: "fas fa-user-shield" })
+							}),
+							h && !e.showDeathSaves && /* @__PURE__ */ u("div", {
+								className: "portrait-edit-overlay",
+								"aria-hidden": "true",
+								children: /* @__PURE__ */ u("i", { className: "fas fa-camera" })
+							}),
+							ie && /* @__PURE__ */ u("div", { className: "dead-overlay" })
+						]
 					}),
 					e.showDeathSaves && /* @__PURE__ */ d("div", {
 						className: "death-saves-overlay",
@@ -4905,10 +4955,10 @@ function ti({ ctx: e, activeTab: t, onSelectTab: n, customTabs: i = [], sidebarE
 							title: "Formato do retrato",
 							"aria-label": "Formato do retrato",
 							children: /* @__PURE__ */ u("i", { className: "fas fa-gear" })
-						}), /* @__PURE__ */ u("div", {
+						}), /* @__PURE__ */ d("div", {
 							className: "portrait-shape-options",
 							role: "group",
-							children: ei.map(({ shape: t, label: n, icon: r }) => /* @__PURE__ */ u("button", {
+							children: [ei.map(({ shape: t, label: n, icon: r }) => /* @__PURE__ */ u("button", {
 								type: "button",
 								className: `button button-borderless button-icon-only button-config${t === e.portraitShape ? " active" : ""}`,
 								"aria-pressed": t === e.portraitShape,
@@ -4918,7 +4968,16 @@ function ti({ ctx: e, activeTab: t, onSelectTab: n, customTabs: i = [], sidebarE
 									e.setPortraitShape(t);
 								},
 								children: /* @__PURE__ */ u("i", { className: `fas ${r}` })
-							}, t))
+							}, t)), e.portraitSrc && /* @__PURE__ */ u("button", {
+								type: "button",
+								className: "button button-borderless button-icon-only button-config",
+								"aria-label": "Remover retrato",
+								title: "Remover retrato",
+								onClick: () => {
+									_.removePortrait();
+								},
+								children: /* @__PURE__ */ u("i", { className: "fas fa-trash" })
+							})]
 						})]
 					}),
 					/* @__PURE__ */ d("div", {
@@ -6041,6 +6100,8 @@ var bi = {
 	faith: ""
 };
 function xi(e, t) {
+	let n = e.state.characters[t];
+	if (n?.portrait) return `vtt-asset://${n.portrait}`;
 	for (let n of Object.values(e.state.tokens)) if (n.characterId === t && n.image) return `vtt-asset://${n.image}`;
 	return null;
 }
@@ -6189,6 +6250,11 @@ function Mi(e) {
 			let n = e.trim();
 			return n === "" || n === t.name ? null : s(r.renameCharacter(o, n));
 		},
+		choosePortrait: async () => {
+			let e = await r.importAsset();
+			return e.ok ? e.asset ? s(r.setCharacterPortrait(o, e.asset.sha256)) : null : (a(e.error), e.error);
+		},
+		removePortrait: async () => s(r.setCharacterPortrait(o, null)),
 		remove: async () => s(r.removeCharacter(o)),
 		applyHpValue: async (e) => {
 			let i = ji(e, Yr(n.hpMax.total, t.hp));

@@ -55,11 +55,14 @@ export const EMPTY_BIO_STUB: TidyBiographyStub = {
 };
 
 /**
- * Resolves a character portrait URL from any linked map token with an imageHash.
- * TODO(projeto_rpg): Add a dedicated `portraitHash` field to SessionCharacter so
- * characters without a placed token can also store a custom portrait.
+ * Resolves a character portrait URL from `character.portrait`, falling back to
+ * any linked map token's `image` when no portrait is stored on the character yet.
  */
 export function resolveCharacterPortrait(view: TableView, characterId: string): string | null {
+  const character = view.state.characters[characterId];
+  if (character?.portrait) {
+    return `vtt-asset://${character.portrait}`;
+  }
   for (const token of Object.values(view.state.tokens)) {
     if (token.characterId === characterId && token.image) {
       return `vtt-asset://${token.image}`;
@@ -269,6 +272,20 @@ export function createTidyActions(params: {
       const trimmed = name.trim();
       if (trimmed === '' || trimmed === character.name) return null;
       return run(adapter.renameCharacter(characterId, trimmed));
+    },
+
+    choosePortrait: async () => {
+      const picked = await adapter.importAsset();
+      if (!picked.ok) {
+        onError(picked.error);
+        return picked.error;
+      }
+      if (!picked.asset) return null;
+      return run(adapter.setCharacterPortrait(characterId, picked.asset.sha256));
+    },
+
+    removePortrait: async () => {
+      return run(adapter.setCharacterPortrait(characterId, null));
     },
 
     remove: async () => {

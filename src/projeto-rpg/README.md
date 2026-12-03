@@ -18,7 +18,7 @@ This directory adapts **Tidy 5e Sheets (Quadrone)** for [projeto_rpg](https://gi
 - **Temp Max HP (`setTempMaxHpStub`)**: `hp.change` does not yet support temporary max HP overrides on characters.
 - **Raw Ability Checks (`rollAbilityCheck`)**: `SheetRollTarget` does not yet include `kind: 'ability'`; currently falls back to `dice.roll` (`1d20+mod`).
 - **Heroic Inspiration (`toggleHeroicInspirationStub`)**: `SessionCharacter` currently models held Bardic Inspiration dice rather than a boolean Heroic Inspiration flag.
-- **Character Portrait**: resolves from any linked map token's `image` (`vtt-asset://...`); dedicated `portrait` field on `SessionCharacter` is pending.
+- **Character Portrait**: resolves from `SessionCharacter.portrait` (`vtt-asset://...`, falling back to any linked map token's `image`); clicking the portrait on the character sheet opens the image picker and updates the character portrait and linked map tokens.
 - **Biography & Personality tab**: fully interactive Quadrone layout persisted locally in `localStorage` until `character.biography` is added to the protocol.
 - **Favorites / Pins & Encumbrance**: favorites persist in `localStorage`; encumbrance bar awaits carried weight exposure on `DerivedSheet`.
 - **NPC / Item / Container / Group / Encounter / Vehicle sheets**: stubbed in `ProjetoRpgTidyApi` for follow-up phases.

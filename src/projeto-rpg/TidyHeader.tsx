@@ -487,18 +487,36 @@ export function TidyHeader({
         {/* Right side: Portrait + Death Saves Overlay + HP / Hit Dice / Exhaustion Vitals */}
         <div className="actor-vitals-container">
           <div
-            className={`actor-image ${ctx.portraitShape}${ctx.showDeathSaves ? ' death-saves-open' : ''}${actorIsDead ? ' dead' : ''}`}
+            className={`actor-image ${ctx.portraitShape}${ctx.showDeathSaves ? ' death-saves-open' : ''}${actorIsDead ? ' dead' : ''}${canEdit ? ' portrait-editable' : ''}`}
             style={{ position: 'relative' }}
+            role={canEdit ? 'button' : undefined}
+            tabIndex={canEdit ? 0 : undefined}
+            aria-label={canEdit ? 'Escolher retrato do personagem' : undefined}
+            title={canEdit ? 'Clique para escolher retrato / token' : 'Retrato do personagem'}
+            onClick={() => {
+              if (canEdit) void actions.choosePortrait();
+            }}
+            onKeyDown={(e) => {
+              if (canEdit && (e.key === 'Enter' || e.key === ' ')) {
+                e.preventDefault();
+                void actions.choosePortrait();
+              }
+            }}
           >
             {ctx.portraitSrc ? (
               <img
                 src={ctx.portraitSrc}
                 alt={character.name}
-                className={`pointer${actorIsDead ? ' dead' : ''}`}
+                className={`${canEdit ? 'pointer' : ''}${actorIsDead ? ' dead' : ''}`}
               />
             ) : (
-              <div className="portrait-placeholder" title="Retrato do personagem (vinculado à imagem do token no mapa)">
+              <div className="portrait-placeholder">
                 <i className="fas fa-user-shield" />
+              </div>
+            )}
+            {canEdit && !ctx.showDeathSaves && (
+              <div className="portrait-edit-overlay" aria-hidden="true">
+                <i className="fas fa-camera" />
               </div>
             )}
             {actorIsDead && <div className="dead-overlay" />}
@@ -595,6 +613,19 @@ export function TidyHeader({
                     <i className={`fas ${icon}`} />
                   </button>
                 ))}
+                {ctx.portraitSrc && (
+                  <button
+                    type="button"
+                    className="button button-borderless button-icon-only button-config"
+                    aria-label="Remover retrato"
+                    title="Remover retrato"
+                    onClick={() => {
+                      void actions.removePortrait();
+                    }}
+                  >
+                    <i className="fas fa-trash" />
+                  </button>
+                )}
               </div>
             </div>
           )}

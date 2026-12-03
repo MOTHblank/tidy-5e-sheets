@@ -416,6 +416,29 @@
   font-size: 3.5rem;
 }
 
+.tidy5e-sheet .actor-image.portrait-editable {
+  cursor: pointer;
+}
+
+.tidy5e-sheet .actor-image.portrait-editable .portrait-edit-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 17, 22, 0.55);
+  color: #f3ead8;
+  font-size: 1.75rem;
+  opacity: 0;
+  transition: opacity 150ms ease;
+  pointer-events: none;
+}
+
+.tidy5e-sheet .actor-image.portrait-editable:hover .portrait-edit-overlay,
+.tidy5e-sheet .actor-image.portrait-editable:focus-visible .portrait-edit-overlay {
+  opacity: 1;
+}
+
 /* Font Awesome Free fallbacks for Pro-only icon classes used in Tidy 5e (FA 6 & FA 7) */
 .tidy5e-sheet .fa-sidebar,
 .tidy5e-sheet .fa-sidebar-flip {

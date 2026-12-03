@@ -3,6 +3,7 @@ import {
   type Ability,
   type Currency,
   type DeathSaves,
+  type ImportedAsset,
   type ProjetoRpgHostBridge,
   type ProjetoRpgIntent,
   type Skill,
@@ -95,6 +96,19 @@ export class FoundryBridgeAdapter {
 
   renameCharacter(characterId: string, name: string): Promise<string | null> {
     return this.dispatch({ kind: 'character.update', data: { characterId, name: name.trim() } });
+  }
+
+  setCharacterPortrait(characterId: string, portrait: string | null): Promise<string | null> {
+    return this.dispatch({ kind: 'character.update', data: { characterId, portrait } });
+  }
+
+  async importAsset(): Promise<{ ok: true; asset: ImportedAsset | null } | { ok: false; error: string }> {
+    if (!this.bridge.importAsset) {
+      return { ok: false, error: 'Importação de imagens indisponível neste ambiente.' };
+    }
+    const res = await this.bridge.importAsset();
+    if (!res.ok) return { ok: false, error: res.error.message };
+    return { ok: true, asset: res.value };
   }
 
   removeCharacter(characterId: string): Promise<string | null> {

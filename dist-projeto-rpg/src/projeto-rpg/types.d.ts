@@ -76,6 +76,8 @@ export interface TidyBiographyStub {
 }
 export interface TidySheetActions {
     rename: (name: string) => Promise<string | null>;
+    choosePortrait: () => Promise<string | null>;
+    removePortrait: () => Promise<string | null>;
     remove: () => Promise<string | null>;
     applyHpValue: (rawInput: string) => Promise<string | null>;
     applyTempHp: (rawInput: string) => Promise<string | null>;

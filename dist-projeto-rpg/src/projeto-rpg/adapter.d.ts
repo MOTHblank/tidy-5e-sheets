@@ -4,9 +4,8 @@ import type { ModifierParts, TidyAbilityEntry, TidyBiographyStub, TidyClassSubti
 export declare function splitModifier(value: number): ModifierParts;
 export declare const EMPTY_BIO_STUB: TidyBiographyStub;
 /**
- * Resolves a character portrait URL from any linked map token with an imageHash.
- * TODO(projeto_rpg): Add a dedicated `portraitHash` field to SessionCharacter so
- * characters without a placed token can also store a custom portrait.
+ * Resolves a character portrait URL from `character.portrait`, falling back to
+ * any linked map token's `image` when no portrait is stored on the character yet.
  */
 export declare function resolveCharacterPortrait(view: TableView, characterId: string): string | null;
 export declare function buildAbilities(sheet: ProjetoRpgDerivedSheet): TidyAbilityEntry[];

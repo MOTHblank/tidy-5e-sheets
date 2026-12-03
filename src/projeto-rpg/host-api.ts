@@ -115,6 +115,7 @@ export interface SessionCharacter {
   id: string;
   name: string;
   ownerId: string;
+  portrait?: string | null;
   baseScores: { method: string; scores: Record<Ability, number> } | null;
   hp: { damage: number; temp: number };
   hitDiceSpent: Readonly<Partial<Record<string, number>>>;
@@ -608,8 +609,14 @@ export interface RollState {
   [key: string]: unknown;
 }
 
+export interface ImportedAsset {
+  sha256: string;
+  mime: string;
+  size: number;
+}
+
 export type ProjetoRpgIntent =
-  | { kind: 'character.update'; data: { characterId: string; name: string } }
+  | { kind: 'character.update'; data: { characterId: string; name?: string; portrait?: string | null } }
   | { kind: 'character.remove'; data: { characterId: string } }
   | {
       kind: 'hp.change';
@@ -677,6 +684,8 @@ export interface ProjetoRpgHostBridge {
   sendIntent(intent: ProjetoRpgIntent): Promise<IpcResult<{ accepted: boolean; reason?: string }>>;
   /** Optional: searches compendium items for inventory addition. */
   searchItems?(query: string): Promise<IpcResult<readonly unknown[]>>;
+  /** Optional: opens the native image picker and imports/uploads the image to the Host AssetStore. */
+  importAsset?(): Promise<IpcResult<ImportedAsset | null>>;
   /** Optional: returns the current table viewer role (`gm` | `player`). */
   getViewerRole?(): Role;
 }
@@ -718,6 +727,13 @@ export function createWindowVttBridge(): ProjetoRpgHostBridge {
         return { ok: true, value: [] };
       }
       return vtt.searchItems(query);
+    },
+    async importAsset() {
+      const vtt = getVtt();
+      if (!vtt?.importAsset) {
+        return { ok: false, error: { code: 'NO_HOST', message: 'window.vtt.importAsset not available' } };
+      }
+      return vtt.importAsset();
     },
   };
 }
