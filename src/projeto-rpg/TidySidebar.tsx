@@ -186,6 +186,7 @@ export function TidySidebar({ ctx, expanded }: TidySidebarProps) {
                         type="button"
                         className="button button-borderless use-ability-roll-button"
                         disabled={!canEdit}
+                        aria-label={`Rolar ${skill.label}`}
                         title={`Rolar ${skill.label} (clique direito para ver a conta)`}
                         onClick={() => {
                           actions.rollSkill(skill.key);

@@ -43,6 +43,7 @@ export declare class FoundryBridgeAdapter {
         quantity?: number;
         pact?: boolean;
     }): Promise<string | null>;
+    readInventoryItem(characterId: string, instanceId: string): Promise<string | null>;
     removeInventoryItem(characterId: string, instanceId: string, quantity?: number): Promise<string | null>;
     updateCurrency(characterId: string, currency: Currency): Promise<string | null>;
     rollSave(characterId: string, ability: Ability, visibility?: 'public' | 'gm'): Promise<string | null>;

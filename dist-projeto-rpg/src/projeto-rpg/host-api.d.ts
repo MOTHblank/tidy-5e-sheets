@@ -177,6 +177,9 @@ export interface InventoryLine {
     use?: unknown;
     charges?: unknown;
     spells?: readonly unknown[];
+    scroll?: {
+        spell?: string | null;
+    };
 }
 export interface WeaponAttack {
     instanceId: string;
@@ -746,6 +749,12 @@ export type ProjetoRpgIntent = {
         characterId: string;
         instanceId: string;
         quantity?: number;
+    };
+} | {
+    kind: 'item.read';
+    data: {
+        characterId: string;
+        instanceId: string;
     };
 } | {
     kind: 'inventory.currency';

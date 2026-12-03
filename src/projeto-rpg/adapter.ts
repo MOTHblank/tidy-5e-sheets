@@ -371,6 +371,10 @@ export function createTidyActions(params: {
       );
     },
 
+    readItem: async (instanceId) => {
+      return run(adapter.readInventoryItem(characterId, instanceId));
+    },
+
     removeItem: async (instanceId) => {
       return run(adapter.removeInventoryItem(characterId, instanceId));
     },

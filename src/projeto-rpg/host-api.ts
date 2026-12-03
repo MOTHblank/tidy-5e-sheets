@@ -197,6 +197,7 @@ export interface InventoryLine {
   use?: unknown;
   charges?: unknown;
   spells?: readonly unknown[];
+  scroll?: { spell?: string | null };
 }
 
 export interface WeaponAttack {
@@ -645,6 +646,7 @@ export type ProjetoRpgIntent =
       };
     }
   | { kind: 'inventory.remove'; data: { characterId: string; instanceId: string; quantity?: number } }
+  | { kind: 'item.read'; data: { characterId: string; instanceId: string } }
   | { kind: 'inventory.currency'; data: { characterId: string; currency: Currency } }
   | {
       kind: 'roll.d20';

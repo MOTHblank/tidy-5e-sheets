@@ -54,7 +54,7 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
   };
 
   return (
-    <div className="tidy-tab active" data-tab="inventory">
+    <div className="tidy-tab active" role="region" aria-label="Inventário" data-tab="inventory">
       {/* Inventory Action Bar */}
       <div className="action-bar flexrow" style={{ gap: '0.5rem' }}>
         <div className="search-container flex1">
@@ -133,13 +133,13 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
                   </header>
 
                   {isOpen && (
-                    <div className="item-table-body">
+                    <div className="item-table-body" role="list">
                       {items.map((line) => {
                         const favKey = `item:${line.instanceId}`;
                         const isFav = ctx.favorites.has(favKey);
 
                         return (
-                          <div key={line.instanceId} className="tidy-table-row flexcol" style={{ padding: '0.35rem 0.5rem', gap: '0.25rem' }}>
+                          <div key={line.instanceId} role="listitem" className="tidy-table-row flexcol" style={{ padding: '0.35rem 0.5rem', gap: '0.25rem' }}>
                             <div className="flexrow" style={{ gap: '0.4rem', width: '100%' }}>
                               <div className="tidy-table-cell primary flex1 flexrow" style={{ gap: '0.4rem', minWidth: 0 }}>
                                 <button
@@ -177,7 +177,7 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
                                     <i className="fas fa-minus" />
                                   </button>
                                 )}
-                                <span className="font-data-medium">{line.quantity}</span>
+                                <span className="font-data-medium">× {line.quantity}</span>
                                 {canEdit && (
                                   <button
                                     type="button"
@@ -192,13 +192,26 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
                                 )}
                               </div>
 
-                              <div className="tidy-table-cell flexrow" style={{ width: '7rem', justifyContent: 'flex-end', gap: '0.2rem' }}>
+                              <div className="tidy-table-cell flexrow" style={{ width: '7.5rem', justifyContent: 'flex-end', gap: '0.2rem' }}>
+                                {canEdit && line.scroll?.spell != null && (
+                                  <button
+                                    type="button"
+                                    className="button button-borderless button-icon-only"
+                                    title="Ler pergaminho"
+                                    aria-label="ler"
+                                    onClick={() => {
+                                      void actions.readItem(line.instanceId);
+                                    }}
+                                  >
+                                    <i className="fas fa-scroll color-text-gold" />
+                                  </button>
+                                )}
                                 {canEdit && line.use !== undefined && slots.itemUseForm !== undefined && (
                                   <button
                                     type="button"
                                     className="button button-borderless button-icon-only"
                                     title="Usar item"
-                                    aria-label="Usar item"
+                                    aria-label="usar"
                                     onClick={() => {
                                       setUsingId(usingId === line.instanceId ? null : line.instanceId);
                                     }}
@@ -209,9 +222,11 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
                                 {canEdit && canEquip(line) && (
                                   <button
                                     type="button"
+                                    role="checkbox"
+                                    aria-checked={line.equipped}
                                     className="button button-borderless button-icon-only"
                                     title={line.equipped ? 'Desequipar' : 'Equipar'}
-                                    aria-label={line.equipped ? 'Desequipar' : 'Equipar'}
+                                    aria-label="equipado"
                                     onClick={() => {
                                       void actions.toggleEquip(line.instanceId, !line.equipped);
                                     }}
@@ -222,9 +237,11 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
                                 {canEdit && line.requiresAttunement && (
                                   <button
                                     type="button"
+                                    role="checkbox"
+                                    aria-checked={line.attuned}
                                     className="button button-borderless button-icon-only"
                                     title={line.attuned ? 'Encerrar sintonia' : 'Sintonizar'}
-                                    aria-label={line.attuned ? 'Encerrar sintonia' : 'Sintonizar'}
+                                    aria-label="sintonizado"
                                     onClick={() => {
                                       void actions.toggleAttune(line.instanceId, !line.attuned);
                                     }}

@@ -992,6 +992,15 @@ var v = "tidy5e:projeto-rpg:setting:", y = class {
 			}
 		});
 	}
+	readInventoryItem(e, t) {
+		return this.dispatch({
+			kind: "item.read",
+			data: {
+				characterId: e,
+				instanceId: t
+			}
+		});
+	}
 	removeInventoryItem(e, t, n) {
 		return this.dispatch({
 			kind: "inventory.remove",
@@ -5792,6 +5801,7 @@ function vi({ ctx: e, expanded: t }) {
 										type: "button",
 										className: "button button-borderless use-ability-roll-button",
 										disabled: !p,
+										"aria-label": `Rolar ${e.label}`,
 										title: `Rolar ${e.label} (clique direito para ver a conta)`,
 										onClick: () => {
 											m.rollSkill(e.key);
@@ -6228,6 +6238,7 @@ function Mi(e) {
 		toggleEquip: async (e, t) => s(r.updateInventoryItem(o, e, { equipped: t })),
 		toggleAttune: async (e, t) => s(r.updateInventoryItem(o, e, { attuned: t })),
 		setQuantity: async (e, t) => s(r.updateInventoryItem(o, e, { quantity: Math.max(1, Math.floor(t)) })),
+		readItem: async (e) => s(r.readInventoryItem(o, e)),
 		removeItem: async (e) => s(r.removeInventoryItem(o, e)),
 		updateCurrency: async (e) => s(r.updateCurrency(o, e)),
 		rollAbility: (e) => {
@@ -6312,6 +6323,7 @@ function Ni({ ctx: e }) {
 					children: [
 						/* @__PURE__ */ d("section", {
 							className: "tidy-table",
+							"aria-label": "Ataques",
 							"data-tidy-section-key": "attacks",
 							children: [/* @__PURE__ */ d("header", {
 								className: "tidy-table-header-row theme-dark",
@@ -6395,6 +6407,7 @@ function Ni({ ctx: e }) {
 								}) : _.map((t) => {
 									let n = t.damage.bonus.total, r = `${t.damage.dice}${n === 0 ? "" : Wr(n)} ${Gr(t.damage.type).toLowerCase()}`, i = t.range ? `${t.range.normal}/${t.range.long} ft` : `${t.reach} ft`, s = `attack:${t.instanceId}`, c = e.favorites.has(s);
 									return /* @__PURE__ */ d("div", {
+										role: "row",
 										className: "tidy-table-row flexrow",
 										style: {
 											padding: "0.35rem 0.5rem",
@@ -6504,6 +6517,7 @@ function Ni({ ctx: e }) {
 													/* @__PURE__ */ u("button", {
 														type: "button",
 														className: "button button-primary button-small",
+														"aria-label": "atacar",
 														title: "Rolar ataque",
 														onClick: () => {
 															a.attack(t);
@@ -8100,6 +8114,8 @@ function pa({ ctx: e }) {
 	};
 	return /* @__PURE__ */ d("div", {
 		className: "tidy-tab active",
+		role: "region",
+		"aria-label": "Inventário",
 		"data-tab": "inventory",
 		children: [
 			/* @__PURE__ */ d("div", {
@@ -8192,9 +8208,11 @@ function pa({ ctx: e }) {
 								]
 							}), c && /* @__PURE__ */ u("div", {
 								className: "item-table-body",
+								role: "list",
 								children: s.map((t) => {
 									let n = `item:${t.instanceId}`, o = e.favorites.has(n);
 									return /* @__PURE__ */ d("div", {
+										role: "listitem",
 										className: "tidy-table-row flexcol",
 										style: {
 											padding: "0.35rem 0.5rem",
@@ -8260,9 +8278,9 @@ function pa({ ctx: e }) {
 															},
 															children: /* @__PURE__ */ u("i", { className: "fas fa-minus" })
 														}),
-														/* @__PURE__ */ u("span", {
+														/* @__PURE__ */ d("span", {
 															className: "font-data-medium",
-															children: t.quantity
+															children: ["× ", t.quantity]
 														}),
 														r && /* @__PURE__ */ u("button", {
 															type: "button",
@@ -8278,16 +8296,26 @@ function pa({ ctx: e }) {
 												/* @__PURE__ */ d("div", {
 													className: "tidy-table-cell flexrow",
 													style: {
-														width: "7rem",
+														width: "7.5rem",
 														justifyContent: "flex-end",
 														gap: "0.2rem"
 													},
 													children: [
+														r && t.scroll?.spell != null && /* @__PURE__ */ u("button", {
+															type: "button",
+															className: "button button-borderless button-icon-only",
+															title: "Ler pergaminho",
+															"aria-label": "ler",
+															onClick: () => {
+																i.readItem(t.instanceId);
+															},
+															children: /* @__PURE__ */ u("i", { className: "fas fa-scroll color-text-gold" })
+														}),
 														r && t.use !== void 0 && a.itemUseForm !== void 0 && /* @__PURE__ */ u("button", {
 															type: "button",
 															className: "button button-borderless button-icon-only",
 															title: "Usar item",
-															"aria-label": "Usar item",
+															"aria-label": "usar",
 															onClick: () => {
 																m(p === t.instanceId ? null : t.instanceId);
 															},
@@ -8295,9 +8323,11 @@ function pa({ ctx: e }) {
 														}),
 														r && fa(t) && /* @__PURE__ */ u("button", {
 															type: "button",
+															role: "checkbox",
+															"aria-checked": t.equipped,
 															className: "button button-borderless button-icon-only",
 															title: t.equipped ? "Desequipar" : "Equipar",
-															"aria-label": t.equipped ? "Desequipar" : "Equipar",
+															"aria-label": "equipado",
 															onClick: () => {
 																i.toggleEquip(t.instanceId, !t.equipped);
 															},
@@ -8305,9 +8335,11 @@ function pa({ ctx: e }) {
 														}),
 														r && t.requiresAttunement && /* @__PURE__ */ u("button", {
 															type: "button",
+															role: "checkbox",
+															"aria-checked": t.attuned,
 															className: "button button-borderless button-icon-only",
 															title: t.attuned ? "Encerrar sintonia" : "Sintonizar",
-															"aria-label": t.attuned ? "Encerrar sintonia" : "Sintonizar",
+															"aria-label": "sintonizado",
 															onClick: () => {
 																i.toggleAttune(t.instanceId, !t.attuned);
 															},

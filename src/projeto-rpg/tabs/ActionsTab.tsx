@@ -68,7 +68,7 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
       <div className="tab-content">
         <div className="tidy-table-container">
           {/* Attacks Table */}
-          <section className="tidy-table" data-tidy-section-key="attacks">
+          <section className="tidy-table" aria-label="Ataques" data-tidy-section-key="attacks">
             <header className="tidy-table-header-row theme-dark">
               <button
                 type="button"
@@ -118,7 +118,7 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
                     const isFav = ctx.favorites.has(favKey);
 
                     return (
-                      <div key={a.instanceId} className="tidy-table-row flexrow" style={{ padding: '0.35rem 0.5rem', gap: '0.4rem' }}>
+                      <div key={a.instanceId} role="row" className="tidy-table-row flexrow" style={{ padding: '0.35rem 0.5rem', gap: '0.4rem' }}>
                         <div className="tidy-table-cell primary flex1 flexrow" style={{ gap: '0.45rem', minWidth: 0 }}>
                           <button
                             type="button"
@@ -185,6 +185,7 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
                               <button
                                 type="button"
                                 className="button button-primary button-small"
+                                aria-label="atacar"
                                 title="Rolar ataque"
                                 onClick={() => {
                                   roller.attack(a);

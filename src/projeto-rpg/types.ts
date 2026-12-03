@@ -115,6 +115,7 @@ export interface TidySheetActions {
   toggleEquip: (instanceId: string, equipped: boolean) => Promise<string | null>;
   toggleAttune: (instanceId: string, attuned: boolean) => Promise<string | null>;
   setQuantity: (instanceId: string, quantity: number) => Promise<string | null>;
+  readItem: (instanceId: string) => Promise<string | null>;
   removeItem: (instanceId: string) => Promise<string | null>;
   updateCurrency: (currency: SessionCharacter['inventory']['currency']) => Promise<string | null>;
   rollAbility: (ability: Ability) => void;

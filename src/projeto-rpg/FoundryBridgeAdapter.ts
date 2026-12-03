@@ -156,6 +156,13 @@ export class FoundryBridgeAdapter {
     return this.dispatch({ kind: 'inventory.update', data: { characterId, instanceId, ...change } });
   }
 
+  readInventoryItem(characterId: string, instanceId: string): Promise<string | null> {
+    return this.dispatch({
+      kind: 'item.read',
+      data: { characterId, instanceId },
+    });
+  }
+
   removeInventoryItem(characterId: string, instanceId: string, quantity?: number): Promise<string | null> {
     return this.dispatch({
       kind: 'inventory.remove',
