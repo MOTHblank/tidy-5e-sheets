@@ -154,7 +154,14 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
                                 </button>
                                 <span className="font-label-medium color-text-default" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                   {line.name}
+                                  {line.scroll?.spell != null && `: ${line.scroll.spell}`}
                                 </span>
+                                {line.scroll?.problem !== undefined && (
+                                  <span className="pill pill-small">{line.scroll.problem}</span>
+                                )}
+                                {line.scroll?.checkDc !== undefined && (
+                                  <span className="font-default-small color-text-lighter">teste CD {line.scroll.checkDc}</span>
+                                )}
                                 {line.equipped && (
                                   <span className="pill pill-small color-text-gold">Equipado</span>
                                 )}

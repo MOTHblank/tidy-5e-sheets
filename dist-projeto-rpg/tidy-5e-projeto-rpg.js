@@ -8241,14 +8241,22 @@ function pa({ ctx: e }) {
 															},
 															children: /* @__PURE__ */ u("i", { className: `${o ? "fas color-text-gold" : "far color-text-lightest"} fa-star` })
 														}),
-														/* @__PURE__ */ u("span", {
+														/* @__PURE__ */ d("span", {
 															className: "font-label-medium color-text-default",
 															style: {
 																overflow: "hidden",
 																textOverflow: "ellipsis",
 																whiteSpace: "nowrap"
 															},
-															children: t.name
+															children: [t.name, t.scroll?.spell != null && `: ${t.scroll.spell}`]
+														}),
+														t.scroll?.problem !== void 0 && /* @__PURE__ */ u("span", {
+															className: "pill pill-small",
+															children: t.scroll.problem
+														}),
+														t.scroll?.checkDc !== void 0 && /* @__PURE__ */ d("span", {
+															className: "font-default-small color-text-lighter",
+															children: ["teste CD ", t.scroll.checkDc]
 														}),
 														t.equipped && /* @__PURE__ */ u("span", {
 															className: "pill pill-small color-text-gold",

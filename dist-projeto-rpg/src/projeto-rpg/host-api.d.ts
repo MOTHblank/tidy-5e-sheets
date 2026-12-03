@@ -179,6 +179,8 @@ export interface InventoryLine {
     spells?: readonly unknown[];
     scroll?: {
         spell?: string | null;
+        problem?: string;
+        checkDc?: number;
     };
 }
 export interface WeaponAttack {

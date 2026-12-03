@@ -197,7 +197,7 @@ export interface InventoryLine {
   use?: unknown;
   charges?: unknown;
   spells?: readonly unknown[];
-  scroll?: { spell?: string | null };
+  scroll?: { spell?: string | null; problem?: string; checkDc?: number };
 }
 
 export interface WeaponAttack {
