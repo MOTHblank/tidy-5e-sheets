@@ -54,6 +54,7 @@ describe('tidy-sheet adapter helpers', () => {
     const baseView = (portrait: string | null | undefined, tokenImage: string | null): TableView => ({
       info: { mode: 'player', role: 'player', playerId: 'p1', campaignName: 'Mesa' },
       state: {
+        campaign: { id: 'camp1', name: 'Mesa' },
         players: {},
         characters: {
           c1: { id: 'c1', name: 'Thorin', ownerId: 'p1', portrait } as unknown as SessionCharacter,
@@ -70,7 +71,9 @@ describe('tidy-sheet adapter helpers', () => {
             conditions: { active: [], exhaustion: 0 },
           },
         },
+        activeMapId: null,
         combat: null,
+        rest: null,
       },
     });
 
