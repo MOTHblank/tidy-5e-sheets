@@ -912,7 +912,9 @@ var v = "tidy5e:projeto-rpg:setting:", y = class {
 	}
 	async dispatch(e) {
 		let t = await this.bridge.sendIntent(e);
-		return t.ok ? t.value.accepted ? null : t.value.reason ?? "Ação recusada pelo Host." : t.error.message;
+		if (!t.ok) return t.error.message;
+		let n = t.value;
+		return "status" in n ? n.status === "rejected" ? n.message ?? "Ação recusada pelo Host." : null : n.accepted ? null : n.reason ?? "Ação recusada pelo Host.";
 	}
 	renameCharacter(e, t) {
 		return this.dispatch({
@@ -4827,28 +4829,28 @@ function ni({ ctx: e, activeTab: t, onSelectTab: n, customTabs: i = [], sidebarE
 				className: "actor-vitals-container",
 				children: [
 					/* @__PURE__ */ d("div", {
-						className: `actor-image ${e.portraitShape}${e.showDeathSaves ? " death-saves-open" : ""}${ie ? " dead" : ""}${h ? " portrait-editable" : ""}`,
+						className: `actor-image ${e.portraitShape}${e.showDeathSaves ? " death-saves-open" : ""}${ie ? " dead" : ""}${h && g ? " portrait-editable" : ""}`,
 						style: { position: "relative" },
-						role: h ? "button" : void 0,
-						tabIndex: h ? 0 : void 0,
-						"aria-label": h ? "Escolher retrato do personagem" : void 0,
-						title: h ? "Clique para escolher retrato / token" : "Retrato do personagem",
+						role: h && g ? "button" : void 0,
+						tabIndex: h && g ? 0 : void 0,
+						"aria-label": h && g ? "Escolher retrato do personagem" : void 0,
+						title: h && g ? "Clique para escolher retrato / token" : "Retrato do personagem",
 						onClick: () => {
-							h && _.choosePortrait();
+							h && g && _.choosePortrait();
 						},
 						onKeyDown: (e) => {
-							h && (e.key === "Enter" || e.key === " ") && (e.preventDefault(), _.choosePortrait());
+							h && g && (e.key === "Enter" || e.key === " ") && (e.preventDefault(), _.choosePortrait());
 						},
 						children: [
 							e.portraitSrc ? /* @__PURE__ */ u("img", {
 								src: e.portraitSrc,
 								alt: p.name,
-								className: `${h ? "pointer" : ""}${ie ? " dead" : ""}`
+								className: `${h && g ? "pointer" : ""}${ie ? " dead" : ""}`
 							}) : /* @__PURE__ */ u("div", {
 								className: "portrait-placeholder",
 								children: /* @__PURE__ */ u("i", { className: "fas fa-user-shield" })
 							}),
-							h && !e.showDeathSaves && /* @__PURE__ */ u("div", {
+							h && g && !e.showDeathSaves && /* @__PURE__ */ u("div", {
 								className: "portrait-edit-overlay",
 								"aria-hidden": "true",
 								children: /* @__PURE__ */ u("i", { className: "fas fa-camera" })

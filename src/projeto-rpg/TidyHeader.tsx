@@ -487,17 +487,17 @@ export function TidyHeader({
         {/* Right side: Portrait + Death Saves Overlay + HP / Hit Dice / Exhaustion Vitals */}
         <div className="actor-vitals-container">
           <div
-            className={`actor-image ${ctx.portraitShape}${ctx.showDeathSaves ? ' death-saves-open' : ''}${actorIsDead ? ' dead' : ''}${canEdit ? ' portrait-editable' : ''}`}
+            className={`actor-image ${ctx.portraitShape}${ctx.showDeathSaves ? ' death-saves-open' : ''}${actorIsDead ? ' dead' : ''}${canEdit && unlocked ? ' portrait-editable' : ''}`}
             style={{ position: 'relative' }}
-            role={canEdit ? 'button' : undefined}
-            tabIndex={canEdit ? 0 : undefined}
-            aria-label={canEdit ? 'Escolher retrato do personagem' : undefined}
-            title={canEdit ? 'Clique para escolher retrato / token' : 'Retrato do personagem'}
+            role={canEdit && unlocked ? 'button' : undefined}
+            tabIndex={canEdit && unlocked ? 0 : undefined}
+            aria-label={canEdit && unlocked ? 'Escolher retrato do personagem' : undefined}
+            title={canEdit && unlocked ? 'Clique para escolher retrato / token' : 'Retrato do personagem'}
             onClick={() => {
-              if (canEdit) void actions.choosePortrait();
+              if (canEdit && unlocked) void actions.choosePortrait();
             }}
             onKeyDown={(e) => {
-              if (canEdit && (e.key === 'Enter' || e.key === ' ')) {
+              if (canEdit && unlocked && (e.key === 'Enter' || e.key === ' ')) {
                 e.preventDefault();
                 void actions.choosePortrait();
               }
@@ -507,14 +507,14 @@ export function TidyHeader({
               <img
                 src={ctx.portraitSrc}
                 alt={character.name}
-                className={`${canEdit ? 'pointer' : ''}${actorIsDead ? ' dead' : ''}`}
+                className={`${canEdit && unlocked ? 'pointer' : ''}${actorIsDead ? ' dead' : ''}`}
               />
             ) : (
               <div className="portrait-placeholder">
                 <i className="fas fa-user-shield" />
               </div>
             )}
-            {canEdit && !ctx.showDeathSaves && (
+            {canEdit && unlocked && !ctx.showDeathSaves && (
               <div className="portrait-edit-overlay" aria-hidden="true">
                 <i className="fas fa-camera" />
               </div>

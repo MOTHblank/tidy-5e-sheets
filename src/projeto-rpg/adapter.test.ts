@@ -17,7 +17,7 @@ describe('tidy-sheet adapter helpers', () => {
       characterSheet: async () => ({ ok: false, error: { code: 'TEST', message: 'stub' } }),
       sendIntent: async (intent) => {
         sent.push(intent);
-        return { ok: true, value: { accepted: true } };
+        return { ok: true, value: { status: 'applied', rev: 1 } };
       },
     };
     const adapter = new FoundryBridgeAdapter(bridge);
@@ -89,7 +89,7 @@ describe('tidy-sheet adapter helpers', () => {
       characterSheet: async () => ({ ok: false, error: { code: 'TEST', message: 'stub' } }),
       sendIntent: async (intent) => {
         sent.push(intent);
-        return { ok: true, value: { accepted: true } };
+        return { ok: true, value: { status: 'applied', rev: 1 } };
       },
       importAsset: async () => ({ ok: true, value: { sha256: sha, mime: 'image/png', size: 128 } }),
     };

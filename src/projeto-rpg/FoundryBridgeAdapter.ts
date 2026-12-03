@@ -88,7 +88,11 @@ export class FoundryBridgeAdapter {
   async dispatch(intent: ProjetoRpgIntent): Promise<string | null> {
     const res = await this.bridge.sendIntent(intent);
     if (!res.ok) return res.error.message;
-    if (!res.value.accepted) return res.value.reason ?? 'Ação recusada pelo Host.';
+    const outcome = res.value;
+    if ('status' in outcome) {
+      return outcome.status === 'rejected' ? (outcome.message ?? 'Ação recusada pelo Host.') : null;
+    }
+    if (!outcome.accepted) return outcome.reason ?? 'Ação recusada pelo Host.';
     return null;
   }
 

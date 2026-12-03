@@ -675,13 +675,19 @@ export type ProjetoRpgIntent =
     }
   | { kind: string; data: Record<string, unknown> };
 
+export type ProjetoRpgIntentOutcome =
+  | { status: 'applied'; rev?: number }
+  | { status: 'rejected'; code?: string; message?: string }
+  | { status: 'pending_gm' }
+  | { accepted: boolean; reason?: string };
+
 export interface ProjetoRpgHostBridge {
   /** Fetches the derived character sheet from projeto_rpg's main process. */
   characterSheet(characterId: string): Promise<IpcResult<CharacterSheetView>>;
   /** Optional: fetches a creature statblock view from projeto_rpg's main process. */
   monsterBlock?(monsterId: string): Promise<IpcResult<MonsterBlockView | null>>;
   /** Dispatches an authoritative Intent to projeto_rpg's Host session executor. */
-  sendIntent(intent: ProjetoRpgIntent): Promise<IpcResult<{ accepted: boolean; reason?: string }>>;
+  sendIntent(intent: ProjetoRpgIntent): Promise<IpcResult<ProjetoRpgIntentOutcome>>;
   /** Optional: searches compendium items for inventory addition. */
   searchItems?(query: string): Promise<IpcResult<readonly unknown[]>>;
   /** Optional: opens the native image picker and imports/uploads the image to the Host AssetStore. */
