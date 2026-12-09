@@ -28,12 +28,12 @@ function options(value: unknown): value is CompendiumOption[] {
 }
 export function isCompendiumItem(value: unknown): value is CompendiumItem {
   if (!record(value) || !option(value)) return false;
-  return ['weapon', 'armor', 'tool', 'gear', 'magic_item'].includes(String(value.kind)) &&
+  return typeof value.kind === 'string' && ['weapon', 'armor', 'tool', 'gear', 'magic_item'].includes(value.kind) &&
     typeof value.attunement === 'boolean' && options(value.bases) &&
     Array.isArray(value.variants) && value.variants.every((v: unknown) =>
       record(v) && option(v) && (v.spells === undefined || options(v.spells))) &&
     (value.cost === undefined || (record(value.cost) && typeof value.cost.amount === 'number' &&
-      Number.isFinite(value.cost.amount) && ['pp', 'gp', 'ep', 'sp', 'cp'].includes(String(value.cost.coin)))) &&
+      Number.isFinite(value.cost.amount) && typeof value.cost.coin === 'string' && ['pp', 'gp', 'ep', 'sp', 'cp'].includes(value.cost.coin))) &&
     (value.service === undefined || (record(value.service) &&
       (value.service.per === undefined || value.service.per === 'day' || value.service.per === 'mile'))) &&
     (value.mount === undefined || (record(value.mount) && typeof value.mount.monsterId === 'string' &&
