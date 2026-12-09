@@ -121,6 +121,8 @@ export interface JournalDraft { title: string; content: string; visibility: Jour
 export interface CharacterJournalEntry extends JournalDraft { id: string; revision: number; updatedAt: number }
 
 export interface SessionCharacter {
+  movementEncumbrance?: boolean;
+  form?: unknown;
   id: string;
   name: string;
   ownerId: string;
@@ -284,6 +286,7 @@ export interface InventoryLoad {
   capacity?: number;
   pushDragLift?: number;
   melded: boolean;
+  movementPenalty?: number;
   status: 'within' | 'overloaded' | 'unknown';
 }
 
@@ -739,6 +742,15 @@ export type ProjetoRpgIntent =
   | { kind: 'bastion.facility.remove'; data: { bastionId: string; expectedRevision: number; facilityId: string } }
   | { kind: 'bastion.order'; data: { bastionId: string; expectedRevision: number; facilityId: string; order: BastionOrder | null } }
   | { kind: 'bastion.turn'; data: { bastionId: string; expectedRevision: number; notes: string; results: readonly { facilityId: string; outcome: string }[] } }
+  | { kind: 'character.encumbrance'; data: { characterId: string; enabled: boolean } }
+  | { kind: 'encounter.create'; data: { name: string; description: string; mapId: string; tokenIds: readonly string[] } }
+  | { kind: 'encounter.update'; data: { encounterId: string; expectedRevision: number; name: string; description: string; mapId: string; tokenIds: readonly string[] } }
+  | { kind: 'encounter.remove' | 'encounter.start'; data: { encounterId: string; expectedRevision: number } }
+  | { kind: 'encounter.loot.add'; data: { encounterId: string; expectedRevision: number; itemId: string; baseItemId?: string; variantId?: string; spellId?: string; quantity: number } }
+  | { kind: 'encounter.loot.remove'; data: { encounterId: string; expectedRevision: number; instanceId: string } }
+  | { kind: 'encounter.loot.currency'; data: { encounterId: string; expectedRevision: number; currency: Currency } }
+  | { kind: 'encounter.transfer'; data: { encounterId: string; expectedRevision: number; characterId: string; direction: 'deposit' | 'withdraw'; instanceId: string; quantity: number; expectedQuantity: number } }
+  | { kind: 'encounter.coins'; data: { encounterId: string; expectedRevision: number; characterId: string; direction: 'deposit' | 'withdraw'; coin: keyof Currency; quantity: number; expectedQuantity: number } }
   | { kind: 'preferences.sheet.save'; data: { expectedRevision: number; settings: SyncedSheetPreferences } }
   | { kind: 'faction.create'; data: { name: string; motto: string; description: string; visibility?: 'public' | 'members' | 'gm'; memberVisibility?: 'all' | 'self'; members: readonly { characterId: string; rank: string; renown: number }[] } }
   | { kind: 'faction.update'; data: { factionId: string; expectedRevision: number; name: string; motto: string; description: string; visibility?: 'public' | 'members' | 'gm'; memberVisibility?: 'all' | 'self'; members: readonly { characterId: string; rank: string; renown: number }[] } }

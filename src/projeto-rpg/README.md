@@ -51,3 +51,5 @@ This directory adapts **Tidy 5e Sheets (Quadrone)** for [projeto_rpg](https://gi
 - **Item instance controls**: `TidyItemSheet.instancePanel` exposes host-owned quantity, equipment, attunement, charges, use and removal controls without allowing edits to compendium definitions. Root inventory rows can be dragged into the host container manager; the host validates identities, quantities and permissions.
 
 - Protocol 117: world settings optionally accepts `preferenceSync` for explicit, revision-aware save/load of an allowlist of visual preferences per campaign/player. No automatic publishing or rules/authority settings.
+
+- Protocols 118–119: optional host-calculated movement-only encumbrance penalty (displayed in the load bar); GM-only saved encounter management and loot via `managementPanel` and `lootPanel`. Secondary sheets support floating mode. Private factions are filtered by the host, not the UI. Encounter combat remains live and authoritative.

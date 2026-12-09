@@ -26,6 +26,7 @@ export function EncumbranceBar({ load }: { load: InventoryLoad }) {
         Itens: {formatWeight(load.itemWeight)} lb · Moedas: {formatWeight(load.coinWeight)} lb
         {load.pushDragLift !== undefined && ` · Empurrar/arrastar/erguer: ${formatWeight(load.pushDragLift)} lb`}
       </span>
+      {load.movementPenalty !== undefined && <span className="font-default-small color-text-lighter">Regra opcional de carga: −{load.movementPenalty} ft de deslocamento.</span>}
       {status === 'overloaded' && <span role="status" className="font-label-medium color-text-warning">Carga acima da capacidade.</span>}
       {unknownItems > 0 && <span className="font-default-small color-text-lighter">{unknownItems} entrada(s) sem peso conhecido; total parcial.</span>}
       {capacity === undefined && <span className="font-default-small color-text-lighter">Tamanho do personagem não definido.</span>}

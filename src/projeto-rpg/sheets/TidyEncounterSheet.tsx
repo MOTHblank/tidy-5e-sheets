@@ -15,6 +15,9 @@ export interface TidyEncounterSheetProps {
   onStartCombat?: () => void;
   /** Host-authoritative combat controls, including selection and surprise. */
   combatPanel?: ReactNode;
+  /** Host-owned saved encounter editor and treasure controls. */
+  managementPanel?: ReactNode;
+  lootPanel?: ReactNode;
   onOpenMember?: (memberId: string) => void;
   onRollMemberInitiative?: (memberId: string) => void;
   onRemoveMember?: (memberId: string) => void;
@@ -46,6 +49,8 @@ function EncounterSheetInstance({
   isGm = false,
   onStartCombat,
   combatPanel,
+  managementPanel,
+  lootPanel,
   onOpenMember,
   onRollMemberInitiative,
   onRemoveMember,
@@ -164,6 +169,7 @@ function EncounterSheetInstance({
             {visibleTab === 'members' && (
               <div className="tidy-tab active" data-tab="members">
                 <div className="tab-content">
+                  {isGm && managementPanel != null && <div className="tidy5e-embedded-panel">{managementPanel}</div>}
                   <section className="tidy-table">
                     <header className="tidy-table-header-row theme-dark">
                       <div className="tidy-table-header-cell header-label-cell primary">
@@ -277,6 +283,7 @@ function EncounterSheetInstance({
             {visibleTab === 'inventory' && (
               <div className="tidy-tab active" data-tab="inventory">
                 <div className="tab-content">
+                  {isGm && lootPanel != null && <div className="tidy5e-embedded-panel">{lootPanel}</div>}
                   <section className="tidy-table">
                     <header className="tidy-table-header-row theme-dark">
                       <div className="tidy-table-header-cell header-label-cell primary">
