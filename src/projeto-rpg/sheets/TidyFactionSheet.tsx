@@ -96,7 +96,7 @@ function FactionSheetInstance({
               type="button"
               role="tab"
               aria-selected={visibleTab === 'members'}
-              className={`item${visibleTab === 'members' ? ' active' : ''}`}
+              className={`tab-option item${visibleTab === 'members' ? ' active' : ''}`}
               onClick={() => {
                 setActiveTab('members');
               }}
@@ -108,7 +108,7 @@ function FactionSheetInstance({
               type="button"
               role="tab"
               aria-selected={visibleTab === 'description'}
-              className={`item${visibleTab === 'description' ? ' active' : ''}`}
+              className={`tab-option item${visibleTab === 'description' ? ' active' : ''}`}
               onClick={() => {
                 setActiveTab('description');
               }}
@@ -118,7 +118,7 @@ function FactionSheetInstance({
             </button>
             {relationshipsPanel != null && (
               <button type="button" role="tab" aria-selected={visibleTab === 'relationships'}
-                className={`item${visibleTab === 'relationships' ? ' active' : ''}`}
+                className={`tab-option item${visibleTab === 'relationships' ? ' active' : ''}`}
                 onClick={() => setActiveTab('relationships')}>
                 <i className="fas fa-handshake" />
                 <span className="tab-title">Relações</span>
@@ -130,7 +130,7 @@ function FactionSheetInstance({
                 type="button"
                 role="tab"
                 aria-selected={activeTab === tab.id}
-                className={`item${activeTab === tab.id ? ' active' : ''}`}
+                className={`tab-option item${activeTab === tab.id ? ' active' : ''}`}
                 onClick={() => {
                   setActiveTab(tab.id);
                 }}

@@ -141,12 +141,12 @@ function ContainerSheetInstance({
         </div>
 
         <div className="tabs-row">
-          <nav className="tidy-tabs" role="tablist" aria-label="Seções do recipiente">
+          <nav className="tidy-tabs item-tabs" role="tablist" aria-label="Seções do recipiente">
             <button
               type="button"
               role="tab"
               aria-selected={activeTab === 'contents'}
-              className={`item${activeTab === 'contents' ? ' active' : ''}`}
+              className={`tab-option item${activeTab === 'contents' ? ' active' : ''}`}
               onClick={() => {
                 setActiveTab('contents');
               }}
@@ -158,7 +158,7 @@ function ContainerSheetInstance({
               type="button"
               role="tab"
               aria-selected={activeTab === 'details'}
-              className={`item${activeTab === 'details' ? ' active' : ''}`}
+              className={`tab-option item${activeTab === 'details' ? ' active' : ''}`}
               onClick={() => {
                 setActiveTab('details');
               }}
@@ -172,7 +172,7 @@ function ContainerSheetInstance({
                 type="button"
                 role="tab"
                 aria-selected={activeTab === tab.id}
-                className={`item${activeTab === tab.id ? ' active' : ''}`}
+                className={`tab-option item${activeTab === tab.id ? ' active' : ''}`}
                 onClick={() => {
                   setActiveTab(tab.id);
                 }}
