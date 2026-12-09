@@ -6,6 +6,7 @@ import type { TidyEncounterSheetData } from '../host-api';
 import { useTidyTheme } from '../theme/engine';
 import type { TidyTheme } from '../types';
 import { SheetWindow } from './SheetWindow';
+import { useTidySettingsStore } from '../settings/store';
 
 export interface TidyEncounterSheetProps {
   encounter: TidyEncounterSheetData;
@@ -30,7 +31,13 @@ function formatCr(cr: number): string {
 /**
  * React port of `Tidy5eEncounterSheetQuadrone` (`EncounterSheet.svelte`).
  */
-export function TidyEncounterSheet({
+export function TidyEncounterSheet(props: TidyEncounterSheetProps) {
+  const { scope } = useTidySettingsStore();
+  const key = JSON.stringify([scope?.campaignId, scope?.playerId, props.encounter.id, props.isGm ?? false]);
+  return <EncounterSheetInstance key={key} {...props} />;
+}
+
+function EncounterSheetInstance({
   encounter,
   isGm = false,
   onStartCombat,
