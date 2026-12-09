@@ -452,6 +452,14 @@ export interface ProjetoRpgDerivedSheet {
         }[];
         concentration: readonly string[];
         slots: readonly number[];
+        /** Authoritative casting metadata from the host; absent on older bridges. */
+        canCast?: boolean;
+        castable?: readonly {
+            spellId: string;
+            level: number;
+            ritual: boolean;
+            concentration: boolean;
+        }[];
     };
     features: readonly {
         source: {

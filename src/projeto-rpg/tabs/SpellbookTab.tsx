@@ -1,16 +1,7 @@
 import { useState } from 'react';
-import type { TidySpellPresentation } from '../host-api';
 import { ABILITY_LABEL, nameOf, signed } from '../labels';
+import { spellbookSections, type SpellFilter, type SpellSort } from '../spellbook';
 import type { TidyCharacterContext } from '../types';
-
-interface SpellRow {
-  id: string;
-  name: string;
-  source: string;
-  metadata?: TidySpellPresentation;
-  activeConcentration: boolean;
-}
-
 const SPELL_COLUMNS = [
   { key: 'components', label: 'Componentes' },
   { key: 'school', label: 'Escola' },
@@ -20,170 +11,153 @@ const SPELL_COLUMNS = [
   { key: 'roll', label: 'Rolagem' },
 ] as const;
 
-function SpellSection({ title, rows, collapsed, onToggle, granted = false, onInspect }: {
-  title: string;
-  rows: readonly SpellRow[];
-  collapsed: boolean;
-  onToggle: () => void;
-  granted?: boolean;
-  onInspect: (row: SpellRow) => void;
-}) {
-  if (!rows.length) return null;
-  return (
-    <section className={`tidy-table spell-section${granted ? ' granted-spells' : ''}`}>
-      <header className="tidy-table-header-row toggleable theme-dark">
-        <div className="tidy-table-header-cell header-label-cell primary">
-          <button type="button" className={`button expand-button${collapsed ? '' : ' expanded'}`} aria-expanded={!collapsed} aria-label={title} onClick={onToggle}>
-            <i className="fas fa-angle-right" />
-          </button>
-          <h3>{title}</h3><span className="table-header-count">{rows.length}</span>
-        </div>
-        {SPELL_COLUMNS.map(({ key, label }) => (
-          <div key={key} className={`tidy-table-header-cell spell-column spell-column-${key}`}>{label}</div>
-        ))}
-      </header>
-      {!collapsed && <div className="item-table-body">
-        {rows.map((row, index) => (
-          <div key={`${row.id}-${index}`} className="tidy-table-row spellbook-entry equipped">
-            <div className="tidy-table-cell primary item-label">
-              <button type="button" className="tidy-table-row-use-button spell-artwork" title={`Ver ${row.name}`} aria-label={`Ver ${row.name}`} onClick={() => onInspect(row)}>
-                {row.metadata?.image ? <img className="item-image" src={row.metadata.image} alt="" /> : <i className="fas fa-wand-sparkles" aria-hidden="true" />}
-              </button>
-              <div className="item-name flexcol flex1">
-                <button className="unbutton cell-name" type="button" title={row.name} onClick={() => onInspect(row)}>{row.name}</button>
-                <span className="cell-context">{row.source}{row.activeConcentration ? ' · Concentração ativa' : ''}</span>
-              </div>
-            </div>
-            {SPELL_COLUMNS.map(({ key, label }) => (
-              <div key={key} className={`tidy-table-cell spell-column spell-column-${key}`} title={row.metadata?.[key] ?? `${label}: não informado`}>
-                {row.metadata?.[key] ?? '—'}
-              </div>
-            ))}
-          </div>
-        ))}
-      </div>}
-    </section>
-  );
-}
-
 export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
   const { sheet, sheetView, canEdit, setDetail, slots } = ctx;
   const { names } = sheetView;
   const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<SpellFilter>('all');
+  const [sort, setSort] = useState<SpellSort>('level');
   const [showSlotDrawer, setShowSlotDrawer] = useState(false);
-  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
-  const [onlyConcentration, setOnlyConcentration] = useState(false);
-  const query = search.trim().toLowerCase();
-
-  const { classes, granted } = sheet.spellcasting;
-  const hasAnyMagic = classes.length > 0 || granted.length > 0;
-  const makeRow = (id: string, source: string): SpellRow => ({
-    id, source, name: sheetView.spellDetails?.[id]?.name ?? nameOf(id, names),
-    metadata: sheetView.spellDetails?.[id],
-    activeConcentration: sheet.spellcasting.concentration.includes(id),
-  });
-  const matches = (row: SpellRow) =>
-    (query === '' || row.name.toLowerCase().includes(query) || row.source.toLowerCase().includes(query)) &&
-    (!onlyConcentration || row.activeConcentration || row.metadata?.concentration === true);
-  const sections: { id: string; title: string; rows: SpellRow[]; granted?: boolean }[] = [];
-  if (granted.length) sections.push({ id: 'granted', title: 'Magias Concedidas', granted: true,
-    rows: granted.map((g) => makeRow(g.spellId, g.source.name)).filter(matches) });
-  for (const sc of classes) {
-    const source = nameOf(sc.classId, names);
-    const cantrips = sc.cantrips.map((id) => makeRow(id, source)).filter(matches);
-    if (cantrips.length) sections.push({ id: `${sc.classId}:cantrips`, title: `Truques — ${source}`, rows: cantrips });
-    const byLevel = new Map<number | undefined, SpellRow[]>();
-    for (const row of sc.spells.map((id) => makeRow(id, source)).filter(matches)) {
-      const level = row.metadata?.level;
-      const rows = byLevel.get(level) ?? [];
-      rows.push(row);
-      byLevel.set(level, rows);
-    }
-    for (const [level, rows] of [...byLevel].sort(([left], [right]) => (left ?? Infinity) - (right ?? Infinity))) {
-      sections.push({ id: `${sc.classId}:${level ?? 'unknown'}`, title: level === undefined ? `Magias — ${source}` : level === 0 ? `Truques — ${source}` : `${level}º Círculo — ${source}`, rows });
-    }
-  }
-  const visibleSections = sections.filter((section) => section.rows.length > 0);
-  const allCollapsed = visibleSections.length > 0 && visibleSections.every(({ id }) => collapsed.has(id));
+  const [selectedSpellId, setSelectedSpellId] = useState<string | undefined>();
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
+  const casting = sheet.spellcasting;
+  const { classes, granted } = casting;
+  const hasAnyMagic = classes.length > 0 || granted.length > 0 || !!casting.castable?.length;
   const hasSlotControls = canEdit && hasAnyMagic && (
-    slots.concentrationControl !== undefined ||
-    slots.spellSlotsControl !== undefined ||
-    slots.castSpellForm !== undefined
+    slots.concentrationControl !== undefined || slots.spellSlotsControl !== undefined || slots.castSpellForm !== undefined
   );
+  const sections = spellbookSections(casting, names, search, filter, sort).flatMap(section => {
+    if (!section.key.startsWith('class:') || sort !== 'level') return [section];
+    const groups = new Map<number | undefined, typeof section.rows>();
+    for (const row of section.rows) {
+      const rows = groups.get(row.level) ?? [];
+      rows.push(row);
+      groups.set(row.level, rows);
+    }
+    return [...groups].map(([level, rows]) => ({
+      key: section.key + ':' + (level ?? 'unknown'),
+      title: level === 0 ? 'Truques — ' + section.title : level === undefined ? 'Magias — ' + section.title : level + 'º Círculo — ' + section.title,
+      rows,
+    }));
+  });
+  const allCollapsed = sections.length > 0 && sections.every(section => collapsed.has(section.key));
+  const toggleSection = (key: string) => setCollapsed(previous => {
+    const next = new Set(previous);
+    if (next.has(key)) next.delete(key); else next.add(key);
+    return next;
+  });
+  const toggle = (key: string) => setExpanded(previous => {
+    const next = new Set(previous);
+    if (next.has(key)) next.delete(key); else next.add(key);
+    return next;
+  });
 
   return (
     <div className="tidy-tab spellbook active" data-tab="spellbook">
-      {/* Spellbook Action Bar */}
       <div className="action-bar flexrow spellbook-action-bar">
-        <button type="button" className="button button-icon-only" title={allCollapsed ? 'Expandir todas' : 'Recolher todas'} aria-label={allCollapsed ? 'Expandir todas as seções' : 'Recolher todas as seções'}
-          onClick={() => setCollapsed(allCollapsed ? new Set() : new Set(visibleSections.map(({ id }) => id)))}>
+        <button type="button" className="button button-icon-only" aria-label={allCollapsed ? 'Expandir todas as seções' : 'Recolher todas as seções'} onClick={() => setCollapsed(allCollapsed ? new Set() : new Set(sections.map(section => section.key)))}>
           <i className={`fas fa-angles-${allCollapsed ? 'down' : 'up'}`} />
         </button>
         <div className="search-container flex1">
           <i className="fas fa-search" />
-          <input
-            type="search"
-            className="search uninput"
-            placeholder="Filtrar magias…"
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-            }}
-          />
+          <input type="search" className="search uninput" aria-label="Buscar magias" placeholder="Filtrar magias…"
+            value={search} onChange={e => setSearch(e.target.value)} />
         </div>
-        <button type="button" className={`button button-toggle${onlyConcentration ? ' active' : ''}`} aria-pressed={onlyConcentration} title="Magias que requerem concentração ou estão em concentração ativa" onClick={() => setOnlyConcentration((value) => !value)}>Concentração</button>
+        <select aria-label="Filtrar tipo de magia" value={filter} onChange={e => {
+          const value = e.target.value;
+          if (value === 'all' || value === 'ritual' || value === 'concentration') setFilter(value);
+        }}>
+          <option value="all">Todas</option>
+          {casting.castable !== undefined && <option value="ritual">Ritual</option>}
+          <option value="concentration">Concentração</option>
+        </select>
+        <select aria-label="Ordenar magias" value={sort} onChange={e => setSort(e.target.value === 'name' ? 'name' : 'level')}>
+          <option value="level">Círculo</option><option value="name">Nome</option>
+        </select>
         {hasSlotControls && (
-          <button
-            type="button"
-            className={`button button-small ${showSlotDrawer ? 'button-primary' : 'button-secondary'}`}
-            onClick={() => {
-              setShowSlotDrawer((v) => !v);
-            }}
-          >
+          <button type="button" className={`button button-small ${showSlotDrawer ? 'button-primary' : 'button-secondary'}`}
+            onClick={() => { setShowSlotDrawer(v => !v); setSelectedSpellId(undefined); }}>
             <i className={`fas fa-${showSlotDrawer ? 'times' : 'wand-sparkles'}`} />{' '}
             {showSlotDrawer ? 'Fechar espaços' : 'Espaços & Conjurar'}
           </button>
         )}
       </div>
-
       <div className="tab-content">
-        {!hasAnyMagic ? (
+        {showSlotDrawer && hasSlotControls && (
+          <>
+            {(slots.concentrationControl || slots.spellSlotsControl) && (
+              <div className="tidy5e-embedded-panel">
+                {slots.concentrationControl?.({ ctx })}
+                {slots.spellSlotsControl?.({ ctx })}
+              </div>
+            )}
+            {slots.castSpellForm && (
+              <div key={selectedSpellId ?? 'all'} className="tidy5e-embedded-panel">
+                {slots.castSpellForm({ ctx, ...(selectedSpellId === undefined ? {} : { spellId: selectedSpellId }) })}
+              </div>
+            )}
+          </>
+        )}
+        {sections.length === 0 ? (
           <div className="empty-state-container" style={{ padding: '1.5rem' }}>
             <span className="color-text-lighter font-default-medium">
-              Este personagem ainda não possui conjuração ou magias concedidas.
+              {hasAnyMagic ? 'Nenhuma magia encontrada.' : 'Este personagem ainda não possui conjuração ou magias concedidas.'}
             </span>
           </div>
         ) : (
           <div className="tidy-table-container">
-            {/* Collapsible Concentration, Spell Slots & Cast Form */}
-            {showSlotDrawer && hasSlotControls && (
-              <>
-                {(slots.concentrationControl || slots.spellSlotsControl) && (
-                  <div className="tidy5e-embedded-panel">
-                    {slots.concentrationControl?.({ ctx })}
-                    {slots.spellSlotsControl?.({ ctx })}
+            {sections.map(section => (
+              <section key={section.key} className={`tidy-table spell-section${section.key.startsWith('grant:') ? ' granted-spells' : ''}`}>
+                <header className="tidy-table-header-row toggleable theme-dark">
+                  <div className="tidy-table-header-cell header-label-cell primary">
+                    <button type="button" className={`button expand-button${collapsed.has(section.key) ? '' : ' expanded'}`} aria-expanded={!collapsed.has(section.key)} aria-label={section.title} onClick={() => toggleSection(section.key)}><i className="fas fa-angle-right" /></button>
+                    <h3>{section.title}</h3><span className="table-header-count">{section.rows.length}</span>
                   </div>
-                )}
-                {canEdit && slots.castSpellForm && (
-                  <div className="tidy5e-embedded-panel">
-                    {slots.castSpellForm({ ctx })}
-                  </div>
-                )}
-              </>
-            )}
-
-            {visibleSections.map((section) => (
-              <SpellSection key={section.id} title={section.title} rows={section.rows} granted={section.granted}
-                collapsed={collapsed.has(section.id)}
-                onToggle={() => setCollapsed((previous) => {
-                  const next = new Set(previous);
-                  if (next.has(section.id)) next.delete(section.id); else next.add(section.id);
-                  return next;
-                })}
-                onInspect={(row) => setDetail({ title: row.name, text: row.metadata?.description ?? sheetView.details?.[row.id] ?? row.source })}
-              />
+                  {SPELL_COLUMNS.map(({ key, label }) => <div key={key} className={`tidy-table-header-cell spell-column spell-column-${key}`}>{label}</div>)}
+                  {canEdit && slots.castSpellForm && <div className="tidy-table-header-cell spell-cast-column" />}
+                </header>
+                {!collapsed.has(section.key) && <div className="item-table-body">
+                  {section.rows.map(spell => {
+                    const key = section.key + ':' + spell.id;
+                    const open = expanded.has(key);
+                    const description = sheetView.details?.[spell.id];
+                    const metadata = sheetView.spellDetails?.[spell.id];
+                    const context = [section.key.startsWith('grant:') ? section.key.slice(6) : section.title, spell.ritual ? 'Ritual' : '', spell.concentration ? 'Concentração' : ''].filter(Boolean).join(' · ');
+                    return (
+                      <div key={key} className="tidy-table-row-container">
+                        <div className={`tidy-table-row expandable spellbook-entry${open ? ' expanded' : ''}`}>
+                          <div className="tidy-table-cell primary item-label">
+                            <button type="button" className="tidy-table-row-use-button spell-artwork" aria-label={`Ver ${spell.name}`} aria-expanded={open} onClick={() => toggle(key)}>
+                              {metadata?.image ? <img className="item-image" src={metadata.image} alt="" /> : <i className="fas fa-wand-sparkles" aria-hidden="true" />}
+                            </button>
+                            <div className="item-name flexcol flex1">
+                              <button type="button" className="unbutton cell-name font-label-medium" aria-expanded={open} title={spell.name} onClick={() => toggle(key)}>{spell.name}</button>
+                              <span className="cell-context">{context}</span>
+                            </div>
+                          </div>
+                          {SPELL_COLUMNS.map(({ key, label }) => <div key={key} className={`tidy-table-cell spell-column spell-column-${key}`} title={metadata?.[key] ?? `${label}: não informado`}>{metadata?.[key] ?? '—'}</div>)}
+                          {canEdit && slots.castSpellForm && (
+                            <div className="tidy-table-cell spell-cast-column">
+                              {spell.castable && <button type="button" className="button button-borderless button-icon-only"
+                                disabled={casting.canCast === false}
+                                title={`Opções de conjuração: ${spell.name}`}
+                                aria-label={`Opções de conjuração: ${spell.name}`}
+                                onClick={() => { setSelectedSpellId(spell.id); setShowSlotDrawer(true); }}>
+                                <i className="fas fa-wand-sparkles" />
+                              </button>}
+                            </div>
+                          )}
+                        </div>
+                        {open && <div className="inline-content-view font-default-longform color-text-lighter" style={{ whiteSpace: 'pre-wrap' }}>
+                          {description ?? 'Descrição não disponibilizada pelo Host.'}
+                        </div>}
+                      </div>
+                    );
+                  })}
+                </div>}
+              </section>
             ))}
-            {visibleSections.length === 0 && <p className="empty-state-container color-text-lighter">Nenhuma magia corresponde ao filtro.</p>}
           </div>
         )}
       </div>

@@ -1333,3 +1333,5 @@
 .tidy5e-sheet.application.quadrone.character .spell-column-target { --tidy-table-column-width: 5rem; }
 .tidy5e-sheet.application.quadrone.character .spell-column-range { --tidy-table-column-width: 4rem; }
 .tidy5e-sheet.application.quadrone.character .spell-column-roll { --tidy-table-column-width: 4rem; }
+
+.tidy5e-sheet.application.quadrone.character .spell-cast-column { --tidy-table-column-width: 2rem; flex-shrink: 0; }

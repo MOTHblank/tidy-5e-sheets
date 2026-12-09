@@ -362,6 +362,9 @@ export interface ProjetoRpgDerivedSheet {
     granted: readonly { spellId: string; source: { name: string } }[];
     concentration: readonly string[];
     slots: readonly number[];
+    /** Authoritative casting metadata from the host; absent on older bridges. */
+    canCast?: boolean;
+    castable?: readonly { spellId: string; level: number; ritual: boolean; concentration: boolean }[];
   };
   features: readonly {
     source: { id: string; name: string };
@@ -385,22 +388,16 @@ export interface ProjetoRpgDerivedSheet {
   weaponMasteries: readonly string[];
 }
 
-/** Optional spell presentation data supplied by the host compendium. Unknown fields stay unknown. */
+/** Optional compendium presentation metadata; no inferred rules values. */
 export interface TidySpellPresentation {
-  name?: string;
   image?: string | null;
-  level?: number;
   components?: string;
   school?: string;
   castingTime?: string;
   target?: string;
   range?: string;
-  concentration?: boolean;
-  /** A localized attack bonus or save DC, when the host resolves one. */
   roll?: string;
-  description?: string;
 }
-
 export interface CharacterSheetView {
   sheet: ProjetoRpgDerivedSheet | null;
   names: Record<string, string>;

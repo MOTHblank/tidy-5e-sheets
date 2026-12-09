@@ -6,10 +6,10 @@ describe('character screenshot parity', () => {
   it('uses a shared spell header and row schema with optional host metadata', () => {
     const spellbook = source('./tabs/SpellbookTab.tsx');
     expect(spellbook.match(/SPELL_COLUMNS\.map/g)).toHaveLength(2);
-    expect(spellbook).toContain("row.metadata?.[key] ?? '—'");
-    expect(spellbook).toContain('sheetView.spellDetails?.[id]');
-    expect(spellbook).toContain('row.metadata?.image');
-    expect(spellbook).toContain('aria-expanded={!collapsed}');
+    expect(spellbook).toContain("metadata?.[key] ?? '—'");
+    expect(spellbook).toContain('sheetView.spellDetails?.[spell.id]');
+    expect(spellbook).toContain('metadata?.image');
+    expect(spellbook).toContain('aria-expanded={!collapsed.has(section.key)}');
   });
   it('renders native framed skill cards and a compact character mode toggle', () => {
     expect(source('./TidySidebar.tsx')).toContain('filigree corner');
