@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { TidyItemTable, TidyItemRow, matchesItem, sortItems, type ItemTableControls, type ItemColumn } from './TidyItemTable';
 import { GameIcon } from './GameIcon';
 import { formatWeight } from './EncumbranceBar';
@@ -81,14 +81,17 @@ export function InlineContainerTables({ ctx, controls, nodes }: { ctx: TidyChara
           expanded={open} onExpand={toggle} onOpen={() => setSelected(c.id)}
           afterRow={open && <div className="inline-content-view full-height" data-item-id={c.id}>
             <div role="region" aria-label={c.name} className="flex-column extra-small-gap flex-1 inline-container-view" data-tidy-container-id={c.id}>
-              {controls.orderSections(KINDS.map(kind => ({...kind,key:'container-items:' + c.id + ':' + kind.key,kindKey:kind.key}))).map(kind => {
-                const items = sortItems(c.items.filter(item => itemKind(item) === kind.kindKey), controls.sort, item => item.name);
-                return items.length > 0 && <TidyItemTable key={kind.key} sectionKey={kind.key} title={kind.label}
-                  rows={items} controls={controls} columns={COLUMNS} renderRow={(item, cols) => <TidyItemRow key={item.id}
-                    id={item.id} kind={item.kind ?? 'other'} icon={itemKind(item)} name={item.name} columns={cols}
-                    cell={key => key === 'quantity' ? item.quantity : item.weight === undefined ? '—' : formatWeight(item.weight)} />} />;
-              })}
-              {renderContainers(node.children, c.id)}
+              {controls.orderSections([
+                ...KINDS.flatMap(kind => {
+                  const items = sortItems(c.items.filter(item => itemKind(item) === kind.key), controls.sort, item => item.name);
+                  const key = 'container-items:' + c.id + ':' + kind.key;
+                  return items.length ? [{key, content:<TidyItemTable sectionKey={key} title={kind.label}
+                    rows={items} controls={controls} columns={COLUMNS} renderRow={(item, cols) => <TidyItemRow key={item.id}
+                      id={item.id} kind={item.kind ?? 'other'} icon={itemKind(item)} name={item.name} columns={cols}
+                      cell={key => key === 'quantity' ? item.quantity : item.weight === undefined ? '—' : formatWeight(item.weight)} />} />}] : [];
+                }),
+                ...(node.children.length ? [{key:'containers:' + c.id,content:renderContainers(node.children,c.id)}] : []),
+              ]).map(section => <Fragment key={section.key}>{section.content}</Fragment>)}
               {c.items.length === 0 && node.children.length === 0 && <div className="empty-container"><span className="empty-container-text">Recipiente vazio</span></div>}
             </div>
             <div className="currency-container flexrow flex1 extra-small-gap align-items-center">

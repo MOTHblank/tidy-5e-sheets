@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useTableLayout, orderedEntries, sectionDomain, actionPartition, type LayoutEntry, type TableDomain } from '../features/table-layout';
 import { TableOptions } from './TableOptions';
 import { useRef, useState, type CSSProperties, type ReactNode, type DragEventHandler } from 'react';
@@ -82,7 +83,7 @@ export function ItemsActionBar({ controls, sectionKeys, configSections, children
       <i className={`fas ${controls.sort === 'name' ? 'fa-arrow-down-a-z' : 'fa-arrow-down-1-9'}`} aria-hidden="true" />
     </button>
     {configSections && <button type="button" className="button button-icon-only" aria-label="Configurar aba" title="Configurar aba" onClick={() => setConfigOpen(true)}><i className="fas fa-gear" /></button>}
-    {configOpen && configSections && <TableOptions tab={controls.tab} sections={configSections} layout={controls.layout} onSave={value => controls.updateLayout(() => value)} onClose={() => setConfigOpen(false)} />}
+    {configOpen && configSections && typeof document !== 'undefined' && createPortal(<TableOptions tab={controls.tab} sections={configSections} layout={controls.layout} onSave={value => controls.updateLayout(() => value)} onClose={() => setConfigOpen(false)} />, document.body)}
   </section>;
 }
 function widthStyle(widthRems: number): CSSProperties {

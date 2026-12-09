@@ -3,7 +3,7 @@ import { resolveRowActions, getRowActionWidthRems, INVENTORY_ROW_ACTIONS } from 
 import { SheetPins } from '../components/SheetPins';
 import { ActorInventoryFooter } from '../components/ActorInventoryFooter';
 import { FavoriteAction, ItemsActionBar, TidyItemRow, TidyItemTable, matchesItem, sortItems, useItemTableControls, type ItemTableControls, type ItemColumn } from '../components/TidyItemTable';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { EncumbranceBar, formatWeight } from '../components/EncumbranceBar';
 import { CompendiumBrowser } from '../components/CompendiumBrowser';
 import { InlineContainerTables, containerForest, filterContainerForest, containerSectionKeys, containerSectionOptions } from '../components/InlineContainerTables';
@@ -65,7 +65,7 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
           {controls.orderSections([
             ...sections.map(section => ({key:section.key, content:<InventoryTables ctx={ctx} controls={controls} sections={[section]} />})),
             ...(containers.length ? [{key:'containers:root',content:<InlineContainerTables ctx={ctx} controls={controls} nodes={containers} />}] : []),
-          ]).map(section => <div key={section.key} className="flexcol">{section.content}</div>)}
+          ]).map(section => <Fragment key={section.key}>{section.content}</Fragment>)}
           {!sectionKeys.length && <div className="empty-state-container">{sheet.inventory.length === 0 && !sheet.containers?.length ? 'O inventário está vazio. Use Adicionar item para buscar no compêndio.' : 'Nenhum item corresponde à busca.'}</div>}
         </div>
         <ActorInventoryFooter ctx={ctx} variant="inline" draft={currencyDraft} setDraft={setCurrencyDraft} />

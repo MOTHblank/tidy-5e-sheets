@@ -1,7 +1,7 @@
 import { RowActionsColumn } from '../components/RowActionsColumn';
 import { resolveRowActions, getRowActionWidthRems, ATTACK_ROW_ACTIONS } from '../features/row-actions';
 import { SheetPins } from '../components/SheetPins';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { currentHitPoints, damageLabel, humanizeId, signed } from '../labels';
 import { FavoriteAction, ItemsActionBar, TidyItemRow, TidyItemTable, matchesItem, sortItems, useItemTableControls, type ItemColumn, type ItemTableControls } from '../components/TidyItemTable';
 import { FeatureTables, featureSections } from './FeaturesTab';
@@ -94,7 +94,7 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
           ...inventory.map(section => ({key:section.key,content:<InventoryTables ctx={ctx} controls={controls} sections={[section]} />})),
           ...spells.map(section => ({key:section.key,content:<SpellTables ctx={ctx} controls={controls} sections={[section]} onCast={setSelectedSpellId} />})),
           ...features.map(section => ({key:section.key,content:<FeatureTables ctx={ctx} controls={controls} sections={[section]} />})),
-        ]).map(section => <div key={section.key} className="flexcol">{section.content}</div>)}
+        ]).map(section => <Fragment key={section.key}>{section.content}</Fragment>)}
           {/* Death Saves Panel (when at 0 HP or active) */}
           {slots.deathSavesPanel?.({ ctx, currentHp, inCombat })}
 
