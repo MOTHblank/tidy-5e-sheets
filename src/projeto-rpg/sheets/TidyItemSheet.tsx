@@ -15,6 +15,8 @@ export interface TidyItemSheetProps {
   item: TidyItemSheetData;
   canEdit?: boolean;
   onChange?: (patch: Partial<TidyItemSheetData>) => void;
+  /** Host-owned instance controls; the definition can remain read-only. */
+  instancePanel?: ReactNode;
   onUseActivity?: (activityId: string) => void;
   onClose: () => void;
   api?: ProjetoRpgTidyApi;
@@ -53,6 +55,7 @@ function ItemSheetInstance({
   item,
   canEdit = false,
   onChange,
+  instancePanel,
   onUseActivity,
   onClose,
   api = tidy5eProjetoRpgApi,
@@ -269,6 +272,7 @@ function ItemSheetInstance({
             {activeTab === 'description' && (
               <div className="tidy-tab active" data-tab="description">
                 <div className="tab-content" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                  {instancePanel != null && <div className="tidy5e-embedded-panel">{instancePanel}</div>}
                   <div>
                     <h4 className="font-title-small color-text-gold" style={{ marginBottom: '0.3rem' }}>
                       Descrição

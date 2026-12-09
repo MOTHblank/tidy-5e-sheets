@@ -24,7 +24,7 @@ This directory adapts **Tidy 5e Sheets (Quadrone)** for [projeto_rpg](https://gi
 - **Heroic Inspiration**: implemented through `heroic.set`; `toggleHeroicInspirationStub` is a deprecated compatibility alias.
 - **Character Portrait**: resolves from `SessionCharacter.portrait` (`vtt-asset://...`, falling back to any linked map token's `image`); clicking the portrait on the character sheet opens the image picker and updates the character portrait and linked map tokens.
 - **Biography & Personality tab**: synchronized through `character.biography` (host protocol 107). Owner/GM-only fields, explicit atomic saves, conflict handling and separate scoped drafts. Local legacy values are preserved and can be imported into empty fields by explicit choice; older hosts retain local-only mode.
-- **Favorites / Pins & Encumbrance**: favorites persist in `localStorage`; encumbrance bar awaits carried weight exposure on `DerivedSheet`.
+- **Favorites / Pins**: viewer/campaign-scoped favorites persist in `localStorage`; encumbrance uses the authoritative derived load.
 - **Additional sheets**: NPC, item, container, group, encounter and vehicle components are implemented; host integration and authoritative data models vary by sheet type.
 
 - **Live encounters**: the host may provide `round`, current-member markers, known-XP/CR flags and `combatPanel` for authoritative turn controls. `supportsTreasure: false` hides the unsupported loot interface.
@@ -47,3 +47,5 @@ This directory adapts **Tidy 5e Sheets (Quadrone)** for [projeto_rpg](https://gi
 - **Bastion facility catalog**: protocol 114 adds GM-authored reusable facility templates with level/slot eligibility, construction and order costs, staffing, fixed permitted orders and manual/gold/defender/simple mundane item rewards. The host snapshots template versions, resolves costs and rewards atomically, and records outcomes. This is a campaign-configurable rules framework, not the full official DMG facility catalog.
 
 - **NPC journals**: protocol 115 persists private token notes with revision checks and explicit legacy import. Token owners can manage HP, conditions and limited uses; rest/lair controls remain GM-only. Character refresh retains the previous derived sheet while updated data loads, preserving the active editor.
+
+- **Item instance controls**: `TidyItemSheet.instancePanel` exposes host-owned quantity, equipment, attunement, charges, use and removal controls without allowing edits to compendium definitions. Root inventory rows can be dragged into the host container manager; the host validates identities, quantities and permissions.

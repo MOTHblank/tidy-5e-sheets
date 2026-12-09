@@ -28,6 +28,7 @@ const canEquip = (line: InventoryLine): boolean =>
 
 export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
   const { character, sheet, canEdit, actions, slots } = ctx;
+  const canDrag = canEdit && slots.inventoryContainers !== undefined && ctx.view.state.combat === null && !character.form;
   const [search, setSearch] = useState('');
   const [inspectingId, setInspectingId] = useState<string | null>(null);
   const inspectedItem = ctx.sheet.inventory.find((line) => line.instanceId === inspectingId);
@@ -159,7 +160,11 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
                                   <i className={`${isFav ? 'fas color-text-gold' : 'far color-text-lightest'} fa-star`} />
                                 </button>
                                 {slots.inventoryItemSheet ? (
-                                  <button type="button" className="button button-borderless font-label-medium" title="Abrir ficha do item" onClick={() => setInspectingId(line.instanceId)}>
+                                  <button type="button" className="button button-borderless font-label-medium" title="Abrir ficha do item; arraste para um recipiente" draggable={canDrag && !line.equipped && !line.attuned && sheet.pactWeapon?.instanceId !== line.instanceId} onDragStart={(event) => {
+                                    if (!canDrag || line.equipped || line.attuned || sheet.pactWeapon?.instanceId === line.instanceId) { event.preventDefault(); return; }
+                                    event.dataTransfer.effectAllowed = 'move';
+                                    event.dataTransfer.setData('application/x-projeto-rpg-inventory', JSON.stringify({ characterId: character.id, instanceId: line.instanceId, sourceId: null, quantity: line.quantity, kind: 'item' }));
+                                  }} onClick={() => setInspectingId(line.instanceId)}>
                                     {line.name}{line.scroll?.spell != null && `: ${line.scroll.spell}`}
                                   </button>
                                 ) : (
