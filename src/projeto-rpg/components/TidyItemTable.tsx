@@ -1,3 +1,6 @@
+import { createPortal } from 'react-dom';
+import { useTableLayout, orderedEntries, sectionDomain, actionPartition, type LayoutEntry, type TableDomain } from '../features/table-layout';
+import { TableOptions } from './TableOptions';
 import { useRef, useState, type CSSProperties, type ReactNode, type DragEventHandler } from 'react';
 import { useResizeWidth } from './QuadronePrimitives';
 import { GameIcon } from './GameIcon';
@@ -23,7 +26,8 @@ export function visibleItemColumns(columns: readonly ItemColumn[], widthPx: numb
 }
 
 export type ItemSort = 'original' | 'name';
-export function useItemTableControls() {
+export function useItemTableControls(documentId: string, tab: string) {
+  const [layout, updateLayout] = useTableLayout(documentId, tab);
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<ItemSort>('original');
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
@@ -39,7 +43,10 @@ export function useItemTableControls() {
     for (const key of keys) { if (open) next.delete(key); else next.add(key); }
     return next;
   });
-  return { search, setSearch, sort, setSort, collapsed, toggle, allCollapsed, toggleAll };
+  return { search, setSearch, sort, setSort, collapsed, toggle, allCollapsed, toggleAll, tab, layout, updateLayout,
+    orderSections: <T extends {key:string}>(entries: readonly T[]) => orderedEntries(entries, layout.sections),
+    actionKeys: (domain: TableDomain, keys: readonly string[]) => actionPartition(keys, layout.actions[domain]),
+  };
 }
 export type ItemTableControls = ReturnType<typeof useItemTableControls>;
 
@@ -51,14 +58,16 @@ export function matchesItem(search: string, ...values: string[]): boolean {
   return !query || values.some(value => value.toLocaleLowerCase('pt-BR').includes(query));
 }
 
-export function ItemsActionBar({ controls, sectionKeys, children, placeholder = 'Buscar…' }: {
-  controls: ItemTableControls; sectionKeys: readonly string[]; children?: ReactNode; placeholder?: string;
+export function ItemsActionBar({ controls, sectionKeys, configSections, children, placeholder = 'Buscar…' }: {
+  controls: ItemTableControls; sectionKeys: readonly string[]; configSections?: readonly LayoutEntry[]; children?: ReactNode; placeholder?: string;
 }) {
-  const collapsed = controls.allCollapsed(sectionKeys);
+  const [configOpen, setConfigOpen] = useState(false);
+  const visibleKeys = sectionKeys.filter(key => !controls.layout.sections.hidden.includes(key));
+  const collapsed = controls.allCollapsed(visibleKeys);
   return <section className="action-bar tidy-shared-action-bar" data-tidy-sheet-part="action-bar">
     <button type="button" className={`button button-secondary button-icon-only expand-button button-toggle ${collapsed ? 'collapsed' : 'expanded'}`}
       aria-label={collapsed ? 'Expandir todas as seções' : 'Recolher todas as seções'} title={collapsed ? 'Expandir todas as seções' : 'Recolher todas as seções'}
-      disabled={sectionKeys.length === 0} onClick={() => controls.toggleAll(sectionKeys)}>
+      disabled={visibleKeys.length === 0} onClick={() => controls.toggleAll(visibleKeys)}>
       <i className="expand-button-indicator fas fa-angles-down fa-fw" aria-hidden="true" />
     </button>
     <search className="clearable-input">
@@ -73,6 +82,8 @@ export function ItemsActionBar({ controls, sectionKeys, children, placeholder = 
       title={controls.sort === 'name' ? 'Restaurar ordem original' : 'Ordenar por nome'} onClick={() => controls.setSort(value => value === 'name' ? 'original' : 'name')}>
       <i className={`fas ${controls.sort === 'name' ? 'fa-arrow-down-a-z' : 'fa-arrow-down-1-9'}`} aria-hidden="true" />
     </button>
+    {configSections && <button type="button" className="button button-icon-only" aria-label="Configurar aba" title="Configurar aba" onClick={() => setConfigOpen(true)}><i className="fas fa-gear" /></button>}
+    {configOpen && configSections && typeof document !== 'undefined' && createPortal(<TableOptions tab={controls.tab} sections={configSections} layout={controls.layout} onSave={value => controls.updateLayout(() => value)} onClose={() => setConfigOpen(false)} />, document.body)}
   </section>;
 }
 function widthStyle(widthRems: number): CSSProperties {
@@ -85,8 +96,9 @@ export function TidyItemTable<T>({ sectionKey, title, rows, columns = [], action
   const ref = useRef<HTMLElement>(null);
   const width = useResizeWidth(ref);
   const rootFont = typeof document === 'undefined' ? 16 : parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-  const visible = visibleItemColumns(columns, width, rootFont, actionWidthRems);
+  const visible = visibleItemColumns(orderedEntries(columns, controls.layout.columns[sectionDomain(sectionKey)]), width, rootFont, actionWidthRems);
   const open = !controls.collapsed.has(sectionKey);
+  if (controls.layout.sections.hidden.includes(sectionKey)) return null;
   return <section ref={ref} className={`tidy-table ${className}`} data-tidy-sheet-part="item-table" data-tidy-section-key={sectionKey}>
     <header className="tidy-table-header-row toggleable theme-dark" data-tidy-sheet-part="table-header-row">
       <div className="tidy-table-header-cell header-label-cell primary">

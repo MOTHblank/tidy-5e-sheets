@@ -25,9 +25,9 @@ export function featureSections(ctx: TidyCharacterContext, controls: ItemTableCo
 }
 export function FeatureTables({ ctx, controls, sections }: { ctx: TidyCharacterContext; controls: ItemTableControls; sections: ReturnType<typeof featureSections> }) {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
-  const rowKeys = resolveRowActions(FEATURE_ROW_ACTIONS, undefined);
+  const rowKeys = controls.actionKeys('feature', resolveRowActions(FEATURE_ROW_ACTIONS, undefined));
   const actionWidth = getRowActionWidthRems([undefined], () => rowKeys);
-  return <>{sections.map(section => <TidyItemTable key={section.key} sectionKey={section.key} title={section.title} rows={section.rows}
+  return <>{controls.orderSections(sections).map(section => <TidyItemTable key={section.key} sectionKey={section.key} title={section.title} rows={section.rows}
     controls={controls} actionWidthRems={actionWidth} renderRow={(entry, _visible, index) => {
       const favKey = 'feature:' + entry.source.id + ':' + entry.feature.id;
       const key = favKey + ':' + index;
@@ -43,12 +43,12 @@ export function FeatureTables({ ctx, controls, sections }: { ctx: TidyCharacterC
 }
 export function FeaturesTab({ ctx }: { ctx: TidyCharacterContext }) {
   const { sheet, canEdit, slots } = ctx;
-  const controls = useItemTableControls();
+  const controls = useItemTableControls(ctx.character.id, 'features');
   const sections = featureSections(ctx, controls);
   const pending = sheet.pending ?? [];
   const issues = sheet.issues ?? [];
   return <div className="tidy-tab features active" data-tab="features">
-    <ItemsActionBar controls={controls} sectionKeys={sections.map(section => section.key)} placeholder="Filtrar características e talentos…" />
+    <ItemsActionBar controls={controls} sectionKeys={sections.map(section => section.key)} configSections={featureSections(ctx, {...controls, search:''}).map(section => ({key:section.key,label:section.title}))} placeholder="Filtrar características e talentos…" />
     <div className="tab-content">
         <SheetPins ctx={ctx} tab="features" search={controls.search} />
         {/* Pending Choices & Issues */}

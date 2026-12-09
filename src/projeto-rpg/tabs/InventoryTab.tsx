@@ -3,10 +3,10 @@ import { resolveRowActions, getRowActionWidthRems, INVENTORY_ROW_ACTIONS } from 
 import { SheetPins } from '../components/SheetPins';
 import { ActorInventoryFooter } from '../components/ActorInventoryFooter';
 import { FavoriteAction, ItemsActionBar, TidyItemRow, TidyItemTable, matchesItem, sortItems, useItemTableControls, type ItemTableControls, type ItemColumn } from '../components/TidyItemTable';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { EncumbranceBar, formatWeight } from '../components/EncumbranceBar';
 import { CompendiumBrowser } from '../components/CompendiumBrowser';
-import { InlineContainerTables, containerForest, filterContainerForest, containerSectionKeys } from '../components/InlineContainerTables';
+import { InlineContainerTables, containerForest, filterContainerForest, containerSectionKeys, containerSectionOptions } from '../components/InlineContainerTables';
 import type { InventoryLine } from '../host-api';
 import type { TidyCharacterContext } from '../types';
 import { type ContainerCurrencyDraft } from '../sheets/container-currency';
@@ -27,7 +27,7 @@ const canEquip = (line: InventoryLine): boolean =>
 
 export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
   const { sheet, canEdit, slots } = ctx;
-  const controls = useItemTableControls();
+  const controls = useItemTableControls(ctx.character.id, 'inventory');
   const [showAddDrawer, setShowAddDrawer] = useState(false);
   const [filter, setFilter] = useState<'all' | 'equipped' | 'attuned'>('all');
 
@@ -41,7 +41,7 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
 
   return (
     <div className="tidy-tab inventory active" role="region" aria-label="Inventário" data-tab="inventory">
-      <ItemsActionBar controls={controls} sectionKeys={sectionKeys} placeholder="Filtrar inventário…">
+      <ItemsActionBar controls={controls} sectionKeys={sectionKeys} configSections={[...inventorySections(ctx, {...controls,search:''}).map(section => ({key:section.key,label:section.title})), ...containerSectionOptions(containerForest(sheet.containers ?? []))]} placeholder="Filtrar inventário…">
         <div className="button-group" role="group" aria-label="Filtros de inventário">
           <button type="button" className={`button button-secondary button-toggle${filter === 'equipped' ? ' active' : ''}`} aria-pressed={filter === 'equipped'} onClick={() => setFilter(value => value === 'equipped' ? 'all' : 'equipped')}>Equipados</button>
           <button type="button" className={`button button-secondary button-toggle${filter === 'attuned' ? ' active' : ''}`} aria-pressed={filter === 'attuned'} onClick={() => setFilter(value => value === 'attuned' ? 'all' : 'attuned')}>Sintonizados</button>
@@ -62,8 +62,10 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
         {!(showAddDrawer && canEdit && slots.inventoryDrawer) && (slots.inventoryContainers?.({ ctx }))}
 
         <div className="tidy-table-container">
-          <InventoryTables ctx={ctx} controls={controls} sections={sections} />
-          <InlineContainerTables ctx={ctx} controls={controls} nodes={containers} />
+          {controls.orderSections([
+            ...sections.map(section => ({key:section.key, content:<InventoryTables ctx={ctx} controls={controls} sections={[section]} />})),
+            ...(containers.length ? [{key:'containers:root',content:<InlineContainerTables ctx={ctx} controls={controls} nodes={containers} />}] : []),
+          ]).map(section => <Fragment key={section.key}>{section.content}</Fragment>)}
           {!sectionKeys.length && <div className="empty-state-container">{sheet.inventory.length === 0 && !sheet.containers?.length ? 'O inventário está vazio. Use Adicionar item para buscar no compêndio.' : 'Nenhum item corresponde à busca.'}</div>}
         </div>
         <ActorInventoryFooter ctx={ctx} variant="inline" draft={currencyDraft} setDraft={setCurrencyDraft} />
@@ -94,12 +96,12 @@ export function InventoryTables({ ctx, controls, sections }: { ctx: TidyCharacte
   const columns: ItemColumn[] = [{ key: 'quantity', label: 'Qtd', widthRems: 5, priority: 2 }];
   if (sheet.inventoryLoad) columns.push({ key: 'weight', label: 'Peso (lb)', widthRems: 5, priority: 1 });
   return <>
-    {sections.map(section => {
-      const rowKeys = (line: InventoryLine) => resolveRowActions(INVENTORY_ROW_ACTIONS, {
+    {controls.orderSections(sections).map(section => {
+      const rowKeys = (line: InventoryLine) => controls.actionKeys('inventory', resolveRowActions(INVENTORY_ROW_ACTIONS, {
         editable: canEdit, inspect: slots.inventoryItemSheet !== undefined,
         read: line.scroll?.spell != null, use: line.use !== undefined && slots.itemUseForm !== undefined,
         equip: canEquip(line), attune: line.requiresAttunement,
-      });
+      }));
       const actionWidth = getRowActionWidthRems(section.rows, rowKeys);
       return <TidyItemTable key={section.key} sectionKey={section.key} title={section.title} rows={section.rows} columns={columns} actionWidthRems={actionWidth} controls={controls}
         renderRow={(line, visible) => {

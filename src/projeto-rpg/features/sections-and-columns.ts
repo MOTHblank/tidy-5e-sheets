@@ -66,7 +66,7 @@ function writeJson(key: string, value: unknown): void {
 }
 
 /** Never publish a previous document's state under the current key. */
-function useDocumentState<T>(key: string, load: (key: string) => T) {
+export function useDocumentState<T>(key: string, load: (key: string) => T) {
   const [stored, setStored] = useState(() => ({ key, value: load(key), dirty: false }));
   const current = stored.key === key ? stored : { key, value: load(key), dirty: false };
   if (current !== stored) setStored(current);
