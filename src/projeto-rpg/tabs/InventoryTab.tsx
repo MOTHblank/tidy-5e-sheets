@@ -27,6 +27,8 @@ const canEquip = (line: InventoryLine): boolean =>
 export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
   const { character, sheet, canEdit, actions, slots } = ctx;
   const [search, setSearch] = useState('');
+  const [inspectingId, setInspectingId] = useState<string | null>(null);
+  const inspectedItem = ctx.sheet.inventory.find((line) => line.instanceId === inspectingId);
   const [showAddDrawer, setShowAddDrawer] = useState(false);
   const [usingId, setUsingId] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
@@ -152,10 +154,15 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
                                 >
                                   <i className={`${isFav ? 'fas color-text-gold' : 'far color-text-lightest'} fa-star`} />
                                 </button>
-                                <span className="font-label-medium color-text-default" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                  {line.name}
-                                  {line.scroll?.spell != null && `: ${line.scroll.spell}`}
-                                </span>
+                                {slots.inventoryItemSheet ? (
+                                  <button type="button" className="button button-borderless font-label-medium" title="Abrir ficha do item" onClick={() => setInspectingId(line.instanceId)}>
+                                    {line.name}{line.scroll?.spell != null && `: ${line.scroll.spell}`}
+                                  </button>
+                                ) : (
+                                  <span className="font-label-medium color-text-default" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                    {line.name}{line.scroll?.spell != null && `: ${line.scroll.spell}`}
+                                  </span>
+                                )}
                                 {line.scroll?.problem !== undefined && (
                                   <span className="pill pill-small">{line.scroll.problem}</span>
                                 )}
@@ -370,6 +377,7 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
           </div>
         )}
       </div>
+      {inspectedItem && slots.inventoryItemSheet?.({ ctx, line: inspectedItem, onClose: () => setInspectingId(null) })}
     </div>
   );
 }

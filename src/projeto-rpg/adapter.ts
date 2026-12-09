@@ -419,8 +419,11 @@ export function createTidyActions(params: {
     },
 
     rollAbility: (ability) => {
-      const mod = sheet.abilities[ability].modifier;
-      void run(adapter.rollAbilityCheck(character.name, ABILITY_LABEL[ability].long, mod));
+      if (roller) {
+        roller.roll({ kind: 'ability', ability });
+      } else {
+        void run(adapter.rollCharacterAbility(characterId, ability));
+      }
     },
 
     rollSave: (ability) => {

@@ -592,6 +592,7 @@ export interface TidyActorLimitedData {
 }
 
 export type SheetRollTarget =
+  | { kind: 'ability'; ability: Ability }
   | { kind: 'initiative' }
   | { kind: 'death_save' }
   | { kind: 'save'; ability: Ability }

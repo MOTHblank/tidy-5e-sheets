@@ -252,10 +252,12 @@ export class FoundryBridgeAdapter {
     return this.dispatch({ kind: 'roll.d20', data: { characterId, target: { kind: 'death_save' }, visibility } });
   }
 
-  /**
-   * TODO(projeto_rpg): Add `kind: 'ability'` to `SheetRollTarget` so raw ability checks
-   * receive native advantage/disadvantage/exhaustion rules from the Host rules-engine.
-   */
+  /** Native character ability check. The Host derives the modifier and rolls the dice. */
+  rollCharacterAbility(characterId: string, ability: Ability, visibility: 'public' | 'gm' = 'public'): Promise<string | null> {
+    return this.dispatch({ kind: 'roll.d20', data: { characterId, target: { kind: 'ability', ability }, visibility } });
+  }
+
+  /** @deprecated For generic dice rolls only; use rollCharacterAbility for character checks. */
   rollAbilityCheck(
     characterName: string,
     abilityLabel: string,

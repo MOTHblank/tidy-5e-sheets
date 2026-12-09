@@ -19,7 +19,8 @@ This directory adapts **Tidy 5e Sheets (Quadrone)** for [projeto_rpg](https://gi
 - **Active Effects**: the native host Adjustments panel remains preferred. Hosts without that slot receive a Tidy panel listing existing adjustments and allowing the GM to create numeric flat bonuses and remove adjustments. The adapter accepts complete host effect objects via `addAdjustment` and `removeAdjustment`; all effects are validated by the host.
 - **Item compendium**: the native host inventory drawer remains preferred. Without it, Tidy searches `searchItems`, selects variants, bases and scroll spells, and sends `inventory.add` or `inventory.pay`. The old Foundry navigation stub is deprecated; use the Inventory tab or the exported browser.
 - **Handlebars**: not applicable to the React adaptation; register React tabs instead.
-- **Raw Ability Checks (`rollAbilityCheck`)**: `SheetRollTarget` does not yet include `kind: 'ability'`; currently falls back to `dice.roll` (`1d20+mod`).
+- **Native ability checks**: dispatch `roll.d20` with `{ kind: 'ability', ability }` through the supplied host roller (or `rollCharacterAbility`). Requires the host's protocol 106 or later; no raw-dice fallback for character checks.
+- **Inventory item inspection**: hosts can supply `inventoryItemSheet` to open a read-only item sheet from the item name.
 - **Heroic Inspiration**: implemented through `heroic.set`; `toggleHeroicInspirationStub` is a deprecated compatibility alias.
 - **Character Portrait**: resolves from `SessionCharacter.portrait` (`vtt-asset://...`, falling back to any linked map token's `image`); clicking the portrait on the character sheet opens the image picker and updates the character portrait and linked map tokens.
 - **Biography & Personality tab**: fully interactive Quadrone layout persisted locally in `localStorage` until `character.biography` is added to the protocol.
