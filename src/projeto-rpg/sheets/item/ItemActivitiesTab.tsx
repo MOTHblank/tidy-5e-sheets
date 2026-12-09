@@ -8,7 +8,7 @@ import { useTidyContextMenu } from '../../context-menu/FloatingContextMenu';
 import { buildActivityContextMenu } from '../../context-menu/builders';
 import { useTidySettings } from '../../settings/store';
 import { calculateRowActionWidthRems } from '../../features/row-actions';
-import { humanizeId } from '../../labels';
+import { activityTypeLabel } from './definition-editing';
 import type { TidyItemActivity, TidyItemSheetData } from '../../host-api';
 import type { TidyTheme } from '../../types';
 
@@ -63,11 +63,13 @@ export function ItemActivitiesTab(props: Props) {
   };
   const edit = (entry?: TidyItemActivity) => {
     if (!mounted.current || !latest.current.unlocked || !latest.current.onChange) return;
+    if (entry?.type === 'order') return;
     if (entry && !currentEntry(entry)) { setError('A atividade mudou. Abra novamente.'); return; }
     setError(''); setActive(undefined); setEditing(entry ? { entry } : {});
   };
   const mutate = (entry: TidyItemActivity, operation: 'duplicate' | 'delete') => {
     if (!mounted.current || !latest.current.unlocked || !latest.current.onChange) return;
+    if (entry.type === 'order') return;
     if (operation === 'delete' && !window.confirm('Remover esta atividade?')) return;
     const current = latest.current;
     const next = changeActivity(current.entries, entry, operation, current.unlocked, operation === 'duplicate' ? crypto.randomUUID() : undefined);
@@ -103,11 +105,12 @@ export function ItemActivitiesTab(props: Props) {
             const hasControls = hostControls != null && hostControls !== false;
             const use = hasControls ? () => { if (mounted.current && currentEntry(entry)) { setEditing(null); setActive(id => id === entry.id ? undefined : entry.id); } } :
               !renderActivityControls && onUseActivity ? () => { if (mounted.current && currentEntry(entry) && !latest.current.renderActivityControls) latest.current.onUseActivity?.(entry.id); } : undefined;
-            const menuItems = buildActivityContextMenu({ canEdit: editable, onUse: use, onEdit: () => edit(entry), onDuplicate: () => mutate(entry, 'duplicate'), onDelete: () => mutate(entry, 'delete') });
+            const rowEditable = editable && entry.type !== 'order';
+            const menuItems = buildActivityContextMenu({ canEdit: rowEditable, onUse: use, onEdit: () => edit(entry), onDuplicate: () => mutate(entry, 'duplicate'), onDelete: () => mutate(entry, 'delete') });
             const menu = (event: Parameters<typeof openMenu>[0]) => openMenu(event, menuItems, theme);
             const data: Record<string, string | undefined> = { time: entry.activation, formulas: entry.damage, uses: undefined };
             const rowEditing = editing?.entry?.id === entry.id;
-            return <div key={entry.id} className="tidy-table-row-container activity" data-item-id={itemId} data-activity-id={entry.id} data-configurable={editable}>
+            return <div key={entry.id} className="tidy-table-row-container activity" data-item-id={itemId} data-activity-id={entry.id} data-configurable={rowEditable}>
               <div className="tidy-table-row tidy-table-row-v2" data-tidy-table-row="" data-tidy-sheet-part="activity-table-row" data-context-menu="activities" onContextMenu={menu}>
                 <div className="highlight" />
                 <button type="button" className="tidy-table-row-use-button" aria-label={'Usar ' + entry.name} disabled={!use} onClick={use}
@@ -115,12 +118,12 @@ export function ItemActivitiesTab(props: Props) {
                   <GameIcon name={entry.type === 'attack' ? 'weapon' : entry.type === 'cast' ? 'spell' : 'feature'} className="item-image" />
                   <span className="roll-prompt"><i className="fas fa-dice-d20" aria-hidden="true" /></span>
                 </button>
-                <div className="tidy-table-cell primary item-label text-cell"><span className="item-name"><span className="cell-text"><span className="cell-name">{entry.name}</span><span className="cell-context">{humanizeId(entry.type)}</span></span></span></div>
+                <div className="tidy-table-cell primary item-label text-cell"><span className="item-name"><span className="cell-text"><span className="cell-name">{entry.name}</span><span className="cell-context">{activityTypeLabel(entry.type)}</span></span></span></div>
                 {columns.map(column => <div key={column.key} className={'tidy-table-cell' + (column.key === 'uses' ? ' inline-uses' : '')} data-tidy-column-key={column.key} style={widthStyle(column.widthRems)}>
                   <span className={data[column.key] ? 'truncate' : 'color-text-disabled'} title={data[column.key]}>{data[column.key] || '—'}</span>
                 </div>)}
                 {actionWidth > 0 && <div className="tidy-table-cell tidy-table-actions" data-tidy-column-key="row-actions" style={widthStyle(actionWidth)}>
-                  {editable && <>
+                  {rowEditable && <>
                     <button type="button" className="tidy-table-button button button-borderless button-icon-only" aria-label={'Editar ' + entry.name} title="Editar atividade" onClick={() => edit(entry)}><i className="fas fa-pen-to-square" aria-hidden="true" /></button>
                     <button type="button" className="tidy-table-button button button-borderless button-icon-only" aria-label={'Remover ' + entry.name} title="Remover atividade" onClick={() => mutate(entry, 'delete')}><i className="fas fa-trash" aria-hidden="true" /></button>
                     {!useContextMenu && <button type="button" className="tidy-table-button button button-borderless button-icon-only" aria-label={'Duplicar ' + entry.name} title="Duplicar atividade" onClick={() => mutate(entry, 'duplicate')}><i className="fas fa-copy" aria-hidden="true" /></button>}

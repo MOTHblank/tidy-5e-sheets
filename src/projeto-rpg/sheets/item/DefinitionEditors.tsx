@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { TidyItemActivity, TidyItemAdvancement } from '../../host-api';
-import { activityDraft, advancementDraft, parseActivity, parseAdvancement, replaceEntry, type ActivityDraft, type AdvancementDraft } from './definition-editing';
+import { ACTIVITY_TYPE_CHOICES, activityTypeLabel, activityFieldVisibility, activityDraft, advancementDraft, parseActivity, parseAdvancement, replaceEntry, type ActivityDraft, type AdvancementDraft } from './definition-editing';
 
 type EditorProps<T> = {
   entries: readonly T[];
@@ -18,9 +18,10 @@ export function ActivityEditor({ entries, entry, onSave, onCancel }: EditorProps
   const field = (key: keyof ActivityDraft, label: string) => (
     <label className="flexcol">{label}<input value={draft[key]} onChange={e => setDraft(d => ({ ...d, [key]: e.target.value }))} /></label>
   );
+  const fields = activityFieldVisibility(draft);
   const save = () => {
-    const next = parseActivity(before?.id ?? crypto.randomUUID(), draft);
-    if (!next) { setError('Informe o nome e o tipo da atividade.'); return; }
+    const next = parseActivity(before?.id ?? crypto.randomUUID(), draft, before);
+    if (!next) { setError('Informe um nome e um tipo de atividade configurável.'); return; }
     const result = replaceEntry(entries, before, next);
     if (!result) { setError(conflict); return; }
     onSave(result);
@@ -28,12 +29,19 @@ export function ActivityEditor({ entries, entry, onSave, onCancel }: EditorProps
   return (
     <div className="inline-content-view flexcol" style={{ gap: '0.5rem', padding: '0.5rem' }}>
       <strong>{before ? 'Editar atividade' : 'Nova atividade'}</strong>
-      {field('name', 'Nome')}{field('type', 'Tipo')}{field('activation', 'Ativação')}
-      {field('damage', 'Dano')}{field('save', 'Salvaguarda')}
+      {field('name', 'Nome')}
+      <label className="flexcol">Tipo{before ? <span className="font-label-medium">{activityTypeLabel(before.type)}</span> :
+        <select value={draft.type} onChange={e => { setDraft(d => ({ ...d, type: e.target.value })); setError(''); }}>
+          <option value="">Selecionar tipo…</option>
+          {ACTIVITY_TYPE_CHOICES.map(choice => <option key={choice.value} value={choice.value}>{choice.label}</option>)}
+        </select>}</label>
+      {field('activation', 'Ativação')}
+      {(fields.damage || !!before?.damage) && field('damage', fields.damageLabel)}{(fields.save || !!before?.save) && field('save', 'Salvaguarda')}
+      <p className="color-text-lighter font-default-small">Dados descritivos. Fórmulas, alvos, consumo e execução dependem da configuração do Host.</p>
       <label className="flexcol">Descrição<textarea value={draft.description} onChange={e => setDraft(d => ({ ...d, description: e.target.value }))} /></label>
       {error && <p role="alert">{error}</p>}
       <div className="flexrow">
-        <button type="button" className="button button-primary" onClick={save}>Salvar atividade</button>
+        <button type="button" className="button button-primary" disabled={!draft.name.trim() || !draft.type || before?.type === 'order'} onClick={save}>Salvar atividade</button>
         <button type="button" className="button button-secondary" onClick={onCancel}>Cancelar</button>
       </div>
     </div>
