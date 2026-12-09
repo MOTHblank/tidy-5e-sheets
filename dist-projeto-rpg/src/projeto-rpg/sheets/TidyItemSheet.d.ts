@@ -7,6 +7,9 @@ export interface TidyItemSheetProps {
     onChange?: (patch: Partial<TidyItemSheetData>) => void;
     /** Host-owned instance controls; the definition can remain read-only. */
     instancePanel?: ReactNode;
+    /** Native progression controls, separate from editable compendium definitions. */
+    advancementPanel?: ReactNode;
+    initialTab?: 'description' | 'advancement';
     onUseActivity?: (activityId: string) => void;
     /** Optional row-level host controls (targets, resource costs, rolls). Independent of definition editing. */
     renderActivityControls?: (activity: TidyItemActivity) => ReactNode;
