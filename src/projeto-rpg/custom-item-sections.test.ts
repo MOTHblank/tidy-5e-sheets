@@ -2,9 +2,11 @@ import {describe,expect,it} from 'vitest';
 import {applyCustomSections,assignedSection} from './features/custom-item-sections';
 import {sectionDomain} from './features/table-layout';
 describe('custom item sections',()=>{
-  const groups=[{key:'feature:one',title:'Origem 1',rows:[{id:'a',origin:'1'},{id:'b',origin:'1'}]},{key:'feature:two',title:'Origem 2',rows:[{id:'c',origin:'2'}]}];
+  const a = {id:'a',origin:'1'}, b = {id:'b',origin:'1'}, c = {id:'c',origin:'2'};
+  const first = {key:'feature:one',title:'Origem 1',rows:[a,b]};
+  const groups=[first,{key:'feature:two',title:'Origem 2',rows:[c]}];
   it('moves rows while preserving origin metadata and default group order',()=>{
-    expect(applyCustomSections(groups,'feature',{a:' Favoritos ',c:'Favoritos'},r=>r.id)).toEqual([{...groups[0],rows:[groups[0].rows[1]]},{key:'custom:feature:Favoritos',title:'Favoritos',rows:[groups[0].rows[0],groups[1].rows[0]]}]);
+    expect(applyCustomSections(groups,'feature',{a:' Favoritos ',c:'Favoritos'},r=>r.id)).toEqual([{...first,rows:[b]},{key:'custom:feature:Favoritos',title:'Favoritos',rows:[a,c]}]);
     expect(applyCustomSections(groups,'feature',{},r=>r.id)).toEqual(groups);
   });
   it('keeps domains independent, ignores inherited values and empty assignments',()=>{
