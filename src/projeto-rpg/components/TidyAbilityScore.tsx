@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { Ability } from '../host-api';
 import type { TidyAbilityEntry, TidyCharacterContext } from '../types';
 
@@ -20,12 +20,19 @@ export function TidyAbilityScore({
   ctx, ability, swap, inlineEditable, pending, sourceSnapshot, onScoreChanged, onOpenScoreEditor,
 }: Props) {
   const { canEdit, unlocked, actions, setDetail } = ctx;
-  const inputId = `ability-score-${ability.key}-${useId()}`;
+  const uniqueId = useId();
+  const inputId = `ability-score-${ability.key}-${uniqueId}`;
   const sourceValue = ctx.character.baseScores?.scores[ability.key] ?? ability.score;
   const [draft, setDraft] = useState(String(sourceValue));
   const [editing, setEditing] = useState(false);
   const startedAt = useRef<string | null>(null);
   const editingScore = editing && inlineEditable && !pending;
+  useEffect(() => {
+    if (!inlineEditable || pending) {
+      startedAt.current = null;
+      setEditing(false);
+    }
+  }, [inlineEditable, pending]);
   const editorAvailable = canEdit && ctx.slots.abilityScoresEditor !== undefined;
   const invisible = editingScore ? ' invisible' : '';
   const scoreTitle = `${ability.label}: ${ability.score}`;
@@ -54,7 +61,7 @@ export function TidyAbilityScore({
 
   return (
     <div className={`ability aux-config ${ability.key}${ability.saveProficient ? ' has-proficiency' : ''}`}
-      data-tidy-sheet-part="ability-container">
+      data-tidy-sheet-part="ability-container" aria-busy={pending}>
       <div className={`ability-bonus-container${ability.saveProficient ? ' proficient' : ''}`}
         data-tidy-sheet-part="ability-mod-container">
         {swap ? (
