@@ -11,6 +11,9 @@ import {
   callHost,
 } from './host-api';
 
+import { compendiumIntentData, isCompendiumItem, type CompendiumItem, type CompendiumSelection } from './compendium';
+import type { IpcResult } from './host-api';
+
 const SETTINGS_STORAGE_PREFIX = 'tidy5e:projeto-rpg:setting:';
 
 /**
@@ -148,10 +151,7 @@ export class FoundryBridgeAdapter {
   addMaxHpAdjustment(characterId: string, delta: number): Promise<string | null> {
     if (!Number.isSafeInteger(delta) || Math.abs(delta) > 100_000) return Promise.resolve('Ajuste de PV máximos inválido.');
     if (delta === 0) return Promise.resolve(null);
-    return this.dispatch({
-      kind: 'adjustment.add',
-      data: { characterId, name: 'Ajuste de PV máximos (Tidy)', effects: [{ type: 'flat_bonus', target: 'hp_max', value: delta }] },
-    });
+    return this.addAdjustment(characterId, 'Ajuste de PV máximos (Tidy)', [{ type: 'flat_bonus', target: 'hp_max', value: delta }]);
   }
 
   /** @deprecated Use addMaxHpAdjustment with an explicit signed modifier. */
@@ -355,12 +355,49 @@ export class FoundryBridgeAdapter {
     });
   }
 
-  // --- Foundry-only APIs stubbed for future projeto_rpg support ---
+  // --- Host adjustments and compendium ---
 
-  /** STUB: ActiveEffect creation dialog is Foundry-only. Use projeto_rpg GM Adjustments instead. */
-  addEffectStub(_effectType: string, _characterId: string): Promise<string | null> {
-    // TODO(projeto_rpg): Map to `adjustment.add` modal when custom effect builder is exposed.
-    return Promise.resolve('TODO(projeto_rpg): Use Ajustes do Mestre para adicionar efeitos.');
+  addAdjustment(characterId: string, name: string, effects: readonly unknown[]): Promise<string | null> {
+    const label = name.trim();
+    if (!label || label.length > 100 || effects.length < 1 || effects.length > 20 ||
+        effects.some((effect) => typeof effect !== 'object' || effect === null || Array.isArray(effect))) {
+      return Promise.resolve('Ajuste inválido: informe um nome e de 1 a 20 efeitos.');
+    }
+    // The host validates the complete EffectSchema and viewer permissions.
+    return this.dispatch({ kind: 'adjustment.add', data: { characterId, name: label, effects } });
+  }
+
+  removeAdjustment(characterId: string, adjustmentId: string): Promise<string | null> {
+    return this.dispatch({ kind: 'adjustment.remove', data: { characterId, adjustmentId } });
+  }
+
+  /** @deprecated Pass explicit host effect objects to addAdjustment. */
+  addEffectStub(effectType: string, characterId: string): Promise<string | null> {
+    try {
+      const effect: unknown = JSON.parse(effectType);
+      return this.addAdjustment(characterId, 'Efeito (Tidy)', [effect]);
+    } catch {
+      return Promise.resolve('Informe um efeito JSON completo ou use addAdjustment.');
+    }
+  }
+
+  async searchCompendiumItems(query: string): Promise<IpcResult<readonly CompendiumItem[]>> {
+    const bridge = this.bridge;
+    const text = query.trim();
+    if (!text) return { ok: true, value: [] };
+    if (!bridge.searchItems) return { ok: false, error: { code: 'NO_HOST', message: 'Busca do compêndio indisponível.' } };
+    const result = await callHost(() => bridge.searchItems!(text));
+    if (!result.ok) return result;
+    if (!Array.isArray(result.value) || !result.value.every(isCompendiumItem)) {
+      return { ok: false, error: { code: 'INVALID_ITEMS', message: 'Resposta inválida do compêndio.' } };
+    }
+    return { ok: true, value: result.value };
+  }
+
+  addCompendiumItem(characterId: string, item: CompendiumItem, selection: CompendiumSelection): Promise<string | null> {
+    const intent = compendiumIntentData(item, selection);
+    if (!intent) return Promise.resolve('Seleção ou quantidade inválida.');
+    return this.dispatchInventory(characterId, null, { kind: intent.kind, data: { characterId, ...intent.data } });
   }
 
   setHeroicInspiration(characterId: string, value: boolean): Promise<string | null> {
@@ -372,9 +409,9 @@ export class FoundryBridgeAdapter {
     return this.setHeroicInspiration(characterId, !currentValue);
   }
 
-  /** STUB: Compendium browser opens Foundry's CompendiumBrowser; projeto_rpg uses `window.vtt.searchItems`. */
-  openCompendiumStub(_tabId: string): void {
-    // TODO(projeto_rpg): Open projeto_rpg compendium modal once available.
+  /** @deprecated Render CompendiumBrowser or use searchCompendiumItems; Foundry tab IDs are not host navigation targets. */
+  openCompendiumStub(tabId: string): void {
+    console.warn('Use CompendiumBrowser or the inventory drawer instead of the Foundry compendium tab:', tabId);
   }
 }
 
