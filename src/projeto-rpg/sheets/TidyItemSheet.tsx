@@ -7,6 +7,7 @@ import { humanizeId } from '../labels';
 import { useTidyTheme } from '../theme/engine';
 import type { TidyTheme } from '../types';
 import { SheetWindow } from './SheetWindow';
+import { useTidySettingsStore } from '../settings/store';
 import { ItemSubtypeDetails } from './item/ItemSubtypeDetails';
 
 export interface TidyItemSheetProps {
@@ -41,7 +42,13 @@ const SUBTYPE_META: Record<TidyItemSubtype, { label: string; icon: string; hasAd
  * (`background`, `class`, `consumable`, `equipment`, `facility`, `feat`, `loot`, `renown`,
  * `species`, `spell`, `subclass`, `tool`, `weapon`).
  */
-export function TidyItemSheet({
+export function TidyItemSheet(props: TidyItemSheetProps) {
+  const { scope } = useTidySettingsStore();
+  const key = JSON.stringify([scope?.campaignId, scope?.playerId, props.item.id, props.item.subtype, props.canEdit ?? false]);
+  return <ItemSheetInstance key={key} {...props} />;
+}
+
+function ItemSheetInstance({
   item,
   canEdit = false,
   onChange,
@@ -51,7 +58,8 @@ export function TidyItemSheet({
 }: TidyItemSheetProps) {
   const [activeTab, setActiveTab] = useState<ItemTabId>('description');
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
-  const [unlocked, setUnlocked] = useState(false);
+  const [editMode, setUnlocked] = useState(false);
+  const unlocked = canEdit && onChange !== undefined && editMode;
   const { openMenu } = useTidyContextMenu();
   useTidyTheme({ id: item.id, documentName: 'Item', type: item.subtype });
 
@@ -370,7 +378,7 @@ export function TidyItemSheet({
                       details={item.details ?? {}}
                       editable={unlocked && canEdit && onChange !== undefined}
                       onChangeDetail={
-                        onChange
+                        canEdit && onChange
                           ? (key, val) => {
                               onChange({ details: { ...(item.details ?? {}), [key]: val } });
                             }
@@ -516,7 +524,7 @@ export function TidyItemSheet({
                                 buildEffectContextMenu({
                                   canEdit,
                                   disabled: eff.disabled,
-                                  onToggle: onChange
+                                  onToggle: canEdit && onChange
                                     ? () => {
                                         onChange({
                                           effects: (item.effects ?? []).map((x) =>
@@ -525,7 +533,7 @@ export function TidyItemSheet({
                                         });
                                       }
                                     : undefined,
-                                  onDelete: onChange
+                                  onDelete: canEdit && onChange
                                     ? () => {
                                         onChange({
                                           effects: (item.effects ?? []).filter((x) => x.id !== eff.id),
