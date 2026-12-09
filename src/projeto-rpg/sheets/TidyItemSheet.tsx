@@ -351,7 +351,7 @@ function ItemSheetInstance({
             )}
 
             {activeTab === 'activities' && (
-              <ItemActivitiesTab key={String(unlocked)} itemId={item.id} entries={item.activities ?? []}
+              <ItemActivitiesTab itemId={item.id} entries={item.activities ?? []}
                 unlocked={unlocked} theme={theme} onChange={onChange} onUseActivity={onUseActivity}
                 renderActivityControls={renderActivityControls} />
             )}

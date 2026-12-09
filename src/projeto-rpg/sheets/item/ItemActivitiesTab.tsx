@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type CSSProperties } from 'react';
 import { ActivityEditor } from './DefinitionEditors';
 import { changeActivity } from './activity-management';
 import { useResizeWidth } from '../../components/QuadronePrimitives';
@@ -36,9 +36,9 @@ interface Props {
 export function ItemActivitiesTab(props: Props) {
   const { itemId, entries, unlocked, theme, onChange, onUseActivity, renderActivityControls } = props;
   const editable = unlocked && onChange !== undefined;
-  const { openMenu } = useTidyContextMenu();
+  const { openMenu, closeMenu } = useTidyContextMenu();
   const { useContextMenu } = useTidySettings();
-  const ref = useRef<HTMLElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
   const width = useResizeWidth(ref);
   const [editing, setEditing] = useState<{ entry?: TidyItemActivity } | null>(null);
   const [active, setActive] = useState<string | undefined>();
@@ -47,6 +47,12 @@ export function ItemActivitiesTab(props: Props) {
   // props before applying any definition mutation or opening a stale editor.
   const latest = useRef(props);
   latest.current = props;
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; closeMenu(); };
+  }, [closeMenu]);
+  useEffect(() => { if (!editable) setEditing(null); }, [editable]);
   const actionCount = editable ? 3 : useContextMenu ? 1 : 0;
   const actionWidth = actionCount ? calculateRowActionWidthRems(actionCount) : 0;
   const rootFont = typeof document === 'undefined' ? 16 : parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
@@ -56,12 +62,12 @@ export function ItemActivitiesTab(props: Props) {
     return current && JSON.stringify(current) === JSON.stringify(entry) ? current : undefined;
   };
   const edit = (entry?: TidyItemActivity) => {
-    if (!latest.current.unlocked || !latest.current.onChange) return;
+    if (!mounted.current || !latest.current.unlocked || !latest.current.onChange) return;
     if (entry && !currentEntry(entry)) { setError('A atividade mudou. Abra novamente.'); return; }
     setError(''); setActive(undefined); setEditing(entry ? { entry } : {});
   };
   const mutate = (entry: TidyItemActivity, operation: 'duplicate' | 'delete') => {
-    if (!latest.current.unlocked || !latest.current.onChange) return;
+    if (!mounted.current || !latest.current.unlocked || !latest.current.onChange) return;
     if (operation === 'delete' && !window.confirm('Remover esta atividade?')) return;
     const current = latest.current;
     const next = changeActivity(current.entries, entry, operation, current.unlocked, operation === 'duplicate' ? crypto.randomUUID() : undefined);
@@ -72,15 +78,15 @@ export function ItemActivitiesTab(props: Props) {
     current.onChange?.({ activities: next });
   };
   const editor = editable && editing && <ActivityEditor key={editing.entry?.id ?? 'new'} entries={entries} entry={editing.entry}
-    onSave={activities => { if (latest.current.unlocked) latest.current.onChange?.({ activities }); setEditing(null); }} onCancel={() => setEditing(null)} />;
+    onSave={activities => { if (mounted.current && latest.current.unlocked) latest.current.onChange?.({ activities }); setEditing(null); }} onCancel={() => setEditing(null)} />;
   const add = <button type="button" className="button button-primary" onClick={() => edit()}><i className="fas fa-plus" aria-hidden="true" /> Criar atividade</button>;
   return <div className="tidy-tab activities active" data-tab="activities">
-    <div className="tab-content">
+    <div ref={ref} className="tab-content">
       {error && <p role="alert">{error}</p>}
       {!entries.length ? <>
         {editable ? add : <div className="empty-state-container">Nenhuma atividade configurada neste item.</div>}
         {editor}
-      </> : <section ref={ref} className="tidy-table" data-tidy-sheet-part="activity-table">
+      </> : <section className="tidy-table" data-tidy-sheet-part="activity-table">
         <header className="tidy-table-header-row theme-dark" data-tidy-sheet-part="table-header-row">
           <div className="tidy-table-header-cell header-label-cell primary"><h3>Atividades</h3></div>
           {columns.map(column => <div key={column.key} className="tidy-table-header-cell" data-tidy-column-key={column.key} style={widthStyle(column.widthRems)}>{column.label}</div>)}
@@ -95,8 +101,8 @@ export function ItemActivitiesTab(props: Props) {
             // A read-only definition can still have executable instance controls.
             const hostControls = renderActivityControls?.(entry);
             const hasControls = hostControls != null && hostControls !== false;
-            const use = hasControls ? () => { setEditing(null); setActive(id => id === entry.id ? undefined : entry.id); } :
-              !renderActivityControls && onUseActivity ? () => latest.current.onUseActivity?.(entry.id) : undefined;
+            const use = hasControls ? () => { if (mounted.current && currentEntry(entry)) { setEditing(null); setActive(id => id === entry.id ? undefined : entry.id); } } :
+              !renderActivityControls && onUseActivity ? () => { if (mounted.current && currentEntry(entry) && !latest.current.renderActivityControls) latest.current.onUseActivity?.(entry.id); } : undefined;
             const menuItems = buildActivityContextMenu({ canEdit: editable, onUse: use, onEdit: () => edit(entry), onDuplicate: () => mutate(entry, 'duplicate'), onDelete: () => mutate(entry, 'delete') });
             const menu = (event: Parameters<typeof openMenu>[0]) => openMenu(event, menuItems, theme);
             const data: Record<string, string | undefined> = { time: entry.activation, formulas: entry.damage, uses: undefined };
