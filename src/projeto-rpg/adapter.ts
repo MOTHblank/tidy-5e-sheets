@@ -213,7 +213,7 @@ export function createDefaultRoller(
   const report = (promise: Promise<string | null>): void => {
     void promise.then((err) => {
       if (err) onError(err);
-    });
+    }, (error: unknown) => onError(error instanceof Error ? error.message : String(error)));
   };
 
   return {
@@ -262,7 +262,12 @@ export function createTidyActions(params: {
   const characterId = character.id;
 
   const run = async (action: Promise<string | null>): Promise<string | null> => {
-    const err = await action;
+    let err: string | null;
+    try {
+      err = await action;
+    } catch (error: unknown) {
+      err = error instanceof Error ? error.message : String(error);
+    }
     onError(err);
     return err;
   };
@@ -386,7 +391,7 @@ export function createTidyActions(params: {
     setQuantity: async (instanceId, quantity) => {
       return run(
         adapter.updateInventoryItem(characterId, instanceId, {
-          quantity: Math.max(1, Math.floor(quantity)),
+          quantity,
         }),
       );
     },
