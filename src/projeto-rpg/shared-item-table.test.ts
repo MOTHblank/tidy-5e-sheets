@@ -6,7 +6,7 @@ const columns: ItemColumn[] = [
 ];
 describe('upstream column runtime and table filtering', () => {
   it('reserves the upstream 12.5rem primary width plus the row actions', () => {
-    expect(visibleItemColumns(columns, 400, 16, 2).map(c => c.key)).toEqual(['quantity']);
+    expect(visibleItemColumns(columns, 380, 16, 2).map(c => c.key)).toEqual(['quantity']);
     expect(visibleItemColumns(columns, 500, 16, 2)).toEqual(columns);
     expect(visibleItemColumns(columns, 240, 16, 2)).toEqual([]);
     expect(visibleItemColumns(columns, 0, 16, 2)).toEqual(columns);

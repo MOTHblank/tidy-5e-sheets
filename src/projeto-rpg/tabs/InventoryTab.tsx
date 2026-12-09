@@ -46,7 +46,7 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
   return (
     <div className="tidy-tab inventory active" role="region" aria-label="Inventário" data-tab="inventory">
       <ItemsActionBar controls={controls} sectionKeys={sections.map(section => section.key)} placeholder="Filtrar inventário…">
-        <div className="button-group hide-under-400" role="group" aria-label="Filtros de inventário">
+        <div className="button-group" role="group" aria-label="Filtros de inventário">
           <button type="button" className={`button button-secondary button-toggle${filter === 'equipped' ? ' active' : ''}`} aria-pressed={filter === 'equipped'} onClick={() => setFilter(value => value === 'equipped' ? 'all' : 'equipped')}>Equipados</button>
           <button type="button" className={`button button-secondary button-toggle${filter === 'attuned' ? ' active' : ''}`} aria-pressed={filter === 'attuned'} onClick={() => setFilter(value => value === 'attuned' ? 'all' : 'attuned')}>Sintonizados</button>
         </div>
@@ -154,12 +154,13 @@ export function InventoryTables({ ctx, controls, sections }: { ctx: TidyCharacte
   const [inspectingId, setInspectingId] = useState<string | null>(null);
   const inspectedItem = sheet.inventory.find(line => line.instanceId === inspectingId);
   const [usingId, setUsingId] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const columns: ItemColumn[] = [{ key: 'quantity', label: 'Qtd', widthRems: 5, priority: 2 }];
   if (sheet.inventoryLoad) columns.push({ key: 'weight', label: 'Peso (lb)', widthRems: 5, priority: 1 });
   return <>
     {sections.map(section => {
       // Reserve space for the actual maximum number of visible row actions.
-      const actionWidth = Math.max(...section.rows.map(line => 1 + Number(canEdit) * (1 + Number(line.scroll?.spell != null) + Number(line.use !== undefined && slots.itemUseForm !== undefined) + Number(canEquip(line)) + Number(line.requiresAttunement)))) * 1.75;
+      const actionWidth = Math.max(...section.rows.map(line => 1 + Number(slots.inventoryItemSheet !== undefined) + Number(canEdit) * (1 + Number(line.scroll?.spell != null) + Number(line.use !== undefined && slots.itemUseForm !== undefined) + Number(canEquip(line)) + Number(line.requiresAttunement)))) * 1.75;
       return <TidyItemTable key={section.key} sectionKey={section.key} title={section.title} rows={section.rows} columns={columns} actionWidthRems={actionWidth} controls={controls}
         renderRow={(line, visible) => {
           const favKey = 'item:' + line.instanceId;
@@ -167,16 +168,7 @@ export function InventoryTables({ ctx, controls, sections }: { ctx: TidyCharacte
           const inspect = slots.inventoryItemSheet ? () => setInspectingId(line.instanceId) : undefined;
           const use = canEdit && line.scroll?.spell != null ? () => { void actions.readItem(line.instanceId); } :
             canEdit && line.use !== undefined && slots.itemUseForm ? () => setUsingId(value => value === line.instanceId ? null : line.instanceId) : undefined;
-          const name = line.name + (line.scroll?.spell != null ? ': ' + line.scroll.spell : '');
-          const subtitle = [line.scroll?.problem, line.scroll?.checkDc === undefined ? undefined : 'teste CD ' + line.scroll.checkDc].filter(Boolean).join(' · ');
-          return <TidyItemRow key={line.instanceId} id={line.instanceId} kind={line.kind ?? 'other'} name={name} icon={line.kind ?? 'other'}
-            subtitle={subtitle} equipped={line.equipped} onUse={use} onExpand={inspect} expanded={usingId === line.instanceId}
-            onDragStart={draggable && inspect ? event => {
-              event.dataTransfer.effectAllowed = 'move';
-              event.dataTransfer.setData('application/x-projeto-rpg-inventory', JSON.stringify({ characterId: character.id, instanceId: line.instanceId, sourceId: null, quantity: line.quantity, kind: 'item' }));
-            } : undefined}
-            state={line.requiresAttunement ? <i title={line.attuned ? 'Sintonizado' : 'Não sintonizado'} className={`item-state-indicator ${line.attuned ? 'fas fa-sun color-icon-theme-highlight highlighted' : 'far fa-sun color-text-lightest'}`} /> : line.equipped ? <i className="fa-solid fa-hand-fist equip-icon color-text-lightest item-state-indicator" title="Equipado" /> : undefined}
-            columns={visible} actionWidthRems={actionWidth} cell={key => key === 'quantity' ? <>
+          const quantity = <>
                                 {canEdit && (
                                   <button
                                     type="button"
@@ -203,8 +195,26 @@ export function InventoryTables({ ctx, controls, sections }: { ctx: TidyCharacte
                                     <i className="fas fa-plus" />
                                   </button>
                                 )}
-            </> : <span className="font-data-small" title={line.unitWeight === undefined ? 'Peso não informado' : `${formatWeight(line.unitWeight)} lb por unidade`}>{line.totalWeight === undefined ? '—' : formatWeight(line.totalWeight)}</span>}
+</>;
+          const open = expanded.has(line.instanceId);
+          const toggle = () => setExpanded(previous => {
+            const next = new Set(previous);
+            if (next.has(line.instanceId)) next.delete(line.instanceId); else next.add(line.instanceId);
+            return next;
+          });
+          const name = line.name + (line.scroll?.spell != null ? ': ' + line.scroll.spell : '');
+          const subtitle = [line.scroll?.problem, line.scroll?.checkDc === undefined ? undefined : 'teste CD ' + line.scroll.checkDc].filter(Boolean).join(' · ');
+          return <TidyItemRow key={line.instanceId} id={line.instanceId} kind={line.kind ?? 'other'} name={name} icon={line.kind ?? 'other'}
+            subtitle={subtitle} equipped={line.equipped} onUse={use ?? inspect} onExpand={toggle} expanded={open}
+            summary={<div className="flexrow"><span>Quantidade:</span>{quantity}{inspect && <button type="button" className="button button-borderless button-icon-only" aria-label="Abrir ficha do item" onClick={inspect}><i className="fas fa-edit" /></button>}{line.totalWeight !== undefined && <span>Peso: {formatWeight(line.totalWeight)} lb</span>}</div>}
+            onDragStart={draggable && inspect ? event => {
+              event.dataTransfer.effectAllowed = 'move';
+              event.dataTransfer.setData('application/x-projeto-rpg-inventory', JSON.stringify({ characterId: character.id, instanceId: line.instanceId, sourceId: null, quantity: line.quantity, kind: 'item' }));
+            } : undefined}
+            state={line.requiresAttunement ? <i title={line.attuned ? 'Sintonizado' : 'Não sintonizado'} className={`item-state-indicator ${line.attuned ? 'fas fa-sun color-icon-theme-highlight highlighted' : 'far fa-sun color-text-lightest'}`} /> : line.equipped ? <i className="fa-solid fa-hand-fist equip-icon color-text-lightest item-state-indicator" title="Equipado" /> : undefined}
+            columns={visible} actionWidthRems={actionWidth} cell={key => key === 'quantity' ? quantity : <span className="font-data-small" title={line.unitWeight === undefined ? 'Peso não informado' : `${formatWeight(line.unitWeight)} lb por unidade`}>{line.totalWeight === undefined ? '—' : formatWeight(line.totalWeight)}</span>}
             actions={<><FavoriteAction active={ctx.favorites.has(favKey)} toggle={() => ctx.toggleFavorite(favKey)} />
+              {inspect && <button type="button" className="button button-borderless button-icon-only" aria-label="Abrir ficha do item" onClick={inspect}><i className="fas fa-edit" /></button>}
                                 {canEdit && line.scroll?.spell != null && (
                                   <button
                                     type="button"

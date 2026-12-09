@@ -67,7 +67,7 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
   const filters = [{ key: 'attacks', label: 'Ataques' }, { key: 'inventory', label: 'Itens' }, { key: 'spells', label: 'Magias' }, { key: 'features', label: 'Características' }] as const;
   return <div className="tidy-tab actions active" data-tab="actions">
     <ItemsActionBar controls={controls} sectionKeys={keys} placeholder="Filtrar ataques e ações…">
-      <div className="button-group hide-under-400" role="group" aria-label="Filtrar ações">
+      <div className="button-group" role="group" aria-label="Filtrar ações">
         {filters.map(({key,label}) => <button key={key} type="button" className={`button button-secondary button-toggle${filter === key ? ' active' : ''}`}
           aria-pressed={filter === key} onClick={() => setFilter(value => value === key ? 'all' : key)}>{label}</button>)}
       </div>
@@ -76,7 +76,7 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
     <div className="tab-content">
       {selectedSpellId !== undefined && canEdit && slots.castSpellForm && <div className="tidy5e-embedded-panel">
         <button type="button" className="button button-borderless button-icon-only" aria-label="Fechar conjuração" onClick={() => setSelectedSpellId(undefined)}><i className="fas fa-times" /></button>
-        {slots.castSpellForm({ ctx, spellId: selectedSpellId })}
+        <div key={selectedSpellId}>{slots.castSpellForm({ ctx, spellId: selectedSpellId })}</div>
       </div>}
       <div className="tidy-table-container">
         {keys.length === 0 && <div className="empty-state-container empty-state-description">Nenhuma ação encontrada.</div>}

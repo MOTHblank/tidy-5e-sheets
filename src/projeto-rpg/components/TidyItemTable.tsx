@@ -55,7 +55,7 @@ export function ItemsActionBar({ controls, sectionKeys, children, placeholder = 
   controls: ItemTableControls; sectionKeys: readonly string[]; children?: ReactNode; placeholder?: string;
 }) {
   const collapsed = controls.allCollapsed(sectionKeys);
-  return <section className="action-bar" data-tidy-sheet-part="action-bar">
+  return <section className="action-bar tidy-shared-action-bar" data-tidy-sheet-part="action-bar">
     <button type="button" className={`button button-secondary button-icon-only expand-button button-toggle ${collapsed ? 'collapsed' : 'expanded'}`}
       aria-label={collapsed ? 'Expandir todas as seções' : 'Recolher todas as seções'} title={collapsed ? 'Expandir todas as seções' : 'Recolher todas as seções'}
       disabled={sectionKeys.length === 0} onClick={() => controls.toggleAll(sectionKeys)}>

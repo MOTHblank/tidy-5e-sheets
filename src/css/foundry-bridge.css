@@ -682,43 +682,15 @@
 
 /* Use the upstream column-width contract instead of width alone (the base
  * table rules set flex-basis and max-width independently). */
-.tidy5e-sheet.application.quadrone.character .inventory-value-column {
-  --tidy-table-column-width: 5.75rem;
-  box-sizing: border-box;
-  flex-shrink: 0;
-}
 
-.tidy5e-sheet.application.quadrone.character .inventory-controls-column {
-  --tidy-table-column-width: 8.75rem;
-  box-sizing: border-box;
-  flex-shrink: 0;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 0;
-}
 
 .tidy5e-sheet.application.quadrone.character .inventory-quantity {
   gap: 0;
 }
 
 .tidy5e-sheet.application.quadrone.character .inventory-quantity .button,
-.tidy5e-sheet.application.quadrone.character .inventory-controls-column .button {
-  --t5e-button-size: var(--t5e-field-size-small);
-}
 
-.tidy5e-sheet.application.quadrone.character .inventory-name-cell {
-  gap: var(--t5e-size-1x);
-  flex-wrap: wrap;
-}
 
-.tidy5e-sheet.application.quadrone.character .inventory-name {
-  flex: 1 1 5rem;
-  min-width: 0;
-  text-align: start;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 
 .tidy5e-sheet.application.quadrone.character .inventory-inline-controls {
   flex-wrap: wrap;
@@ -729,9 +701,6 @@
   overflow-x: auto;
 }
 
-.tidy5e-sheet.application.quadrone.character .inventory :is(.tidy-table-header-row, .inventory-row) {
-  min-width: 25rem;
-}
 
 /* This port has one currency editor, not Foundry's duplicate inline footer.
  * Keep it visible at all heights and wrap instead of overlaying the list. */
@@ -758,49 +727,11 @@
 
 /* Shared table column sizing: action header and body must have identical
  * flex-basis/max-width, including the host-specific damage and roll controls. */
-.tidy5e-sheet.application.quadrone.character .actions .attack-bonus-column { --tidy-table-column-width: 3.75rem; }
-.tidy5e-sheet.application.quadrone.character .actions .attack-damage-column { --tidy-table-column-width: 8rem; }
-.tidy5e-sheet.application.quadrone.character .actions .attack-reach-column { --tidy-table-column-width: 4.25rem; }
-.tidy5e-sheet.application.quadrone.character .actions .attack-controls-column { --tidy-table-column-width: 9rem; }
-.tidy5e-sheet.application.quadrone.character .actions :is(.attack-bonus-column, .attack-damage-column, .attack-reach-column, .attack-controls-column) {
-  box-sizing: border-box;
-  flex-shrink: 0;
-}
-.tidy5e-sheet.application.quadrone.character .actions .tidy-table {
-  overflow-x: auto;
-}
-.tidy5e-sheet.application.quadrone.character .actions :is(.tidy-table-header-row, .attack-row) {
-  min-width: 32rem;
-}
 .tidy5e-sheet.application.quadrone.character .attack-name-cell {
   gap: var(--t5e-size-1x);
 }
 .tidy5e-sheet.application.quadrone.character .attack-name-cell .item-name {
   min-width: 0;
-}
-.tidy5e-sheet.application.quadrone.character .attack-controls-column {
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: var(--t5e-size-halfx);
-}
-.tidy5e-sheet.application.quadrone.character .attack-damage-label {
-  white-space: normal;
-  height: auto;
-  padding-block: var(--t5e-size-1x);
-}
-.tidy5e-sheet.application.quadrone.character .feature-row {
-  align-items: center;
-}
-.tidy5e-sheet.application.quadrone.character .feature-name {
-  justify-content: flex-start;
-  gap: var(--t5e-size-1x);
-  text-align: start;
-  min-width: 0;
-}
-.tidy5e-sheet.application.quadrone.character .feature-description {
-  white-space: pre-wrap;
-  margin: 0;
-  padding: var(--t5e-size-2x) var(--t5e-size-4x);
 }
 .tidy5e-sheet.application.quadrone.npc .actor-vitals-container {
   width: var(--vitals-width);
@@ -1186,17 +1117,6 @@
 .tidy5e-sheet.application.quadrone.character .spellbook > .tab-content {
   padding: 0 var(--t5e-size-2x) var(--t5e-size-2x) 0;
 }
-.tidy5e-sheet.application.quadrone.character .spellbook-action-bar {
-  gap: var(--t5e-size-1x);
-  padding: var(--t5e-size-2x) var(--t5e-size-2x) var(--t5e-size-2x) 0;
-  flex-wrap: wrap;
-}
-.tidy5e-sheet.application.quadrone.character .spellbook .spell-section {
-  overflow-x: auto;
-}
-.tidy5e-sheet.application.quadrone.character .spellbook .spell-section :is(.tidy-table-header-row, .spellbook-entry) {
-  min-width: 36rem;
-}
 .tidy5e-sheet.application.quadrone.character .spellbook .header-label-cell h3 {
   font-family: var(--t5e-font-family-title);
   font-weight: 400;
@@ -1210,35 +1130,7 @@
   --t5e-table-header-background-left: var(--t5e-granted-spell-header-left, #4b2875);
   --t5e-table-header-background-right: var(--t5e-granted-spell-header-right, #7853a4);
 }
-.tidy5e-sheet.application.quadrone.character .spellbook-entry .item-name {
-  min-width: 0;
-  gap: var(--t5e-size-1);
-}
-.tidy5e-sheet.application.quadrone.character .spellbook-entry .cell-name {
-  width: 100%;
-  text-align: start;
-}
-.tidy5e-sheet.application.quadrone.character .spellbook-entry .spell-artwork img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.tidy5e-sheet.application.quadrone.character .spellbook .spell-column {
-  flex-shrink: 0;
-  justify-content: center;
-  text-align: center;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  font-size: var(--font-size-12);
-}
-.tidy5e-sheet.application.quadrone.character .spell-column-components { --tidy-table-column-width: 5.5rem; }
-.tidy5e-sheet.application.quadrone.character .spell-column-school { --tidy-table-column-width: 3.5rem; }
-.tidy5e-sheet.application.quadrone.character .spell-column-castingTime { --tidy-table-column-width: 3.25rem; }
-.tidy5e-sheet.application.quadrone.character .spell-column-target { --tidy-table-column-width: 5rem; }
-.tidy5e-sheet.application.quadrone.character .spell-column-range { --tidy-table-column-width: 4rem; }
-.tidy5e-sheet.application.quadrone.character .spell-column-roll { --tidy-table-column-width: 4rem; }
 
-.tidy5e-sheet.application.quadrone.character .spell-cast-column { --tidy-table-column-width: 2rem; flex-shrink: 0; }
 
 
 /* Restore a single compact skills-list rhythm even when the host's generic
@@ -1270,32 +1162,6 @@
 }
 .tidy5e-sheet.application.quadrone.character > .window-header .header-control.character-mode-toggle.active {
   background: var(--t5e-component-field-background-active);
-}
-.tidy5e-sheet.application.quadrone.character .spellbook .spell-section {
-  /* One horizontal scroll for the full table collection, not one per group. */
-  overflow: visible;
-}
-.tidy5e-sheet.application.quadrone.character .spellbook .tidy-table-container {
-  overflow-x: auto;
-}
-.tidy5e-sheet.application.quadrone.character .spellbook .spell-section :is(.tidy-table-header-row, .spellbook-entry) {
-  min-width: 38rem;
-}
-.tidy5e-sheet.application.quadrone.character .spellbook .spell-column-school {
-  --tidy-table-column-width: 2.75rem;
-}
-.tidy5e-sheet.application.quadrone.character .spellbook-action-bar :is(.button, select, .search-container) {
-  min-height: var(--t5e-field-size-default);
-  height: var(--t5e-field-size-default);
-}
-.tidy5e-sheet.application.quadrone.character .spellbook-action-bar select {
-  width: auto;
-  max-width: 8rem;
-  flex-shrink: 0;
-  font: var(--t5e-font-default-medium);
-}
-.tidy5e-sheet.application.quadrone.character .spellbook-action-bar .search-container {
-  min-width: 7rem;
 }
 
 
@@ -1348,26 +1214,6 @@
 
 /* Use the native action-bar button groups instead of standalone dropdowns.
  * Existing filter, sort and casting choices are retained. */
-.tidy5e-sheet.application.quadrone.character .spellbook-action-bar {
-  align-items: center;
-  gap: var(--t5e-size-1x);
-  padding-inline: 0 var(--t5e-size-2x);
-}
-.tidy5e-sheet.application.quadrone.character .spellbook-action-bar .spellbook-filters {
-  flex: 0 0 auto;
-  gap: 0;
-}
-.tidy5e-sheet.application.quadrone.character .spellbook-action-bar .spellbook-filters > .button {
-  font: var(--t5e-font-label-medium);
-  min-width: 0;
-  padding-inline: var(--t5e-size-2x);
-  white-space: nowrap;
-}
-.tidy5e-sheet.application.quadrone.character .spellbook-action-bar .spellbook-casting-toggle {
-  flex: 0 0 auto;
-  gap: var(--t5e-size-1x);
-  white-space: nowrap;
-}
 @container action-bar (width < 32rem) {
   .tidy5e-sheet.application.quadrone.character .spellbook-action-bar .spellbook-filters > .button {
     font-size: var(--font-size-11);
@@ -1384,14 +1230,14 @@
 
 /* The native spellbook has small school glyphs, contiguous component letters
  * and highlighted concentration/ritual tags. Use the existing host values. */
-.tidy5e-sheet.application.quadrone.character .spellbook .spell-school-icon {
+.tidy5e-sheet.application.quadrone.character .spell-school-icon {
   --icon-size: 1.375rem;
   --icon-fill: var(--t5e-color-text-gold-emphasis);
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
-.tidy5e-sheet.application.quadrone.character .spellbook .spell-components {
+.tidy5e-sheet.application.quadrone.character .spell-components {
   display: inline-flex;
   gap: 0;
   align-items: center;
@@ -1399,25 +1245,12 @@
   justify-content: center;
   font: var(--t5e-font-label-medium);
 }
-.tidy5e-sheet.application.quadrone.character .spellbook .spell-component-special {
+.tidy5e-sheet.application.quadrone.character .spell-component-special {
   background: var(--t5e-component-card-lighter);
   color: var(--t5e-color-text-gold-emphasis);
   border-radius: var(--t5e-size-halfx);
   padding-inline: 0.125rem;
   margin-inline-start: 0.125rem;
-}
-.tidy5e-sheet.application.quadrone.character .spellbook .spell-column {
-  border-inline-end: var(--t5e-size-1) solid var(--t5e-table-row-divider);
-}
-.tidy5e-sheet.application.quadrone.character .spellbook .tidy-table-header-row .spell-column,
-.tidy5e-sheet.application.quadrone.character .spellbook .spell-column-roll {
-  border-inline-end: 0;
-}
-.tidy5e-sheet.application.quadrone.character .spellbook .spellbook-entry .spell-artwork {
-  outline-offset: -1px;
-}
-.tidy5e-sheet.application.quadrone.character .spellbook .spellbook-entry .item-name {
-  gap: 0;
 }
 
 /* Native character sidebar uses unframed cards (SkillsCard showFiligree=false
@@ -1490,3 +1323,8 @@
   transition: opacity var(--t5e-transition-default);
 }
 .tidy5e-sheet .tidy-table-row-use-button:not(:disabled):is(:hover, :focus-visible) > svg.tidy-game-icon { opacity: 0; }
+
+/* React action bar hosts filter controls even at narrow widths because it has
+ * no Foundry filter menu. Wrapping keeps active filters reachable. */
+.tidy5e-sheet .tidy-shared-action-bar { flex-wrap: wrap; }
+.tidy5e-sheet .tidy-table-row-v2 > :is(.tidy-table-cell, .tidy-table-header-cell):not(.primary) { min-width: 0; overflow-wrap: anywhere; }
