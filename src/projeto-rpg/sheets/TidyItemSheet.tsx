@@ -1,9 +1,10 @@
 import { type ReactNode, useState } from 'react';
 import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
 import { TidyContextMenuProvider, useTidyContextMenu } from '../context-menu/FloatingContextMenu';
-import { buildActivityContextMenu, buildEffectContextMenu } from '../context-menu/builders';
+import { buildEffectContextMenu } from '../context-menu/builders';
 import type { TidyItemActivity, TidyItemAdvancement, TidyItemSheetData, TidyItemSubtype } from '../host-api';
-import { ActivityEditor, AdvancementEditor } from './item/DefinitionEditors';
+import { AdvancementEditor } from './item/DefinitionEditors';
+import { ItemActivitiesTab } from './item/ItemActivitiesTab';
 import { humanizeId } from '../labels';
 import { useTidyTheme } from '../theme/engine';
 import type { TidyTheme } from '../types';
@@ -75,7 +76,6 @@ function ItemSheetInstance({
   const [activeTab, setActiveTab] = useState<ItemTabId>(initialTab === 'advancement' && (SUBTYPE_META[item.subtype].hasAdvancement || !!item.advancements?.length || advancementPanel != null) ? 'advancement' : 'description');
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
   const [editMode, setUnlocked] = useState(false);
-  const [activityEdit, setActivityEdit] = useState<{ entry?: TidyItemActivity } | null>(null);
   const [advancementEdit, setAdvancementEdit] = useState<{ entry?: TidyItemAdvancement } | null>(null);
   const unlocked = canEdit && onChange !== undefined && editMode;
   const { openMenu } = useTidyContextMenu();
@@ -109,7 +109,6 @@ function ItemSheetInstance({
       canEdit={canEdit && onChange !== undefined}
       unlocked={unlocked}
       onToggleUnlocked={() => {
-        setActivityEdit(null);
         setAdvancementEdit(null);
         setUnlocked((u) => !u);
       }}
@@ -352,82 +351,9 @@ function ItemSheetInstance({
             )}
 
             {activeTab === 'activities' && (
-              <div className="tidy-tab activities active" data-tab="activities">
-                <div className="tab-content">
-                  <section className="tidy-table">
-                    <header className="tidy-table-header-row theme-dark">
-                      <div className="tidy-table-header-cell header-label-cell primary">
-                        <h3>Atividades</h3>
-                        <span className="table-header-count">{item.activities?.length ?? 0}</span>
-                      </div>
-                      {unlocked && <button type="button" className="button button-small" onClick={() => setActivityEdit({})}>+ Atividade</button>}
-                    </header>
-                    <div className="item-table-body">
-                      {unlocked && activityEdit && <ActivityEditor key={activityEdit.entry?.id ?? 'new'} entries={item.activities ?? []} entry={activityEdit.entry}
-                        onSave={activities => { onChange?.({ activities }); setActivityEdit(null); }} onCancel={() => setActivityEdit(null)} />}
-                      {!item.activities || item.activities.length === 0 ? (
-                        <div className="empty-state-container" style={{ padding: '1rem' }}>
-                          <span className="color-text-lighter font-default-medium">
-                            Nenhuma atividade configurada neste item.
-                          </span>
-                        </div>
-                      ) : (
-                        item.activities.map((act) => (
-                          <div
-                            key={act.id}
-                            className="tidy-table-row flexcol"
-                            style={{ padding: '0.45rem 0.65rem', gap: '0.25rem' }}
-                            onContextMenu={(e) => {
-                              openMenu(
-                                e,
-                                buildActivityContextMenu({
-                                  canEdit: unlocked,
-                                  onUse: !renderActivityControls && onUseActivity ? () => onUseActivity(act.id) : undefined,
-                                  onEdit: () => setActivityEdit({ entry: act }),
-                                  onDelete: () => {
-                                    if (unlocked && window.confirm('Remover esta atividade?')) onChange?.({ activities: (item.activities ?? []).filter(x => x.id !== act.id) });
-                                  },
-                                }),
-                                theme,
-                              );
-                            }}
-                          >
-                            <div className="flexrow" style={{ gap: '0.5rem', width: '100%' }}>
-                              <strong className="font-label-medium color-text-default flex1">{act.name}</strong>
-                              <span className="pill pill-small">{humanizeId(act.type)}</span>
-                              {act.activation && <span className="pill pill-small">{act.activation}</span>}
-                              {act.damage && <span className="font-data-small color-text-gold">{act.damage}</span>}
-                              {act.save && <span className="font-data-small color-text-lighter">{act.save}</span>}
-                              {unlocked && <>
-                                <button type="button" className="button button-small" onClick={() => setActivityEdit({ entry: act })} aria-label={`Editar ${act.name}`}>Editar</button>
-                                <button type="button" className="button button-small" onClick={() => { onChange?.({ activities: [...(item.activities ?? []), { ...act, id: crypto.randomUUID(), name: `${act.name} (cópia)` }] }); }} aria-label={`Duplicar ${act.name}`}>Duplicar</button>
-                                <button type="button" className="button button-small" onClick={() => { if (window.confirm('Remover esta atividade?')) onChange?.({ activities: (item.activities ?? []).filter(x => x.id !== act.id) }); }} aria-label={`Remover ${act.name}`}>Remover</button>
-                              </>}
-                              {!renderActivityControls && onUseActivity && (
-                                <button
-                                  type="button"
-                                  className="button button-primary button-small"
-                                  onClick={() => {
-                                    onUseActivity(act.id);
-                                  }}
-                                >
-                                  Usar
-                                </button>
-                              )}
-                            </div>
-                            {act.description && (
-                              <p className="font-default-small color-text-lighter" style={{ margin: 0 }}>
-                                {act.description}
-                              </p>
-                            )}
-                            {renderActivityControls?.(act)}
-                          </div>
-                        ))
-                      )}
-                    </div>
-                  </section>
-                </div>
-              </div>
+              <ItemActivitiesTab itemId={item.id} entries={item.activities ?? []}
+                unlocked={unlocked} theme={theme} onChange={onChange} onUseActivity={onUseActivity}
+                renderActivityControls={renderActivityControls} />
             )}
 
             {activeTab === 'advancement' && showAdvancement && (

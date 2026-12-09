@@ -123,6 +123,7 @@ export function buildActivityContextMenu(params: {
   canEdit: boolean;
   onUse?: () => void;
   onEdit?: () => void;
+  onDuplicate?: () => void;
   onDelete?: () => void;
 }): ContextMenuItem[] {
   const items: ContextMenuItem[] = [];
@@ -131,6 +132,9 @@ export function buildActivityContextMenu(params: {
   }
   if (params.canEdit && params.onEdit) {
     items.push({ id: 'edit', label: 'Editar Atividade', icon: 'fas fa-pen', group: 'action', onSelect: params.onEdit });
+  }
+  if (params.canEdit && params.onDuplicate) {
+    items.push({ id: 'duplicate', label: 'Duplicar Atividade', icon: 'fas fa-copy', group: 'action', onSelect: params.onDuplicate });
   }
   if (params.canEdit && params.onDelete) {
     items.push({ id: 'delete', label: 'Remover Atividade', icon: 'fas fa-trash', group: 'danger', danger: true, onSelect: params.onDelete });
