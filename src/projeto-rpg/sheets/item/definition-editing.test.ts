@@ -1,11 +1,32 @@
 import { describe, expect, it } from 'vitest';
-import { activityDraft, advancementDraft, parseActivity, parseAdvancement, replaceEntry } from './definition-editing';
+import { ACTIVITY_TYPE_CHOICES, activityTypeLabel, activityFieldVisibility, activityDraft, advancementDraft, parseActivity, parseAdvancement, replaceEntry } from './definition-editing';
 
 describe('item definition editing', () => {
   it('requires activity name and type and omits cleared optional fields', () => {
     expect(parseActivity('id', activityDraft())).toBeUndefined();
     expect(parseActivity('id', { ...activityDraft(), name: ' Strike ', type: 'attack', damage: ' 1d8 ' }))
       .toEqual({ id: 'id', name: 'Strike', type: 'attack', damage: '1d8' });
+  });
+  it('uses configurable activity types, preserving unknown imported types without allowing conversion', () => {
+    expect(ACTIVITY_TYPE_CHOICES.map(choice => choice.value)).toEqual(['attack', 'cast', 'check', 'damage', 'enchant', 'forward', 'heal', 'save', 'summon', 'teleport', 'transform', 'utility']);
+    expect(parseActivity('id', { ...activityDraft(), name: 'Order', type: 'order' })).toBeUndefined();
+    expect(parseActivity('id', { ...activityDraft(), name: 'Custom', type: 'extension:custom' })).toBeUndefined();
+    const custom = { id: 'id', name: 'Custom', type: 'extension:custom', damage: '1d6', vendorData: { code: 'x' } };
+    const draft = { ...activityDraft(custom), name: 'Updated', damage: '' };
+    expect(parseActivity('id', draft, custom)).toEqual({ id: 'id', name: 'Updated', type: 'extension:custom', vendorData: { code: 'x' } });
+    expect(parseActivity('id', { ...draft, type: 'attack' }, custom)).toBeUndefined();
+    expect(parseActivity('different', draft, custom)).toBeUndefined();
+    expect(activityTypeLabel('extension:custom')).toBe('extension:custom');
+  });
+  it('shows applicable formula and save fields without hiding imported values', () => {
+    const fields = (type: string) => activityFieldVisibility({ ...activityDraft(), type });
+    expect(fields('heal')).toEqual({ damage: true, save: false, damageLabel: 'Fórmula de cura' });
+    expect(fields('save')).toEqual({ damage: true, save: true, damageLabel: 'Fórmula de dano' });
+    expect(fields('utility').damage).toBe(false);
+    expect(fields('utility').save).toBe(false);
+    expect(activityFieldVisibility({ ...activityDraft(), type: 'utility', damage: '1d6', save: 'DC 12' })).toEqual({ damage: true, save: true, damageLabel: 'Fórmula de dano' });
+    expect(fields('extension:custom').damage).toBe(true);
+    expect(fields('extension:custom').save).toBe(true);
   });
   it('validates advancement levels without silently coercing empty fields', () => {
     const draft = { ...advancementDraft(), title: 'Feature', type: 'grant' };
