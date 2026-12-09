@@ -1,6 +1,7 @@
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import '../css/foundry-bridge.css';
 import { useSheetEscape } from './sheets/window-escape';
+import { extensionEnabled, invokeExtension, SafeExtension } from './components/ExtensionBoundary';
 import {
   type ProjetoRpgTidyApi,
   tidy5eProjetoRpgApi,
@@ -142,7 +143,8 @@ function CharacterSheetInstance({
   const record = view.state.characters[characterId];
   const isGm = view.info.role === 'gm';
   const canEdit = record !== undefined && (isGm || record.ownerId === view.info.playerId);
-  const load = useSheet(api, characterId, JSON.stringify(record ?? null));
+  const revision = useMemo(() => JSON.stringify(record ?? null), [record]);
+  const load = useSheet(api, characterId, revision);
 
   const [activeTab, setActiveTab] = useState<TidyTabId>('actions');
   const [sidebarExpanded, setSidebarExpanded] = useState(true);
@@ -185,6 +187,7 @@ function CharacterSheetInstance({
     if (!record) onClose();
   }, [record, onClose]);
 
+  const titleId = useId();
   const root = useRef<HTMLDivElement>(null);
   useSheetEscape(root, floating, () => {
     if (detail !== null) setDetail(null);
@@ -316,13 +319,13 @@ function CharacterSheetInstance({
     canEdit && slots.abilityScoresEditor !== undefined && (record.baseScores === null || editingScores);
 
   const registeredHeaderControls = ctx
-    ? api.getRegisteredHeaderControls().filter((c) => (c.visible ? c.visible(ctx) : true))
+    ? api.getRegisteredHeaderControls().filter((c) => extensionEnabled(c.id, c.visible, ctx))
     : [];
   const registeredTabs = ctx
-    ? api.getRegisteredCharacterTabs().filter((t) => (t.enabled ? t.enabled(ctx) : true))
+    ? api.getRegisteredCharacterTabs().filter((t) => extensionEnabled(t.id, t.enabled, ctx))
     : [];
   const registeredContent = ctx
-    ? api.getRegisteredCharacterContent().filter((c) => (c.enabled ? c.enabled(ctx) : true))
+    ? api.getRegisteredCharacterContent().filter((c) => extensionEnabled(c.id, c.enabled, ctx))
     : [];
   const activeCustomTab = registeredTabs.find((t) => t.id === activeTab);
 
@@ -342,13 +345,13 @@ function CharacterSheetInstance({
       data-tidy-window=""
       role="dialog"
       aria-modal={!floating}
-      aria-labelledby="tidy-sheet-title"
+      aria-labelledby={titleId}
     >
         {/* Foundry ApplicationV2-style Window Header */}
         <div className="window-header">
           <div className="window-header-left">
             <i className="fas fa-scroll color-text-gold" />
-            <h2 id="tidy-sheet-title" className="window-title">
+            <h2 id={titleId} className="window-title">
               {record.name}
             </h2>
             <span className="font-default-small color-text-lighter">({ownerName})</span>
@@ -363,7 +366,7 @@ function CharacterSheetInstance({
                 title={control.label}
                 aria-label={control.label}
                 onClick={() => {
-                  control.onClick(ctx);
+                  invokeExtension(control.id, control.onClick, ctx, setErrorBanner);
                 }}
               >
                 <i className={control.icon} />
@@ -514,7 +517,7 @@ function CharacterSheetInstance({
                     {activeCustomTab && (
                       <div className="tidy-tab active" data-tab={activeCustomTab.id}>
                         <div className="tab-content">
-                          {(activeCustomTab.render?.(ctx) as ReactNode) ?? null}
+                          <SafeExtension id={activeCustomTab.id} render={activeCustomTab.render} context={ctx} />
                         </div>
                       </div>
                     )}
@@ -522,7 +525,7 @@ function CharacterSheetInstance({
                       <div className="tidy5e-custom-content">
                         {registeredContent.map((entry) => (
                           <div key={entry.id} data-tidy-custom-content={entry.id}>
-                            {(entry.render?.(ctx) as ReactNode) ?? null}
+                            <SafeExtension id={entry.id} render={entry.render} context={ctx} />
                           </div>
                         ))}
                       </div>
