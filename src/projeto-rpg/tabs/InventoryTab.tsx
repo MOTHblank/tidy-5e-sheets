@@ -1,3 +1,4 @@
+import { GameIcon } from '../components/GameIcon';
 import { useState } from 'react';
 import { EncumbranceBar, formatWeight } from '../components/EncumbranceBar';
 import { CompendiumBrowser } from '../components/CompendiumBrowser';
@@ -341,7 +342,7 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
         <div className="currency-container flexrow flex1">
           {CURRENCIES.map(({ key, abbr, label }) => (
             <label key={key} className="input-group" title={label}>
-              <i className={`currency ${key}`} aria-label={label} />
+              <GameIcon name="coin" className={`currency ${key}`} />
               <input
                 type="text"
                 inputMode="numeric"

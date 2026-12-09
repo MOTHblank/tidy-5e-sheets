@@ -5,7 +5,8 @@ const source = (path: string) => readFileSync(new URL(path, import.meta.url), 'u
 describe('Quadrone spell cell and skill presentation', () => {
   it('uses only host-supplied school and component values', () => {
     const spellbook = source('./tabs/SpellbookTab.tsx');
-    expect(spellbook).toContain('SCHOOL_ICONS[value.trim().toLowerCase()]');
+    expect(spellbook).toContain('const icon = schoolIcon(value)');
+    expect(spellbook).toContain('<GameIcon name={icon} />');
     expect(spellbook).toContain('spell-component-special');
     expect(spellbook).toContain("metadata?.[key] ?? '—'");
     expect(spellbook).toContain('concentration={spell.concentration}');
