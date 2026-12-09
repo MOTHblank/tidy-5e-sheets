@@ -65,23 +65,29 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
           <input type="search" className="search uninput" aria-label="Buscar magias" placeholder="Filtrar magias…"
             value={search} onChange={e => setSearch(e.target.value)} />
         </div>
-        <select aria-label="Filtrar tipo de magia" value={filter} onChange={e => {
-          const value = e.target.value;
-          if (value === 'all' || value === 'ritual' || value === 'concentration' || value === 'prepared' || value === 'unprepared') setFilter(value);
-        }}>
-          <option value="all">Todas</option>
-          {casting.castable !== undefined && <option value="ritual">Ritual</option>}
-          <option value="concentration">Concentração</option>
-          {hasPreparation && <><option value="prepared">Preparadas</option><option value="unprepared">Não preparadas</option></>}
-        </select>
-        <select aria-label="Ordenar magias" value={sort} onChange={e => setSort(e.target.value === 'name' ? 'name' : 'level')}>
-          <option value="level">Círculo</option><option value="name">Nome</option>
-        </select>
+        <div className="button-group flexrow spellbook-filters" role="group" aria-label="Filtrar tipo de magia">
+          <button type="button" className={`button button-secondary button-toggle${filter === 'all' ? ' active' : ''}`} aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>Todas</button>
+          {casting.castable !== undefined && (
+            <button type="button" className={`button button-secondary button-toggle${filter === 'ritual' ? ' active' : ''}`} aria-pressed={filter === 'ritual'} onClick={() => setFilter('ritual')}>Ritual</button>
+          )}
+          <button type="button" className={`button button-secondary button-toggle${filter === 'concentration' ? ' active' : ''}`} aria-pressed={filter === 'concentration'} onClick={() => setFilter('concentration')}>Concentração</button>
+          {hasPreparation && <>
+            <button type="button" className={`button button-secondary button-toggle${filter === 'prepared' ? ' active' : ''}`} aria-pressed={filter === 'prepared'} onClick={() => setFilter('prepared')}>Preparadas</button>
+            <button type="button" className={`button button-secondary button-toggle${filter === 'unprepared' ? ' active' : ''}`} aria-pressed={filter === 'unprepared'} onClick={() => setFilter('unprepared')}>Não preparadas</button>
+          </>}
+        </div>
+        <button type="button" className="button button-secondary button-icon-only spellbook-sort"
+          title={sort === 'level' ? 'Ordenação: círculo. Clique para ordenar por nome.' : 'Ordenação: nome. Clique para ordenar por círculo.'}
+          aria-label={sort === 'level' ? 'Ordenar magias por nome' : 'Ordenar magias por círculo'}
+          onClick={() => setSort(value => value === 'level' ? 'name' : 'level')}>
+          <i className={`fas ${sort === 'level' ? 'fa-arrow-down-1-9' : 'fa-arrow-down-a-z'}`} aria-hidden="true" />
+        </button>
         {hasSlotControls && (
-          <button type="button" className={`button button-small ${showSlotDrawer ? 'button-primary' : 'button-secondary'}`}
+          <button type="button" className={`button button-secondary button-toggle spellbook-casting-toggle${showSlotDrawer ? ' active' : ''}`}
+            aria-expanded={showSlotDrawer}
             onClick={() => { setShowSlotDrawer(v => !v); setSelectedSpellId(undefined); }}>
             <i className={`fas fa-${showSlotDrawer ? 'times' : 'wand-sparkles'}`} />{' '}
-            {showSlotDrawer ? 'Fechar espaços' : 'Espaços & Conjurar'}
+            <span>{showSlotDrawer ? 'Fechar espaços' : 'Espaços & Conjurar'}</span>
           </button>
         )}
       </div>
