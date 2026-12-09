@@ -13,6 +13,17 @@ export interface TidyNpcSheetProps {
     canControlToken?: boolean;
     /** Host-owned persistent inventory; statblock gear remains a separate reference. */
     inventoryPanel?: ReactNode;
+    /** Current token defenses, derived by the host from visible state; never used to mutate the statblock. */
+    effectiveDefenses?: {
+        baseAc: number;
+        ac: number;
+        resistances: readonly string[];
+        immunities: readonly string[];
+        conditionImmunities: readonly string[];
+        vulnerabilities: readonly string[];
+        reminders: readonly string[];
+    };
+    effectiveDefensesStatus?: 'loading' | 'unavailable';
     floating?: boolean;
     onClose: () => void;
     api?: ProjetoRpgTidyApi;
