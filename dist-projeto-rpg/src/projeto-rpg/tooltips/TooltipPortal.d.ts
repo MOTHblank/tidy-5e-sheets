@@ -6,6 +6,10 @@ export interface TidyTooltipProps {
     disabled?: boolean;
     children: ReactNode;
 }
+export declare function getTooltipPosition(trigger: Pick<DOMRect, 'left' | 'top' | 'bottom' | 'width'>, tip: Pick<DOMRect, 'width' | 'height'>, viewportWidth: number, viewportHeight: number): {
+    left: number;
+    top: number;
+};
 /**
  * Portal-rendered Quadrone tooltip with hover/focus triggers and viewport clamping.
  */

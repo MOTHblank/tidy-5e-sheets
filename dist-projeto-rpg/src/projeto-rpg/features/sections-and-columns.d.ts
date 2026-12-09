@@ -1,3 +1,4 @@
+import { type PersistenceScope } from '../persistence-scope';
 export interface ColumnSpec {
     key: string;
     label: string;
@@ -13,13 +14,11 @@ export interface ColumnSpec {
  */
 export declare function resolveVisibleColumns(columns: readonly ColumnSpec[], containerWidthPx: number, minPrimaryWidthPx?: number): ColumnSpec[];
 export interface CustomSectionMap {
-    /** Maps item/feature/spell ID → custom section name. */
     assignments: Record<string, string>;
-    /** Custom ordering of section keys. */
     sectionOrder: string[];
 }
-export declare function loadCustomSections(docId: string): CustomSectionMap;
-export declare function saveCustomSections(docId: string, data: CustomSectionMap): void;
+export declare function loadCustomSections(docId: string, scope?: PersistenceScope): CustomSectionMap;
+export declare function saveCustomSections(docId: string, data: CustomSectionMap, scope?: PersistenceScope): void;
 export declare function useCustomSections(docId: string): {
     assignments: Record<string, string>;
     sectionOrder: string[];
@@ -33,11 +32,11 @@ export interface SheetPin {
     subtitle?: string;
     badge?: string;
 }
-export declare function loadSheetPins(docId: string): SheetPin[];
+export declare function loadSheetPins(docId: string, scope?: PersistenceScope): SheetPin[];
 export declare function useSheetPins(docId: string): {
     pins: SheetPin[];
     togglePin: (pin: SheetPin) => void;
-    reorderPins: (nextOrder: SheetPin[]) => void;
+    reorderPins: (order: SheetPin[]) => void;
     isPinned: (id: string) => boolean;
 };
 export declare function useExpansionTracker(scopeKey: string): {

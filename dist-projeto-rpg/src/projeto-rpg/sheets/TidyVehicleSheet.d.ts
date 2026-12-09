@@ -11,4 +11,4 @@ export interface TidyVehicleSheetProps {
 /**
  * React port of `Tidy5eVehicleSheetQuadrone` (`VehicleSheet.svelte`).
  */
-export declare function TidyVehicleSheet({ vehicle, isGm, onSwitchMemberRole, onRemoveMember, onClose, api, }: TidyVehicleSheetProps): import("react").JSX.Element;
+export declare function TidyVehicleSheet(props: TidyVehicleSheetProps): import("react").JSX.Element;

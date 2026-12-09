@@ -20,4 +20,8 @@ export declare function TidyContextMenuProvider({ children }: {
     children: ReactNode;
 }): import("react").JSX.Element;
 export declare function useTidyContextMenu(): ContextMenuController;
+/** Reuse the owning provider when the sheet already has one. */
+export declare function TidyContextMenuBoundary({ children }: {
+    children: ReactNode;
+}): import("react").JSX.Element;
 export {};

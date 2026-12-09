@@ -15,4 +15,4 @@ export interface TidyCharacterSheetProps {
     /** Optional host roll state (e.g. from `projeto_rpg`'s `useRoller`). Defaults to a `FoundryBridgeAdapter`-backed roller. */
     rollState?: RollState;
 }
-export declare function TidyCharacterSheet({ view, characterId, onClose, floating, api, slots, rollState, }: TidyCharacterSheetProps): import("react").JSX.Element | null;
+export declare function TidyCharacterSheet(props: TidyCharacterSheetProps): import("react").JSX.Element;

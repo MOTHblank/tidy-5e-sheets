@@ -1,3 +1,4 @@
+import { type PersistenceScope } from '../persistence-scope';
 import type { PortraitShape } from '../types';
 import type { ThemeDocumentTarget, ThemeSettings, ThemeSettingsConfigurationOptions, WorldThemeSetting, WorldThemesSetting } from './types';
 type ThemeListener = (docId?: string) => void;
@@ -23,16 +24,16 @@ export declare class TidyThemeEngine {
     static getDefaultThemeSettings(alternateDefaults?: Partial<ThemeSettings>): ThemeSettings;
     static getActorPortraitShapes(): readonly PortraitShape[];
     ensureInitialized(): void;
-    getWorldThemes(): WorldThemesSetting;
-    saveWorldThemes(themes: WorldThemesSetting): void;
-    upsertWorldTheme(theme: WorldThemeSetting): void;
-    removeWorldTheme(themeId: string): void;
-    getWorldTheme(doc?: ThemeDocumentTarget): ThemeSettings;
-    getRawSheetThemeSettings(docId: string): Partial<ThemeSettings>;
+    getWorldThemes(scope?: PersistenceScope): WorldThemesSetting;
+    saveWorldThemes(themes: WorldThemesSetting, scope?: PersistenceScope): void;
+    upsertWorldTheme(theme: WorldThemeSetting, scope?: PersistenceScope): void;
+    removeWorldTheme(themeId: string, scope?: PersistenceScope): void;
+    getWorldTheme(doc?: ThemeDocumentTarget, scope?: PersistenceScope | undefined): ThemeSettings;
+    getRawSheetThemeSettings(docId: string, scope?: PersistenceScope): Partial<ThemeSettings>;
     saveSheetThemeSettings(doc: ThemeDocumentTarget, settings: Partial<ThemeSettings>): void;
     clearSheetThemeSettings(doc: ThemeDocumentTarget): void;
     getSheetThemeSettings(options?: ThemeSettingsConfigurationOptions): ThemeSettings;
-    applyWorldTheme(): void;
+    applyWorldTheme(scope?: PersistenceScope): void;
     applySheetTheme(options: ThemeSettingsConfigurationOptions): void;
     buildCssText(): string;
     private flushStylesheet;

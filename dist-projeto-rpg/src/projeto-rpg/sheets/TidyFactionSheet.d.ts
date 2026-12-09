@@ -11,4 +11,4 @@ export interface TidyFactionSheetProps {
 /**
  * React port of `Tidy5eFactionSheetQuadrone` (`FactionSheet.svelte`).
  */
-export declare function TidyFactionSheet({ faction, isGm, onOpenMember, onRemoveMember, onClose, api, }: TidyFactionSheetProps): import("react").JSX.Element;
+export declare function TidyFactionSheet(props: TidyFactionSheetProps): import("react").JSX.Element;

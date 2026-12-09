@@ -12,6 +12,7 @@ import { type Ability, type Currency, type DeathSaves, type ImportedAsset, type 
 export declare class FoundryBridgeAdapter {
     private bridge;
     private isGmFlag;
+    private readonly pendingInventory;
     private localeMap;
     constructor(bridge?: ProjetoRpgHostBridge);
     setHostBridge(bridge: ProjetoRpgHostBridge): void;
@@ -45,6 +46,7 @@ export declare class FoundryBridgeAdapter {
     setDeathSaves(characterId: string, deathSaves: DeathSaves): Promise<string | null>;
     startRest(characterId: string, kind: 'short' | 'long'): Promise<string | null>;
     spendHitDie(characterId: string, die: 6 | 8 | 10 | 12): Promise<string | null>;
+    private dispatchInventory;
     updateInventoryItem(characterId: string, instanceId: string, change: {
         equipped?: boolean;
         attuned?: boolean;

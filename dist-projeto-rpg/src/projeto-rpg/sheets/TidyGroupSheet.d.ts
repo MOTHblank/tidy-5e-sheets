@@ -12,4 +12,4 @@ export interface TidyGroupSheetProps {
  * React port of `Tidy5eGroupSheetQuadrone` (`GroupSheet.svelte`).
  * Supports party-wide Short/Long Rest via `api.adapter.startGroupRest(...)`.
  */
-export declare function TidyGroupSheet({ group, isGm, onOpenMember, onRemoveMember, onClose, api, }: TidyGroupSheetProps): import("react").JSX.Element;
+export declare function TidyGroupSheet(props: TidyGroupSheetProps): import("react").JSX.Element;

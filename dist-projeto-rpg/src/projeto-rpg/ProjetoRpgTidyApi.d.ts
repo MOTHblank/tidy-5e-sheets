@@ -161,6 +161,8 @@ export declare class ProjetoRpgTidyApi {
     private constructor();
     /** Returns the singleton `ProjetoRpgTidyApi` instance (analogous to `Tidy5eSheetsApi._getApi()`). */
     static getInstance(): ProjetoRpgTidyApi;
+    /** Create an independent API instance for a separate host or test. */
+    static create(bridge?: ProjetoRpgHostBridge): ProjetoRpgTidyApi;
     /** Replaces the underlying `projeto_rpg` IPC host bridge (useful for tests or custom hosts). */
     setHostBridge(bridge: ProjetoRpgHostBridge): void;
     getHostBridge(): ProjetoRpgHostBridge;

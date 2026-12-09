@@ -14,4 +14,4 @@ export interface TidyContainerSheetProps {
 /**
  * React port of `Tidy5eContainerSheetQuadrone` (`ContainerSheet.svelte`).
  */
-export declare function TidyContainerSheet({ container, canEdit, onRemoveItem, onOpenItem, onDropItem, onUpdateCurrency, onClose, api, }: TidyContainerSheetProps): import("react").JSX.Element;
+export declare function TidyContainerSheet(props: TidyContainerSheetProps): import("react").JSX.Element;

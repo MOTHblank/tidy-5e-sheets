@@ -13,4 +13,4 @@ export interface TidyEncounterSheetProps {
 /**
  * React port of `Tidy5eEncounterSheetQuadrone` (`EncounterSheet.svelte`).
  */
-export declare function TidyEncounterSheet({ encounter, isGm, onStartCombat, onOpenMember, onRollMemberInitiative, onRemoveMember, onClose, api, }: TidyEncounterSheetProps): import("react").JSX.Element;
+export declare function TidyEncounterSheet(props: TidyEncounterSheetProps): import("react").JSX.Element;

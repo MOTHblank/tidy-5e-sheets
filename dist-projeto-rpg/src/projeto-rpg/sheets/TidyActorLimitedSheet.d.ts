@@ -9,4 +9,4 @@ export interface TidyActorLimitedSheetProps {
  * React port of `ActorLimitedSheet.svelte` — read-only public summary shown to
  * players who have limited permission to inspect another character or NPC.
  */
-export declare function TidyActorLimitedSheet({ actor, onClose, api, }: TidyActorLimitedSheetProps): import("react").JSX.Element;
+export declare function TidyActorLimitedSheet(props: TidyActorLimitedSheetProps): import("react").JSX.Element;

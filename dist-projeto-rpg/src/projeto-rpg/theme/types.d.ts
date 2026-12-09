@@ -1,4 +1,5 @@
 import type { PortraitShape } from '../types';
+import type { PersistenceScope } from '../persistence-scope';
 export type ThemeColorSetting = {
     /** Key of the configurable entity (e.g. `veryrare` for Very Rare item rarity). */
     key: string;
@@ -57,6 +58,8 @@ export type ThemeQuadroneStyleDeclaration = {
 export interface ThemeDocumentTarget {
     /** Unique document ID (e.g. characterId, tokenId, itemId). */
     id: string;
+    /** Campaign and viewer identity for theme persistence and rendering. */
+    scope?: PersistenceScope;
     /** Document category (`Actor` | `Item` | `Container` | `Group` | `Encounter` | `Vehicle` | `Faction`). */
     documentName?: string;
     /** Document subtype (`character`, `npc`, `weapon`, `spell`, etc.). */
@@ -68,6 +71,7 @@ export interface ThemeDocumentTarget {
 }
 export type ThemeSettingsConfigurationOptions = {
     doc?: ThemeDocumentTarget;
+    scope?: PersistenceScope;
     settingsOverride?: Partial<ThemeSettings>;
     idOverride?: string;
     applyWorldThemeSetting?: boolean;

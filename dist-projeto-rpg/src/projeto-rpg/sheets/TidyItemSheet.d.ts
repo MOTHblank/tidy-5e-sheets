@@ -13,4 +13,4 @@ export interface TidyItemSheetProps {
  * (`background`, `class`, `consumable`, `equipment`, `facility`, `feat`, `loot`, `renown`,
  * `species`, `spell`, `subclass`, `tool`, `weapon`).
  */
-export declare function TidyItemSheet({ item, canEdit, onChange, onUseActivity, onClose, api, }: TidyItemSheetProps): import("react").JSX.Element;
+export declare function TidyItemSheet(props: TidyItemSheetProps): import("react").JSX.Element;

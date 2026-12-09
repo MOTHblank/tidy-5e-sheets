@@ -824,9 +824,11 @@ export interface ProjetoRpgHostBridge {
     /** Optional: opens the native image picker and imports/uploads the image to the Host AssetStore. */
     importAsset?(): Promise<IpcResult<ImportedAsset | null>>;
     /** Optional: returns the current table viewer role (`gm` | `player`). */
-    getViewerRole?(): Role;
+    getViewerRole?(): Role | undefined;
 }
+/** Normalize synchronous preload failures and rejected IPC promises. */
+export declare function callHost<T>(operation: () => Promise<IpcResult<T>>): Promise<IpcResult<T>>;
 /**
- * Default host bridge that delegates to `window.vtt` exposed by projeto_rpg's Electron preload.
+ * Default host bridge that delegates to window.vtt exposed by projeto_rpg's Electron preload.
  */
 export declare function createWindowVttBridge(): ProjetoRpgHostBridge;
