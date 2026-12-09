@@ -23,7 +23,7 @@ import {
 } from './adapter';
 import type { CharacterSheetView, RollState, TableView } from './host-api';
 import { signed } from './labels';
-import { scopedStorageKey } from './persistence-scope';
+import { scopedStorageKey, themeScopeAttribute } from './persistence-scope';
 import { TidySettingsScope } from './settings/store';
 import { TidyContextMenuProvider } from './context-menu/FloatingContextMenu';
 import { useTidyTheme } from './theme/engine';
@@ -343,6 +343,7 @@ function CharacterSheetInstance({
     <div
       className={`tidy5e-sheet application quadrone actor character themed ${theme}${floating ? ' floating' : ''}`}
       data-tidy-sheet-id={characterId}
+      data-tidy-theme-scope={themeScopeAttribute(scope)}
       role="dialog"
       aria-modal={!floating}
       aria-labelledby="tidy-sheet-title"
