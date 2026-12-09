@@ -55,6 +55,7 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
   const [filter, setFilter] = useState<SpellFilter>('all');
   const [sort, setSort] = useState<SpellSort>('level');
   const [showSlotDrawer, setShowSlotDrawer] = useState(false);
+  const [collapseCastingCards, setCollapseCastingCards] = useState(false);
   const [selectedSpellId, setSelectedSpellId] = useState<string | undefined>();
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
@@ -205,54 +206,53 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
             ))}
           </div>
         )}
-      </div>
 
-      {/* Spellbook Footer: Spellcasting Class Summary Cards */}
-      {classes.length > 0 && (
-        <div className={`sheet-footer spellbook-footer flexrow${classes.length > 1 ? ' multiclass' : ''}`}>
-          <div className="sheet-footer-left spellcasting-cards flexrow" style={{ gap: '0.5rem', flexWrap: 'wrap' }}>
-            {classes.map((sc) => (
-              <div key={sc.classId} className="spellcasting-class-card flexrow" style={{ gap: '0.75rem', padding: '0.35rem 0.65rem' }}>
-                <span className="name font-title-small color-text-gold">{nameOf(sc.classId, names)}</span>
-                <span className="font-label-medium color-text-lighter">
-                  {ABILITY_LABEL[sc.ability].short.toUpperCase()}
-                </span>
-                <button
-                  type="button"
-                  className="unbutton font-data-medium color-text-default"
-                  title="Ver conta do ataque mágico"
-                  onClick={() => {
-                    setDetail({
-                      title: `Ataque mágico (${nameOf(sc.classId, names)})`,
-                      stat: sc.attack,
-                      signedTotal: true,
-                    });
-                  }}
-                >
-                  Atq {signed(sc.attack.total)}
-                </button>
-                <button
-                  type="button"
-                  className="unbutton font-data-medium color-text-default"
-                  title="Ver conta da CD de magia"
-                  onClick={() => {
-                    setDetail({
-                      title: `CD de magia (${nameOf(sc.classId, names)})`,
-                      stat: sc.saveDc,
-                      signedTotal: false,
-                    });
-                  }}
-                >
-                  CD {sc.saveDc.total}
-                </button>
-                <span className="font-default-small color-text-lighter">
-                  {sc.preparedSpellIds === undefined ? sc.preparedSpells : `${sc.preparedSpellIds.length}/${sc.preparedSpells}`} prep.
-                </span>
-              </div>
-            ))}
+        {/* Port of ActorSpellbookFooter.svelte / SpellcastingClassSummaryCard.svelte.
+            Native container queries select the expanded or compact card. */}
+        {classes.length > 0 && (
+          <div className={`sheet-footer spellbook-footer flexrow${classes.length > 1 ? ' multiclass' : ''}`}>
+            <div className={`sheet-footer-left spellcasting-cards flexcol${collapseCastingCards ? ' collapse-spellcasting-cards compact' : ''}`}>
+              {classes.map(sc => {
+                const ability = ctx.abilities.find(entry => entry.key === sc.ability);
+                const abilityName = ability?.label ?? ABILITY_LABEL[sc.ability].short.toUpperCase();
+                const prepared = sc.preparedSpellIds?.length;
+                return [false, true].map(compact => (
+                  <div key={`${sc.classId}:${compact}`} className={`spellcasting-class-card${compact ? ' compact' : ''} flexrow${classes.length > 1 ? ' multiclass' : ''}`} data-ability={sc.ability}>
+                    <div className="header flexshrink">
+                      <button type="button" className="unbutton name font-title-small" aria-expanded={!collapseCastingCards}
+                        onClick={() => setCollapseCastingCards(value => !value)}>{nameOf(sc.classId, names)}</button>
+                    </div>
+                    <div className="info pills flex1">
+                      {!compact && <div className="spellcasting-ability pill pill-medium hide-collapsed">{abilityName}</div>}
+                      <div className={compact ? '' : 'pill pill-medium'} title={abilityName}>
+                        <span className="label font-label-medium color-text-lighter">{compact ? ABILITY_LABEL[sc.ability].short.toUpperCase() : 'Atributo'}</span>
+                        {ability && <span className="value"><span className="sign font-label-medium color-text-lightest">{ability.mod.sign}</span><span className="font-data-medium">{ability.mod.value}</span></span>}
+                      </div>
+                      {compact && <div className="divider-dot hide-tiny" />}
+                      <button type="button" className={compact ? 'unbutton hide-tiny' : 'pill pill-medium interactive'}
+                        title="Ver conta do ataque mágico" onClick={() => setDetail({ title: `Ataque mágico (${nameOf(sc.classId, names)})`, stat: sc.attack, signedTotal: true })}>
+                        <span className="label font-label-medium color-text-lighter">Ataque</span><span className="value font-data-medium">{signed(sc.attack.total)}</span>
+                      </button>
+                      {compact && <div className="divider-dot" />}
+                      <button type="button" className={compact ? 'unbutton' : 'pill pill-medium interactive'}
+                        title="Ver conta da CD de magia" onClick={() => setDetail({ title: `CD de magia (${nameOf(sc.classId, names)})`, stat: sc.saveDc, signedTotal: false })}>
+                        <span className="label font-label-medium color-text-lighter">CD</span><span className="value font-data-medium">{sc.saveDc.total}</span>
+                      </button>
+                      <div className={`pill pill-medium hide-collapsed${compact ? ' prepared hide-tiny' : ''}`}>
+                        {compact ? <i className="fa-solid fa-book" aria-label="Preparadas" /> : <span className="label font-label-medium color-text-lighter">Preparadas</span>}
+                        <span className="value preparations">
+                          {prepared !== undefined && <><span className="count font-data-medium">{prepared}</span><span className="separator font-default-medium color-text-gold">/</span></>}
+                          <span className="max font-label-medium color-text-lighter">{sc.preparedSpells}</span>
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                ));
+              })}
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

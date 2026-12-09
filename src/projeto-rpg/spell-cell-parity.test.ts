@@ -15,7 +15,7 @@ describe('Quadrone spell cell and skill presentation', () => {
   it('exposes the existing skill menu through the ability indicator', () => {
     const sidebar = source('./TidySidebar.tsx');
     expect(sidebar).toContain('button button-borderless skill-ability');
-    expect(sidebar).toContain('fa-angle-down');
+    expect(sidebar).toContain('Opções de');
     expect(sidebar).toContain('buildSkillRollContextMenu');
   });
 });
