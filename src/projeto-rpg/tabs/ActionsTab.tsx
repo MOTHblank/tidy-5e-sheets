@@ -4,6 +4,7 @@ import { RowActionsColumn } from '../components/RowActionsColumn';
 import { resolveRowActions, getRowActionWidthRems, ATTACK_ROW_ACTIONS } from '../features/row-actions';
 import { SheetPins } from '../components/SheetPins';
 import { Fragment, useState } from 'react';
+import { useInlineSpellCasting } from '../features/use-inline-spell-casting';
 import { currentHitPoints, damageLabel, humanizeId, signed } from '../labels';
 import { FavoriteAction, ItemsActionBar, TidyItemRow, TidyItemTable, matchesItem, sortItems, useItemTableControls, type ItemColumn, type ItemTableControls } from '../components/TidyItemTable';
 import { FeatureTables, featureSections } from './FeaturesTab';
@@ -72,6 +73,11 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
   const attacks = filter === 'all' || filter === 'attacks' ? attackSections(ctx,controls) : [];
   const inventory = filter === 'all' || filter === 'inventory' ? inventorySections(ctx, controls, sheet.inventory.filter(line => line.use !== undefined || line.scroll?.spell != null || line.charges !== undefined || line.spells !== undefined)) : [];
   const spells = filter === 'all' || filter === 'spells' ? characterSpellSections(ctx, controls) : [];
+  const rowCasting = useInlineSpellCasting(ctx, controls, spells);
+  const onCastRow = (key: string) => {
+    setSelectedSpellId(undefined);
+    rowCasting.toggle(key);
+  };
   const features = filter === 'all' || filter === 'features' ? featureSections(ctx, controls) : [];
   const keys = [...attacks.map(section=>section.key), ...inventory.map(s => s.key), ...spells.map(s => s.key), ...features.map(s => s.key)];
   const filters = [{ key: 'attacks', label: 'Ataques' }, { key: 'inventory', label: 'Itens' }, { key: 'spells', label: 'Magias' }, { key: 'features', label: 'Características' }] as const;
@@ -89,7 +95,7 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
     </ItemsActionBar>
     {canEdit && slots.rollToolbar && <div className="tidy5e-roll-toolbar-bar tidy5e-embedded-panel">{slots.rollToolbar({ ctx, targets })}</div>}
     <div className="tab-content">
-        <SheetPins ctx={ctx} tab="actions" search={controls.search} onCast={setSelectedSpellId} />
+        <SheetPins ctx={ctx} tab="actions" search={controls.search} onCast={spellId => { rowCasting.clear(); setSelectedSpellId(spellId); }} />
       {selectedSpellId !== undefined && canEdit && slots.castSpellForm && <div className="tidy5e-embedded-panel">
         <button type="button" className="button button-borderless button-icon-only" aria-label="Fechar conjuração" onClick={() => setSelectedSpellId(undefined)}><i className="fas fa-times" /></button>
         <div key={selectedSpellId}>{slots.castSpellForm({ ctx, spellId: selectedSpellId })}</div>
@@ -99,7 +105,7 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
         {controls.orderSections([
           ...attacks.map(section=>({key:section.key,content:<AttackTable ctx={ctx} controls={controls} section={section} />})),
           ...inventory.map(section => ({key:section.key,content:<InventoryTables ctx={ctx} controls={controls} sections={[section]} />})),
-          ...spells.map(section => ({key:section.key,content:<SpellTables ctx={ctx} controls={controls} sections={[section]} onCast={setSelectedSpellId} />})),
+          ...spells.map(section => ({key:section.key,content:<SpellTables ctx={ctx} controls={controls} sections={[section]} castingRowKey={rowCasting.key} onCastRow={onCastRow} />})),
           ...features.map(section => ({key:section.key,content:<FeatureTables ctx={ctx} controls={controls} sections={[section]} />})),
         ]).map(section => <Fragment key={section.key}>{section.content}</Fragment>)}
           {/* Death Saves Panel (when at 0 HP or active) */}

@@ -6,6 +6,9 @@ import { SheetPins } from '../components/SheetPins';
 import { GameIcon } from '../components/GameIcon';
 import { FavoriteAction, ItemsActionBar, TidyItemRow, TidyItemTable, matchesItem, useItemTableControls, type ItemTableControls, type ItemColumn } from '../components/TidyItemTable';
 import { useRef, useState } from 'react';
+import { useInlineSpellCasting } from '../features/use-inline-spell-casting';
+import { canCastSpellRow, spellCastRowKey } from '../spell-casting-row';
+import { InlineSpellCasting } from '../components/InlineSpellCasting';
 import { SpellSlotTracker } from '../components/SpellSlotTracker';
 import { spellSlotPools, assignSpellSlotHeaders, spellSlotIntent, type SpellSlotPool } from '../spell-slots';
 import { ABILITY_LABEL, nameOf, signed } from '../labels';
@@ -68,6 +71,12 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
     slots.concentrationControl !== undefined || slots.spellSlotsControl !== undefined || slots.castSpellForm !== undefined
   );
   const sections = characterSpellSections(ctx, controls, filter, sort);
+  const rowCasting = useInlineSpellCasting(ctx, controls, sections);
+  const onCastRow = (key: string) => {
+    setShowSlotDrawer(false);
+    setSelectedSpellId(undefined);
+    rowCasting.toggle(key);
+  };
   const hasPreparation = classes.some(sc => sc.preparedSpellIds !== undefined);
 
   return (
@@ -87,14 +96,14 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
         {hasSlotControls && (
           <button type="button" className={`button button-secondary button-toggle spellbook-casting-toggle${showSlotDrawer ? ' active' : ''}`}
             aria-expanded={showSlotDrawer}
-            onClick={() => { setShowSlotDrawer(v => !v); setSelectedSpellId(undefined); }}>
+            onClick={() => { rowCasting.clear(); setShowSlotDrawer(v => !v); setSelectedSpellId(undefined); }}>
             <i className={`fas fa-${showSlotDrawer ? 'times' : 'wand-sparkles'}`} />{' '}
             <span>{showSlotDrawer ? 'Fechar espaços' : 'Espaços & Conjurar'}</span>
           </button>
         )}
       </ItemsActionBar>
       <div className="tab-content">
-        <SheetPins ctx={ctx} tab="spellbook" search={controls.search} onCast={spellId => { setSelectedSpellId(spellId); setShowSlotDrawer(true); }} />
+        <SheetPins ctx={ctx} tab="spellbook" search={controls.search} onCast={spellId => { rowCasting.clear(); setSelectedSpellId(spellId); setShowSlotDrawer(true); }} />
         {showSlotDrawer && hasSlotControls && (
           <>
             {(slots.concentrationControl || slots.spellSlotsControl) && (
@@ -117,7 +126,7 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
             </span>
           </div>
         )}
-        <WizardPreparationTables ctx={ctx} controls={controls} sections={sections} onCast={spellId => { setSelectedSpellId(spellId); setShowSlotDrawer(true); }} />
+        <WizardPreparationTables ctx={ctx} controls={controls} sections={sections} castingRowKey={rowCasting.key} onCastRow={onCastRow} />
 
         {/* Port of ActorSpellbookFooter.svelte / SpellcastingClassSummaryCard.svelte.
             Native container queries select the expanded or compact card. */}
@@ -191,7 +200,8 @@ interface SpellTablesProps {
   ctx: TidyCharacterContext;
   controls: ItemTableControls;
   sections: SpellbookSection[];
-  onCast: (spellId: string) => void;
+  castingRowKey: string | undefined;
+  onCastRow: (key: string) => void;
 }
 
 interface PreparationControls {
@@ -257,7 +267,7 @@ function WizardPreparationEditor({ wizard, revision, allowed, ...props }: SpellT
   </>;
 }
 
-export function SpellTables({ ctx, controls, sections, onCast, preparation, showSlotHeaders = false }: SpellTablesProps & { preparation?: PreparationControls; showSlotHeaders?: boolean }) {
+export function SpellTables({ ctx, controls, sections, castingRowKey, onCastRow, preparation, showSlotHeaders = false }: SpellTablesProps & { preparation?: PreparationControls; showSlotHeaders?: boolean }) {
   const { sheetView, canEdit, slots } = ctx;
   const casting = ctx.sheet.spellcasting;
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
@@ -285,7 +295,7 @@ export function SpellTables({ ctx, controls, sections, onCast, preparation, show
     }
   };
   const tracker = (pool: SpellSlotPool) => <SpellSlotTracker pool={pool} canEdit={canEdit} busy={busySlots.has(pool.key)} onChange={change => { void changeSlot(pool, change); }} />;
-  const rowKeys = (section: SpellbookSection, spell: SpellbookSection['rows'][number]) => controls.actionKeys('spell', resolveRowActions(SPELL_ROW_ACTIONS, { cast: Boolean(spell.castable && canEdit && slots.castSpellForm && casting.canCast !== false), prepare: Boolean(preparation && isWizardPreparationRow(section.key, spell)) }));
+  const rowKeys = (section: SpellbookSection, spell: SpellbookSection['rows'][number]) => controls.actionKeys('spell', resolveRowActions(SPELL_ROW_ACTIONS, { cast: canCastSpellRow(spell, canEdit, Boolean(slots.castSpellForm), casting.canCast), prepare: Boolean(preparation && isWizardPreparationRow(section.key, spell)) }));
   return <>
     {slotError && <div role="alert">{slotError}</div>}
     {slotHeaders.filter(header => header.sectionKey === undefined).map(({ pool }) =>
@@ -302,13 +312,15 @@ export function SpellTables({ ctx, controls, sections, onCast, preparation, show
       return <TidyItemTable key={section.key} sectionKey={section.key} title={section.title} rows={section.rows} headerEnd={slotHeader && tracker(slotHeader.pool)}
     className={`spell-section${section.key.startsWith('spell:grant:') ? ' granted-spells' : ''}`} columns={SPELL_COLUMNS} controls={controls} actionWidthRems={actionWidth}
     renderRow={(spell, visible) => {
-      const key = JSON.stringify([section.key,spell.sourceKey,spell.id]);
+      const key = spellCastRowKey(section.key, spell);
       const open = expanded.has(key);
       const metadata = sheetView.spellDetails?.[spell.id];
       const description = sheetView.details?.[spell.id];
       const context = [spell.sourceLabel ?? section.title, spell.ritual ? 'Ritual' : '', spell.concentration ? 'Concentração' : '', spell.prepared === true ? 'Preparada' : spell.prepared === false ? 'Não preparada' : ''].filter(Boolean).join(' · ');
       const toggle = () => setExpanded(previous => { const next = new Set(previous); if (next.has(key)) next.delete(key); else next.add(key); return next; });
-      const cast = canEdit && slots.castSpellForm && spell.castable && casting.canCast !== false ? () => onCast(spell.id) : undefined;
+      const cast = canCastSpellRow(spell, canEdit, Boolean(slots.castSpellForm), casting.canCast) ? () => onCastRow(key) : undefined;
+      const castOpen = !!cast && castingRowKey === key;
+      const castForm = slots.castSpellForm;
       return <TidyItemRow key={key} id={spell.id} kind="spell" className="spellbook-entry" name={spell.name} icon="spell" image={metadata?.image ?? undefined}
         subtitle={context} expanded={open} onExpand={toggle} onUse={cast} columns={visible} actionWidthRems={actionWidth}
         cell={column => {
@@ -317,6 +329,9 @@ export function SpellTables({ ctx, controls, sections, onCast, preparation, show
           return <SpellCellValue column={key} value={metadata?.[key] ?? '—'} concentration={spell.concentration} ritual={spell.ritual} />;
         }}
         summary={description ?? 'Descrição não disponibilizada pelo Host.'}
+        afterRow={castOpen && castForm ? <InlineSpellCasting key={key} spellName={spell.name} onClose={() => onCastRow(key)}>
+          {castForm({ ctx, spellId: spell.id })}
+        </InlineSpellCasting> : undefined}
         actions={<RowActionsColumn keys={rowKeys(section, spell)} renderers={{
           prepare: () => preparation && <button type="button" className="tidy-table-button button button-borderless button-icon-only"
             aria-label={`Preparar magia: ${spell.name}`} aria-pressed={preparation.selected.has(spell.id)}
@@ -326,7 +341,7 @@ export function SpellTables({ ctx, controls, sections, onCast, preparation, show
           </button>,
           section: () => <SectionAssignmentAction controls={controls} id={'spell:'+spell.id} name={spell.name} />,
           favorite: () => <FavoriteAction active={ctx.favorites.has('spell:' + spell.id)} toggle={() => ctx.toggleFavorite('spell:' + spell.id)} />,
-          cast: () => <button type="button" className="button button-borderless button-icon-only" disabled={!cast} aria-label={`Opções de conjuração: ${spell.name}`} onClick={cast}><i className="fas fa-wand-sparkles" /></button>,
+          cast: () => <button type="button" className="button button-borderless button-icon-only" disabled={!cast} aria-expanded={castOpen} aria-label={`Opções de conjuração: ${spell.name}`} onClick={cast}><i className="fas fa-wand-sparkles" /></button>,
         }} />} />;
     }} />; })}</>;
 }
