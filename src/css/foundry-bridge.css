@@ -1516,3 +1516,75 @@
     padding-inline: var(--t5e-size-1x);
   }
 }
+
+
+/* Match the compact skill ability/context affordance in the native sheet. */
+.tidy5e-sheet.application.quadrone.character .sidebar .use-ability-list .skill-ability {
+  flex: 0 0 2.5rem;
+  gap: var(--t5e-size-halfx);
+  justify-content: flex-start;
+  padding: 0;
+  font: var(--t5e-font-label-medium);
+}
+.tidy5e-sheet.application.quadrone.character .sidebar .use-ability-list .skill-ability i {
+  font-size: var(--font-size-10);
+  color: var(--t5e-color-text-lightest);
+}
+.tidy5e-sheet.application.quadrone.character .sidebar .use-ability-list .modifier {
+  justify-content: flex-end;
+}
+.tidy5e-sheet.application.quadrone.character .sidebar .use-ability-list .passive {
+  justify-content: flex-end;
+  text-align: end;
+  font: var(--t5e-font-default-small);
+}
+.tidy5e-sheet.application.quadrone.character .sidebar .use-ability-list .use-ability-roll-button {
+  text-align: start;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tidy5e-sheet.application.quadrone.character .sidebar-tab-strip > button:last-child {
+  flex: 0 0 var(--t5e-field-size-default);
+}
+
+/* The native spellbook has small school glyphs, contiguous component letters
+ * and highlighted concentration/ritual tags. Use the existing host values. */
+.tidy5e-sheet.application.quadrone.character .spellbook .spell-school-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--t5e-color-text-gold-emphasis);
+  border: 1px solid var(--t5e-color-gold);
+  border-radius: 50%;
+  font-size: var(--font-size-11);
+}
+.tidy5e-sheet.application.quadrone.character .spellbook .spell-components {
+  display: inline-flex;
+  gap: 0;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  font: var(--t5e-font-label-medium);
+}
+.tidy5e-sheet.application.quadrone.character .spellbook .spell-component-special {
+  background: var(--t5e-component-card-lighter);
+  color: var(--t5e-color-text-gold-emphasis);
+  border-radius: var(--t5e-size-halfx);
+  padding-inline: 0.125rem;
+  margin-inline-start: 0.125rem;
+}
+.tidy5e-sheet.application.quadrone.character .spellbook .spell-column {
+  border-inline-end: var(--t5e-size-1) solid var(--t5e-table-row-divider);
+}
+.tidy5e-sheet.application.quadrone.character .spellbook .tidy-table-header-row .spell-column,
+.tidy5e-sheet.application.quadrone.character .spellbook .spell-column-roll {
+  border-inline-end: 0;
+}
+.tidy5e-sheet.application.quadrone.character .spellbook .spellbook-entry .spell-artwork {
+  outline-offset: -1px;
+}
+.tidy5e-sheet.application.quadrone.character .spellbook .spellbook-entry .item-name {
+  gap: 0;
+}

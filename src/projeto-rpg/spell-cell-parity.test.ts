@@ -1,0 +1,21 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+const source = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
+describe('Quadrone spell cell and skill presentation', () => {
+  it('uses only host-supplied school and component values', () => {
+    const spellbook = source('./tabs/SpellbookTab.tsx');
+    expect(spellbook).toContain('SCHOOL_ICONS[value.trim().toLowerCase()]');
+    expect(spellbook).toContain('spell-component-special');
+    expect(spellbook).toContain("metadata?.[key] ?? '—'");
+    expect(spellbook).toContain('concentration={spell.concentration}');
+    expect(spellbook).toContain('ritual={spell.ritual}');
+    expect(spellbook).toContain('data-tidy-item-type="spell"');
+  });
+  it('exposes the existing skill menu through the ability indicator', () => {
+    const sidebar = source('./TidySidebar.tsx');
+    expect(sidebar).toContain('button button-borderless skill-ability');
+    expect(sidebar).toContain('fa-angle-down');
+    expect(sidebar).toContain('buildSkillRollContextMenu');
+  });
+});
