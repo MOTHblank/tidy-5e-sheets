@@ -5443,7 +5443,7 @@ function Vi({ ctx: e, activeTab: t, onSelectTab: n, customTabs: r = [], sidebarE
 										})]
 									})
 								}), /* @__PURE__ */ m("div", {
-									className: "concentration flexcol aux-config",
+									className: "concentration aux-config",
 									children: [/* @__PURE__ */ m("div", {
 										className: "flexrow concentration-bonus",
 										children: [
@@ -5470,7 +5470,7 @@ function Vi({ ctx: e, activeTab: t, onSelectTab: n, customTabs: r = [], sidebarE
 										},
 										children: /* @__PURE__ */ p("span", {
 											className: "label font-label-medium color-text-gold",
-											children: "Conc."
+											children: "Concentração"
 										})
 									})]
 								})]
@@ -12305,50 +12305,56 @@ function ws({ ctx: e }) {
 							onChange: (e) => c(e.target.value)
 						})]
 					}),
-					/* @__PURE__ */ m("select", {
+					/* @__PURE__ */ m("div", {
+						className: "button-group flexrow spellbook-filters",
+						role: "group",
 						"aria-label": "Filtrar tipo de magia",
-						value: l,
-						onChange: (e) => {
-							let t = e.target.value;
-							(t === "all" || t === "ritual" || t === "concentration") && d(t);
-						},
 						children: [
-							/* @__PURE__ */ p("option", {
-								value: "all",
+							/* @__PURE__ */ p("button", {
+								type: "button",
+								className: `button button-secondary button-toggle${l === "all" ? " active" : ""}`,
+								"aria-pressed": l === "all",
+								onClick: () => d("all"),
 								children: "Todas"
 							}),
-							T.castable !== void 0 && /* @__PURE__ */ p("option", {
-								value: "ritual",
+							T.castable !== void 0 && /* @__PURE__ */ p("button", {
+								type: "button",
+								className: `button button-secondary button-toggle${l === "ritual" ? " active" : ""}`,
+								"aria-pressed": l === "ritual",
+								onClick: () => d("ritual"),
 								children: "Ritual"
 							}),
-							/* @__PURE__ */ p("option", {
-								value: "concentration",
+							/* @__PURE__ */ p("button", {
+								type: "button",
+								className: `button button-secondary button-toggle${l === "concentration" ? " active" : ""}`,
+								"aria-pressed": l === "concentration",
+								onClick: () => d("concentration"),
 								children: "Concentração"
 							})
 						]
 					}),
-					/* @__PURE__ */ m("select", {
-						"aria-label": "Ordenar magias",
-						value: h,
-						onChange: (e) => g(e.target.value === "name" ? "name" : "level"),
-						children: [/* @__PURE__ */ p("option", {
-							value: "level",
-							children: "Círculo"
-						}), /* @__PURE__ */ p("option", {
-							value: "name",
-							children: "Nome"
-						})]
+					/* @__PURE__ */ p("button", {
+						type: "button",
+						className: "button button-secondary button-icon-only spellbook-sort",
+						title: h === "level" ? "Ordenação: círculo. Clique para ordenar por nome." : "Ordenação: nome. Clique para ordenar por círculo.",
+						"aria-label": h === "level" ? "Ordenar magias por nome" : "Ordenar magias por círculo",
+						onClick: () => g((e) => e === "level" ? "name" : "level"),
+						children: /* @__PURE__ */ p("i", {
+							className: `fas ${h === "level" ? "fa-arrow-down-1-9" : "fa-arrow-down-a-z"}`,
+							"aria-hidden": "true"
+						})
 					}),
 					k && /* @__PURE__ */ m("button", {
 						type: "button",
-						className: `button button-small ${_ ? "button-primary" : "button-secondary"}`,
+						className: `button button-secondary button-toggle spellbook-casting-toggle${_ ? " active" : ""}`,
+						"aria-expanded": _,
 						onClick: () => {
 							v((e) => !e), b(void 0);
 						},
 						children: [
 							/* @__PURE__ */ p("i", { className: `fas fa-${_ ? "times" : "wand-sparkles"}` }),
 							" ",
-							_ ? "Fechar espaços" : "Espaços & Conjurar"
+							/* @__PURE__ */ p("span", { children: _ ? "Fechar espaços" : "Espaços & Conjurar" })
 						]
 					})
 				]
