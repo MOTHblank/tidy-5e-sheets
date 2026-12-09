@@ -11,6 +11,7 @@ import { TidyTooltip } from '../tooltips/TooltipPortal';
 import type { TidyTheme } from '../types';
 import { SheetWindow } from './SheetWindow';
 import { useTidySettingsStore } from '../settings/store';
+import { resolveContainerCurrencyEdit, type ContainerCurrencyDraft } from './container-currency';
 
 export interface TidyContainerSheetProps {
   container: TidyContainerSheetData;
@@ -55,7 +56,7 @@ function ContainerSheetInstance({
   const [activeTab, setActiveTab] = useState<ContainerTabId>('contents');
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
   const [search, setSearch] = useState('');
-  const [currencyDraft, setCurrencyDraft] = useState<{ key: keyof Currency; text: string; original: number } | null>(null);
+  const [currencyDraft, setCurrencyDraft] = useState<ContainerCurrencyDraft | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const { openMenu } = useTidyContextMenu();
   useTidyTheme({ id: container.id, documentName: 'Item', type: 'container' });
@@ -307,11 +308,8 @@ function ContainerSheetInstance({
                           onBlur={() => {
                             setCurrencyDraft(null);
                             if (!canEdit || !onUpdateCurrency || currencyDraft?.key !== key) return;
-                            if (currencyDraft.original !== container.currency[key]) return;
-                            const value = currencyDraft.text === '' ? 0 : Number(currencyDraft.text);
-                            if (Number.isSafeInteger(value) && value >= 0 && value !== container.currency[key]) {
-                              onUpdateCurrency({ ...container.currency, [key]: value });
-                            }
+                            const updated = resolveContainerCurrencyEdit(container.currency, currencyDraft);
+                            if (updated) onUpdateCurrency(updated);
                           }}
                         />
                         <span className={`denomination ${key}`}>{abbr}</span>
