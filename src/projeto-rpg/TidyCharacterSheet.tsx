@@ -509,7 +509,7 @@ function CharacterSheetInstance({
                 <div className="main-content">
                   <TidySidebar ctx={ctx} expanded={sidebarExpanded} />
 
-                  <div className="tidy-tab-contents">
+                  <div className={`tidy-tab-contents${activeTab === 'attributes' ? ' attributes' : ''}`}>
                     {activeTab === 'actions' && <ActionsTab ctx={ctx} />}
                     {activeTab === 'attributes' && <AttributesTab ctx={ctx} />}
                     {activeTab === 'inventory' && <InventoryTab ctx={ctx} />}

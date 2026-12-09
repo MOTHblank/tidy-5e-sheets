@@ -1461,3 +1461,9 @@
 .tidy5e-sheet.application.quadrone.character .spellbook .spellbook-footer .name {
   text-align: start;
 }
+
+/* Attributes CSS expects the Foundry tab-content container. The React
+ * wrapper is an extra level; provide the same named inline-size container. */
+.tidy5e-sheet.application.quadrone.character .tidy-tab-contents.attributes .tab-content {
+  container: tab-content / inline-size;
+}

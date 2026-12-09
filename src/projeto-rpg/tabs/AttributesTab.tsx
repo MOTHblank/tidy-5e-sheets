@@ -1,26 +1,28 @@
 import { useTidyContextMenu } from '../context-menu/FloatingContextMenu';
 import { buildFavoriteContextMenu } from '../context-menu/builders';
-import { PinCard, PillList } from '../components/QuadronePrimitives';
+import { PinCard } from '../components/QuadronePrimitives';
 import { useSheetPins } from '../features/sections-and-columns';
-import { conditionLabel, damageLabel, nameOf, senseLabel, signed } from '../labels';
+import { FiligreeCard } from '../components/FiligreeCard';
+import { GoldHeaderUnderline } from '../components/GoldHeaderUnderline';
+import { CharacterSkillsCards, CharacterTraitPills } from '../TidySidebar';
 import type { TidyCharacterContext } from '../types';
 
-/**
- * 1-to-1 React port of `CharacterAttributesTab.svelte` — dedicated overview of
- * Abilities, Saves, Speeds, Senses, Defenses, Proficiencies, Weapon Masteries, and Pinned Cards.
- */
+/** CharacterAttributesTab.svelte / SavingThrowsCard.svelte, upstream f4e01c7daae07fd1c2fd3b0f3bcf578914a75835. */
 export function AttributesTab({ ctx }: { ctx: TidyCharacterContext }) {
-  const { character, sheet, sheetView, canEdit, actions, setDetail, theme } = ctx;
-  const { names } = sheetView;
+  const { character, sheet, canEdit, actions, setDetail, theme } = ctx;
   const { openMenu } = useTidyContextMenu();
   const { pins, togglePin } = useSheetPins(character.id);
+  const middle = Math.ceil(ctx.abilities.length / 2);
+  const abilities = ctx.abilities.slice(0, middle).flatMap((ability, index) => {
+    const right = ctx.abilities[middle + index];
+    return right ? [ability, right] : [ability];
+  });
 
   return (
-    <div className="tidy-tab active" data-tab="attributes">
+    <div className="tidy-tab attributes active" data-tab="attributes">
       <div className="tab-content">
-        <div className="tidy-table-container">
-          {/* Pinned Cards Section */}
-          {pins.length > 0 && (
+        {/* Host-only pins remain available; not part of the native Attributes grid. */}
+                  {pins.length > 0 && (
             <section className="tidy-table" data-tidy-section-key="pins">
               <header className="tidy-table-header-row theme-dark">
                 <div className="tidy-table-header-cell header-label-cell primary">
@@ -64,179 +66,56 @@ export function AttributesTab({ ctx }: { ctx: TidyCharacterContext }) {
               </div>
             </section>
           )}
-
-          {/* Saving Throws & Ability Checks Summary */}
-          <section className="tidy-table" data-tidy-section-key="abilities-summary">
-            <header className="tidy-table-header-row theme-dark">
-              <div className="tidy-table-header-cell header-label-cell primary">
-                <h3>Atributos &amp; Salvaguardas</h3>
+        <div className="columns">
+          <div className="attributes-column">
+            <CharacterSkillsCards ctx={ctx} showFiligree />
+          </div>
+          <div className="attributes-column">
+            <FiligreeCard className="saving-throws card">
+              <div className="card-header use-ability-header flexrow">
+                <i className="fa-solid fa-shield-heart color-icon-diminished" />
+                <h3 className="font-label-medium">Salvaguardas</h3>
+                <span className="modifier-label color-text-lightest font-default-medium flexshrink">Mod.</span>
               </div>
-              <div className="tidy-table-header-cell" style={{ width: '4.5rem', justifyContent: 'center' }}>
-                Valor
-              </div>
-              <div className="tidy-table-header-cell" style={{ width: '5rem', justifyContent: 'center' }}>
-                Teste
-              </div>
-              <div className="tidy-table-header-cell" style={{ width: '5.5rem', justifyContent: 'center' }}>
-                Salvaguarda
-              </div>
-            </header>
-            <div className="item-table-body">
-              {ctx.abilities.map((ab) => (
-                <div key={ab.key} className="tidy-table-row flexrow" style={{ padding: '0.35rem 0.65rem', gap: '0.5rem' }}>
-                  <div className="flexrow flex1" style={{ gap: '0.45rem' }}>
-                    <span className="font-label-medium color-text-gold" style={{ width: '2.2rem' }}>
-                      {ab.abbr}
+              <ul className="saving-throws-ability-column unlist use-ability-list">
+                {abilities.map(ability => (
+                  <li key={ability.key} className="aux-config">
+                    <span className="proficiency" data-proficiency={ability.saveProficient ? 1 : 0}
+                      title={ability.saveProficient ? 'Proficiente' : 'Sem proficiência'}>
+                      <i className={ability.saveProficient ? 'fas fa-circle' : 'far fa-circle'} />
                     </span>
-                    <span className="font-label-medium color-text-default">{ab.label}</span>
-                    {ab.saveProficient && (
-                      <span className="pill pill-small color-text-gold">Proficiente</span>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    className="unbutton font-data-medium"
-                    style={{ width: '4.5rem', textAlign: 'center' }}
-                    onClick={() => {
-                      setDetail({ title: ab.label, stat: ab.stat, signedTotal: false });
-                    }}
-                  >
-                    {ab.score}
-                  </button>
-                  <button
-                    type="button"
-                    className="button button-secondary button-small"
-                    style={{ width: '5rem', justifyContent: 'center' }}
-                    disabled={!canEdit}
-                    onClick={() => {
-                      actions.rollAbility(ab.key);
-                    }}
-                  >
-                    {ab.mod.sign}
-                    {ab.mod.value}
-                  </button>
-                  <button
-                    type="button"
-                    className="button button-secondary button-small"
-                    style={{ width: '5.5rem', justifyContent: 'center' }}
-                    disabled={!canEdit}
-                    onClick={() => {
-                      actions.rollSave(ab.key);
-                    }}
-                  >
-                    {ab.save.sign}
-                    {ab.save.value}
-                  </button>
+                    <button type="button" className="button button-borderless use-ability-roll-button" disabled={!canEdit}
+                      data-tidy-sheet-part="ability-save-roller" onClick={() => actions.rollSave(ability.key)}>{ability.label}</button>
+                    <button type="button" className="modifier button button-borderless"
+                      title="Ver a conta" onClick={() => setDetail({ title: ability.label, stat: ability.saveStat, signedTotal: true })}>
+                      <span className="font-label-medium color-text-lightest">{ability.save.sign}</span>
+                      <span className="font-data-medium">{ability.save.value}</span>
+                    </button>
+                  </li>
+                ))}
+                {(sheet.spellcasting.classes.length > 0 || sheet.spellcasting.granted.length > 0) && (
+                  <li className="aux-config">
+                    <i className={ctx.isConcentrating ? 'active-concentration-icon fas fa-arrow-rotate-left fa-spin fa-spin-reverse' : 'fas fa-head-side-brain color-text-gold'} aria-hidden="true" />
+                    <button type="button" className="button button-borderless use-ability-roll-button" disabled={!canEdit}
+                      onClick={() => actions.rollConcentration()}>Concentração{ctx.isConcentrating ? ' (Ativa)' : ''}</button>
+                    <span className="modifier">
+                      <span className="font-label-medium color-text-lightest">{ctx.concentrationSave.sign}</span>
+                      <span className="font-data-medium">{ctx.concentrationSave.value}</span>
+                    </span>
+                  </li>
+                )}
+              </ul>
+            </FiligreeCard>
+            <section className="character-traits">
+              <div className="flexrow space-between character-traits-header">
+                <div className="character-traits-title">
+                  <h3 className="font-title-small">Traços do Personagem</h3>
+                  <GoldHeaderUnderline />
                 </div>
-              ))}
-            </div>
-          </section>
-
-          {/* Defenses & Movement */}
-          <section className="tidy-table" data-tidy-section-key="defenses-movement">
-            <header className="tidy-table-header-row theme-dark">
-              <div className="tidy-table-header-cell header-label-cell primary">
-                <h3>Deslocamentos, Sentidos &amp; Defesas</h3>
               </div>
-            </header>
-            <div className="item-table-body" style={{ padding: '0.6rem', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-              <div>
-                <h4 className="font-weight-label color-text-gold" style={{ marginBottom: '0.25rem' }}>
-                  Deslocamentos
-                </h4>
-                <PillList items={ctx.speeds.map((s) => `${s.label}: ${s.value} ${s.units}`)} />
-              </div>
-
-              {sheet.senses.length > 0 && (
-                <div>
-                  <h4 className="font-weight-label color-text-gold" style={{ marginBottom: '0.25rem' }}>
-                    Sentidos
-                  </h4>
-                  <PillList items={sheet.senses.map((s) => `${senseLabel(s.sense)} ${s.range} ft`)} />
-                </div>
-              )}
-
-              {sheet.defenses.resistances.length > 0 && (
-                <div>
-                  <h4 className="font-weight-label color-text-gold" style={{ marginBottom: '0.25rem' }}>
-                    Resistências
-                  </h4>
-                  <PillList items={sheet.defenses.resistances.map((r) => damageLabel(r.damageType))} />
-                </div>
-              )}
-
-              {(sheet.defenses.damageImmunities.length > 0 ||
-                sheet.defenses.conditionImmunities.length > 0) && (
-                <div>
-                  <h4 className="font-weight-label color-text-gold" style={{ marginBottom: '0.25rem' }}>
-                    Imunidades
-                  </h4>
-                  <PillList
-                    items={[
-                      ...sheet.defenses.damageImmunities.map((r) => damageLabel(r.damageType)),
-                      ...sheet.defenses.conditionImmunities.map((c) => conditionLabel(c.condition)),
-                    ]}
-                  />
-                </div>
-              )}
-
-              {sheet.defenses.vulnerabilities.length > 0 && (
-                <div>
-                  <h4 className="font-weight-label color-text-gold" style={{ marginBottom: '0.25rem' }}>
-                    Vulnerabilidades
-                  </h4>
-                  <PillList items={sheet.defenses.vulnerabilities.map((v) => damageLabel(v.damageType))} />
-                </div>
-              )}
-            </div>
-          </section>
-
-          {/* Proficiencies & Weapon Masteries */}
-          <section className="tidy-table" data-tidy-section-key="proficiencies">
-            <header className="tidy-table-header-row theme-dark">
-              <div className="tidy-table-header-cell header-label-cell primary">
-                <h3>Proficiências &amp; Maestrias</h3>
-              </div>
-            </header>
-            <div className="item-table-body" style={{ padding: '0.6rem', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-              <div className="flexrow" style={{ gap: '0.5rem' }}>
-                <span className="font-label-medium color-text-gold">Bônus de Proficiência:</span>
-                <strong className="font-data-medium">{signed(sheet.proficiencyBonus)}</strong>
-              </div>
-              {sheet.proficiencies.armor.length > 0 && (
-                <div>
-                  <h4 className="font-weight-label color-text-gold" style={{ marginBottom: '0.25rem' }}>
-                    Armaduras
-                  </h4>
-                  <PillList items={sheet.proficiencies.armor.map((id) => nameOf(id, names))} />
-                </div>
-              )}
-              {sheet.proficiencies.weapons.length > 0 && (
-                <div>
-                  <h4 className="font-weight-label color-text-gold" style={{ marginBottom: '0.25rem' }}>
-                    Armas
-                  </h4>
-                  <PillList items={sheet.proficiencies.weapons.map((id) => nameOf(id, names))} />
-                </div>
-              )}
-              {sheet.weaponMasteries.length > 0 && (
-                <div>
-                  <h4 className="font-weight-label color-text-gold" style={{ marginBottom: '0.25rem' }}>
-                    Maestrias de Armas
-                  </h4>
-                  <PillList items={sheet.weaponMasteries.map((id) => nameOf(id, names))} />
-                </div>
-              )}
-              {sheet.proficiencies.languages.length > 0 && (
-                <div>
-                  <h4 className="font-weight-label color-text-gold" style={{ marginBottom: '0.25rem' }}>
-                    Idiomas
-                  </h4>
-                  <PillList items={sheet.proficiencies.languages.map((id) => nameOf(id, names))} />
-                </div>
-              )}
-            </div>
-          </section>
+              <CharacterTraitPills ctx={ctx} includeIdentity />
+            </section>
+          </div>
         </div>
       </div>
     </div>
