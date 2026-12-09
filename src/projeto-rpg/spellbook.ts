@@ -12,6 +12,8 @@ export interface SpellbookRow {
   concentration: boolean;
   castable: boolean;
   prepared: boolean | undefined;
+  sourceLabel?: string;
+  sourceKey?: string;
 }
 export interface SpellbookSection {
   key: string;
@@ -85,5 +87,6 @@ export function toggleWizardPreparation(known: readonly string[], limit: number,
 }
 
 export function isWizardPreparationRow(sectionKey: string, row: SpellbookRow): boolean {
-  return (sectionKey === 'spell:class:wizard' || sectionKey.startsWith('spell:class:wizard:')) && row.prepared !== undefined;
+  const sourceKey = row.sourceKey ?? sectionKey;
+  return (sourceKey === 'spell:class:wizard' || sourceKey.startsWith('spell:class:wizard:')) && row.prepared !== undefined;
 }

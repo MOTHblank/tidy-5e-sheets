@@ -1,3 +1,5 @@
+import { applyCustomSections } from '../features/custom-item-sections';
+import { SectionAssignmentAction } from '../components/SectionAssignmentAction';
 import { RowActionsColumn } from '../components/RowActionsColumn';
 import { resolveRowActions, getRowActionWidthRems, ATTACK_ROW_ACTIONS } from '../features/row-actions';
 import { SheetPins } from '../components/SheetPins';
@@ -15,13 +17,17 @@ const ATTACK_COLUMNS: readonly ItemColumn[] = [
   { key: 'range', label: 'Alcance', widthRems: 5, priority: 1 },
 ];
 type Attack = TidyCharacterContext['sheet']['attacks'][number];
-function AttackTable({ ctx, controls, rows }: { ctx: TidyCharacterContext; controls: ItemTableControls; rows: Attack[] }) {
+function attackSections(ctx:TidyCharacterContext,controls:ItemTableControls) {
+  return applyCustomSections([{key:'attacks',title:'Ataques',rows:[...ctx.sheet.attacks]}],'attack',controls.customSections.assignments,row=>'attack:'+row.instanceId).map(section=>({...section,rows:sortItems(section.rows.filter(row=>matchesItem(controls.search,row.name,section.title)),controls.sort,row=>row.name)})).filter(section=>section.rows.length);
+}
+function AttackTable({ ctx, controls, section }: { ctx: TidyCharacterContext; controls: ItemTableControls; section: ReturnType<typeof attackSections>[number] }) {
   const { roller, setDetail, sheet } = ctx;
+  const { rows } = section;
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const rowKeys = controls.actionKeys('attack', resolveRowActions(ATTACK_ROW_ACTIONS, roller !== undefined));
   const actionWidth = getRowActionWidthRems(rows, () => rowKeys);
   const attackAction = sheet.attackAction;
-  return <TidyItemTable sectionKey="attacks" title={<>Ataques{attackAction && attackAction.attacks > 1 ? ' · ' + attackAction.attacks + ' por ação' : ''}</>}
+  return <TidyItemTable sectionKey={section.key} title={<>{section.title}{section.key === 'attacks' && attackAction && attackAction.attacks > 1 ? ' · ' + attackAction.attacks + ' por ação' : ''}</>}
     rows={rows} columns={ATTACK_COLUMNS} controls={controls} actionWidthRems={actionWidth} renderRow={(a, visible) => {
       const bonus = a.damage.bonus.total;
       const damageText = `${a.damage.dice}${bonus !== 0 ? signed(bonus) : ''} ${damageLabel(a.damage.type).toLowerCase()}`;
@@ -42,6 +48,7 @@ function AttackTable({ ctx, controls, rows }: { ctx: TidyCharacterContext; contr
         cell={key => key === 'roll' ? <button type="button" className="button button-borderless" onClick={() => setDetail({ title: 'Ataque: ' + a.name, stat: a.attack, signedTotal: true })}>{signed(a.attack.total)}</button> :
           key === 'formula' ? <button type="button" className="button button-borderless" onClick={() => setDetail({ title: 'Dano: ' + a.name, stat: a.damage.bonus, signedTotal: true })}>{damageText} {extra}</button> : reach}
         actions={<RowActionsColumn keys={rowKeys} renderers={{
+          section: () => <SectionAssignmentAction controls={controls} id={favKey} name={a.name} />,
           favorite: () => <FavoriteAction active={ctx.favorites.has(favKey)} toggle={() => ctx.toggleFavorite(favKey)} />,
           attack: () => <button type="button" className="button button-borderless button-icon-only" aria-label="atacar" title="Rolar ataque" onClick={() => roller?.attack(a)}><i className="fas fa-dice-d20" /></button>,
           damage: () => <button type="button" className="button button-borderless button-icon-only" aria-label="Rolar dano" onClick={() => roller?.damage(a.instanceId, false)}><i className="fas fa-dice" /></button>,
@@ -62,15 +69,15 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
   const targets = Object.values(view.state.tokens).filter(t => t.mapId === view.state.activeMapId && t.characterId !== character.id).map(t => ({ id: t.id, name: t.name }));
   const currentHp = currentHitPoints(sheet.hpMax.total, character.hp);
   const hasResourceSlots = slots.hitDiceControl !== undefined || slots.resourcesControl !== undefined || slots.heldInspiration !== undefined;
-  const attacks = filter === 'all' || filter === 'attacks' ? sortItems(sheet.attacks.filter(a => matchesItem(controls.search, a.name)), controls.sort, a => a.name) : [];
+  const attacks = filter === 'all' || filter === 'attacks' ? attackSections(ctx,controls) : [];
   const inventory = filter === 'all' || filter === 'inventory' ? inventorySections(ctx, controls, sheet.inventory.filter(line => line.use !== undefined || line.scroll?.spell != null || line.charges !== undefined || line.spells !== undefined)) : [];
   const spells = filter === 'all' || filter === 'spells' ? characterSpellSections(ctx, controls) : [];
   const features = filter === 'all' || filter === 'features' ? featureSections(ctx, controls) : [];
-  const keys = [...(attacks.length ? ['attacks'] : []), ...inventory.map(s => s.key), ...spells.map(s => s.key), ...features.map(s => s.key)];
+  const keys = [...attacks.map(section=>section.key), ...inventory.map(s => s.key), ...spells.map(s => s.key), ...features.map(s => s.key)];
   const filters = [{ key: 'attacks', label: 'Ataques' }, { key: 'inventory', label: 'Itens' }, { key: 'spells', label: 'Magias' }, { key: 'features', label: 'Características' }] as const;
   return <div className="tidy-tab actions active" data-tab="actions">
     <ItemsActionBar controls={controls} sectionKeys={keys} configSections={[
-      ...(sheet.attacks.length ? [{key:'attacks',label:'Ataques'}] : []),
+      ...attackSections(ctx,{...controls,search:''}).map(section=>({key:section.key,label:section.title})),
       ...inventorySections(ctx, {...controls,search:''}, sheet.inventory.filter(line => line.use !== undefined || line.scroll?.spell != null || line.charges !== undefined || line.spells !== undefined)).map(section => ({key:section.key,label:section.title})),
       ...characterSpellSections(ctx, {...controls,search:''}).map(section => ({key:section.key,label:section.title})),
       ...featureSections(ctx, {...controls,search:''}).map(section => ({key:section.key,label:section.title})),
@@ -90,7 +97,7 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
       <div className="tidy-table-container">
         {keys.length === 0 && <div className="empty-state-container empty-state-description">Nenhuma ação encontrada.</div>}
         {controls.orderSections([
-          ...(attacks.length ? [{key:'attacks',content:<AttackTable ctx={ctx} controls={controls} rows={attacks} />}] : []),
+          ...attacks.map(section=>({key:section.key,content:<AttackTable ctx={ctx} controls={controls} section={section} />})),
           ...inventory.map(section => ({key:section.key,content:<InventoryTables ctx={ctx} controls={controls} sections={[section]} />})),
           ...spells.map(section => ({key:section.key,content:<SpellTables ctx={ctx} controls={controls} sections={[section]} onCast={setSelectedSpellId} />})),
           ...features.map(section => ({key:section.key,content:<FeatureTables ctx={ctx} controls={controls} sections={[section]} />})),

@@ -50,6 +50,9 @@ export function actionPartition(keys: readonly string[], list: LayoutList | unde
   return orderedEntries(keys.map(key => ({key})), list, true).map(entry => entry.key);
 }
 export function sectionDomain(key: string): TableDomain {
+  if (key.startsWith('custom:attack:')) return 'attack';
+  if (key.startsWith('custom:spell:')) return 'spell';
+  if (key.startsWith('custom:feature:')) return 'feature';
   if (key === 'attacks') return 'attack';
   if (key.startsWith('spell:')) return 'spell';
   if (key.startsWith('feature:')) return 'feature';
@@ -65,6 +68,6 @@ export const COLUMN_OPTIONS: Record<TableDomain, LayoutEntry[]> = {
   feature: [],
 };
 export const ACTION_LABELS: Record<string, string> = {
-  favorite:'Favorito', inspect:'Inspecionar', read:'Ler pergaminho', use:'Usar', equip:'Equipar', attune:'Sintonizar', remove:'Remover',
+  section:'Escolher seção', favorite:'Favorito', inspect:'Inspecionar', read:'Ler pergaminho', use:'Usar', equip:'Equipar', attune:'Sintonizar', remove:'Remover',
   attack:'Atacar', damage:'Rolar dano', critical:'Rolar dano crítico', cast:'Conjurar', prepare:'Preparar magia',
 };

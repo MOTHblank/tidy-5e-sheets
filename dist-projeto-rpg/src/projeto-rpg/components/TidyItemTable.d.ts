@@ -23,6 +23,12 @@ export declare function useItemTableControls(documentId: string, tab: string): {
     tab: string;
     layout: import("../features/table-layout").TableLayout;
     updateLayout: (transform: (value: import("../features/table-layout").TableLayout) => import("../features/table-layout").TableLayout) => void;
+    customSections: {
+        assignments: Record<string, string>;
+        sectionOrder: string[];
+        assignSection: (entryId: string, sectionName: string | null) => void;
+        setSectionOrder: (order: string[]) => void;
+    };
     orderSections: <T extends {
         key: string;
     }>(entries: readonly T[]) => T[];

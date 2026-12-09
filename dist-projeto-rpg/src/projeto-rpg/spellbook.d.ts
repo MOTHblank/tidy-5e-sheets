@@ -10,6 +10,8 @@ export interface SpellbookRow {
     concentration: boolean;
     castable: boolean;
     prepared: boolean | undefined;
+    sourceLabel?: string;
+    sourceKey?: string;
 }
 export interface SpellbookSection {
     key: string;
