@@ -1,0 +1,10 @@
+import type { TidyItemActivity, TidyItemAdvancement } from '../../host-api';
+type EditorProps<T> = {
+    entries: readonly T[];
+    entry?: T | undefined;
+    onSave: (entries: T[]) => void;
+    onCancel: () => void;
+};
+export declare function ActivityEditor({ entries, entry, onSave, onCancel }: EditorProps<TidyItemActivity>): import("react").JSX.Element;
+export declare function AdvancementEditor({ entries, entry, onSave, onCancel }: EditorProps<TidyItemAdvancement>): import("react").JSX.Element;
+export {};
