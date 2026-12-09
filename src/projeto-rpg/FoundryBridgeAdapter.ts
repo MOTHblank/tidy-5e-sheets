@@ -2,6 +2,7 @@ import ptBr from '../../public/lang/pt-BR.json';
 import {
   type Ability,
   type BiographyEdit,
+  type JournalDraft,
   type Currency,
   type DeathSaves,
   type ImportedAsset,
@@ -120,6 +121,18 @@ export class FoundryBridgeAdapter {
 
   updateBiography(characterId: string, edits: readonly BiographyEdit[]): Promise<string | null> {
     return this.dispatch({ kind: 'character.biography', data: { characterId, edits } });
+  }
+
+  createJournalEntry(characterId: string, entry: JournalDraft): Promise<string | null> {
+    return this.dispatch({ kind: 'journal.create', data: { characterId, entry } });
+  }
+
+  updateJournalEntry(characterId: string, entryId: string, expectedRevision: number, entry: JournalDraft): Promise<string | null> {
+    return this.dispatch({ kind: 'journal.update', data: { characterId, entryId, expectedRevision, entry } });
+  }
+
+  removeJournalEntry(characterId: string, entryId: string, expectedRevision: number): Promise<string | null> {
+    return this.dispatch({ kind: 'journal.remove', data: { characterId, entryId, expectedRevision } });
   }
 
   setCharacterPortrait(characterId: string, portrait: string | null): Promise<string | null> {

@@ -116,6 +116,10 @@ export type BiographyField = typeof BIOGRAPHY_FIELDS[number];
 export type CharacterBiography = Partial<Record<BiographyField, string>>;
 export interface BiographyEdit { field: BiographyField; expected: string; value: string }
 
+export type JournalVisibility = 'private' | 'shared';
+export interface JournalDraft { title: string; content: string; visibility: JournalVisibility }
+export interface CharacterJournalEntry extends JournalDraft { id: string; revision: number; updatedAt: number }
+
 export interface SessionCharacter {
   id: string;
   name: string;
@@ -123,6 +127,8 @@ export interface SessionCharacter {
   portrait?: string | null;
   /** Private to the owner and GM; absent on older hosts or unauthorized views. */
   biography?: CharacterBiography;
+  /** The Host filters this list for the current viewer. */
+  journal?: readonly CharacterJournalEntry[];
   baseScores: { method: string; scores: Record<Ability, number> } | null;
   hp: { damage: number; temp: number };
   hitDiceSpent: Readonly<Partial<Record<string, number>>>;
@@ -618,6 +624,7 @@ export interface TidyActorLimitedData {
   subtitle?: string;
   appearance?: string;
   biography?: string;
+  sharedJournal?: readonly CharacterJournalEntry[];
 }
 
 export type SheetRollTarget =
@@ -649,6 +656,9 @@ export interface ImportedAsset {
 export type ProjetoRpgIntent =
   | { kind: 'character.update'; data: { characterId: string; name?: string; portrait?: string | null } }
   | { kind: 'character.biography'; data: { characterId: string; edits: readonly BiographyEdit[] } }
+  | { kind: 'journal.create'; data: { characterId: string; entry: JournalDraft } }
+  | { kind: 'journal.update'; data: { characterId: string; entryId: string; expectedRevision: number; entry: JournalDraft } }
+  | { kind: 'journal.remove'; data: { characterId: string; entryId: string; expectedRevision: number } }
   | { kind: 'character.remove'; data: { characterId: string } }
   | {
       kind: 'hp.change';

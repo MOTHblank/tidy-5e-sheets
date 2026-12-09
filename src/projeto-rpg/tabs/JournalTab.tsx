@@ -4,6 +4,7 @@ import { useTidyContextMenu } from '../context-menu/FloatingContextMenu';
 import { buildJournalContextMenu } from '../context-menu/builders';
 import type { TidyCharacterContext } from '../types';
 import { scopedStorageKey } from '../persistence-scope';
+import { SyncedJournalTab } from './SyncedJournalTab';
 
 export interface JournalEntry {
   id: string;
@@ -17,7 +18,12 @@ function loadEntries(key: string): JournalEntry[] {
     const raw = globalThis.localStorage?.getItem(key);
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as JournalEntry[]) : [];
+    if (!Array.isArray(parsed)) return [];
+    return (parsed as unknown[]).filter((entry): entry is JournalEntry => {
+      if (typeof entry !== 'object' || entry === null) return false;
+      const value = entry as Record<string, unknown>;
+      return typeof value.id === 'string' && typeof value.title === 'string' && typeof value.content === 'string' && typeof value.updatedAt === 'string';
+    });
   } catch {
     return [];
   }
@@ -28,6 +34,12 @@ function loadEntries(key: string): JournalEntry[] {
  * with search, inline reader/editor, and context menu actions.
  */
 export function JournalTab({ ctx }: { ctx: TidyCharacterContext }) {
+  if (ctx.character.journal !== undefined) return <SyncedJournalTab ctx={ctx} />;
+  if (!ctx.canEdit) return <p className="color-text-lighter">Diário indisponível.</p>;
+  return <LegacyJournalTab ctx={ctx} />;
+}
+
+function LegacyJournalTab({ ctx }: { ctx: TidyCharacterContext }) {
   const { character, canEdit, theme } = ctx;
   const storageKey = scopedStorageKey('vtt:tidy5e:journal', {
     campaignId: ctx.view.state.campaign.id,
@@ -80,6 +92,7 @@ export function JournalTab({ ctx }: { ctx: TidyCharacterContext }) {
 
   return (
     <div className="tidy-tab active" data-tab="journal">
+      <p className="tidy5e-stub-banner">Host anterior: as anotações ficam apenas neste navegador.</p>
       <SearchActionBar
         value={search}
         placeholder="Buscar no diário…"
