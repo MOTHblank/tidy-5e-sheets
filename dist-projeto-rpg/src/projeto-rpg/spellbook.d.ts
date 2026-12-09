@@ -18,4 +18,9 @@ export interface SpellbookSection {
 }
 /** Preserve the host's sources and choices; never infer prepared spells or slot costs. */
 export declare function spellbookSections(casting: Spellcasting, names: Record<string, string>, search: string, filter: SpellFilter, sort: SpellSort, presentation?: Readonly<Record<string, TidySpellPresentation>>): SpellbookSection[];
+/** The host accepts a complete, unique selection of exactly this size. */
+export declare function wizardPreparationLimit(known: readonly string[], limit: number): number;
+export declare function wizardPreparationSelection(known: readonly string[], limit: number, selected: ReadonlySet<string>): string[] | undefined;
+export declare function toggleWizardPreparation(known: readonly string[], limit: number, selected: ReadonlySet<string>, id: string): ReadonlySet<string>;
+export declare function isWizardPreparationRow(sectionKey: string, row: SpellbookRow): boolean;
 export {};

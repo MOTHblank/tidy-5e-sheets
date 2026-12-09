@@ -112,6 +112,12 @@ export interface SessionCharacter {
         pact: number;
         created?: Readonly<Partial<Record<string, number>>>;
     };
+    /** Revisioned wizard preparation, absent for legacy characters/hosts. */
+    wizardPreparation?: {
+        spellIds: readonly string[];
+        revision: number;
+        canChange: boolean;
+    };
     resourcesSpent: Readonly<Partial<Record<string, number>>>;
     inspiration: HeldInspirationState | null;
     heroicInspiration?: boolean;
@@ -1315,6 +1321,13 @@ export type ProjetoRpgIntent = {
             tokenId: string;
         };
         condition: string;
+    };
+} | {
+    kind: 'spell.prepare_wizard';
+    data: {
+        characterId: string;
+        expectedRevision: number;
+        spellIds: readonly string[];
     };
 } | {
     kind: 'death.set';
