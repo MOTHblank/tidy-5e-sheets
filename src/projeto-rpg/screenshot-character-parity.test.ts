@@ -11,8 +11,9 @@ describe('character screenshot parity', () => {
     expect(spellbook).toContain('metadata?.image');
     expect(spellbook).toContain('aria-expanded={!collapsed.has(section.key)}');
   });
-  it('renders native framed skill cards and a compact character mode toggle', () => {
-    expect(source('./TidySidebar.tsx')).toContain('filigree corner');
+  it('renders native unframed sidebar cards and a compact character mode toggle', () => {
+    expect(source('./TidySidebar.tsx')).toContain('className="skills card"');
+    expect(source('./TidySidebar.tsx')).not.toContain('filigree corner');
     expect(source('./TidyCharacterSheet.tsx')).toContain('character-mode-toggle');
   });
 });
