@@ -91,9 +91,9 @@ export function ItemsActionBar({ controls, sectionKeys, configSections, children
 function widthStyle(widthRems: number): CSSProperties {
   return { '--tidy-table-column-width': widthRems + 'rem' } as CSSProperties;
 }
-export function TidyItemTable<T>({ sectionKey, title, rows, columns = [], actionWidthRems = 0, controls, renderRow, className = '', empty }: {
+export function TidyItemTable<T>({ sectionKey, title, rows, columns = [], actionWidthRems = 0, controls, renderRow, className = '', empty, headerEnd }: {
   sectionKey: string; title: ReactNode; rows: readonly T[]; columns?: readonly ItemColumn[]; actionWidthRems?: number; controls: ItemTableControls;
-  renderRow: (row: T, columns: readonly ItemColumn[], index: number) => ReactNode; className?: string; empty?: ReactNode;
+  renderRow: (row: T, columns: readonly ItemColumn[], index: number) => ReactNode; className?: string; empty?: ReactNode; headerEnd?: ReactNode;
 }) {
   const ref = useRef<HTMLElement>(null);
   const width = useResizeWidth(ref);
@@ -109,6 +109,7 @@ export function TidyItemTable<T>({ sectionKey, title, rows, columns = [], action
           <i className="fas fa-angle-right" aria-hidden="true" />
         </button>
         <h3>{title}</h3><span className="table-header-count">{rows.length}</span>
+        {headerEnd}
       </div>
       {visible.map(column => <div key={column.key} className="tidy-table-header-cell" data-tidy-column-key={column.key} style={widthStyle(column.widthRems)}>{column.label}</div>)}
       {actionWidthRems > 0 && <div className="tidy-table-header-cell header-cell-actions" data-tidy-column-key="row-actions" style={widthStyle(actionWidthRems)} />}
