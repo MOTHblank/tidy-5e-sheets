@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { Fragment, type CSSProperties, useEffect, useRef, useState } from 'react';
 import type { ProjetoRpgTabDefinition } from './ProjetoRpgTidyApi';
 import { MAX_EXHAUSTION_LEVEL } from './labels';
 import { useTidySetting } from './settings/store';
@@ -121,7 +121,7 @@ export function TidyHeader({
   const hasHeroicInspiration = character.heroicInspiration === true;
 
   return (
-    <header ref={headerRef} className="sheet-header flexcol theme-dark">
+    <header ref={headerRef} className="sheet-header flexcol">
       <div className="sheet-header-content flexrow">
         <div className="actor-details-container flexcol">
           {/* Context Row: Name + Rest buttons + Subtitle + Inspiration + Level/PB */}
@@ -153,7 +153,26 @@ export function TidyHeader({
                   />
                 ) : (
                   <h1 className="actor-name flex1" data-tidy-sheet-part="actor-name" title={character.name}>
-                    <span>{character.name}</span>
+                    <a
+                      className="cursor highlight-on-hover"
+                      role="button"
+                      tabIndex={0}
+                      aria-label="Copiar nome do personagem"
+                      onClick={() => {
+                        void (async () => {
+                          try { await navigator.clipboard.writeText(character.name); }
+                          catch { ctx.setErrorBanner('Não foi possível copiar o nome.'); }
+                        })();
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          e.currentTarget.click();
+                        }
+                      }}
+                    >
+                      {character.name}
+                    </a>
                   </h1>
                 )}
 
@@ -191,31 +210,34 @@ export function TidyHeader({
               <div className="actor-details-subtitle-row" data-tidy-sheet-part="actor-details-row">
                 <div className="actor-subtitle flexrow" data-tidy-sheet-part="subtitle-row">
                   {ctx.speeds.map((sp) => (
-                    <span key={sp.key} className="speed main-speed flexrow" style={{ gap: '0.25rem' }}>
-                      <button
-                        type="button"
-                        className="unbutton flexrow"
-                        style={{ gap: '0.2rem' }}
-                        title="Ver origem do deslocamento"
-                        onClick={() => {
-                          if (sp.stat) setDetail({ title: sp.label, stat: sp.stat, signedTotal: false });
-                        }}
-                      >
-                        <span className="color-text-gold font-label-medium">{sp.label}</span>
-                        <span className="color-text-default font-data-medium">{sp.value}</span>
-                        <span className="color-text-lighter font-label-medium">{sp.units}</span>
-                      </button>
+                    <Fragment key={sp.key}>
+                      <span className="speed main-speed">
+                        <button
+                          type="button"
+                          className="unbutton"
+                          title="Ver origem do deslocamento"
+                          onClick={() => {
+                            if (sp.stat) setDetail({ title: sp.label, stat: sp.stat, signedTotal: false });
+                          }}
+                        >
+                          <span className="color-text-gold font-label-medium">{sp.label}</span>{' '}
+                          <span className="color-text-default font-data-medium">{sp.value}</span>{' '}
+                          <span className="color-text-lighter font-label-medium">{sp.units}</span>
+                        </button>
+                      </span>
                       <div className="divider-dot" />
-                    </span>
+                    </Fragment>
                   ))}
 
                   {ctx.senses.map((sense) => (
-                    <span key={sense.key} className="sense main-sense hide-under-600 flexrow" style={{ gap: '0.25rem' }}>
-                      <span className="color-text-gold font-label-medium">{sense.label}</span>
-                      <span className="color-text-default font-data-medium">{sense.value}</span>
-                      <span className="color-text-lighter font-label-medium">{sense.units}</span>
-                      <div className="divider-dot" />
-                    </span>
+                    <Fragment key={sense.key}>
+                      <span className="sense main-sense hide-under-600">
+                        <span className="color-text-gold font-label-medium">{sense.label}</span>{' '}
+                        <span className="color-text-default font-data-medium">{sense.value}</span>{' '}
+                        <span className="color-text-lighter font-label-medium">{sense.units}</span>
+                      </span>
+                      <div className="divider-dot hide-under-600" />
+                    </Fragment>
                   ))}
 
                   {ctx.sizeLabel && (
@@ -236,32 +258,31 @@ export function TidyHeader({
                     </>
                   )}
 
-                  {ctx.backgroundName && (
+                  {ctx.bioStub.alignment && (
                     <>
-                      <span className="species hide-under-700">
-                        <span className="font-label-medium color-text-gold">{ctx.backgroundName}</span>
+                      <span className="alignment hide-under-700">
+                        <span className="font-label-medium color-text-gold">{ctx.bioStub.alignment}</span>
                       </span>
                       <div className="divider-dot hide-under-700" />
                     </>
                   )}
 
                   {ctx.classes.map((entry, i) => (
-                    <span key={entry.classId} className="class flexrow" style={{ gap: '0.25rem' }}>
-                      <span className="color-text-gold font-label-medium">
-                        {entry.name}
-                        {entry.subclassName ? ` (${entry.subclassName})` : ''}
+                    <Fragment key={entry.classId}>
+                      <span className="class">
+                        <span className="color-text-gold font-label-medium">{entry.name}</span>{' '}
+                        <span className="color-text-default font-data-medium">{entry.levels}</span>
+                        {entry.spellcasting && (
+                          <>
+                            <span className="color-text-lighter font-label-medium dc">
+                              {entry.spellcasting.ability} CD
+                            </span>{' '}
+                            <span className="color-text-default font-data-medium">{entry.spellcasting.dc}</span>
+                          </>
+                        )}
                       </span>
-                      <span className="color-text-default font-data-medium">{entry.levels}</span>
-                      {entry.spellcasting && (
-                        <>
-                          <span className="color-text-lighter font-label-medium dc">
-                            {entry.spellcasting.ability} CD
-                          </span>
-                          <span className="color-text-default font-data-medium">{entry.spellcasting.dc}</span>
-                        </>
-                      )}
                       {i < ctx.classes.length - 1 && <div className="divider-dot" />}
-                    </span>
+                    </Fragment>
                   ))}
                 </div>
               </div>
@@ -275,7 +296,7 @@ export function TidyHeader({
               >
                 <button
                   type="button"
-                  className={`inspiration button button-borderless button-icon-only single${hasHeroicInspiration || hasHeldInspiration ? ' inspired' : ''}`}
+                  className={`inspiration button button-borderless button-icon-only ${hasHeldInspiration ? 'stacked' : 'single'}${hasHeroicInspiration || hasHeldInspiration ? ' inspired' : ''}`}
                   aria-label="Inspiração Heroica"
                   aria-pressed={hasHeroicInspiration}
                   disabled={!canEdit && !hasHeldInspiration}
@@ -503,7 +524,7 @@ export function TidyHeader({
                 </button>
               </div>
 
-              <div className="concentration aux-config">
+              <div className="concentration flexcol aux-config">
                 <div className="flexrow concentration-bonus">
                   {ctx.isConcentrating ? (
                     <i
