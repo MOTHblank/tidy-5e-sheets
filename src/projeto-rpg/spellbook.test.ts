@@ -32,3 +32,13 @@ describe('host-derived spellbook sections', () => {
     expect(rows.every(r => !r.castable)).toBe(true);
   });
 });
+
+
+it('uses host preparation status and known metadata independently of castability', () => {
+  const configured = { ...casting, classes: casting.classes.map(sc => ({ ...sc, preparedSpellIds: ['shield'] })), castable: (casting.castable ?? []).filter(s => s.spellId !== 'alarm') };
+  const details = { alarm: { level: 1, ritual: true } };
+  const rows = spellbookSections(configured, names, '', 'unprepared', 'level', details).flatMap(s => s.rows);
+  expect(rows).toMatchObject([{ id: 'alarm', level: 1, ritual: true, castable: false, prepared: false }]);
+  expect(spellbookSections(configured, names, '', 'prepared', 'level').flatMap(s => s.rows.map(r => r.id))).toEqual(['shield']);
+  expect(spellbookSections(casting, names, '', 'unprepared', 'level')).toEqual([]);
+});

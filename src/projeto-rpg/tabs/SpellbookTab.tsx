@@ -27,7 +27,7 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
   const hasSlotControls = canEdit && hasAnyMagic && (
     slots.concentrationControl !== undefined || slots.spellSlotsControl !== undefined || slots.castSpellForm !== undefined
   );
-  const sections = spellbookSections(casting, names, search, filter, sort).flatMap(section => {
+  const sections = spellbookSections(casting, names, search, filter, sort, sheetView.spellDetails).flatMap(section => {
     if (!section.key.startsWith('class:') || sort !== 'level') return [section];
     const groups = new Map<number | undefined, typeof section.rows>();
     for (const row of section.rows) {
@@ -41,6 +41,7 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
       rows,
     }));
   });
+  const hasPreparation = classes.some(sc => sc.preparedSpellIds !== undefined);
   const allCollapsed = sections.length > 0 && sections.every(section => collapsed.has(section.key));
   const toggleSection = (key: string) => setCollapsed(previous => {
     const next = new Set(previous);
@@ -66,11 +67,12 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
         </div>
         <select aria-label="Filtrar tipo de magia" value={filter} onChange={e => {
           const value = e.target.value;
-          if (value === 'all' || value === 'ritual' || value === 'concentration') setFilter(value);
+          if (value === 'all' || value === 'ritual' || value === 'concentration' || value === 'prepared' || value === 'unprepared') setFilter(value);
         }}>
           <option value="all">Todas</option>
           {casting.castable !== undefined && <option value="ritual">Ritual</option>}
           <option value="concentration">Concentração</option>
+          {hasPreparation && <><option value="prepared">Preparadas</option><option value="unprepared">Não preparadas</option></>}
         </select>
         <select aria-label="Ordenar magias" value={sort} onChange={e => setSort(e.target.value === 'name' ? 'name' : 'level')}>
           <option value="level">Círculo</option><option value="name">Nome</option>
@@ -123,7 +125,7 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
                     const open = expanded.has(key);
                     const description = sheetView.details?.[spell.id];
                     const metadata = sheetView.spellDetails?.[spell.id];
-                    const context = [section.key.startsWith('grant:') ? section.key.slice(6) : section.title, spell.ritual ? 'Ritual' : '', spell.concentration ? 'Concentração' : ''].filter(Boolean).join(' · ');
+                    const context = [section.key.startsWith('grant:') ? section.key.slice(6) : section.title, spell.ritual ? 'Ritual' : '', spell.concentration ? 'Concentração' : '', spell.prepared === true ? 'Preparada' : spell.prepared === false ? 'Não preparada' : ''].filter(Boolean).join(' · ');
                     return (
                       <div key={key} className="tidy-table-row-container">
                         <div className={`tidy-table-row expandable spellbook-entry${open ? ' expanded' : ''}`}>
@@ -201,7 +203,7 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
                   CD {sc.saveDc.total}
                 </button>
                 <span className="font-default-small color-text-lighter">
-                  {sc.preparedSpells} prep.
+                  {sc.preparedSpellIds === undefined ? sc.preparedSpells : `${sc.preparedSpellIds.length}/${sc.preparedSpells}`} prep.
                 </span>
               </div>
             ))}
