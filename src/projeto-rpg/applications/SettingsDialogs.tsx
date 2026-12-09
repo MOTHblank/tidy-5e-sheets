@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { TidyToggle } from '../components/QuadronePrimitives';
 import { useTidyContextMenu } from '../context-menu/FloatingContextMenu';
 import { buildWorldThemeContextMenu } from '../context-menu/builders';
-import { tidySettingsStore, useTidySettings } from '../settings/store';
+import { TidySettingsScope, useTidySettings, useTidySettingsStore } from '../settings/store';
+import { type PersistenceScope } from '../persistence-scope';
 import { getColorWithContrast } from '../theme/color-functions';
 import { TidyThemeEngine, tidyThemeEngine } from '../theme/engine';
 import { ThemeImportService } from '../theme/import-service';
@@ -15,7 +16,17 @@ import { DocumentSheetDialog } from './Dialogs';
  * per-sheet Theme 3.0 customization (accent color with APCA contrast check,
  * header background, portrait shape, rarity & spellcasting colors).
  */
-export function TidySheetSettingsDialog({
+export function TidySheetSettingsDialog(props: {
+  doc: ThemeDocumentTarget;
+  sheetTitle: string;
+  onClose: () => void;
+}) {
+  const { scope } = useTidySettingsStore();
+  const doc = { ...props.doc, scope: props.doc.scope ?? scope };
+  return <SheetSettingsInstance key={JSON.stringify([doc.scope?.campaignId, doc.scope?.playerId, doc.id])} {...props} doc={doc} />;
+}
+
+function SheetSettingsInstance({
   doc,
   sheetTitle,
   onClose,
@@ -154,18 +165,31 @@ export function TidySheetSettingsDialog({
  * 1-to-1 React port of `TidyWorldSettingsQuadroneApplication.svelte.ts` —
  * global user/world settings + Theme 3.0 library management with `.tidy5e-theme` import/export.
  */
-export function TidyWorldSettingsDialog({ onClose }: { onClose: () => void }) {
+export function TidyWorldSettingsDialog(props: { onClose: () => void; persistenceScope?: PersistenceScope }) {
+  return props.persistenceScope
+    ? <TidySettingsScope scope={props.persistenceScope}><ScopedWorldSettingsDialog {...props} /></TidySettingsScope>
+    : <ScopedWorldSettingsDialog {...props} />;
+}
+
+function ScopedWorldSettingsDialog({ onClose }: { onClose: () => void }) {
+  const { scope } = useTidySettingsStore();
+  return <WorldSettingsInstance key={JSON.stringify([scope?.campaignId, scope?.playerId])} onClose={onClose} />;
+}
+
+function WorldSettingsInstance({ onClose }: { onClose: () => void }) {
+  const store = useTidySettingsStore();
+  const { scope } = store;
   const settings = useTidySettings();
   const [tab, setTab] = useState<'general' | 'themes'>('general');
   const [worldThemes, setWorldThemes] = useState<WorldThemeSetting[]>(() =>
-    Object.values(tidyThemeEngine.getWorldThemes()).sort((a, b) => a.sort - b.sort),
+    Object.values(tidyThemeEngine.getWorldThemes(scope)).sort((a, b) => a.sort - b.sort),
   );
   const [newThemeName, setNewThemeName] = useState('');
   const [newThemeAccent, setNewThemeAccent] = useState('#741b2b');
   const { openMenu } = useTidyContextMenu();
 
   const refreshThemes = (): void => {
-    setWorldThemes(Object.values(tidyThemeEngine.getWorldThemes()).sort((a, b) => a.sort - b.sort));
+    setWorldThemes(Object.values(tidyThemeEngine.getWorldThemes(scope)).sort((a, b) => a.sort - b.sort));
   };
 
   const addWorldTheme = (): void => {
@@ -178,7 +202,7 @@ export function TidyWorldSettingsDialog({ onClose }: { onClose: () => void }) {
       filterMode: 'basic',
       settings: { accentColor: newThemeAccent },
     };
-    tidyThemeEngine.upsertWorldTheme(theme);
+    tidyThemeEngine.upsertWorldTheme(theme, scope);
     setNewThemeName('');
     refreshThemes();
   };
@@ -218,35 +242,35 @@ export function TidyWorldSettingsDialog({ onClose }: { onClose: () => void }) {
               checked={settings.useContextMenu}
               label="Ativar menus de contexto com botão direito"
               onChange={(v) => {
-                tidySettingsStore.set('useContextMenu', v);
+                store.set('useContextMenu', v);
               }}
             />
             <TidyToggle
               checked={settings.swapAbilityScoreAndBonus}
               label="Inverter posição de Valor e Modificador nos atributos"
               onChange={(v) => {
-                tidySettingsStore.set('swapAbilityScoreAndBonus', v);
+                store.set('swapAbilityScoreAndBonus', v);
               }}
             />
             <TidyToggle
               checked={settings.applyThemeToEmbeddedDocuments}
               label="Herdar tema da ficha para documentos embutidos (itens/magias)"
               onChange={(v) => {
-                tidySettingsStore.set('applyThemeToEmbeddedDocuments', v);
+                store.set('applyThemeToEmbeddedDocuments', v);
               }}
             />
             <TidyToggle
               checked={settings.referenceTooltipCondition}
               label="Exibir tooltips de referência em condições"
               onChange={(v) => {
-                tidySettingsStore.set('referenceTooltipCondition', v);
+                store.set('referenceTooltipCondition', v);
               }}
             />
             <TidyToggle
               checked={settings.actionListIncludeConsumables}
               label="Incluir consumíveis na aba de Ações"
               onChange={(v) => {
-                tidySettingsStore.set('actionListIncludeConsumables', v);
+                store.set('actionListIncludeConsumables', v);
               }}
             />
             <div style={{ marginTop: '0.5rem' }}>
@@ -254,7 +278,7 @@ export function TidyWorldSettingsDialog({ onClose }: { onClose: () => void }) {
                 type="button"
                 className="button button-secondary button-small"
                 onClick={() => {
-                  tidySettingsStore.reset();
+                  store.reset();
                 }}
               >
                 <i className="fas fa-rotate-left" /> Restaurar Padrões
@@ -303,7 +327,7 @@ export function TidyWorldSettingsDialog({ onClose }: { onClose: () => void }) {
                     if (!file) return;
                     void ThemeImportService.importFromFile(file).then((imported) => {
                       if (imported) {
-                        tidyThemeEngine.upsertWorldTheme(imported);
+                        tidyThemeEngine.upsertWorldTheme(imported, scope);
                         refreshThemes();
                       }
                     });
@@ -341,15 +365,15 @@ export function TidyWorldSettingsDialog({ onClose }: { onClose: () => void }) {
                               ThemeImportService.downloadTheme(t, t.name || 'theme');
                             },
                             onSetDefault: () => {
-                              const all = tidyThemeEngine.getWorldThemes();
+                              const all = tidyThemeEngine.getWorldThemes(scope);
                               for (const entry of Object.values(all)) {
                                 entry.isWorldDefault = entry.id === t.id;
                               }
-                              tidyThemeEngine.saveWorldThemes(all);
+                              tidyThemeEngine.saveWorldThemes(all, scope);
                               refreshThemes();
                             },
                             onDelete: () => {
-                              tidyThemeEngine.removeWorldTheme(t.id);
+                              tidyThemeEngine.removeWorldTheme(t.id, scope);
                               refreshThemes();
                             },
                           }),
@@ -385,7 +409,7 @@ export function TidyWorldSettingsDialog({ onClose }: { onClose: () => void }) {
                         className="button button-borderless button-icon-only"
                         title="Excluir tema"
                         onClick={() => {
-                          tidyThemeEngine.removeWorldTheme(t.id);
+                          tidyThemeEngine.removeWorldTheme(t.id, scope);
                           refreshThemes();
                         }}
                       >
