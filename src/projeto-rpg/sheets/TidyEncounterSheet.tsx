@@ -18,6 +18,7 @@ export interface TidyEncounterSheetProps {
   onOpenMember?: (memberId: string) => void;
   onRollMemberInitiative?: (memberId: string) => void;
   onRemoveMember?: (memberId: string) => void;
+  floating?: boolean;
   onClose: () => void;
   api?: ProjetoRpgTidyApi;
 }
@@ -48,6 +49,7 @@ function EncounterSheetInstance({
   onOpenMember,
   onRollMemberInitiative,
   onRemoveMember,
+  floating = false,
   onClose,
   api = tidy5eProjetoRpgApi,
 }: TidyEncounterSheetProps) {
@@ -73,6 +75,7 @@ function EncounterSheetInstance({
 
   return (
     <SheetWindow
+      floating={floating}
       sheetClass="actor encounter"
       sheetId={encounter.id}
       title={encounter.name}

@@ -7,6 +7,7 @@ import { useTidySettingsStore } from '../settings/store';
 
 export interface TidyActorLimitedSheetProps {
   actor: TidyActorLimitedData;
+  floating?: boolean;
   onClose: () => void;
   api?: ProjetoRpgTidyApi;
 }
@@ -23,6 +24,7 @@ export function TidyActorLimitedSheet(props: TidyActorLimitedSheetProps) {
 
 function ActorLimitedSheetInstance({
   actor,
+  floating = false,
   onClose,
   api = tidy5eProjetoRpgApi,
 }: TidyActorLimitedSheetProps) {
@@ -30,6 +32,7 @@ function ActorLimitedSheetInstance({
 
   return (
     <SheetWindow
+      floating={floating}
       sheetClass="actor limited"
       sheetId={actor.id}
       title={actor.name}

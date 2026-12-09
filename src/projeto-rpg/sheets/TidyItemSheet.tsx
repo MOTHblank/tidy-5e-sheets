@@ -18,6 +18,7 @@ export interface TidyItemSheetProps {
   /** Host-owned instance controls; the definition can remain read-only. */
   instancePanel?: ReactNode;
   onUseActivity?: (activityId: string) => void;
+  floating?: boolean;
   onClose: () => void;
   api?: ProjetoRpgTidyApi;
 }
@@ -57,6 +58,7 @@ function ItemSheetInstance({
   onChange,
   instancePanel,
   onUseActivity,
+  floating = false,
   onClose,
   api = tidy5eProjetoRpgApi,
 }: TidyItemSheetProps) {
@@ -81,6 +83,7 @@ function ItemSheetInstance({
 
   return (
     <SheetWindow
+      floating={floating}
       sheetClass={`item ${item.subtype}`}
       sheetId={item.id}
       title={item.name}

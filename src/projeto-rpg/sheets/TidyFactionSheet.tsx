@@ -18,6 +18,7 @@ export interface TidyFactionSheetProps {
   managementPanel?: ReactNode;
   /** Read-only or editable diplomatic relationships. */
   relationshipsPanel?: ReactNode;
+  floating?: boolean;
   onClose: () => void;
   api?: ProjetoRpgTidyApi;
 }
@@ -40,6 +41,7 @@ function FactionSheetInstance({
   onRemoveMember,
   managementPanel,
   relationshipsPanel,
+  floating = false,
   onClose,
   api = tidy5eProjetoRpgApi,
 }: TidyFactionSheetProps) {
@@ -60,6 +62,7 @@ function FactionSheetInstance({
 
   return (
     <SheetWindow
+      floating={floating}
       sheetClass="actor group faction"
       sheetId={faction.id}
       title={faction.name}

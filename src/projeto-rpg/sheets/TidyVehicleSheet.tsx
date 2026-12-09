@@ -23,6 +23,7 @@ export interface TidyVehicleSheetProps {
   statusPanel?: ReactNode;
   crewPanel?: ReactNode;
   cargoPanel?: ReactNode;
+  floating?: boolean;
   onClose: () => void;
   api?: ProjetoRpgTidyApi;
 }
@@ -48,6 +49,7 @@ function VehicleSheetInstance({
   statusPanel,
   crewPanel,
   cargoPanel,
+  floating = false,
   onClose,
   api = tidy5eProjetoRpgApi,
 }: TidyVehicleSheetProps) {
@@ -75,6 +77,7 @@ function VehicleSheetInstance({
 
   return (
     <SheetWindow
+      floating={floating}
       sheetClass="actor vehicle"
       sheetId={vehicle.id}
       title={vehicle.name}

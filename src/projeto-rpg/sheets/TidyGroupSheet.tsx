@@ -21,6 +21,7 @@ export interface TidyGroupSheetProps {
   supportsBastions?: boolean;
   memberPanel?: ReactNode;
   inventoryPanel?: ReactNode;
+  floating?: boolean;
   onClose: () => void;
   api?: ProjetoRpgTidyApi;
 }
@@ -47,6 +48,7 @@ function GroupSheetInstance({
   supportsBastions = true,
   memberPanel,
   inventoryPanel,
+  floating = false,
   onClose,
   api = tidy5eProjetoRpgApi,
 }: TidyGroupSheetProps) {
@@ -84,6 +86,7 @@ function GroupSheetInstance({
 
   return (
     <SheetWindow
+      floating={floating}
       sheetClass="actor group"
       sheetId={group.id}
       title={group.name}
