@@ -3,7 +3,9 @@ import { resolveRowActions, getRowActionWidthRems, SPELL_ROW_ACTIONS } from '../
 import { SheetPins } from '../components/SheetPins';
 import { GameIcon } from '../components/GameIcon';
 import { FavoriteAction, ItemsActionBar, TidyItemRow, TidyItemTable, useItemTableControls, type ItemTableControls, type ItemColumn } from '../components/TidyItemTable';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { SpellSlotTracker } from '../components/SpellSlotTracker';
+import { spellSlotPools, assignSpellSlotHeaders, spellSlotIntent, type SpellSlotPool } from '../spell-slots';
 import { ABILITY_LABEL, nameOf, signed } from '../labels';
 import { spellbookSections, isWizardPreparationRow, toggleWizardPreparation, wizardPreparationLimit, wizardPreparationSelection, type SpellFilter, type SpellSort, type SpellbookSection } from '../spellbook';
 import type { TidyCharacterContext } from '../types';
@@ -201,7 +203,7 @@ function WizardPreparationTables(props: SpellTablesProps) {
   const previous = ctx.character.wizardPreparation;
   // Older hosts and uninitialized legacy characters keep their existing host preparation panel.
   if (!wizard || !previous || wizard.preparedSpellIds === undefined || !ctx.canEdit) {
-    return props.sections.length ? <div className="tidy-table-container"><SpellTables {...props} /></div> : null;
+    return <div className="tidy-table-container"><SpellTables {...props} showSlotHeaders /></div>;
   }
   const allowed = ctx.view.state.combat === null && (previous.canChange || ctx.isGm);
   const key = JSON.stringify([ctx.character.id, previous.revision, wizard.spells, wizard.preparedSpells, wizard.preparedSpellIds, allowed]);
@@ -248,16 +250,53 @@ function WizardPreparationEditor({ wizard, revision, allowed, ...props }: SpellT
       {submitted && <span role="status">Preparação enviada ao Host.</span>}
     </div>
     {error && <div role="alert">{error}</div>}
-    {props.sections.length > 0 && <div className="tidy-table-container"><SpellTables {...props} preparation={preparation} /></div>}
+    <div className="tidy-table-container"><SpellTables {...props} preparation={preparation} showSlotHeaders /></div>
   </>;
 }
 
-export function SpellTables({ ctx, controls, sections, onCast, preparation }: SpellTablesProps & { preparation?: PreparationControls }) {
+export function SpellTables({ ctx, controls, sections, onCast, preparation, showSlotHeaders = false }: SpellTablesProps & { preparation?: PreparationControls; showSlotHeaders?: boolean }) {
   const { sheetView, canEdit, slots } = ctx;
   const casting = ctx.sheet.spellcasting;
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
+  const [busySlots, setBusySlots] = useState<ReadonlySet<string>>(new Set());
+  const [slotError, setSlotError] = useState<string | null>(null);
+  const pendingSlots = useRef(new Set<string>());
+  const orderedSections = controls.orderSections(sections);
+  const slotHeaders = showSlotHeaders ? assignSpellSlotHeaders(
+    spellSlotPools(casting, ctx.character.spellSlotsSpent), orderedSections,
+  ) : [];
+  const changeSlot = async (pool: SpellSlotPool, change: 'spend' | 'restore') => {
+    const intent = spellSlotIntent(ctx.character.id, pool, change, canEdit);
+    if (!intent || pendingSlots.current.has(pool.key)) return;
+    pendingSlots.current.add(pool.key);
+    setBusySlots(previous => new Set([...previous, pool.key]));
+    setSlotError(null);
+    try {
+      const result = await ctx.adapter.dispatch(intent);
+      if (result) setSlotError(pool.label + ': ' + result);
+    } catch (cause) {
+      setSlotError(pool.label + ': ' + (cause instanceof Error ? cause.message : String(cause)));
+    } finally {
+      pendingSlots.current.delete(pool.key);
+      setBusySlots(previous => { const next = new Set(previous); next.delete(pool.key); return next; });
+    }
+  };
+  const tracker = (pool: SpellSlotPool) => <SpellSlotTracker pool={pool} canEdit={canEdit} busy={busySlots.has(pool.key)} onChange={change => { void changeSlot(pool, change); }} />;
   const rowKeys = (section: SpellbookSection, spell: SpellbookSection['rows'][number]) => controls.actionKeys('spell', resolveRowActions(SPELL_ROW_ACTIONS, { cast: Boolean(spell.castable && canEdit && slots.castSpellForm && casting.canCast !== false), prepare: Boolean(preparation && isWizardPreparationRow(section.key, spell)) }));
-  return <>{controls.orderSections(sections).map(section => { const actionWidth = getRowActionWidthRems(section.rows, spell => rowKeys(section, spell)); return <TidyItemTable key={section.key} sectionKey={section.key} title={section.title} rows={section.rows}
+  return <>
+    {slotError && <div role="alert">{slotError}</div>}
+    {slotHeaders.filter(header => header.sectionKey === undefined).map(({ pool }) =>
+      <section key={pool.key} className="tidy-table spell-section" data-tidy-sheet-part="spell-slot-pool" data-slot-pool={pool.key}>
+        <header className="tidy-table-header-row theme-dark spell-method method-spell">
+          <div className="tidy-table-header-cell header-label-cell primary">
+            <h3>{pool.label}</h3>{tracker(pool)}
+          </div>
+        </header>
+      </section>
+    )}
+    {orderedSections.map(section => { const actionWidth = getRowActionWidthRems(section.rows, spell => rowKeys(section, spell));
+      const slotHeader = slotHeaders.find(header => header.sectionKey === section.key);
+      return <TidyItemTable key={section.key} sectionKey={section.key} title={section.title} rows={section.rows} headerEnd={slotHeader && tracker(slotHeader.pool)}
     className={`spell-section${section.key.startsWith('spell:grant:') ? ' granted-spells' : ''}`} columns={SPELL_COLUMNS} controls={controls} actionWidthRems={actionWidth}
     renderRow={(spell, visible) => {
       const key = section.key + ':' + spell.id;

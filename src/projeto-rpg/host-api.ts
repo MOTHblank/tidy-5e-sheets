@@ -366,6 +366,8 @@ export interface ProjetoRpgDerivedSheet {
     granted: readonly { spellId: string; source: { name: string } }[];
     concentration: readonly string[];
     slots: readonly number[];
+    /** Separate host-derived Pact Magic pool; never merge it into shared slots. */
+    pactSlots?: { count: number; level: number };
     /** Authoritative casting metadata from the host; absent on older bridges. */
     canCast?: boolean;
     castable?: readonly { spellId: string; level: number; ritual: boolean; concentration: boolean }[];
@@ -811,6 +813,7 @@ export type ProjetoRpgIntent =
       kind: 'condition.remove';
       data: { target: { characterId: string } | { tokenId: string }; condition: string };
     }
+  | { kind: 'spell_slot.spend' | 'spell_slot.restore'; data: { characterId: string; slot: { level: number } | 'pact' } }
   | { kind: 'spell.prepare_wizard'; data: { characterId: string; expectedRevision: number; spellIds: readonly string[] } }
   | { kind: 'death.set'; data: { characterId: string; deathSaves: DeathSaves } }
   | { kind: 'heroic.set'; data: { characterId: string; value: boolean } }
