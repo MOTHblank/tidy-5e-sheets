@@ -1,0 +1,68 @@
+import { type ReactNode, type DragEventHandler } from 'react';
+/** Port of TidyItemTable, TidyTable, TidyItemTableRow, TidyTableRow and
+ * ItemsActionBar at kgar/foundry-vtt-tidy-5e-sheets@f4e01c7.
+ * Host data/actions are supplied as props rather than Foundry documents. */
+export interface ItemColumn {
+    key: string;
+    label: ReactNode;
+    widthRems: number;
+    priority: number;
+}
+export declare function visibleItemColumns(columns: readonly ItemColumn[], widthPx: number, rootFontPx: number, actionsWidthRems: number): ItemColumn[];
+export type ItemSort = 'original' | 'name';
+export declare function useItemTableControls(): {
+    search: string;
+    setSearch: import("react").Dispatch<import("react").SetStateAction<string>>;
+    sort: ItemSort;
+    setSort: import("react").Dispatch<import("react").SetStateAction<ItemSort>>;
+    collapsed: ReadonlySet<string>;
+    toggle: (key: string) => void;
+    allCollapsed: (keys: readonly string[]) => boolean;
+    toggleAll: (keys: readonly string[]) => void;
+};
+export type ItemTableControls = ReturnType<typeof useItemTableControls>;
+export declare function sortItems<T>(items: readonly T[], sort: ItemSort, name: (item: T) => string): T[];
+export declare function matchesItem(search: string, ...values: string[]): boolean;
+export declare function ItemsActionBar({ controls, sectionKeys, children, placeholder }: {
+    controls: ItemTableControls;
+    sectionKeys: readonly string[];
+    children?: ReactNode;
+    placeholder?: string;
+}): import("react").JSX.Element;
+export declare function TidyItemTable<T>({ sectionKey, title, rows, columns, actionWidthRems, controls, renderRow, className, empty }: {
+    sectionKey: string;
+    title: ReactNode;
+    rows: readonly T[];
+    columns?: readonly ItemColumn[];
+    actionWidthRems?: number;
+    controls: ItemTableControls;
+    renderRow: (row: T, columns: readonly ItemColumn[], index: number) => ReactNode;
+    className?: string;
+    empty?: ReactNode;
+}): import("react").JSX.Element;
+export declare function TidyItemRow({ id, kind, name, icon, image, subtitle, equipped, expanded, onExpand, onUse, onOpen, onDragStart, state, columns, cell, actions, actionWidthRems, summary, afterRow, className }: {
+    id: string;
+    kind: string;
+    name: string;
+    icon: string;
+    image?: string;
+    subtitle?: ReactNode;
+    equipped?: boolean;
+    expanded?: boolean;
+    onExpand?: () => void;
+    onUse?: () => void;
+    onOpen?: () => void;
+    onDragStart?: DragEventHandler<HTMLButtonElement>;
+    state?: ReactNode;
+    columns?: readonly ItemColumn[];
+    cell?: (key: string) => ReactNode;
+    actions?: ReactNode;
+    actionWidthRems?: number;
+    summary?: ReactNode;
+    afterRow?: ReactNode;
+    className?: string;
+}): import("react").JSX.Element;
+export declare function FavoriteAction({ active, toggle }: {
+    active: boolean;
+    toggle: () => void;
+}): import("react").JSX.Element;
