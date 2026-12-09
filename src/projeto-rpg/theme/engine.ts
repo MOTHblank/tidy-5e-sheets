@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { scopedStorageKey, type PersistenceScope } from '../persistence-scope';
+import { useTidySettingsStore } from '../settings/store';
 import type { PortraitShape } from '../types';
 import { ThemeStylesProvider } from './styles-provider';
 import { isThemeRecord, validateThemeSettings, validateWorldTheme } from './validation';
@@ -12,7 +14,7 @@ import type {
 } from './types';
 
 const WORLD_THEMES_STORAGE_KEY = 'tidy5e:projeto-rpg:world-themes';
-const SHEET_THEME_PREFIX = 'tidy5e:projeto-rpg:sheet-theme:';
+const SHEET_THEME_PREFIX = 'tidy5e:projeto-rpg:sheet-theme';
 
 const DEFAULT_ITEM_RARITIES = [
   'common',
@@ -33,6 +35,10 @@ const DEFAULT_SPELLCASTING_METHODS = [
 ] as const;
 
 type ThemeListener = (docId?: string) => void;
+
+function themeKey(namespace: string, scope?: PersistenceScope, id?: string): string {
+  return scope ? scopedStorageKey(namespace, scope, ...(id === undefined ? [] : [id])) : id === undefined ? namespace : `${namespace}:${id}`;
+}
 
 /**
  * Foundry-free 1-to-1 port of Tidy 5e's Theme 3.0 runtime engine (`src/theme/theme.ts`).
@@ -89,9 +95,9 @@ export class TidyThemeEngine {
 
   // --- World Themes Persistence ---
 
-  getWorldThemes(): WorldThemesSetting {
+  getWorldThemes(scope?: PersistenceScope): WorldThemesSetting {
     try {
-      const raw = globalThis.localStorage?.getItem(WORLD_THEMES_STORAGE_KEY);
+      const raw = globalThis.localStorage?.getItem(themeKey(WORLD_THEMES_STORAGE_KEY, scope));
       if (!raw) return {};
       const parsed: unknown = JSON.parse(raw);
       if (!isThemeRecord(parsed)) return {};
@@ -105,30 +111,30 @@ export class TidyThemeEngine {
     }
   }
 
-  saveWorldThemes(themes: WorldThemesSetting): void {
+  saveWorldThemes(themes: WorldThemesSetting, scope?: PersistenceScope): void {
     try {
-      globalThis.localStorage?.setItem(WORLD_THEMES_STORAGE_KEY, JSON.stringify(themes));
+      globalThis.localStorage?.setItem(themeKey(WORLD_THEMES_STORAGE_KEY, scope), JSON.stringify(themes));
     } catch {
       // Ignore storage quota errors
     }
-    this.applyWorldTheme();
+    this.applyWorldTheme(scope);
     this.notify();
   }
 
-  upsertWorldTheme(theme: WorldThemeSetting): void {
-    const all = this.getWorldThemes();
+  upsertWorldTheme(theme: WorldThemeSetting, scope?: PersistenceScope): void {
+    const all = this.getWorldThemes(scope);
     all[theme.id] = theme;
-    this.saveWorldThemes(all);
+    this.saveWorldThemes(all, scope);
   }
 
-  removeWorldTheme(themeId: string): void {
-    const all = this.getWorldThemes();
+  removeWorldTheme(themeId: string, scope?: PersistenceScope): void {
+    const all = this.getWorldThemes(scope);
     delete all[themeId];
-    this.saveWorldThemes(all);
+    this.saveWorldThemes(all, scope);
   }
 
-  getWorldTheme(doc?: ThemeDocumentTarget): ThemeSettings {
-    const themes = Object.values(this.getWorldThemes()).sort((a, b) => a.sort - b.sort);
+  getWorldTheme(doc?: ThemeDocumentTarget, scope = doc?.scope): ThemeSettings {
+    const themes = Object.values(this.getWorldThemes(scope)).sort((a, b) => a.sort - b.sort);
     const defaultEntry = themes.find((t) => t.isWorldDefault);
     const worldDefault = TidyThemeEngine.getDefaultThemeSettings(defaultEntry?.settings);
 
@@ -155,9 +161,9 @@ export class TidyThemeEngine {
 
   // --- Per-Sheet Theme Persistence ---
 
-  getRawSheetThemeSettings(docId: string): Partial<ThemeSettings> {
+  getRawSheetThemeSettings(docId: string, scope?: PersistenceScope): Partial<ThemeSettings> {
     try {
-      const raw = globalThis.localStorage?.getItem(`${SHEET_THEME_PREFIX}${docId}`);
+      const raw = globalThis.localStorage?.getItem(themeKey(SHEET_THEME_PREFIX, scope, docId));
       if (!raw) return {};
       const parsed: unknown = JSON.parse(raw);
       return validateThemeSettings(parsed);
@@ -168,7 +174,7 @@ export class TidyThemeEngine {
 
   saveSheetThemeSettings(doc: ThemeDocumentTarget, settings: Partial<ThemeSettings>): void {
     try {
-      globalThis.localStorage?.setItem(`${SHEET_THEME_PREFIX}${doc.id}`, JSON.stringify(validateThemeSettings(settings)));
+      globalThis.localStorage?.setItem(themeKey(SHEET_THEME_PREFIX, doc.scope, doc.id), JSON.stringify(validateThemeSettings(settings)));
     } catch {
       // Ignore storage quota errors
     }
@@ -178,43 +184,45 @@ export class TidyThemeEngine {
 
   clearSheetThemeSettings(doc: ThemeDocumentTarget): void {
     try {
-      globalThis.localStorage?.removeItem(`${SHEET_THEME_PREFIX}${doc.id}`);
+      globalThis.localStorage?.removeItem(themeKey(SHEET_THEME_PREFIX, doc.scope, doc.id));
     } catch {
       // Ignore
     }
-    this.declarationsByScope.delete(doc.id);
+    this.declarationsByScope.delete(themeKey('sheet', doc.scope, doc.id));
     this.flushStylesheet();
     this.notify(doc.id);
   }
 
   getSheetThemeSettings(options: ThemeSettingsConfigurationOptions = {}): ThemeSettings {
+    const scope = options.scope ?? options.doc?.scope;
     const applyWorld = options.applyWorldThemeSetting ?? true;
     let base = applyWorld
-      ? this.getWorldTheme(options.doc)
+      ? this.getWorldTheme(options.doc, scope)
       : TidyThemeEngine.getDefaultThemeSettings(options.alternateDefaults);
 
     if (options.doc?.parentId) {
-      const parentRaw = this.getRawSheetThemeSettings(options.doc.parentId);
+      const parentRaw = this.getRawSheetThemeSettings(options.doc.parentId, scope);
       base = mergeThemeSettings(base, parentRaw);
     }
 
-    const sheetRaw = options.settingsOverride ?? (options.doc ? this.getRawSheetThemeSettings(options.doc.id) : {});
+    const sheetRaw = options.settingsOverride ?? (options.doc ? this.getRawSheetThemeSettings(options.doc.id, scope) : {});
     return mergeThemeSettings(base, validateThemeSettings(sheetRaw));
   }
 
   // --- Stylesheet Rendering ---
 
-  applyWorldTheme(): void {
-    const settings = this.getWorldTheme();
-    const declarations = ThemeStylesProvider.create(settings, {});
-    this.declarationsByScope.set('__world__', declarations);
+  applyWorldTheme(scope?: PersistenceScope): void {
+    const settings = this.getWorldTheme(undefined, scope);
+    const declarations = ThemeStylesProvider.create(settings, { scope });
+    this.declarationsByScope.set(themeKey('world', scope), declarations);
     this.flushStylesheet();
   }
 
   applySheetTheme(options: ThemeSettingsConfigurationOptions): void {
     const settings = this.getSheetThemeSettings(options);
     const declarations = ThemeStylesProvider.create(settings, options);
-    const key = options.idOverride ?? options.doc?.id ?? '__world__';
+    const scope = options.scope ?? options.doc?.scope;
+    const key = themeKey('sheet', scope, options.idOverride ?? options.doc?.id ?? '__world__');
     this.declarationsByScope.set(key, declarations);
     this.flushStylesheet();
   }
@@ -309,25 +317,24 @@ export const tidyThemeEngine = TidyThemeEngine.getInstance();
  * and re-renders when world or per-sheet theme settings change.
  */
 export function useTidyTheme(doc?: ThemeDocumentTarget): ThemeSettings {
-  const [settings, setSettings] = useState<ThemeSettings>(() => {
-    tidyThemeEngine.ensureInitialized();
-    return tidyThemeEngine.getSheetThemeSettings({ doc });
-  });
-
+  const { scope: contextScope } = useTidySettingsStore();
+  const scope = doc?.scope ?? contextScope;
+  const target = doc ? { ...doc, scope } : undefined;
+  const identity = JSON.stringify([scope?.campaignId, scope?.playerId, doc?.id, doc?.documentName, doc?.type, doc?.parentId, doc?.sheetElementId]);
+  const [loaded, setLoaded] = useState(() => ({
+    identity, settings: tidyThemeEngine.getSheetThemeSettings({ doc: target, scope }),
+  }));
   useEffect(() => {
     tidyThemeEngine.ensureInitialized();
-    if (doc) {
-      tidyThemeEngine.applySheetTheme({ doc });
-    }
-    setSettings(tidyThemeEngine.getSheetThemeSettings({ doc }));
-
+    const refresh = () => {
+      if (target) tidyThemeEngine.applySheetTheme({ doc: target, scope });
+      else tidyThemeEngine.applyWorldTheme(scope);
+      setLoaded({ identity, settings: tidyThemeEngine.getSheetThemeSettings({ doc: target, scope }) });
+    };
+    refresh();
     return tidyThemeEngine.subscribe((changedDocId) => {
-      if (!changedDocId || !doc || changedDocId === doc.id || changedDocId === doc.parentId) {
-        if (doc) tidyThemeEngine.applySheetTheme({ doc });
-        setSettings(tidyThemeEngine.getSheetThemeSettings({ doc }));
-      }
+      if (!changedDocId || !target || changedDocId === target.id || changedDocId === target.parentId) refresh();
     });
-  }, [doc?.id, doc?.documentName, doc?.type, doc?.parentId, doc?.sheetElementId]);
-
-  return settings;
+  }, [identity]);
+  return loaded.identity === identity ? loaded.settings : tidyThemeEngine.getSheetThemeSettings({ doc: target, scope });
 }
