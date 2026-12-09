@@ -195,12 +195,28 @@ export interface BastionRecord {
   history: readonly { turn: number; at: number; notes: string; results: readonly { facilityId: string; facilityName: string; order: BastionOrder; outcome: string }[]; completed: readonly string[] }[];
 }
 
+export interface SyncedSheetPreferences {
+  colorScheme: 'theme-dark' | 'theme-light';
+  useContextMenu: boolean;
+  swapAbilityScoreAndBonus: boolean;
+  inlineActivitiesPosition: 'top' | 'bottom';
+  characterSheetTabOrganization: 'default' | 'compact';
+  referenceTooltipCondition: boolean;
+  referenceTooltipCreatureType: boolean;
+  referenceTooltipFavorite: boolean;
+  referenceTooltipSkill: boolean;
+  referenceTooltipTool: boolean;
+  referenceTooltipMastery: boolean;
+  referenceTooltipProperty: boolean;
+}
+export interface SyncedSheetPreferenceRecord { revision: number; settings: SyncedSheetPreferences }
 export interface SessionState {
   campaign: { id: string; name: string };
   players: Readonly<Record<string, { displayName: string; role: Role; connected: boolean }>>;
   characters: Readonly<Record<string, SessionCharacter>>;
   bastions?: Readonly<Record<string, BastionRecord>>;
   bastionCatalog?: Readonly<Record<string, BastionTemplate>>;
+  sheetPreferences?: Readonly<Record<string, SyncedSheetPreferenceRecord>>;
   tokens: Readonly<Record<string, SessionToken>>;
   activeMapId: string | null;
   combat: { combatants: readonly { tokenId: string }[] } | null;
@@ -723,8 +739,9 @@ export type ProjetoRpgIntent =
   | { kind: 'bastion.facility.remove'; data: { bastionId: string; expectedRevision: number; facilityId: string } }
   | { kind: 'bastion.order'; data: { bastionId: string; expectedRevision: number; facilityId: string; order: BastionOrder | null } }
   | { kind: 'bastion.turn'; data: { bastionId: string; expectedRevision: number; notes: string; results: readonly { facilityId: string; outcome: string }[] } }
-  | { kind: 'faction.create'; data: { name: string; motto: string; description: string; members: readonly { characterId: string; rank: string; renown: number }[] } }
-  | { kind: 'faction.update'; data: { factionId: string; expectedRevision: number; name: string; motto: string; description: string; members: readonly { characterId: string; rank: string; renown: number }[] } }
+  | { kind: 'preferences.sheet.save'; data: { expectedRevision: number; settings: SyncedSheetPreferences } }
+  | { kind: 'faction.create'; data: { name: string; motto: string; description: string; visibility?: 'public' | 'members' | 'gm'; memberVisibility?: 'all' | 'self'; members: readonly { characterId: string; rank: string; renown: number }[] } }
+  | { kind: 'faction.update'; data: { factionId: string; expectedRevision: number; name: string; motto: string; description: string; visibility?: 'public' | 'members' | 'gm'; memberVisibility?: 'all' | 'self'; members: readonly { characterId: string; rank: string; renown: number }[] } }
   | { kind: 'faction.remove'; data: { factionId: string; expectedRevision: number } }
   | { kind: 'faction.relation'; data: { factionId: string; otherId: string; expectedRevision: number; otherExpectedRevision: number; relation: 'allied' | 'neutral' | 'hostile' | null } }
   | { kind: 'vehicle.create'; data: { itemId: string; name: string } }

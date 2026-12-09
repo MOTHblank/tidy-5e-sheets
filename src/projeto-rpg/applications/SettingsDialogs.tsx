@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import type { SyncedSheetPreferences, SyncedSheetPreferenceRecord } from '../host-api';
 import { TidyToggle } from '../components/QuadronePrimitives';
 import { TidyContextMenuProvider, useTidyContextMenu } from '../context-menu/FloatingContextMenu';
 import { buildWorldThemeContextMenu } from '../context-menu/builders';
@@ -165,18 +166,23 @@ function SheetSettingsInstance({
  * 1-to-1 React port of `TidyWorldSettingsQuadroneApplication.svelte.ts` —
  * global user/world settings + Theme 3.0 library management with `.tidy5e-theme` import/export.
  */
-export function TidyWorldSettingsDialog(props: { onClose: () => void; persistenceScope?: PersistenceScope }) {
+interface PreferenceSync {
+  record: SyncedSheetPreferenceRecord | null;
+  save: (expectedRevision: number, settings: SyncedSheetPreferences) => Promise<string | null>;
+}
+interface WorldSettingsProps { onClose: () => void; persistenceScope?: PersistenceScope; preferenceSync?: PreferenceSync }
+export function TidyWorldSettingsDialog(props: WorldSettingsProps) {
   return props.persistenceScope
     ? <TidySettingsScope scope={props.persistenceScope}><ScopedWorldSettingsDialog {...props} /></TidySettingsScope>
     : <ScopedWorldSettingsDialog {...props} />;
 }
 
-function ScopedWorldSettingsDialog({ onClose }: { onClose: () => void }) {
+function ScopedWorldSettingsDialog({ onClose, preferenceSync }: WorldSettingsProps) {
   const { scope } = useTidySettingsStore();
-  return <TidyContextMenuProvider key={JSON.stringify([scope?.campaignId, scope?.playerId])}><WorldSettingsInstance onClose={onClose} /></TidyContextMenuProvider>;
+  return <TidyContextMenuProvider key={JSON.stringify([scope?.campaignId, scope?.playerId])}><WorldSettingsInstance onClose={onClose} preferenceSync={preferenceSync} /></TidyContextMenuProvider>;
 }
 
-function WorldSettingsInstance({ onClose }: { onClose: () => void }) {
+function WorldSettingsInstance({ onClose, preferenceSync }: WorldSettingsProps) {
   const store = useTidySettingsStore();
   const { scope } = store;
   const settings = useTidySettings();
@@ -238,6 +244,7 @@ function WorldSettingsInstance({ onClose }: { onClose: () => void }) {
 
         {tab === 'general' && (
           <div className="tidy5e-embedded-panel flexcol" style={{ gap: '0.6rem' }}>
+            {preferenceSync && <PreferenceSyncPanel sync={preferenceSync} />}
             <TidyToggle
               checked={settings.useContextMenu}
               label="Ativar menus de contexto com botão direito"
@@ -425,4 +432,44 @@ function WorldSettingsInstance({ onClose }: { onClose: () => void }) {
       </div>
     </DocumentSheetDialog>
   );
+}
+
+function PreferenceSyncPanel({ sync }: { sync: PreferenceSync }) {
+  const store = useTidySettingsStore();
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const pending = useRef(false);
+  const read = (): SyncedSheetPreferences => {
+    const s = store.getSnapshot();
+    return { colorScheme: s.colorScheme, useContextMenu: s.useContextMenu,
+      swapAbilityScoreAndBonus: s.swapAbilityScoreAndBonus, inlineActivitiesPosition: s.inlineActivitiesPosition,
+      characterSheetTabOrganization: s.characterSheetTabOrganization,
+      referenceTooltipCondition: s.referenceTooltipCondition, referenceTooltipCreatureType: s.referenceTooltipCreatureType,
+      referenceTooltipFavorite: s.referenceTooltipFavorite, referenceTooltipSkill: s.referenceTooltipSkill,
+      referenceTooltipTool: s.referenceTooltipTool, referenceTooltipMastery: s.referenceTooltipMastery,
+      referenceTooltipProperty: s.referenceTooltipProperty };
+  };
+  async function save() {
+    if (pending.current || !window.confirm('Salvar as preferências visuais deste dispositivo na campanha?')) return;
+    pending.current = true; setBusy(true); setMessage(null);
+    try {
+      const error = await sync.save(sync.record?.revision ?? 0, read());
+      setMessage(error ?? 'Preferências salvas na campanha.');
+    } catch (error) { setMessage(error instanceof Error ? error.message : String(error)); }
+    finally { pending.current = false; setBusy(false); }
+  }
+  return <section className="tidy5e-embedded-panel flexcol">
+    <h4>Preferências entre dispositivos</h4>
+    <p>Perfil pessoal desta campanha: tema, menus, organização e tooltips. As alterações locais não são enviadas automaticamente.</p>
+    <p>{sync.record ? `Perfil salvo · revisão ${sync.record.revision}` : 'Nenhum perfil salvo.'}</p>
+    <div className="flexrow">
+      <button type="button" disabled={busy} onClick={() => { void save(); }}>Salvar na campanha</button>
+      <button type="button" disabled={busy || !sync.record} onClick={() => {
+        if (!sync.record || !window.confirm('Substituir as preferências visuais locais pelo perfil salvo?')) return;
+        store.update(sync.record.settings);
+        setMessage('Preferências carregadas.');
+      }}>Carregar perfil</button>
+    </div>
+    {message && <p role="status">{message}</p>}
+  </section>;
 }

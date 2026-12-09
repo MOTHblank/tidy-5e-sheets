@@ -49,3 +49,5 @@ This directory adapts **Tidy 5e Sheets (Quadrone)** for [projeto_rpg](https://gi
 - **NPC journals**: protocol 115 persists private token notes with revision checks and explicit legacy import. Token owners can manage HP, conditions and limited uses; rest/lair controls remain GM-only. Character refresh retains the previous derived sheet while updated data loads, preserving the active editor.
 
 - **Item instance controls**: `TidyItemSheet.instancePanel` exposes host-owned quantity, equipment, attunement, charges, use and removal controls without allowing edits to compendium definitions. Root inventory rows can be dragged into the host container manager; the host validates identities, quantities and permissions.
+
+- Protocol 117: world settings optionally accepts `preferenceSync` for explicit, revision-aware save/load of an allowlist of visual preferences per campaign/player. No automatic publishing or rules/authority settings.
