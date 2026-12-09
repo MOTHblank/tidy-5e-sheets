@@ -335,3 +335,7 @@ export {
 } from './host-api';
 
 export { scopedStorageKey, type PersistenceScope } from './persistence-scope';
+
+export { CompendiumBrowser } from './components/CompendiumBrowser';
+export { AdjustmentPanel } from './components/AdjustmentPanel';
+export type { CompendiumItem, CompendiumSelection, CompendiumOption } from './compendium';
