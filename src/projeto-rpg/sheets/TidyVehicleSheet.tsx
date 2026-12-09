@@ -1,7 +1,7 @@
 import { type CSSProperties, type ReactNode, useState } from 'react';
 import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
 import { splitModifier } from '../adapter';
-import { useTidyContextMenu } from '../context-menu/FloatingContextMenu';
+import { TidyContextMenuProvider, useTidyContextMenu } from '../context-menu/FloatingContextMenu';
 import { buildVehicleMemberContextMenu } from '../context-menu/builders';
 import type { TidyVehicleSheetData } from '../host-api';
 import { ABILITIES, ABILITY_LABEL, conditionLabel, sizeLabel } from '../labels';
@@ -29,7 +29,7 @@ type VehicleTabId = 'statblock' | 'crew' | 'cargo' | 'effects' | 'description' |
 export function TidyVehicleSheet(props: TidyVehicleSheetProps) {
   const { scope } = useTidySettingsStore();
   const key = JSON.stringify([scope?.campaignId, scope?.playerId, props.vehicle.id, props.isGm ?? false]);
-  return <VehicleSheetInstance key={key} {...props} />;
+  return <TidyContextMenuProvider key={key}><VehicleSheetInstance {...props} /></TidyContextMenuProvider>;
 }
 
 function VehicleSheetInstance({

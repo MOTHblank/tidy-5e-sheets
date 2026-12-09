@@ -1,5 +1,6 @@
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import '../css/foundry-bridge.css';
+import { useSheetEscape } from './sheets/window-escape';
 import {
   type ProjetoRpgTidyApi,
   tidy5eProjetoRpgApi,
@@ -124,7 +125,7 @@ export function TidyCharacterSheet(props: TidyCharacterSheetProps) {
   const scope = { campaignId: props.view.state.campaign.id, playerId: props.view.info.playerId };
   return (
     <TidySettingsScope scope={scope}>
-      <CharacterSheetInstance key={scopedStorageKey('character-sheet', scope, props.characterId)} {...props} />
+      <CharacterSheetInstance key={scopedStorageKey('character-sheet', scope, props.characterId, props.view.info.role, props.view.state.characters[props.characterId]?.ownerId ?? '')} {...props} />
     </TidySettingsScope>
   );
 }
@@ -184,18 +185,11 @@ function CharacterSheetInstance({
     if (!record) onClose();
   }, [record, onClose]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') {
-        if (detail !== null) setDetail(null);
-        else onClose();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [onClose, detail]);
+  const root = useRef<HTMLDivElement>(null);
+  useSheetEscape(root, floating, () => {
+    if (detail !== null) setDetail(null);
+    else onClose();
+  });
 
   const toggleFavorite = useCallback(
     (id: string): void => {
@@ -344,6 +338,8 @@ function CharacterSheetInstance({
       className={`tidy5e-sheet application quadrone actor character themed ${theme}${floating ? ' floating' : ''}`}
       data-tidy-sheet-id={characterId}
       data-tidy-theme-scope={themeScopeAttribute(scope)}
+      ref={root}
+      data-tidy-window=""
       role="dialog"
       aria-modal={!floating}
       aria-labelledby="tidy-sheet-title"

@@ -1,6 +1,6 @@
 import { type CSSProperties, type ReactNode, useState } from 'react';
 import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
-import { useTidyContextMenu } from '../context-menu/FloatingContextMenu';
+import { TidyContextMenuProvider, useTidyContextMenu } from '../context-menu/FloatingContextMenu';
 import { buildItemContextMenu } from '../context-menu/builders';
 import { createDropZoneHandlers, type TidyDragPayload } from '../features/drag-and-drop';
 import type { Currency, TidyContainerSheetData } from '../host-api';
@@ -40,7 +40,7 @@ const CURRENCIES = [
 export function TidyContainerSheet(props: TidyContainerSheetProps) {
   const { scope } = useTidySettingsStore();
   const key = JSON.stringify([scope?.campaignId, scope?.playerId, props.container.id, props.canEdit ?? false]);
-  return <ContainerSheetInstance key={key} {...props} />;
+  return <TidyContextMenuProvider key={key}><ContainerSheetInstance {...props} /></TidyContextMenuProvider>;
 }
 
 function ContainerSheetInstance({

@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from 'react';
 import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
-import { useTidyContextMenu } from '../context-menu/FloatingContextMenu';
+import { TidyContextMenuProvider, useTidyContextMenu } from '../context-menu/FloatingContextMenu';
 import { buildEncounterMemberContextMenu } from '../context-menu/builders';
 import type { TidyEncounterSheetData } from '../host-api';
 import { useTidyTheme } from '../theme/engine';
@@ -34,7 +34,7 @@ function formatCr(cr: number): string {
 export function TidyEncounterSheet(props: TidyEncounterSheetProps) {
   const { scope } = useTidySettingsStore();
   const key = JSON.stringify([scope?.campaignId, scope?.playerId, props.encounter.id, props.isGm ?? false]);
-  return <EncounterSheetInstance key={key} {...props} />;
+  return <TidyContextMenuProvider key={key}><EncounterSheetInstance {...props} /></TidyContextMenuProvider>;
 }
 
 function EncounterSheetInstance({

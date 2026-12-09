@@ -1,7 +1,8 @@
-import { type ReactNode, useEffect } from 'react';
+import { type ReactNode, useRef } from 'react';
 import '../../css/foundry-bridge.css';
+import { useSheetEscape } from './window-escape';
 import type { ProjetoRpgHeaderControl } from '../ProjetoRpgTidyApi';
-import { TidyContextMenuProvider } from '../context-menu/FloatingContextMenu';
+import { TidyContextMenuBoundary } from '../context-menu/FloatingContextMenu';
 import type { TidyTheme } from '../types';
 import { themeScopeAttribute } from '../persistence-scope';
 import { useTidySettingsStore } from '../settings/store';
@@ -56,21 +57,16 @@ export function SheetWindow({
   children,
 }: SheetWindowProps) {
   const { scope } = useTidySettingsStore();
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [onClose]);
+  const root = useRef<HTMLDivElement>(null);
+  useSheetEscape(root, floating, onClose);
 
   const windowElement = (
     <div
       className={`tidy5e-sheet application quadrone ${sheetClass} themed ${theme}${floating ? ' floating' : ''}`}
       {...(sheetId ? { 'data-tidy-sheet-id': sheetId } : {})}
       data-tidy-theme-scope={scope ? themeScopeAttribute(scope) : undefined}
+      ref={root}
+      data-tidy-window=""
       role="dialog"
       aria-modal={!floating}
       aria-label={title}
@@ -170,7 +166,7 @@ export function SheetWindow({
   );
 
   return (
-    <TidyContextMenuProvider>
+    <TidyContextMenuBoundary>
       {floating ? (
         windowElement
       ) : (
@@ -184,6 +180,6 @@ export function SheetWindow({
           {windowElement}
         </div>
       )}
-    </TidyContextMenuProvider>
+    </TidyContextMenuBoundary>
   );
 }

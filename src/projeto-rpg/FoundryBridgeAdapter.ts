@@ -8,6 +8,7 @@ import {
   type ProjetoRpgIntent,
   type Skill,
   createWindowVttBridge,
+  callHost,
 } from './host-api';
 
 const SETTINGS_STORAGE_PREFIX = 'tidy5e:projeto-rpg:setting:';
@@ -34,6 +35,7 @@ export class FoundryBridgeAdapter {
 
   setHostBridge(bridge: ProjetoRpgHostBridge): void {
     this.bridge = bridge;
+    this.isGmFlag = false;
   }
 
   getHostBridge(): ProjetoRpgHostBridge {
@@ -45,10 +47,12 @@ export class FoundryBridgeAdapter {
   }
 
   userIsGm(): boolean {
-    if (this.bridge.getViewerRole) {
-      return this.bridge.getViewerRole() === 'gm';
+    try {
+      const role = this.bridge.getViewerRole?.();
+      return role === undefined ? this.isGmFlag : role === 'gm';
+    } catch {
+      return false;
     }
-    return this.isGmFlag;
   }
 
   deepClone<T>(obj: T): T {
@@ -116,7 +120,8 @@ export class FoundryBridgeAdapter {
     if (!this.bridge.importAsset) {
       return { ok: false, error: 'Importação de imagens indisponível neste ambiente.' };
     }
-    const res = await this.bridge.importAsset();
+    const bridge = this.bridge;
+    const res = await callHost(() => bridge.importAsset!());
     if (!res.ok) return { ok: false, error: res.error.message };
     return { ok: true, asset: res.value };
   }
@@ -130,6 +135,7 @@ export class FoundryBridgeAdapter {
     kind: 'damage' | 'healing' | 'temp',
     amount: number,
   ): Promise<string | null> {
+    if (!Number.isSafeInteger(amount) || amount < 0) return Promise.resolve('Quantidade de pontos de vida inválida.');
     return this.dispatch({
       kind: 'hp.change',
       data: { target: { characterId }, change: { kind, amount: Math.max(0, Math.floor(amount)) } },
@@ -147,6 +153,7 @@ export class FoundryBridgeAdapter {
   }
 
   setExhaustion(characterId: string, level: number): Promise<string | null> {
+    if (!Number.isFinite(level)) return Promise.resolve('Nível de exaustão inválido.');
     const clamped = Math.max(0, Math.min(6, Math.round(level)));
     return this.dispatch({ kind: 'exhaustion.set', data: { target: { characterId }, level: clamped } });
   }
@@ -256,6 +263,7 @@ export class FoundryBridgeAdapter {
     kind: 'damage' | 'healing' | 'temp',
     amount: number,
   ): Promise<string | null> {
+    if (!Number.isSafeInteger(amount) || amount < 0) return Promise.resolve('Quantidade de pontos de vida inválida.');
     return this.dispatch({
       kind: 'hp.change',
       data: { target: { tokenId }, change: { kind, amount: Math.max(0, Math.floor(amount)) } },
@@ -274,6 +282,7 @@ export class FoundryBridgeAdapter {
   }
 
   setTokenExhaustion(tokenId: string, level: number): Promise<string | null> {
+    if (!Number.isFinite(level)) return Promise.resolve('Nível de exaustão inválido.');
     const clamped = Math.max(0, Math.min(6, Math.round(level)));
     return this.dispatch({ kind: 'exhaustion.set', data: { target: { tokenId }, level: clamped } });
   }
