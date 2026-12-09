@@ -1,0 +1,1438 @@
+/**
+ * Standalone TypeScript contract for projeto_rpg's renderer IPC API (`window.vtt`),
+ * derived sheet model (`DerivedSheet`), and session intents (`Intent`).
+ *
+ * Keeps `tidy-5e-sheets` 100% decoupled from Foundry VTT globals (`game`, `foundry`,
+ * `Hooks`, `Actor`, `Item`) while also avoiding brittle relative imports outside this repo.
+ */
+export type Ability = 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha';
+export type Skill = 'acrobatics' | 'animal_handling' | 'arcana' | 'athletics' | 'deception' | 'history' | 'insight' | 'intimidation' | 'investigation' | 'medicine' | 'nature' | 'perception' | 'performance' | 'persuasion' | 'religion' | 'sleight_of_hand' | 'stealth' | 'survival';
+export type TableCondition = 'blinded' | 'charmed' | 'deafened' | 'frightened' | 'grappled' | 'incapacitated' | 'invisible' | 'paralyzed' | 'petrified' | 'poisoned' | 'prone' | 'restrained' | 'stunned' | 'unconscious';
+export type Condition = TableCondition | 'exhaustion';
+export type DamageType = 'acid' | 'bludgeoning' | 'cold' | 'fire' | 'force' | 'lightning' | 'necrotic' | 'piercing' | 'poison' | 'psychic' | 'radiant' | 'slashing' | 'thunder';
+export type Sense = 'blindsight' | 'darkvision' | 'tremorsense' | 'truesight';
+export type Size = 'tiny' | 'small' | 'medium' | 'large' | 'huge' | 'gargantuan';
+export type Role = 'gm' | 'player';
+export type IpcError = {
+    code: string;
+    message: string;
+};
+export type IpcResult<T> = {
+    ok: true;
+    value: T;
+} | {
+    ok: false;
+    error: IpcError;
+};
+export interface StatPart {
+    label: string;
+    value: number;
+}
+export interface Stat {
+    total: number;
+    parts: readonly StatPart[];
+}
+export interface Currency {
+    pp: number;
+    gp: number;
+    ep: number;
+    sp: number;
+    cp: number;
+}
+export interface DeathSaves {
+    successes: number;
+    failures: number;
+    stable: boolean;
+    dead: boolean;
+}
+export interface ActiveCondition {
+    condition: string;
+    until?: {
+        at: 'turn_start' | 'turn_end';
+        tokenId: string;
+        round: number;
+    };
+}
+export interface ConditionState {
+    active: readonly ActiveCondition[];
+    exhaustion: number;
+}
+export interface HeldInspirationState {
+    name: string;
+    dice: string;
+    giverName: string;
+}
+export declare const BIOGRAPHY_FIELDS: readonly ["appearance", "biography", "trait", "ideal", "bond", "flaw", "alignment", "gender", "age", "height", "weight", "eyes", "skin", "hair", "faith"];
+export type BiographyField = typeof BIOGRAPHY_FIELDS[number];
+export type CharacterBiography = Partial<Record<BiographyField, string>>;
+export interface BiographyEdit {
+    field: BiographyField;
+    expected: string;
+    value: string;
+}
+export type JournalVisibility = 'private' | 'shared';
+export interface JournalDraft {
+    title: string;
+    content: string;
+    visibility: JournalVisibility;
+}
+export interface CharacterJournalEntry extends JournalDraft {
+    id: string;
+    revision: number;
+    updatedAt: number;
+}
+export interface SessionCharacter {
+    movementEncumbrance?: boolean;
+    form?: unknown;
+    id: string;
+    name: string;
+    ownerId: string;
+    portrait?: string | null;
+    /** Private to the owner and GM; absent on older hosts or unauthorized views. */
+    biography?: CharacterBiography;
+    /** The Host filters this list for the current viewer. */
+    journal?: readonly CharacterJournalEntry[];
+    baseScores: {
+        method: string;
+        scores: Record<Ability, number>;
+    } | null;
+    hp: {
+        damage: number;
+        temp: number;
+    };
+    hitDiceSpent: Readonly<Partial<Record<string, number>>>;
+    deathSaves: DeathSaves;
+    conditions: ConditionState;
+    concentration: {
+        spellId?: string;
+        name: string;
+    } | null;
+    spellSlotsSpent: {
+        byLevel: Readonly<Partial<Record<string, number>>>;
+        pact: number;
+        created?: Readonly<Partial<Record<string, number>>>;
+    };
+    resourcesSpent: Readonly<Partial<Record<string, number>>>;
+    inspiration: HeldInspirationState | null;
+    heroicInspiration?: boolean;
+    inventory: {
+        currency: Currency;
+        items: readonly {
+            instanceId: string;
+            itemId: string;
+            quantity: number;
+            equipped?: boolean;
+            attuned?: boolean;
+            chargesSpent?: number;
+        }[];
+    };
+    adjustments: readonly {
+        id: string;
+        name: string;
+        effects: readonly unknown[];
+    }[];
+}
+export interface SessionToken {
+    npcJournal?: {
+        text: string;
+        revision: number;
+    };
+    id: string;
+    mapId: string;
+    name: string;
+    characterId: string | null;
+    monsterId: string | null;
+    image: string | null;
+    ownerIds: readonly string[];
+    /** Host stores damage, not current HP. Older bridges may supply current instead. */
+    hp?: ({
+        max: number;
+        temp: number;
+    } & ({
+        damage: number;
+        current?: number;
+    } | {
+        current: number;
+        damage?: number;
+    })) | null;
+    conditions?: ConditionState;
+    uses?: {
+        spent: Readonly<Record<string, number>>;
+        lair: boolean;
+    };
+}
+export declare const BASTION_ORDERS: readonly ["Craft", "Empower", "Harvest", "Maintain", "Recruit", "Research", "Trade"];
+export type BastionOrder = typeof BASTION_ORDERS[number];
+export interface BastionFacilityDetails {
+    name: string;
+    kind: 'basic' | 'special';
+    size: 'cramped' | 'roomy' | 'vast';
+    hirelings: number;
+    defenders: number;
+    disabled: boolean;
+    notes: string;
+}
+export type BastionReward = {
+    kind: 'manual';
+} | {
+    kind: 'gold';
+    gp: number;
+} | {
+    kind: 'defenders';
+    count: number;
+} | {
+    kind: 'item';
+    itemId: string;
+    quantity: number;
+};
+export interface BastionTemplateDetails {
+    name: string;
+    kind: 'basic' | 'special';
+    size: 'cramped' | 'roomy' | 'vast';
+    minimumLevel: number;
+    hirelings: number;
+    costGp: number;
+    days: number;
+    order: BastionOrder | null;
+    orderCostGp: number;
+    reward: BastionReward;
+}
+export interface BastionTemplate extends BastionTemplateDetails {
+    id: string;
+    revision: number;
+}
+export interface BastionFacilityRecord extends BastionFacilityDetails {
+    id: string;
+    costGp: number;
+    daysRemaining: number;
+    order: BastionOrder | null;
+    template?: BastionTemplate;
+}
+export interface BastionRecord {
+    id: string;
+    characterId: string;
+    revision: number;
+    name: string;
+    description: string;
+    turn: number;
+    days: number;
+    facilities: readonly BastionFacilityRecord[];
+    history: readonly {
+        turn: number;
+        at: number;
+        notes: string;
+        results: readonly {
+            facilityId: string;
+            facilityName: string;
+            order: BastionOrder;
+            outcome: string;
+        }[];
+        completed: readonly string[];
+    }[];
+}
+export interface SyncedSheetPreferences {
+    colorScheme: 'theme-dark' | 'theme-light';
+    useContextMenu: boolean;
+    swapAbilityScoreAndBonus: boolean;
+    inlineActivitiesPosition: 'top' | 'bottom';
+    characterSheetTabOrganization: 'default' | 'compact';
+    referenceTooltipCondition: boolean;
+    referenceTooltipCreatureType: boolean;
+    referenceTooltipFavorite: boolean;
+    referenceTooltipSkill: boolean;
+    referenceTooltipTool: boolean;
+    referenceTooltipMastery: boolean;
+    referenceTooltipProperty: boolean;
+}
+export interface SyncedSheetPreferenceRecord {
+    revision: number;
+    settings: SyncedSheetPreferences;
+}
+export interface SessionState {
+    campaign: {
+        id: string;
+        name: string;
+    };
+    players: Readonly<Record<string, {
+        displayName: string;
+        role: Role;
+        connected: boolean;
+    }>>;
+    characters: Readonly<Record<string, SessionCharacter>>;
+    bastions?: Readonly<Record<string, BastionRecord>>;
+    bastionCatalog?: Readonly<Record<string, BastionTemplate>>;
+    sheetPreferences?: Readonly<Record<string, SyncedSheetPreferenceRecord>>;
+    tokens: Readonly<Record<string, SessionToken>>;
+    activeMapId: string | null;
+    combat: {
+        combatants: readonly {
+            tokenId: string;
+        }[];
+    } | null;
+    rest: {
+        kind: 'short' | 'long';
+        characterIds: readonly string[];
+    } | null;
+}
+export interface TableView {
+    info: {
+        mode: 'host' | 'player';
+        role: Role;
+        playerId: string;
+        campaignName: string;
+    };
+    state: SessionState;
+}
+export interface VisionProfile {
+    blinded: boolean;
+    normalRangeFeet: number | null;
+    darkvisionFeet: number;
+    magicalDarknessVisionFeet: number;
+    blindsightFeet: number;
+    tremorsenseFeet: number;
+    truesightFeet: number;
+}
+export interface InventoryLine {
+    instanceId: string;
+    name: string;
+    kind?: 'weapon' | 'armor' | 'tool' | 'gear' | 'magic_item';
+    quantity: number;
+    unitWeight?: number;
+    totalWeight?: number;
+    equipped: boolean;
+    attuned: boolean;
+    requiresAttunement: boolean;
+    use?: unknown;
+    charges?: unknown;
+    spells?: readonly unknown[];
+    scroll?: {
+        spell?: string | null;
+        problem?: string;
+        checkDc?: number;
+    };
+}
+export interface WeaponAttack {
+    instanceId: string;
+    name: string;
+    proficient: boolean;
+    pact?: boolean;
+    attack: Stat;
+    damage: {
+        dice: string;
+        type: string;
+        bonus: Stat;
+    };
+    extraDamage: readonly {
+        dice: string;
+        type: string;
+    }[];
+    damageTypes?: readonly string[];
+    reach: number;
+    range?: {
+        normal: number;
+        long: number;
+    };
+    versatileDice?: string;
+    mastery?: {
+        available: boolean;
+        property: string;
+    };
+    riders?: readonly unknown[];
+}
+/** Authoritative load from the host rules engine; weights are in pounds. */
+export interface InventoryLoad {
+    itemWeight: number;
+    coinWeight: number;
+    weight: number;
+    unknownItems: number;
+    capacity?: number;
+    pushDragLift?: number;
+    melded: boolean;
+    movementPenalty?: number;
+    status: 'within' | 'overloaded' | 'unknown';
+}
+export interface InventoryContainerView {
+    id: string;
+    parentId: string | null;
+    name: string;
+    items: readonly TidyContainerItem[];
+    currency: Currency;
+    weightlessContents: boolean;
+    contentWeight: number;
+    unknownItems: number;
+    carriedWeight: number;
+    carriedUnknown: number;
+    coinWeight: number;
+    carriedCoinWeight: number;
+    capacity?: number;
+    description?: string;
+}
+export type InventoryLocation = string | null;
+export interface ProjetoRpgDerivedSheet {
+    level: number;
+    speciesId?: string;
+    backgroundId?: string;
+    size?: string;
+    proficiencyBonus: number;
+    ac: Stat;
+    hpMax: Stat;
+    initiative: Stat;
+    speed: {
+        walk: Stat;
+        fly: Stat;
+        swim: Stat;
+        climb: Stat;
+        burrow: Stat;
+    };
+    abilities: Record<Ability, Stat & {
+        modifier: number;
+    }>;
+    saves: Record<Ability, Stat & {
+        proficient: boolean;
+    }>;
+    skills: Record<Skill, Stat & {
+        ability: Ability;
+        proficiency: 'none' | 'half' | 'proficient' | 'expertise';
+        passive: Stat;
+    }>;
+    senses: readonly {
+        sense: string;
+        range: number;
+    }[];
+    vision?: VisionProfile;
+    classes: readonly {
+        classId: string;
+        subclassId?: string;
+        level: number;
+    }[];
+    hitDice: readonly {
+        die: number;
+        count: number;
+    }[];
+    attunement: {
+        used: number;
+        limit: number;
+    };
+    inventory: readonly InventoryLine[];
+    inventoryLoad?: InventoryLoad;
+    containers?: readonly InventoryContainerView[];
+    attacks: readonly WeaponAttack[];
+    attackAction?: {
+        attacks: number;
+        pactAttacks: number;
+    };
+    /** Host-derived Pact of the Blade binding; absent when the character has no pact weapon feature. */
+    pactWeapon?: {
+        ability: Ability;
+        instanceId?: string | undefined;
+        source: {
+            kind: string;
+            id: string;
+            name: string;
+        };
+    } | undefined;
+    masterySwap?: unknown;
+    resources?: readonly unknown[];
+    slotConversion?: unknown;
+    spellcasting: {
+        classes: readonly {
+            classId: string;
+            ability: Ability;
+            saveDc: Stat;
+            attack: Stat;
+            preparedSpells: number;
+            cantrips: readonly string[];
+            spells: readonly string[];
+        }[];
+        granted: readonly {
+            spellId: string;
+            source: {
+                name: string;
+            };
+        }[];
+        concentration: readonly string[];
+        slots: readonly number[];
+    };
+    features: readonly {
+        source: {
+            id: string;
+            name: string;
+        };
+        feature: {
+            id: string;
+            name: string;
+            description: string;
+        };
+    }[];
+    feats: readonly {
+        source: {
+            name: string;
+        };
+    }[];
+    pending?: readonly {
+        source: {
+            name: string;
+        };
+        choiceId: string;
+        count: number;
+    }[];
+    issues?: readonly {
+        severity: string;
+        message: string;
+    }[];
+    defenses: {
+        resistances: readonly {
+            damageType: string;
+        }[];
+        damageImmunities: readonly {
+            damageType: string;
+        }[];
+        conditionImmunities: readonly {
+            condition: string;
+        }[];
+        vulnerabilities: readonly {
+            damageType: string;
+        }[];
+    };
+    proficiencies: {
+        armor: readonly string[];
+        weapons: readonly string[];
+        tools: readonly {
+            id: string;
+            level: 'proficient' | 'expertise';
+        }[];
+        languages: readonly string[];
+    };
+    weaponMasteries: readonly string[];
+}
+export interface CharacterSheetView {
+    sheet: ProjetoRpgDerivedSheet | null;
+    names: Record<string, string>;
+    details?: Record<string, string>;
+}
+export type MonsterUseLimit = {
+    recharge: number;
+} | {
+    per: 'day' | 'short_rest' | 'long_rest' | 'turn' | 'round' | string;
+    count: number;
+    lairCount?: number;
+};
+export interface CreatureTrait {
+    id: string;
+    name: string;
+    limit?: MonsterUseLimit;
+    description?: string;
+}
+export interface CreatureAction {
+    id: string;
+    name: string;
+    activation?: 'action' | 'bonus_action' | 'reaction' | 'legendary' | string;
+    limit?: MonsterUseLimit;
+    description?: string;
+}
+export interface CreatureSpeed {
+    walk: number;
+    fly?: number;
+    swim?: number;
+    climb?: number;
+    burrow?: number;
+    hover?: boolean;
+    note?: string;
+}
+export interface CreatureData {
+    id: string;
+    name: string;
+    size: readonly string[];
+    swarmOf?: string;
+    type: string;
+    tags?: readonly string[];
+    alignment?: string;
+    ac: number;
+    initiative: number;
+    hp: {
+        average: number;
+        formula: string;
+    };
+    speed: CreatureSpeed;
+    abilities: Record<Ability, number>;
+    saves?: Partial<Record<Ability, number>>;
+    skills?: Partial<Record<Skill, number>>;
+    passivePerception: number;
+    languages?: string;
+    telepathy?: number;
+    gear?: readonly {
+        name: string;
+        itemId?: string;
+        quantity?: number;
+    }[];
+    cr: number;
+    xp: number;
+    lairXp?: number;
+    notes?: readonly string[];
+    traits?: readonly CreatureTrait[];
+    legendaryActionUses?: {
+        count: number;
+        lairCount?: number;
+    };
+    actions?: readonly CreatureAction[];
+}
+export interface MonsterSpellEntry {
+    spellId: string;
+    name: string;
+    level: number;
+    concentration?: boolean;
+    structured?: boolean;
+    note?: string;
+    action?: {
+        id: string;
+        name: string;
+        limit?: MonsterUseLimit;
+    };
+    use?: {
+        id: string;
+        perDay: number;
+    };
+}
+export interface MonsterBlockView {
+    creature: CreatureData;
+    spells: readonly MonsterSpellEntry[];
+    defenses?: {
+        resistances?: readonly string[];
+        immunities?: readonly string[];
+        conditionImmunities?: readonly string[];
+        vulnerabilities?: readonly string[];
+        senses?: readonly string[];
+    };
+}
+export type TidyItemSubtype = 'background' | 'class' | 'consumable' | 'equipment' | 'facility' | 'feat' | 'loot' | 'renown' | 'species' | 'spell' | 'subclass' | 'tool' | 'weapon';
+export interface TidyItemActivity {
+    id: string;
+    name: string;
+    type: string;
+    activation?: string;
+    damage?: string;
+    save?: string;
+    description?: string;
+}
+export interface TidyItemAdvancement {
+    id: string;
+    level: number;
+    title: string;
+    type: string;
+    summary?: string;
+}
+export interface TidyItemEffect {
+    id: string;
+    name: string;
+    disabled?: boolean;
+    summary?: string;
+}
+export interface TidyItemSheetData {
+    id: string;
+    name: string;
+    subtype: TidyItemSubtype;
+    image?: string | null;
+    subtitle?: string;
+    description?: string;
+    unidentifiedDescription?: string;
+    chatDescription?: string;
+    rarity?: string;
+    quantity?: number;
+    weight?: number;
+    price?: {
+        value: number;
+        denomination: string;
+    };
+    attunement?: 'none' | 'optional' | 'required' | 'attuned';
+    equipped?: boolean;
+    identified?: boolean;
+    properties?: readonly string[];
+    /** Subtype-specific key-value details (e.g. Weapon damage/range/mastery, Spell level/school/castingTime, Class hitDie/levels, etc.). */
+    details?: Readonly<Record<string, string | number | boolean | undefined>>;
+    activities?: readonly TidyItemActivity[];
+    advancements?: readonly TidyItemAdvancement[];
+    effects?: readonly TidyItemEffect[];
+}
+export interface TidyContainerItem {
+    id: string;
+    name: string;
+    kind?: string;
+    quantity: number;
+    weight?: number;
+    rarity?: string;
+    equipped?: boolean;
+}
+export interface TidyContainerSheetData {
+    id: string;
+    name: string;
+    image?: string | null;
+    description?: string;
+    capacity?: {
+        type: 'weight' | 'items';
+        value: number;
+        max: number;
+        units?: string;
+    };
+    weightlessContents?: boolean;
+    currency: Currency;
+    items: readonly TidyContainerItem[];
+}
+export interface TidyGroupMember {
+    id: string;
+    name: string;
+    image?: string | null;
+    subtitle?: string;
+    hp: {
+        value: number;
+        max: number;
+        temp?: number;
+    };
+    hpKnown?: boolean;
+    ac?: number;
+    passivePerception?: number;
+    passiveInvestigation?: number;
+    passiveInsight?: number;
+    isCharacter?: boolean;
+}
+export interface TidyGroupSheetData {
+    id: string;
+    name: string;
+    image?: string | null;
+    description?: string;
+    travelPace?: string;
+    members: readonly TidyGroupMember[];
+    inventory: readonly TidyContainerItem[];
+    currency: Currency;
+    bastions?: readonly {
+        id: string;
+        name: string;
+        ownerName?: string;
+        ownerId?: string;
+        summary?: string;
+    }[];
+}
+export interface TidyEncounterMember {
+    id: string;
+    name: string;
+    image?: string | null;
+    quantity: number;
+    cr: number;
+    xp: number;
+    /** False when host metadata is unavailable or the field is not applicable. */
+    crKnown?: boolean;
+    xpKnown?: boolean;
+    current?: boolean;
+    ac?: number;
+    hp?: {
+        value: number;
+        max: number;
+    };
+    initiative?: number | null;
+    tokenId?: string;
+}
+export interface TidyEncounterSheetData {
+    id: string;
+    name: string;
+    image?: string | null;
+    description?: string;
+    difficulty?: string;
+    members: readonly TidyEncounterMember[];
+    inventory: readonly TidyContainerItem[];
+    currency: Currency;
+    inCombat?: boolean;
+    round?: number;
+    /** False for encounters without a persisted treasure inventory. */
+    supportsTreasure?: boolean;
+}
+export interface TidyVehicleStation {
+    id: string;
+    name: string;
+    activation?: string;
+    crewRequired?: number;
+    description?: string;
+}
+export interface TidyVehiclePassenger {
+    id: string;
+    name: string;
+    role: 'crew' | 'passenger';
+    station?: string;
+    image?: string | null;
+}
+export interface TidyVehicleSheetData {
+    id: string;
+    name: string;
+    image?: string | null;
+    vehicleType?: string;
+    size?: string;
+    description?: string;
+    ac: number;
+    hp: {
+        value: number;
+        max: number;
+        temp?: number;
+    };
+    damageThreshold?: number;
+    mishapThreshold?: number;
+    speed?: string;
+    cargoCapacity?: {
+        value: number;
+        max: number;
+        units?: string;
+    };
+    crewCapacity?: number;
+    passengerCapacity?: number;
+    abilities?: Record<Ability, number>;
+    traits?: readonly CreatureTrait[];
+    actions?: readonly TidyVehicleStation[];
+    crewAndPassengers?: readonly TidyVehiclePassenger[];
+    cargo?: readonly TidyContainerItem[];
+    conditions?: readonly string[];
+}
+export interface TidyFactionMember {
+    id: string;
+    name: string;
+    rank?: string;
+    renown?: number;
+    image?: string | null;
+}
+export interface TidyFactionSheetData {
+    id: string;
+    name: string;
+    image?: string | null;
+    description?: string;
+    motto?: string;
+    members: readonly TidyFactionMember[];
+}
+export interface TidyActorLimitedData {
+    id: string;
+    name: string;
+    image?: string | null;
+    subtitle?: string;
+    appearance?: string;
+    biography?: string;
+    sharedJournal?: readonly CharacterJournalEntry[];
+}
+export type SheetRollTarget = {
+    kind: 'ability';
+    ability: Ability;
+} | {
+    kind: 'initiative';
+} | {
+    kind: 'death_save';
+} | {
+    kind: 'save';
+    ability: Ability;
+} | {
+    kind: 'skill';
+    skill: Skill;
+} | {
+    kind: 'attack';
+    instanceId: string;
+};
+export interface Roller {
+    roll: (target: SheetRollTarget) => void;
+    attack: (attack: WeaponAttack) => void;
+    damage: (instanceId: string, critical: boolean) => void;
+}
+export interface RollState {
+    roller: Roller;
+    error?: string | null;
+    [key: string]: unknown;
+}
+export interface ImportedAsset {
+    sha256: string;
+    mime: string;
+    size: number;
+}
+export type ProjetoRpgIntent = {
+    kind: 'character.update';
+    data: {
+        characterId: string;
+        name?: string;
+        portrait?: string | null;
+    };
+} | {
+    kind: 'character.biography';
+    data: {
+        characterId: string;
+        edits: readonly BiographyEdit[];
+    };
+} | {
+    kind: 'token.journal';
+    data: {
+        tokenId: string;
+        expectedRevision: number;
+        text: string;
+    };
+} | {
+    kind: 'journal.create';
+    data: {
+        characterId: string;
+        entry: JournalDraft;
+    };
+} | {
+    kind: 'journal.update';
+    data: {
+        characterId: string;
+        entryId: string;
+        expectedRevision: number;
+        entry: JournalDraft;
+    };
+} | {
+    kind: 'journal.remove';
+    data: {
+        characterId: string;
+        entryId: string;
+        expectedRevision: number;
+    };
+} | {
+    kind: 'container.open';
+    data: {
+        characterId: string;
+        instanceId: string;
+    };
+} | {
+    kind: 'container.close';
+    data: {
+        characterId: string;
+        containerId: string;
+    };
+} | {
+    kind: 'container.move';
+    data: {
+        characterId: string;
+        containerId: string;
+        destinationId: InventoryLocation;
+    };
+} | {
+    kind: 'container.transfer';
+    data: {
+        characterId: string;
+        instanceId: string;
+        sourceId: InventoryLocation;
+        destinationId: InventoryLocation;
+        quantity: number;
+        expectedQuantity: number;
+    };
+} | {
+    kind: 'container.coins';
+    data: {
+        characterId: string;
+        sourceId: InventoryLocation;
+        destinationId: InventoryLocation;
+        coin: keyof Currency;
+        quantity: number;
+        expectedQuantity: number;
+    };
+} | {
+    kind: 'bastion.template.create';
+    data: BastionTemplateDetails;
+} | {
+    kind: 'bastion.template.update';
+    data: {
+        templateId: string;
+        expectedRevision: number;
+        definition: BastionTemplateDetails;
+    };
+} | {
+    kind: 'bastion.template.remove';
+    data: {
+        templateId: string;
+        expectedRevision: number;
+    };
+} | {
+    kind: 'bastion.build.template';
+    data: {
+        bastionId: string;
+        expectedRevision: number;
+        templateId: string;
+        templateRevision: number;
+    };
+} | {
+    kind: 'bastion.create';
+    data: {
+        characterId: string;
+        name: string;
+    };
+} | {
+    kind: 'bastion.update';
+    data: {
+        bastionId: string;
+        expectedRevision: number;
+        name: string;
+        description: string;
+    };
+} | {
+    kind: 'bastion.remove';
+    data: {
+        bastionId: string;
+        expectedRevision: number;
+    };
+} | {
+    kind: 'bastion.build';
+    data: BastionFacilityDetails & {
+        bastionId: string;
+        expectedRevision: number;
+        costGp: number;
+        days: number;
+    };
+} | {
+    kind: 'bastion.facility.update';
+    data: BastionFacilityDetails & {
+        bastionId: string;
+        expectedRevision: number;
+        facilityId: string;
+    };
+} | {
+    kind: 'bastion.facility.remove';
+    data: {
+        bastionId: string;
+        expectedRevision: number;
+        facilityId: string;
+    };
+} | {
+    kind: 'bastion.order';
+    data: {
+        bastionId: string;
+        expectedRevision: number;
+        facilityId: string;
+        order: BastionOrder | null;
+    };
+} | {
+    kind: 'bastion.turn';
+    data: {
+        bastionId: string;
+        expectedRevision: number;
+        notes: string;
+        results: readonly {
+            facilityId: string;
+            outcome: string;
+        }[];
+    };
+} | {
+    kind: 'character.encumbrance';
+    data: {
+        characterId: string;
+        enabled: boolean;
+    };
+} | {
+    kind: 'encounter.create';
+    data: {
+        name: string;
+        description: string;
+        mapId: string;
+        tokenIds: readonly string[];
+    };
+} | {
+    kind: 'encounter.update';
+    data: {
+        encounterId: string;
+        expectedRevision: number;
+        name: string;
+        description: string;
+        mapId: string;
+        tokenIds: readonly string[];
+    };
+} | {
+    kind: 'encounter.remove' | 'encounter.start';
+    data: {
+        encounterId: string;
+        expectedRevision: number;
+    };
+} | {
+    kind: 'encounter.loot.add';
+    data: {
+        encounterId: string;
+        expectedRevision: number;
+        itemId: string;
+        baseItemId?: string;
+        variantId?: string;
+        spellId?: string;
+        quantity: number;
+    };
+} | {
+    kind: 'encounter.loot.remove';
+    data: {
+        encounterId: string;
+        expectedRevision: number;
+        instanceId: string;
+    };
+} | {
+    kind: 'encounter.loot.currency';
+    data: {
+        encounterId: string;
+        expectedRevision: number;
+        currency: Currency;
+    };
+} | {
+    kind: 'encounter.transfer';
+    data: {
+        encounterId: string;
+        expectedRevision: number;
+        characterId: string;
+        direction: 'deposit' | 'withdraw';
+        instanceId: string;
+        quantity: number;
+        expectedQuantity: number;
+    };
+} | {
+    kind: 'encounter.coins';
+    data: {
+        encounterId: string;
+        expectedRevision: number;
+        characterId: string;
+        direction: 'deposit' | 'withdraw';
+        coin: keyof Currency;
+        quantity: number;
+        expectedQuantity: number;
+    };
+} | {
+    kind: 'preferences.sheet.save';
+    data: {
+        expectedRevision: number;
+        settings: SyncedSheetPreferences;
+    };
+} | {
+    kind: 'faction.create';
+    data: {
+        name: string;
+        motto: string;
+        description: string;
+        visibility?: 'public' | 'members' | 'gm';
+        memberVisibility?: 'all' | 'self';
+        members: readonly {
+            characterId: string;
+            rank: string;
+            renown: number;
+        }[];
+    };
+} | {
+    kind: 'faction.update';
+    data: {
+        factionId: string;
+        expectedRevision: number;
+        name: string;
+        motto: string;
+        description: string;
+        visibility?: 'public' | 'members' | 'gm';
+        memberVisibility?: 'all' | 'self';
+        members: readonly {
+            characterId: string;
+            rank: string;
+            renown: number;
+        }[];
+    };
+} | {
+    kind: 'faction.remove';
+    data: {
+        factionId: string;
+        expectedRevision: number;
+    };
+} | {
+    kind: 'faction.relation';
+    data: {
+        factionId: string;
+        otherId: string;
+        expectedRevision: number;
+        otherExpectedRevision: number;
+        relation: 'allied' | 'neutral' | 'hostile' | null;
+    };
+} | {
+    kind: 'vehicle.create';
+    data: {
+        itemId: string;
+        name: string;
+    };
+} | {
+    kind: 'vehicle.update';
+    data: {
+        vehicleId: string;
+        expectedRevision: number;
+        name: string;
+        description: string;
+        occupants: readonly {
+            characterId: string;
+            role: 'crew' | 'passenger';
+            station: string;
+        }[];
+        hiredCrew: number;
+    };
+} | {
+    kind: 'vehicle.remove';
+    data: {
+        vehicleId: string;
+        expectedRevision: number;
+    };
+} | {
+    kind: 'vehicle.hp';
+    data: {
+        vehicleId: string;
+        expectedRevision: number;
+        kind: 'damage' | 'repair';
+        amount: number;
+    };
+} | {
+    kind: 'vehicle.transfer';
+    data: {
+        vehicleId: string;
+        expectedRevision: number;
+        characterId: string;
+        direction: 'load' | 'unload';
+        instanceId: string;
+        quantity: number;
+        expectedQuantity: number;
+    };
+} | {
+    kind: 'vehicle.coins';
+    data: {
+        vehicleId: string;
+        expectedRevision: number;
+        characterId: string;
+        direction: 'load' | 'unload';
+        coin: keyof Currency;
+        quantity: number;
+        expectedQuantity: number;
+    };
+} | {
+    kind: 'group.create';
+    data: {
+        name: string;
+        description: string;
+        memberIds: readonly string[];
+    };
+} | {
+    kind: 'group.update';
+    data: {
+        groupId: string;
+        expectedRevision: number;
+        name: string;
+        description: string;
+        memberIds: readonly string[];
+    };
+} | {
+    kind: 'group.remove';
+    data: {
+        groupId: string;
+        expectedRevision: number;
+    };
+} | {
+    kind: 'group.transfer';
+    data: {
+        groupId: string;
+        characterId: string;
+        direction: 'deposit' | 'withdraw';
+        expectedRevision: number;
+        instanceId: string;
+        quantity: number;
+        expectedQuantity: number;
+    };
+} | {
+    kind: 'group.coins';
+    data: {
+        groupId: string;
+        characterId: string;
+        direction: 'deposit' | 'withdraw';
+        expectedRevision: number;
+        coin: keyof Currency;
+        quantity: number;
+        expectedQuantity: number;
+    };
+} | {
+    kind: 'group.rest';
+    data: {
+        groupId: string;
+        expectedRevision: number;
+        kind: 'short' | 'long';
+    };
+} | {
+    kind: 'character.remove';
+    data: {
+        characterId: string;
+    };
+} | {
+    kind: 'hp.change';
+    data: {
+        target: {
+            characterId: string;
+        } | {
+            tokenId: string;
+        };
+        change: {
+            kind: 'damage' | 'healing' | 'temp' | 'max';
+            amount: number;
+        };
+    };
+} | {
+    kind: 'exhaustion.set';
+    data: {
+        target: {
+            characterId: string;
+        } | {
+            tokenId: string;
+        };
+        level: number;
+    };
+} | {
+    kind: 'condition.add';
+    data: {
+        target: {
+            characterId: string;
+        } | {
+            tokenId: string;
+        };
+        condition: string;
+    };
+} | {
+    kind: 'condition.remove';
+    data: {
+        target: {
+            characterId: string;
+        } | {
+            tokenId: string;
+        };
+        condition: string;
+    };
+} | {
+    kind: 'death.set';
+    data: {
+        characterId: string;
+        deathSaves: DeathSaves;
+    };
+} | {
+    kind: 'heroic.set';
+    data: {
+        characterId: string;
+        value: boolean;
+    };
+} | {
+    kind: 'rest.start';
+    data: {
+        kind: 'short' | 'long';
+        characterIds: readonly string[];
+    };
+} | {
+    kind: 'hit_dice.spend';
+    data: {
+        characterId: string;
+        die: 6 | 8 | 10 | 12;
+    };
+} | {
+    kind: 'inventory.update';
+    data: {
+        characterId: string;
+        instanceId: string;
+        equipped?: boolean;
+        attuned?: boolean;
+        quantity?: number;
+        pact?: boolean;
+    };
+} | {
+    kind: 'adjustment.add';
+    data: {
+        characterId: string;
+        name: string;
+        effects: readonly unknown[];
+    };
+} | {
+    kind: 'adjustment.remove';
+    data: {
+        characterId: string;
+        adjustmentId: string;
+    };
+} | {
+    kind: 'inventory.add';
+    data: {
+        characterId: string;
+        itemId: string;
+        quantity?: number;
+        variantId?: string;
+        baseItemId?: string;
+        spellId?: string;
+    };
+} | {
+    kind: 'inventory.pay';
+    data: {
+        characterId: string;
+        itemId: string;
+        quantity: number;
+    };
+} | {
+    kind: 'inventory.remove';
+    data: {
+        characterId: string;
+        instanceId: string;
+        quantity?: number;
+    };
+} | {
+    kind: 'item.read';
+    data: {
+        characterId: string;
+        instanceId: string;
+    };
+} | {
+    kind: 'inventory.currency';
+    data: {
+        characterId: string;
+        currency: Currency;
+    };
+} | {
+    kind: 'roll.d20';
+    data: {
+        characterId: string;
+        target: SheetRollTarget;
+        visibility: 'public' | 'gm';
+        advantage?: boolean;
+        disadvantage?: boolean;
+    };
+} | {
+    kind: 'roll.damage';
+    data: {
+        characterId: string;
+        instanceId: string;
+        critical: boolean;
+        visibility: 'public' | 'gm';
+    };
+} | {
+    kind: 'dice.roll';
+    data: {
+        formula: string;
+        label?: string;
+        visibility: 'public' | 'gm';
+    };
+} | {
+    kind: string;
+    data: Record<string, unknown>;
+};
+export type ProjetoRpgIntentOutcome = {
+    status: 'applied';
+    rev?: number;
+} | {
+    status: 'rejected';
+    code?: string;
+    message?: string;
+} | {
+    status: 'pending_gm';
+} | {
+    accepted: boolean;
+    reason?: string;
+};
+export interface ProjetoRpgHostBridge {
+    /** Fetches the derived character sheet from projeto_rpg's main process. */
+    characterSheet(characterId: string): Promise<IpcResult<CharacterSheetView>>;
+    /** Optional: fetches a creature statblock view from projeto_rpg's main process. */
+    monsterBlock?(monsterId: string): Promise<IpcResult<MonsterBlockView | null>>;
+    /** Dispatches an authoritative Intent to projeto_rpg's Host session executor. */
+    sendIntent(intent: ProjetoRpgIntent): Promise<IpcResult<ProjetoRpgIntentOutcome>>;
+    /** Optional: searches compendium items for inventory addition. */
+    searchItems?(query: string): Promise<IpcResult<readonly unknown[]>>;
+    /** Optional: opens the native image picker and imports/uploads the image to the Host AssetStore. */
+    importAsset?(): Promise<IpcResult<ImportedAsset | null>>;
+    /** Optional: returns the current table viewer role (`gm` | `player`). */
+    getViewerRole?(): Role | undefined;
+}
+/** Normalize synchronous preload failures and rejected IPC promises. */
+export declare function callHost<T>(operation: () => Promise<IpcResult<T>>): Promise<IpcResult<T>>;
+/**
+ * Default host bridge that delegates to window.vtt exposed by projeto_rpg's Electron preload.
+ */
+export declare function createWindowVttBridge(): ProjetoRpgHostBridge;

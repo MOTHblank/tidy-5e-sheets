@@ -1,0 +1,77 @@
+import type { TidyTheme } from '../types';
+export interface GlobalCustomSectionSheetFilters {
+    [sheetType: string]: string[];
+}
+export interface GlobalCustomSectionSetting {
+    section: string;
+    showWhenEmpty: boolean;
+    showWhenEmptyFilters: GlobalCustomSectionSheetFilters;
+}
+export type SheetTabConfigEntry = {
+    key: string;
+    order: number;
+    show: boolean;
+    visibilityLevel: number;
+};
+export type SheetTabsConfiguration = {
+    tabs: Record<string, SheetTabConfigEntry>;
+};
+export type TabConfiguration = {
+    [documentName: string]: {
+        [documentType: string]: SheetTabsConfiguration;
+    };
+};
+export type SheetHeaderControlConfiguration = {
+    header: string[];
+    menu: string[];
+};
+export type HeaderControlConfiguration = {
+    [documentName: string]: {
+        [documentType: string]: SheetHeaderControlConfiguration;
+    };
+};
+export type InlineActivitiesPosition = 'top' | 'bottom';
+export type CharacterSheetTabOrganization = 'default' | 'compact';
+export interface TidySettingsState {
+    colorScheme: TidyTheme;
+    useContextMenu: boolean;
+    defaultCharacterSheetTabs: string[];
+    defaultNpcSheetTabs: string[];
+    defaultGroupSheetTabs: string[];
+    defaultEncounterSheetTabs: string[];
+    tabConfiguration: TabConfiguration;
+    headerControlConfiguration: HeaderControlConfiguration;
+    useGroupSheetMemberSecurity: boolean;
+    defaultDeathSaveRoll: 'normal' | 'advantage' | 'disadvantage';
+    actionListLimitActionsToCantrips: boolean;
+    actionListIncludeMinuteLongSpellsAsActions: boolean;
+    actionListIncludeSpellsWithActiveEffects: boolean;
+    actionListIncludeConsumables: boolean;
+    itemIdentificationPermission: 'gm' | 'owner' | 'all';
+    includeFlagsInSpellScrollCreation: boolean;
+    applyThemeToEmbeddedDocuments: boolean;
+    globalCustomSections: GlobalCustomSectionSetting[];
+    inlineActivitiesPosition: InlineActivitiesPosition;
+    enableBankedInspiration: boolean;
+    bankedInspirationGmOnly: boolean;
+    swapAbilityScoreAndBonus: boolean;
+    sectionExpansionState: Record<string, Record<string, boolean>>;
+    characterSheetTabOrganization: CharacterSheetTabOrganization;
+    characterSheetTabAutomaticallyIncludeUsableItems: boolean;
+    referenceTooltipCondition: boolean;
+    referenceTooltipCreatureType: boolean;
+    referenceTooltipFavorite: boolean;
+    referenceTooltipSkill: boolean;
+    referenceTooltipTool: boolean;
+    referenceTooltipMastery: boolean;
+    referenceTooltipProperty: boolean;
+    performanceMode: number;
+    debug: boolean;
+    truesight: boolean;
+}
+export type TidySettingKey = keyof TidySettingsState;
+export interface TidySettingsStorage {
+    getItem(key: string): string | null;
+    setItem(key: string, value: string): void;
+    removeItem?(key: string): void;
+}
