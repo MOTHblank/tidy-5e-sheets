@@ -1,6 +1,7 @@
 import ptBr from '../../public/lang/pt-BR.json';
 import {
   type Ability,
+  type BiographyEdit,
   type Currency,
   type DeathSaves,
   type ImportedAsset,
@@ -115,6 +116,10 @@ export class FoundryBridgeAdapter {
 
   renameCharacter(characterId: string, name: string): Promise<string | null> {
     return this.dispatch({ kind: 'character.update', data: { characterId, name: name.trim() } });
+  }
+
+  updateBiography(characterId: string, edits: readonly BiographyEdit[]): Promise<string | null> {
+    return this.dispatch({ kind: 'character.biography', data: { characterId, edits } });
   }
 
   setCharacterPortrait(characterId: string, portrait: string | null): Promise<string | null> {

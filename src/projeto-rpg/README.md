@@ -23,7 +23,7 @@ This directory adapts **Tidy 5e Sheets (Quadrone)** for [projeto_rpg](https://gi
 - **Inventory item inspection**: hosts can supply `inventoryItemSheet` to open a read-only item sheet from the item name.
 - **Heroic Inspiration**: implemented through `heroic.set`; `toggleHeroicInspirationStub` is a deprecated compatibility alias.
 - **Character Portrait**: resolves from `SessionCharacter.portrait` (`vtt-asset://...`, falling back to any linked map token's `image`); clicking the portrait on the character sheet opens the image picker and updates the character portrait and linked map tokens.
-- **Biography & Personality tab**: fully interactive Quadrone layout persisted locally in `localStorage` until `character.biography` is added to the protocol.
+- **Biography & Personality tab**: synchronized through `character.biography` (host protocol 107). Owner/GM-only fields, explicit atomic saves, conflict handling and separate scoped drafts. Local legacy values are preserved and can be imported into empty fields by explicit choice; older hosts retain local-only mode.
 - **Favorites / Pins & Encumbrance**: favorites persist in `localStorage`; encumbrance bar awaits carried weight exposure on `DerivedSheet`.
 - **Additional sheets**: NPC, item, container, group, encounter and vehicle components are implemented; host integration and authoritative data models vary by sheet type.
 

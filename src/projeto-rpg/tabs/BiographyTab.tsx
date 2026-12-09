@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
+import { biographyLimit } from '../biography';
 import type { TidyBiographyStub, TidyCharacterContext } from '../types';
 
 const BIO_FIELDS: readonly { field: keyof TidyBiographyStub; label: string }[] = [
@@ -33,13 +34,11 @@ const DESCRIPTION_ENTRIES: readonly {
   { field: 'biography', icon: 'fa-book-user', label: 'Biografia' },
 ];
 
-/**
- * STUB: Tidy 5e Quadrone Biography tab layout.
- * TODO(projeto_rpg): Add biography & personality fields to SessionCharacter and
- * a `character.biography` intent so edits sync with the Host and persist in SQLite.
- */
+/** Private host biography, with explicit saves and a legacy local-only fallback. */
 export function BiographyTab({ ctx }: { ctx: TidyCharacterContext }) {
-  const { bioStub, setBioStubField, unlocked, setUnlocked, canEdit } = ctx;
+  const { bioStub, setBioStubField, unlocked, setUnlocked, canEdit, biographyEditor: editor } = ctx;
+  const idPrefix = useId();
+  const editing = unlocked && canEdit && !editor?.busy;
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
 
   const toggle = (key: string): void => {
@@ -74,9 +73,11 @@ export function BiographyTab({ ctx }: { ctx: TidyCharacterContext }) {
         </div>
         {isExpanded && (
           <div className="editor" style={{ paddingTop: '0.35rem' }}>
-            {unlocked && canEdit ? (
+            {editing ? (
               <textarea
                 rows={3}
+                aria-label={entry.label}
+                maxLength={biographyLimit(entry.field)}
                 className="flex1"
                 style={{
                   width: '100%',
@@ -108,12 +109,21 @@ export function BiographyTab({ ctx }: { ctx: TidyCharacterContext }) {
   return (
     <div className="tidy-tab active" data-tab="biography">
       <div className="tab-content">
-        <div className="tidy5e-stub-banner">
-          <i className="fas fa-flask" />
-          <span>
-            <strong>STUB (local):</strong> Campos de biografia e personalidade ainda não existem no protocolo do servidor; as alterações aqui ficam salvas localmente neste navegador até o suporte ser adicionado.
-          </span>
-        </div>
+        {editor?.supported ? (
+          <div className="flexcol" style={{ gap: '0.4rem', marginBottom: '0.75rem' }}>
+            <span className="color-text-lighter">Biografia privada, sincronizada com o Host. Somente o dono e o mestre podem acessar.</span>
+            {editor.hasLegacy && canEdit && <button type="button" disabled={editor.busy} onClick={editor.importLegacy}>Importar campos locais vazios na ficha</button>}
+            {editor.conflicts.length > 0 && <div role="alert" className="flexcol">
+              <span>Outro editor alterou: {editor.conflicts.join(', ')}. Descarte ou confirme que deseja manter o rascunho antes de salvar.</span>
+              <button type="button" disabled={editor.busy} onClick={editor.rebase}>Manter rascunho sobre a versão atual</button>
+            </div>}
+            {editor.error && <p role="alert">{editor.error}</p>}
+            {canEdit && editor.dirty && <div className="flexrow">
+              <button type="button" className="button button-primary" disabled={editor.busy || editor.conflicts.length > 0} onClick={() => { void editor.save(); }}>{editor.busy ? 'Salvando…' : 'Salvar biografia'}</button>
+              <button type="button" disabled={editor.busy} onClick={editor.discard}>Descartar rascunho</button>
+            </div>}
+          </div>
+        ) : canEdit ? <div className="tidy5e-stub-banner">Host anterior: alterações ficam apenas neste navegador.</div> : <p className="color-text-lighter">Biografia privada indisponível.</p>}
 
         <div className="tidy-tab-column flexcol" style={{ gap: '0.75rem', marginBottom: '0.75rem' }}>
           {DESCRIPTION_ENTRIES.map(renderSection)}
@@ -134,16 +144,17 @@ export function BiographyTab({ ctx }: { ctx: TidyCharacterContext }) {
             <ul className="biography-entries unlist">
               {BIO_FIELDS.map(({ field, label }) => (
                 <li key={field} className="form-group flexrow" style={{ gap: '0.5rem', marginBottom: '0.35rem' }}>
-                  <label className="biography-entry-label" htmlFor={`bio-${field}`} style={{ width: '6.5rem' }}>
+                  <label className="biography-entry-label" htmlFor={`${idPrefix}-${field}`} style={{ width: '6.5rem' }}>
                     {label}
                   </label>
                   <div className="form-fields flex1">
                     <input
-                      id={`bio-${field}`}
+                      id={`${idPrefix}-${field}`}
+                      maxLength={biographyLimit(field)}
                       type="text"
                       className="biography-entry-value"
                       style={{ width: '100%' }}
-                      disabled={!unlocked || !canEdit}
+                      disabled={!editing}
                       value={bioStub[field]}
                       onChange={(e) => {
                         setBioStubField(field, e.target.value);

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { BiographyEditor } from './biography';
 import type { FoundryBridgeAdapter } from './FoundryBridgeAdapter';
 import type { ProjetoRpgTidyApi } from './ProjetoRpgTidyApi';
 import type {
@@ -229,6 +230,8 @@ export interface TidyCharacterContext {
   setErrorBanner: (msg: string | null) => void;
   favorites: ReadonlySet<string>;
   toggleFavorite: (id: string) => void;
+  biographyEditor?: BiographyEditor;
+  /** @deprecated Local-only compatibility fields. */
   bioStub: TidyBiographyStub;
   setBioStubField: (field: keyof TidyBiographyStub, value: string) => void;
 }

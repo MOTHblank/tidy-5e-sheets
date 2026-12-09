@@ -33,6 +33,7 @@ import { ActionsTab } from './tabs/ActionsTab';
 import { AttributesTab } from './tabs/AttributesTab';
 import { BastionTab } from './tabs/BastionTab';
 import { BiographyTab } from './tabs/BiographyTab';
+import { normalizeBiography, useBiographyEditor } from './biography';
 import { EffectsTab } from './tabs/EffectsTab';
 import { FeaturesTab } from './tabs/FeaturesTab';
 import { InventoryTab } from './tabs/InventoryTab';
@@ -116,7 +117,7 @@ function readLocalBio(key: string): TidyBiographyStub {
     if (!raw) return EMPTY_BIO_STUB;
     const parsed: unknown = JSON.parse(raw);
     if (typeof parsed !== 'object' || parsed === null) return EMPTY_BIO_STUB;
-    return { ...EMPTY_BIO_STUB, ...(parsed as Partial<TidyBiographyStub>) };
+    return normalizeBiography(parsed);
   } catch {
     return EMPTY_BIO_STUB;
   }
@@ -168,6 +169,7 @@ function CharacterSheetInstance({
   const bioStorageKey = scopedStorageKey('vtt:tidy5e:bio', scope, characterId);
   const [favorites, setFavorites] = useState<ReadonlySet<string>>(() => readLocalSet(favStorageKey));
   const [bioStub, setBioStub] = useState<TidyBiographyStub>(() => readLocalBio(bioStorageKey));
+  const biographyEditor = useBiographyEditor(scopedStorageKey('vtt:tidy5e:biography-draft', scope, characterId), characterId, record?.biography, bioStub, canEdit, api.adapter);
 
   useEffect(() => {
     api.adapter.setUserIsGm(isGm);
@@ -285,8 +287,9 @@ function CharacterSheetInstance({
       setErrorBanner,
       favorites,
       toggleFavorite,
-      bioStub,
-      setBioStubField,
+      biographyEditor,
+      bioStub: biographyEditor.supported ? biographyEditor.values : canEdit ? bioStub : EMPTY_BIO_STUB,
+      setBioStubField: biographyEditor.supported ? biographyEditor.change : setBioStubField,
     };
   }, [
     api,
@@ -310,6 +313,7 @@ function CharacterSheetInstance({
     toggleFavorite,
     bioStub,
     setBioStubField,
+    biographyEditor,
   ]);
 
   if (!record) return null;

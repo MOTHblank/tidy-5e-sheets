@@ -111,11 +111,18 @@ export interface HeldInspirationState {
   giverName: string;
 }
 
+export const BIOGRAPHY_FIELDS = ['appearance', 'biography', 'trait', 'ideal', 'bond', 'flaw', 'alignment', 'gender', 'age', 'height', 'weight', 'eyes', 'skin', 'hair', 'faith'] as const;
+export type BiographyField = typeof BIOGRAPHY_FIELDS[number];
+export type CharacterBiography = Partial<Record<BiographyField, string>>;
+export interface BiographyEdit { field: BiographyField; expected: string; value: string }
+
 export interface SessionCharacter {
   id: string;
   name: string;
   ownerId: string;
   portrait?: string | null;
+  /** Private to the owner and GM; absent on older hosts or unauthorized views. */
+  biography?: CharacterBiography;
   baseScores: { method: string; scores: Record<Ability, number> } | null;
   hp: { damage: number; temp: number };
   hitDiceSpent: Readonly<Partial<Record<string, number>>>;
@@ -641,6 +648,7 @@ export interface ImportedAsset {
 
 export type ProjetoRpgIntent =
   | { kind: 'character.update'; data: { characterId: string; name?: string; portrait?: string | null } }
+  | { kind: 'character.biography'; data: { characterId: string; edits: readonly BiographyEdit[] } }
   | { kind: 'character.remove'; data: { characterId: string } }
   | {
       kind: 'hp.change';
