@@ -1,6 +1,6 @@
 import { type CSSProperties, type ReactNode, useState } from 'react';
 import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
-import { useTidyContextMenu } from '../context-menu/FloatingContextMenu';
+import { TidyContextMenuProvider, useTidyContextMenu } from '../context-menu/FloatingContextMenu';
 import { buildGroupMemberContextMenu } from '../context-menu/builders';
 import type { TidyGroupSheetData } from '../host-api';
 import { useTidyTheme } from '../theme/engine';
@@ -28,7 +28,7 @@ type GroupTabId = 'members' | 'inventory' | 'bastions' | 'description' | (string
 export function TidyGroupSheet(props: TidyGroupSheetProps) {
   const { scope } = useTidySettingsStore();
   const key = JSON.stringify([scope?.campaignId, scope?.playerId, props.group.id, props.isGm ?? false]);
-  return <GroupSheetInstance key={key} {...props} />;
+  return <TidyContextMenuProvider key={key}><GroupSheetInstance {...props} /></TidyContextMenuProvider>;
 }
 
 function GroupSheetInstance({
