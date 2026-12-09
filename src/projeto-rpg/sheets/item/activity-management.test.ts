@@ -20,6 +20,11 @@ describe('activity definition actions', () => {
     expect(changeActivity([{ ...first, damage: '2d6' }, second], first, 'delete', true)).toBeUndefined();
     expect(changeActivity([second], first, 'duplicate', true, 'c')).toBeUndefined();
   });
+  it('does not mutate system-managed facility order activities', () => {
+    const order = { id: 'order', name: 'Facility order', type: 'order' };
+    expect(changeActivity([order], order, 'delete', true)).toBeUndefined();
+    expect(changeActivity([order], order, 'duplicate', true, 'new')).toBeUndefined();
+  });
   it('keeps definition actions separate from host use permissions', () => {
     const noop = () => {};
     expect(buildActivityContextMenu({ canEdit: true, onUse: noop, onEdit: noop, onDuplicate: noop, onDelete: noop }).map(x => x.id)).toEqual(['use', 'edit', 'duplicate', 'delete']);

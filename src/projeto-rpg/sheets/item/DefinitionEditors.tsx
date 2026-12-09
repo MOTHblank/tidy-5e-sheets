@@ -36,7 +36,7 @@ export function ActivityEditor({ entries, entry, onSave, onCancel }: EditorProps
           {ACTIVITY_TYPE_CHOICES.map(choice => <option key={choice.value} value={choice.value}>{choice.label}</option>)}
         </select>}</label>
       {field('activation', 'Ativação')}
-      {fields.damage && field('damage', fields.damageLabel)}{fields.save && field('save', 'Salvaguarda')}
+      {(fields.damage || !!before?.damage) && field('damage', fields.damageLabel)}{(fields.save || !!before?.save) && field('save', 'Salvaguarda')}
       <p className="color-text-lighter font-default-small">Dados descritivos. Fórmulas, alvos, consumo e execução dependem da configuração do Host.</p>
       <label className="flexcol">Descrição<textarea value={draft.description} onChange={e => setDraft(d => ({ ...d, description: e.target.value }))} /></label>
       {error && <p role="alert">{error}</p>}
