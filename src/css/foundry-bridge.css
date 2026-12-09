@@ -776,8 +776,10 @@
   min-width: 0;
 }
 
-/* The standalone footer uses a single always-present card per class. */
+/* The standalone footer uses a single always-present card per class, so
+ * do not hide it in the upstream compact/short-window container queries. */
 .tidy5e-sheet.application.quadrone.character .spellbook-footer .spellcasting-class-card {
+  display: flex;
   flex: 1 1 auto;
   min-width: 0;
   width: auto;
