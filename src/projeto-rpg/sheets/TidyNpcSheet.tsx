@@ -91,7 +91,7 @@ export function TidyNpcSheet(props: TidyNpcSheetProps) {
 
 function ScopedNpcSheet(props: TidyNpcSheetProps) {
   const { scope } = useTidySettingsStore();
-  const identity = JSON.stringify([scope?.campaignId, scope?.playerId, props.token?.id, props.token?.monsterId, props.block?.creature.id]);
+  const identity = JSON.stringify([scope?.campaignId, scope?.playerId, props.token?.id, props.token?.monsterId, props.block?.creature.id, props.isGm ?? false]);
   return <TidyContextMenuProvider key={identity}><NpcSheetInstance {...props} /></TidyContextMenuProvider>;
 }
 
