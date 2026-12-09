@@ -361,12 +361,17 @@ function CharacterSheetInstance({
     >
         {/* Foundry ApplicationV2-style Window Header */}
         <div className="window-header">
-          <div className="window-header-left">
-            <i className="fas fa-scroll color-text-gold" />
-            <h2 id={titleId} className="window-title">
-              {record.name}
-            </h2>
-            <span className="font-default-small color-text-lighter">({ownerName})</span>
+          <div className="window-header-left" title={`${record.name} (${ownerName})`}>
+            <h2 id={titleId} className="window-title character-window-title">{record.name}</h2>
+            {canEdit && (
+              <button type="button" className={`header-control character-mode-toggle${unlocked ? ' active' : ''}`}
+                aria-label={unlocked ? 'Alternar para Modo Jogo' : 'Alternar para Modo Edição'}
+                aria-pressed={unlocked}
+                title={unlocked ? 'Modo Edição — bloquear edição' : 'Modo Jogo — desbloquear edição'}
+                onClick={() => setUnlocked((value) => !value)}>
+                <i className={`fas fa-${unlocked ? 'lock-open' : 'lock'}`} />
+              </button>
+            )}
           </div>
 
           <div className="window-controls">
@@ -386,19 +391,6 @@ function CharacterSheetInstance({
               </button>
             ))}
 
-            {canEdit && (
-              <button
-                type="button"
-                className={`header-control${unlocked ? ' active' : ''}`}
-                title={unlocked ? 'Alternar para Modo Jogo (bloquear edição)' : 'Alternar para Modo Edição'}
-                onClick={() => {
-                  setUnlocked((u) => !u);
-                }}
-              >
-                <i className={`fas fa-${unlocked ? 'lock-open' : 'lock'}`} />
-                <span>{unlocked ? 'Edição' : 'Jogo'}</span>
-              </button>
-            )}
 
             <button
               type="button"

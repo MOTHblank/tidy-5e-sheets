@@ -385,10 +385,27 @@ export interface ProjetoRpgDerivedSheet {
   weaponMasteries: readonly string[];
 }
 
+/** Optional spell presentation data supplied by the host compendium. Unknown fields stay unknown. */
+export interface TidySpellPresentation {
+  name?: string;
+  image?: string | null;
+  level?: number;
+  components?: string;
+  school?: string;
+  castingTime?: string;
+  target?: string;
+  range?: string;
+  concentration?: boolean;
+  /** A localized attack bonus or save DC, when the host resolves one. */
+  roll?: string;
+  description?: string;
+}
+
 export interface CharacterSheetView {
   sheet: ProjetoRpgDerivedSheet | null;
   names: Record<string, string>;
   details?: Record<string, string>;
+  spellDetails?: Readonly<Record<string, TidySpellPresentation>>;
 }
 
 // --- NPC / Monster Sheet Types (aligned with projeto_rpg CreatureSchema & MonsterBlockView) ---
