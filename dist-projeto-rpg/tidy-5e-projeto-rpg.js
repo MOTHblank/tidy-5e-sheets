@@ -6470,6 +6470,12 @@ function ra(e) {
 		icon: "fas fa-pen",
 		group: "action",
 		onSelect: e.onEdit
+	}), e.canEdit && e.onDuplicate && t.push({
+		id: "duplicate",
+		label: "Duplicar Atividade",
+		icon: "fas fa-copy",
+		group: "action",
+		onSelect: e.onDuplicate
 	}), e.canEdit && e.onDelete && t.push({
 		id: "delete",
 		label: "Remover Atividade",
@@ -8772,11 +8778,11 @@ function Vo(e) {
 }
 //#endregion
 //#region src/projeto-rpg/components/TidyItemTable.tsx
-function Ho(e, t, n, r) {
+function Ho(e, t, n, r, i = 12.5) {
 	if (t <= 0 || n <= 0) return [...e];
-	let i = t / n - r, a = /* @__PURE__ */ new Set();
-	for (let t of [...e].sort((e, t) => t.priority - e.priority)) i -= t.widthRems, i < 12.5 && a.add(t.key);
-	return e.filter((e) => !a.has(e.key));
+	let a = t / n - r, o = /* @__PURE__ */ new Set();
+	for (let t of [...e].sort((e, t) => t.priority - e.priority)) a -= t.widthRems, a < i && o.add(t.key);
+	return e.filter((e) => !o.has(e.key));
 }
 function Uo(e, t) {
 	let [n, r] = bo(e, t), i = io(JSON.stringify([e, t])), [a, o] = d(""), [s, c] = d("original"), [l, u] = d(/* @__PURE__ */ new Set());
@@ -16694,8 +16700,296 @@ function Pl({ entries: e, entry: t, onSave: n, onCancel: r }) {
 	});
 }
 //#endregion
+//#region src/projeto-rpg/sheets/item/activity-management.ts
+function Fl(e, t, n, r, i) {
+	if (!r) return;
+	let a = e.find((e) => e.id === t.id);
+	if (a && JSON.stringify(a) === JSON.stringify(t)) {
+		if (n === "delete") return e.filter((e) => e.id !== a.id);
+		if (i && !e.some((e) => e.id === i)) return [...e, {
+			...structuredClone(a),
+			id: i,
+			name: a.name + " (cópia)"
+		}];
+	}
+}
+//#endregion
+//#region src/projeto-rpg/sheets/item/ItemActivitiesTab.tsx
+var Il = [
+	{
+		key: "uses",
+		label: "Usos",
+		widthRems: 5,
+		priority: 500
+	},
+	{
+		key: "time",
+		label: "Tempo",
+		widthRems: 5,
+		priority: 400
+	},
+	{
+		key: "formulas",
+		label: "Fórmula",
+		widthRems: 5,
+		priority: 300
+	}
+], Ll = (e) => ({ "--tidy-table-column-width": e + "rem" });
+function Rl(e) {
+	let { itemId: t, entries: n, unlocked: r, theme: i, onChange: a, onUseActivity: s, renderActivityControls: c } = e, l = r && a !== void 0, { openMenu: f, closeMenu: g } = $i(), { useContextMenu: _ } = _e(), v = u(null), y = Vo(v), [b, x] = d(null), [S, C] = d(), [w, T] = d(""), E = u(e);
+	E.current = e;
+	let D = u(!0);
+	o(() => (D.current = !0, () => {
+		D.current = !1, g();
+	}), [g]), o(() => {
+		l || x(null);
+	}, [l]);
+	let O = l ? 3 : +!!_, k = O ? Ua(O) : 0, A = Ho(Il, y, typeof document > "u" ? 16 : parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, k, 10), j = (e) => {
+		let t = E.current.entries.find((t) => t.id === e.id);
+		return t && JSON.stringify(t) === JSON.stringify(e) ? t : void 0;
+	}, M = (e) => {
+		D.current && E.current.unlocked && E.current.onChange && (e && !j(e) ? T("A atividade mudou. Abra novamente.") : (T(""), C(void 0), x(e ? { entry: e } : {})));
+	}, N = (e, t) => {
+		if (!D.current || !E.current.unlocked || !E.current.onChange || t === "delete" && !window.confirm("Remover esta atividade?")) return;
+		let n = E.current, r = Fl(n.entries, e, t, n.unlocked, t === "duplicate" ? crypto.randomUUID() : void 0);
+		r ? (T(""), b?.entry?.id === e.id && x(null), S === e.id && C(void 0), n.onChange?.({ activities: r })) : T("A atividade mudou. Abra novamente.");
+	}, P = l && b && /* @__PURE__ */ m(Nl, {
+		entries: n,
+		entry: b.entry,
+		onSave: (e) => {
+			D.current && E.current.unlocked && E.current.onChange?.({ activities: e }), x(null);
+		},
+		onCancel: () => x(null)
+	}, b.entry?.id ?? "new"), F = /* @__PURE__ */ h("button", {
+		type: "button",
+		className: "button button-primary",
+		onClick: () => M(),
+		children: [/* @__PURE__ */ m("i", {
+			className: "fas fa-plus",
+			"aria-hidden": "true"
+		}), " Criar atividade"]
+	});
+	return /* @__PURE__ */ m("div", {
+		className: "tidy-tab activities active",
+		"data-tab": "activities",
+		children: /* @__PURE__ */ h("div", {
+			ref: v,
+			className: "tab-content",
+			children: [w && /* @__PURE__ */ m("p", {
+				role: "alert",
+				children: w
+			}), n.length ? /* @__PURE__ */ h("section", {
+				className: "tidy-table",
+				"data-tidy-sheet-part": "activity-table",
+				children: [/* @__PURE__ */ h("header", {
+					className: "tidy-table-header-row theme-dark",
+					"data-tidy-sheet-part": "table-header-row",
+					children: [
+						/* @__PURE__ */ m("div", {
+							className: "tidy-table-header-cell header-label-cell primary",
+							children: /* @__PURE__ */ m("h3", { children: "Atividades" })
+						}),
+						A.map((e) => /* @__PURE__ */ m("div", {
+							className: "tidy-table-header-cell",
+							"data-tidy-column-key": e.key,
+							style: Ll(e.widthRems),
+							children: e.label
+						}, e.key)),
+						k > 0 && /* @__PURE__ */ m("div", {
+							className: "tidy-table-header-cell header-cell-actions",
+							"data-tidy-column-key": "row-actions",
+							style: Ll(k),
+							children: l && /* @__PURE__ */ m("button", {
+								type: "button",
+								className: "tidy-table-button button button-borderless button-icon-only",
+								title: "Criar atividade",
+								"aria-label": "Criar atividade",
+								onClick: () => M(),
+								children: /* @__PURE__ */ m("i", {
+									className: "fas fa-plus",
+									"aria-hidden": "true"
+								})
+							})
+						})
+					]
+				}), /* @__PURE__ */ h("div", {
+					className: "item-table-body",
+					children: [b && !b.entry && P, n.map((e) => {
+						let n = c?.(e), r = n != null && n !== !1, a = r ? () => {
+							D.current && j(e) && (x(null), C((t) => t === e.id ? void 0 : e.id));
+						} : !c && s ? () => {
+							D.current && j(e) && !E.current.renderActivityControls && E.current.onUseActivity?.(e.id);
+						} : void 0, o = ra({
+							canEdit: l,
+							onUse: a,
+							onEdit: () => M(e),
+							onDuplicate: () => N(e, "duplicate"),
+							onDelete: () => N(e, "delete")
+						}), u = (e) => f(e, o, i), d = {
+							time: e.activation,
+							formulas: e.damage,
+							uses: void 0
+						}, g = b?.entry?.id === e.id;
+						return /* @__PURE__ */ h("div", {
+							className: "tidy-table-row-container activity",
+							"data-item-id": t,
+							"data-activity-id": e.id,
+							"data-configurable": l,
+							children: [
+								/* @__PURE__ */ h("div", {
+									className: "tidy-table-row tidy-table-row-v2",
+									"data-tidy-table-row": "",
+									"data-tidy-sheet-part": "activity-table-row",
+									"data-context-menu": "activities",
+									onContextMenu: u,
+									children: [
+										/* @__PURE__ */ m("div", { className: "highlight" }),
+										/* @__PURE__ */ h("button", {
+											type: "button",
+											className: "tidy-table-row-use-button",
+											"aria-label": "Usar " + e.name,
+											disabled: !a,
+											onClick: a,
+											"aria-expanded": r ? S === e.id : void 0,
+											children: [/* @__PURE__ */ m(Ki, {
+												name: e.type === "attack" ? "weapon" : e.type === "cast" ? "spell" : "feature",
+												className: "item-image"
+											}), /* @__PURE__ */ m("span", {
+												className: "roll-prompt",
+												children: /* @__PURE__ */ m("i", {
+													className: "fas fa-dice-d20",
+													"aria-hidden": "true"
+												})
+											})]
+										}),
+										/* @__PURE__ */ m("div", {
+											className: "tidy-table-cell primary item-label text-cell",
+											children: /* @__PURE__ */ m("span", {
+												className: "item-name",
+												children: /* @__PURE__ */ h("span", {
+													className: "cell-text",
+													children: [/* @__PURE__ */ m("span", {
+														className: "cell-name",
+														children: e.name
+													}), /* @__PURE__ */ m("span", {
+														className: "cell-context",
+														children: Oi(e.type)
+													})]
+												})
+											})
+										}),
+										A.map((e) => /* @__PURE__ */ m("div", {
+											className: "tidy-table-cell" + (e.key === "uses" ? " inline-uses" : ""),
+											"data-tidy-column-key": e.key,
+											style: Ll(e.widthRems),
+											children: /* @__PURE__ */ m("span", {
+												className: d[e.key] ? "truncate" : "color-text-disabled",
+												title: d[e.key],
+												children: d[e.key] || "—"
+											})
+										}, e.key)),
+										k > 0 && /* @__PURE__ */ h("div", {
+											className: "tidy-table-cell tidy-table-actions",
+											"data-tidy-column-key": "row-actions",
+											style: Ll(k),
+											children: [l && /* @__PURE__ */ h(p, { children: [
+												/* @__PURE__ */ m("button", {
+													type: "button",
+													className: "tidy-table-button button button-borderless button-icon-only",
+													"aria-label": "Editar " + e.name,
+													title: "Editar atividade",
+													onClick: () => M(e),
+													children: /* @__PURE__ */ m("i", {
+														className: "fas fa-pen-to-square",
+														"aria-hidden": "true"
+													})
+												}),
+												/* @__PURE__ */ m("button", {
+													type: "button",
+													className: "tidy-table-button button button-borderless button-icon-only",
+													"aria-label": "Remover " + e.name,
+													title: "Remover atividade",
+													onClick: () => N(e, "delete"),
+													children: /* @__PURE__ */ m("i", {
+														className: "fas fa-trash",
+														"aria-hidden": "true"
+													})
+												}),
+												!_ && /* @__PURE__ */ m("button", {
+													type: "button",
+													className: "tidy-table-button button button-borderless button-icon-only",
+													"aria-label": "Duplicar " + e.name,
+													title: "Duplicar atividade",
+													onClick: () => N(e, "duplicate"),
+													children: /* @__PURE__ */ m("i", {
+														className: "fas fa-copy",
+														"aria-hidden": "true"
+													})
+												})
+											] }), _ && /* @__PURE__ */ m("button", {
+												type: "button",
+												className: "tidy-table-button button button-borderless button-icon-only",
+												"aria-label": "Opções de " + e.name,
+												disabled: !o.length,
+												onClick: u,
+												children: /* @__PURE__ */ m("i", {
+													className: "fas fa-ellipsis-vertical",
+													"aria-hidden": "true"
+												})
+											})]
+										})
+									]
+								}),
+								(e.description || e.save || e.activation && !A.some((e) => e.key === "time") || e.damage && !A.some((e) => e.key === "formulas")) && /* @__PURE__ */ h("div", {
+									className: "editor-rendered-content",
+									"data-tidy-sheet-part": "activity-details",
+									children: [
+										e.activation && !A.some((e) => e.key === "time") && /* @__PURE__ */ h("span", { children: [
+											"Tempo: ",
+											e.activation,
+											" · "
+										] }),
+										e.damage && !A.some((e) => e.key === "formulas") && /* @__PURE__ */ h("span", { children: [
+											"Fórmula: ",
+											e.damage,
+											" · "
+										] }),
+										e.save && /* @__PURE__ */ h("span", { children: ["Salvaguarda: ", e.save] }),
+										e.description && /* @__PURE__ */ m("p", {
+											className: "user-select-text",
+											children: e.description
+										})
+									]
+								}),
+								g && P,
+								S === e.id && r && /* @__PURE__ */ h("div", {
+									className: "tidy5e-embedded-panel",
+									"data-tidy-sheet-part": "activity-use",
+									children: [/* @__PURE__ */ m("button", {
+										type: "button",
+										className: "button button-borderless button-icon-only",
+										"aria-label": "Fechar uso de " + e.name,
+										onClick: () => C(void 0),
+										children: /* @__PURE__ */ m("i", {
+											className: "fas fa-times",
+											"aria-hidden": "true"
+										})
+									}), n]
+								})
+							]
+						}, e.id);
+					})]
+				})]
+			}) : /* @__PURE__ */ h(p, { children: [l ? F : /* @__PURE__ */ m("div", {
+				className: "empty-state-container",
+				children: "Nenhuma atividade configurada neste item."
+			}), P] })]
+		})
+	});
+}
+//#endregion
 //#region src/projeto-rpg/sheets/item/ItemSubtypeDetails.tsx
-var Fl = {
+var zl = {
 	weapon: [
 		{
 			key: "weaponType",
@@ -17362,8 +17656,8 @@ var Fl = {
 		}
 	]
 };
-function Il({ subtype: e, details: t, editable: n, onChangeDetail: r }) {
-	let i = Fl[e], a = new Set(i.map((e) => e.key)), o = Object.entries(t).filter(([e, t]) => !a.has(e) && t !== void 0 && t !== ""), s = {
+function Bl({ subtype: e, details: t, editable: n, onChangeDetail: r }) {
+	let i = zl[e], a = new Set(i.map((e) => e.key)), o = Object.entries(t).filter(([e, t]) => !a.has(e) && t !== void 0 && t !== ""), s = {
 		background: "rgba(0, 0, 0, 0.22)",
 		color: "var(--t5e-color-text-default)",
 		border: "1px solid rgba(159, 146, 117, 0.35)",
@@ -17448,7 +17742,7 @@ function Il({ subtype: e, details: t, editable: n, onChangeDetail: r }) {
 }
 //#endregion
 //#region src/projeto-rpg/sheets/TidyItemSheet.tsx
-var Ll = {
+var Vl = {
 	background: {
 		label: "Antecedente",
 		icon: "fas fa-scroll",
@@ -17506,7 +17800,7 @@ var Ll = {
 		icon: "fas fa-sword"
 	}
 };
-function Rl(e) {
+function Hl(e) {
 	let { scope: t } = B(), n = JSON.stringify([
 		t?.campaignId,
 		t?.playerId,
@@ -17514,40 +17808,40 @@ function Rl(e) {
 		e.item.subtype,
 		e.canEdit ?? !1
 	]);
-	return /* @__PURE__ */ m(Qi, { children: /* @__PURE__ */ m(zl, { ...e }) }, n);
+	return /* @__PURE__ */ m(Qi, { children: /* @__PURE__ */ m(Ul, { ...e }) }, n);
 }
-function zl({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, advancementPanel: i, initialTab: a = "description", onUseActivity: o, renderActivityControls: s, floating: c = !1, onClose: l, api: u = hi }) {
-	let [f, g] = d(a === "advancement" && (Ll[e.subtype].hasAdvancement || e.advancements?.length || i != null) ? "advancement" : "description"), [_, v] = d(u.config.defaultTheme), [y, b] = d(!1), [x, C] = d(null), [w, T] = d(null), D = t && n !== void 0 && y, { openMenu: O } = $i();
+function Ul({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, advancementPanel: i, initialTab: a = "description", onUseActivity: o, renderActivityControls: s, floating: c = !1, onClose: l, api: u = hi }) {
+	let [f, g] = d(a === "advancement" && (Vl[e.subtype].hasAdvancement || e.advancements?.length || i != null) ? "advancement" : "description"), [_, v] = d(u.config.defaultTheme), [y, b] = d(!1), [x, C] = d(null), w = t && n !== void 0 && y, { openMenu: T } = $i();
 	pi({
 		id: e.id,
 		documentName: "Item",
 		type: e.subtype
 	});
-	let k = Ll[e.subtype], A = !!(k.hasAdvancement || e.advancements && e.advancements.length > 0 || i != null), j = {
+	let D = Vl[e.subtype], O = !!(D.hasAdvancement || e.advancements && e.advancements.length > 0 || i != null), k = {
 		sheetKind: "item",
 		item: e,
 		canEdit: t,
-		unlocked: D
-	}, M = u.getRegisteredHeaderControls().filter((e) => S(e.id, e.visible, j)), N = u.getRegisteredItemTabs().filter((e) => S(e.id, e.enabled, j)), P = N.find((e) => e.id === f);
+		unlocked: w
+	}, A = u.getRegisteredHeaderControls().filter((e) => S(e.id, e.visible, k)), j = u.getRegisteredItemTabs().filter((e) => S(e.id, e.enabled, k)), M = j.find((e) => e.id === f);
 	return /* @__PURE__ */ h(Fa, {
 		floating: c,
 		itemLayout: !0,
 		sheetClass: `item ${e.subtype}`,
 		sheetId: e.id,
 		title: e.name,
-		subtitle: k.label,
-		iconClass: k.icon,
+		subtitle: D.label,
+		iconClass: D.icon,
 		theme: _,
 		onToggleTheme: () => {
 			v((e) => e === "theme-dark" ? "theme-light" : "theme-dark");
 		},
 		canEdit: t && n !== void 0,
-		unlocked: D,
+		unlocked: w,
 		onToggleUnlocked: () => {
-			C(null), T(null), b((e) => !e);
+			C(null), b((e) => !e);
 		},
-		headerControls: M,
-		controlContext: j,
+		headerControls: A,
+		controlContext: k,
 		onClose: l,
 		children: [/* @__PURE__ */ h("aside", {
 			className: "sidebar theme-dark",
@@ -17555,7 +17849,7 @@ function zl({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, advanceme
 				/* @__PURE__ */ m(Ls, {
 					image: e.image,
 					name: e.name,
-					icon: k.icon,
+					icon: D.icon,
 					rarity: e.rarity
 				}),
 				/* @__PURE__ */ h("ul", {
@@ -17589,7 +17883,7 @@ function zl({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, advanceme
 			children: [
 				/* @__PURE__ */ m("div", {
 					className: "item-name-wrapper flexrow",
-					children: D && n ? /* @__PURE__ */ m("input", {
+					children: w && n ? /* @__PURE__ */ m("input", {
 						type: "text",
 						className: "document-name",
 						"aria-label": "Nome do item",
@@ -17603,7 +17897,7 @@ function zl({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, advanceme
 				}),
 				/* @__PURE__ */ m("div", {
 					className: "subtitle",
-					children: e.subtitle || k.label
+					children: e.subtitle || D.label
 				}),
 				/* @__PURE__ */ h("div", {
 					className: "item-header-summary",
@@ -17692,7 +17986,7 @@ function zl({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, advanceme
 								children: "Atividades"
 							})]
 						}),
-						A && /* @__PURE__ */ h("button", {
+						O && /* @__PURE__ */ h("button", {
 							type: "button",
 							role: "tab",
 							"aria-selected": f === "advancement",
@@ -17718,7 +18012,7 @@ function zl({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, advanceme
 								children: "Efeitos"
 							})]
 						}),
-						N.map((e) => /* @__PURE__ */ h("button", {
+						j.map((e) => /* @__PURE__ */ h("button", {
 							type: "button",
 							role: "tab",
 							"aria-selected": f === e.id,
@@ -17751,7 +18045,7 @@ function zl({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, advanceme
 										className: "font-title-small color-text-gold",
 										style: { marginBottom: "0.3rem" },
 										children: "Descrição"
-									}), D && n ? /* @__PURE__ */ m("textarea", {
+									}), w && n ? /* @__PURE__ */ m("textarea", {
 										rows: 8,
 										className: "item-description-editor",
 										value: e.description ?? "",
@@ -17763,11 +18057,11 @@ function zl({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, advanceme
 										style: { whiteSpace: "pre-wrap" },
 										children: e.description && e.description.trim() !== "" ? e.description : "Sem descrição cadastrada."
 									})] }),
-									(D || e.unidentifiedDescription && e.unidentifiedDescription.trim() !== "") && /* @__PURE__ */ h("div", { children: [/* @__PURE__ */ m("h4", {
+									(w || e.unidentifiedDescription && e.unidentifiedDescription.trim() !== "") && /* @__PURE__ */ h("div", { children: [/* @__PURE__ */ m("h4", {
 										className: "font-title-small color-text-gold",
 										style: { marginBottom: "0.3rem" },
 										children: "Descrição Não-Identificada"
-									}), D && n ? /* @__PURE__ */ m("textarea", {
+									}), w && n ? /* @__PURE__ */ m("textarea", {
 										rows: 3,
 										className: "item-description-editor",
 										value: e.unidentifiedDescription ?? "",
@@ -17779,11 +18073,11 @@ function zl({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, advanceme
 										style: { whiteSpace: "pre-wrap" },
 										children: e.unidentifiedDescription
 									})] }),
-									(D || e.chatDescription && e.chatDescription.trim() !== "") && /* @__PURE__ */ h("div", { children: [/* @__PURE__ */ m("h4", {
+									(w || e.chatDescription && e.chatDescription.trim() !== "") && /* @__PURE__ */ h("div", { children: [/* @__PURE__ */ m("h4", {
 										className: "font-title-small color-text-gold",
 										style: { marginBottom: "0.3rem" },
 										children: "Descrição de Chat"
-									}), D && n ? /* @__PURE__ */ m("textarea", {
+									}), w && n ? /* @__PURE__ */ m("textarea", {
 										rows: 2,
 										className: "item-description-editor",
 										value: e.chatDescription ?? "",
@@ -17809,12 +18103,12 @@ function zl({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, advanceme
 										className: "tidy-table-header-row theme-dark",
 										children: /* @__PURE__ */ m("div", {
 											className: "tidy-table-header-cell header-label-cell primary",
-											children: /* @__PURE__ */ h("h3", { children: ["Detalhes — ", k.label] })
+											children: /* @__PURE__ */ h("h3", { children: ["Detalhes — ", D.label] })
 										})
-									}), /* @__PURE__ */ m(Il, {
+									}), /* @__PURE__ */ m(Bl, {
 										subtype: e.subtype,
 										details: e.details ?? {},
-										editable: D && t && n !== void 0,
+										editable: w && t && n !== void 0,
 										onChangeDetail: t && n ? (t, r) => {
 											n({ details: {
 												...e.details ?? {},
@@ -17825,141 +18119,16 @@ function zl({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, advanceme
 								})
 							})
 						}),
-						f === "activities" && /* @__PURE__ */ m("div", {
-							className: "tidy-tab activities active",
-							"data-tab": "activities",
-							children: /* @__PURE__ */ m("div", {
-								className: "tab-content",
-								children: /* @__PURE__ */ h("section", {
-									className: "tidy-table",
-									children: [/* @__PURE__ */ h("header", {
-										className: "tidy-table-header-row theme-dark",
-										children: [/* @__PURE__ */ h("div", {
-											className: "tidy-table-header-cell header-label-cell primary",
-											children: [/* @__PURE__ */ m("h3", { children: "Atividades" }), /* @__PURE__ */ m("span", {
-												className: "table-header-count",
-												children: e.activities?.length ?? 0
-											})]
-										}), D && /* @__PURE__ */ m("button", {
-											type: "button",
-											className: "button button-small",
-											onClick: () => C({}),
-											children: "+ Atividade"
-										})]
-									}), /* @__PURE__ */ h("div", {
-										className: "item-table-body",
-										children: [D && x && /* @__PURE__ */ m(Nl, {
-											entries: e.activities ?? [],
-											entry: x.entry,
-											onSave: (e) => {
-												n?.({ activities: e }), C(null);
-											},
-											onCancel: () => C(null)
-										}, x.entry?.id ?? "new"), !e.activities || e.activities.length === 0 ? /* @__PURE__ */ m("div", {
-											className: "empty-state-container",
-											style: { padding: "1rem" },
-											children: /* @__PURE__ */ m("span", {
-												className: "color-text-lighter font-default-medium",
-												children: "Nenhuma atividade configurada neste item."
-											})
-										}) : e.activities.map((t) => /* @__PURE__ */ h("div", {
-											className: "tidy-table-row flexcol",
-											style: {
-												padding: "0.45rem 0.65rem",
-												gap: "0.25rem"
-											},
-											onContextMenu: (r) => {
-												O(r, ra({
-													canEdit: D,
-													onUse: !s && o ? () => o(t.id) : void 0,
-													onEdit: () => C({ entry: t }),
-													onDelete: () => {
-														D && window.confirm("Remover esta atividade?") && n?.({ activities: (e.activities ?? []).filter((e) => e.id !== t.id) });
-													}
-												}), _);
-											},
-											children: [
-												/* @__PURE__ */ h("div", {
-													className: "flexrow",
-													style: {
-														gap: "0.5rem",
-														width: "100%"
-													},
-													children: [
-														/* @__PURE__ */ m("strong", {
-															className: "font-label-medium color-text-default flex1",
-															children: t.name
-														}),
-														/* @__PURE__ */ m("span", {
-															className: "pill pill-small",
-															children: Oi(t.type)
-														}),
-														t.activation && /* @__PURE__ */ m("span", {
-															className: "pill pill-small",
-															children: t.activation
-														}),
-														t.damage && /* @__PURE__ */ m("span", {
-															className: "font-data-small color-text-gold",
-															children: t.damage
-														}),
-														t.save && /* @__PURE__ */ m("span", {
-															className: "font-data-small color-text-lighter",
-															children: t.save
-														}),
-														D && /* @__PURE__ */ h(p, { children: [
-															/* @__PURE__ */ m("button", {
-																type: "button",
-																className: "button button-small",
-																onClick: () => C({ entry: t }),
-																"aria-label": `Editar ${t.name}`,
-																children: "Editar"
-															}),
-															/* @__PURE__ */ m("button", {
-																type: "button",
-																className: "button button-small",
-																onClick: () => {
-																	n?.({ activities: [...e.activities ?? [], {
-																		...t,
-																		id: crypto.randomUUID(),
-																		name: `${t.name} (cópia)`
-																	}] });
-																},
-																"aria-label": `Duplicar ${t.name}`,
-																children: "Duplicar"
-															}),
-															/* @__PURE__ */ m("button", {
-																type: "button",
-																className: "button button-small",
-																onClick: () => {
-																	window.confirm("Remover esta atividade?") && n?.({ activities: (e.activities ?? []).filter((e) => e.id !== t.id) });
-																},
-																"aria-label": `Remover ${t.name}`,
-																children: "Remover"
-															})
-														] }),
-														!s && o && /* @__PURE__ */ m("button", {
-															type: "button",
-															className: "button button-primary button-small",
-															onClick: () => {
-																o(t.id);
-															},
-															children: "Usar"
-														})
-													]
-												}),
-												t.description && /* @__PURE__ */ m("p", {
-													className: "font-default-small color-text-lighter",
-													style: { margin: 0 },
-													children: t.description
-												}),
-												s?.(t)
-											]
-										}, t.id))]
-									})]
-								})
-							})
+						f === "activities" && /* @__PURE__ */ m(Rl, {
+							itemId: e.id,
+							entries: e.activities ?? [],
+							unlocked: w,
+							theme: _,
+							onChange: n,
+							onUseActivity: o,
+							renderActivityControls: s
 						}),
-						f === "advancement" && A && /* @__PURE__ */ m("div", {
+						f === "advancement" && O && /* @__PURE__ */ m("div", {
 							className: "tidy-tab advancement active",
 							"data-tab": "advancement",
 							children: /* @__PURE__ */ h("div", {
@@ -17977,22 +18146,22 @@ function zl({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, advanceme
 												className: "table-header-count",
 												children: e.advancements?.length ?? 0
 											})]
-										}), D && /* @__PURE__ */ m("button", {
+										}), w && /* @__PURE__ */ m("button", {
 											type: "button",
 											className: "button button-small",
-											onClick: () => T({}),
+											onClick: () => C({}),
 											children: "+ Progressão"
 										})]
 									}), /* @__PURE__ */ h("div", {
 										className: "item-table-body",
-										children: [D && w && /* @__PURE__ */ m(Pl, {
+										children: [w && x && /* @__PURE__ */ m(Pl, {
 											entries: e.advancements ?? [],
-											entry: w.entry,
+											entry: x.entry,
 											onSave: (e) => {
-												n?.({ advancements: e }), T(null);
+												n?.({ advancements: e }), C(null);
 											},
-											onCancel: () => T(null)
-										}, w.entry?.id ?? "new"), !e.advancements || e.advancements.length === 0 ? /* @__PURE__ */ m("div", {
+											onCancel: () => C(null)
+										}, x.entry?.id ?? "new"), !e.advancements || e.advancements.length === 0 ? /* @__PURE__ */ m("div", {
 											className: "empty-state-container",
 											style: { padding: "1rem" },
 											children: /* @__PURE__ */ m("span", {
@@ -18024,11 +18193,11 @@ function zl({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, advanceme
 													className: "font-default-small color-text-lighter",
 													children: Oi(t.type)
 												}),
-												D && /* @__PURE__ */ h(p, { children: [
+												w && /* @__PURE__ */ h(p, { children: [
 													/* @__PURE__ */ m("button", {
 														type: "button",
 														className: "button button-small",
-														onClick: () => T({ entry: t }),
+														onClick: () => C({ entry: t }),
 														"aria-label": `Editar ${t.title}`,
 														children: "Editar"
 													}),
@@ -18093,7 +18262,7 @@ function zl({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, advanceme
 												gap: "0.5rem"
 											},
 											onContextMenu: (i) => {
-												O(i, na({
+												T(i, na({
 													canEdit: t,
 													disabled: r.disabled,
 													onToggle: t && n ? () => {
@@ -18129,15 +18298,15 @@ function zl({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, advanceme
 								})
 							})
 						}),
-						P && /* @__PURE__ */ m("div", {
+						M && /* @__PURE__ */ m("div", {
 							className: "tidy-tab active",
-							"data-tab": P.id,
+							"data-tab": M.id,
 							children: /* @__PURE__ */ m("div", {
 								className: "tab-content",
 								children: /* @__PURE__ */ m(E, {
-									id: P.id,
-									render: P.render,
-									context: j
+									id: M.id,
+									render: M.render,
+									context: k
 								})
 							})
 						})
@@ -18149,7 +18318,7 @@ function zl({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, advanceme
 }
 //#endregion
 //#region src/projeto-rpg/sheets/SecondaryActorPortrait.tsx
-function Bl({ image: e, name: t, icon: n }) {
+function Wl({ image: e, name: t, icon: n }) {
 	return /* @__PURE__ */ m("div", {
 		className: "actor-image round secondary-actor-image",
 		children: e ? /* @__PURE__ */ m("img", {
@@ -18168,16 +18337,16 @@ function Bl({ image: e, name: t, icon: n }) {
 }
 //#endregion
 //#region src/projeto-rpg/sheets/TidyGroupSheet.tsx
-function Vl(e) {
+function Gl(e) {
 	let { scope: t } = B(), n = JSON.stringify([
 		t?.campaignId,
 		t?.playerId,
 		e.group.id,
 		e.isGm ?? !1
 	]);
-	return /* @__PURE__ */ m(Qi, { children: /* @__PURE__ */ m(Hl, { ...e }) }, n);
+	return /* @__PURE__ */ m(Qi, { children: /* @__PURE__ */ m(Kl, { ...e }) }, n);
 }
-function Hl({ group: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, onGroupRest: i, restDisabled: a = !1, supportsBastions: o = !0, memberPanel: s, inventoryPanel: c, floating: l = !1, onClose: f, api: g = hi }) {
+function Kl({ group: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, onGroupRest: i, restDisabled: a = !1, supportsBastions: o = !0, memberPanel: s, inventoryPanel: c, floating: l = !1, onClose: f, api: g = hi }) {
 	let [_, v] = d("members"), [y, b] = d(g.config.defaultTheme), [x, C] = d(null), [w, T] = d(!1), D = u(!1), O = _ === "bastions" && !o ? "members" : _, { openMenu: k } = $i();
 	pi({
 		id: e.id,
@@ -18270,7 +18439,7 @@ function Hl({ group: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, onGrou
 					})]
 				}), /* @__PURE__ */ m("div", {
 					className: "actor-vitals-container secondary-actor-portrait",
-					children: /* @__PURE__ */ m(Bl, {
+					children: /* @__PURE__ */ m(Wl, {
 						image: e.image,
 						name: e.name,
 						icon: "fas fa-users"
@@ -18400,7 +18569,7 @@ function Hl({ group: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, onGrou
 												children: [
 													/* @__PURE__ */ h("div", {
 														className: "tidy-table-cell primary item-label secondary-member-name-cell",
-														children: [/* @__PURE__ */ m(Bl, {
+														children: [/* @__PURE__ */ m(Wl, {
 															image: e.image,
 															name: e.name,
 															icon: "fas fa-user"
@@ -18646,19 +18815,19 @@ function Hl({ group: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, onGrou
 }
 //#endregion
 //#region src/projeto-rpg/sheets/TidyEncounterSheet.tsx
-function Ul(e) {
+function ql(e) {
 	return e === .125 ? "1/8" : e === .25 ? "1/4" : e === .5 ? "1/2" : String(e);
 }
-function Wl(e) {
+function Jl(e) {
 	let { scope: t } = B(), n = JSON.stringify([
 		t?.campaignId,
 		t?.playerId,
 		e.encounter.id,
 		e.isGm ?? !1
 	]);
-	return /* @__PURE__ */ m(Qi, { children: /* @__PURE__ */ m(Gl, { ...e }) }, n);
+	return /* @__PURE__ */ m(Qi, { children: /* @__PURE__ */ m(Yl, { ...e }) }, n);
 }
-function Gl({ encounter: e, isGm: t = !1, onStartCombat: n, combatPanel: r, managementPanel: i, lootPanel: a, onOpenMember: o, onRollMemberInitiative: s, onRemoveMember: c, floating: l = !1, onClose: u, api: f = hi }) {
+function Yl({ encounter: e, isGm: t = !1, onStartCombat: n, combatPanel: r, managementPanel: i, lootPanel: a, onOpenMember: o, onRollMemberInitiative: s, onRemoveMember: c, floating: l = !1, onClose: u, api: f = hi }) {
 	let [p, g] = d("members"), [_, v] = d(f.config.defaultTheme), { openMenu: y } = $i();
 	pi({
 		id: e.id,
@@ -18733,7 +18902,7 @@ function Gl({ encounter: e, isGm: t = !1, onStartCombat: n, combatPanel: r, mana
 					}),
 					/* @__PURE__ */ m("div", {
 						className: "actor-vitals-container secondary-actor-portrait",
-						children: /* @__PURE__ */ m(Bl, {
+						children: /* @__PURE__ */ m(Wl, {
 							image: e.image,
 							name: e.name,
 							icon: "fas fa-skull"
@@ -18861,7 +19030,7 @@ function Gl({ encounter: e, isGm: t = !1, onStartCombat: n, combatPanel: r, mana
 											children: [
 												/* @__PURE__ */ h("div", {
 													className: "tidy-table-cell primary item-label secondary-member-name-cell",
-													children: [/* @__PURE__ */ m(Bl, {
+													children: [/* @__PURE__ */ m(Wl, {
 														image: e.image,
 														name: e.name,
 														icon: "fas fa-user"
@@ -18888,7 +19057,7 @@ function Gl({ encounter: e, isGm: t = !1, onStartCombat: n, combatPanel: r, mana
 												/* @__PURE__ */ m("span", {
 													className: "tidy-table-cell encounter-cr-column font-data-medium color-text-gold",
 													"data-tidy-column-key": "cr",
-													children: e.crKnown === !1 ? "—" : Ul(e.cr)
+													children: e.crKnown === !1 ? "—" : ql(e.cr)
 												}),
 												/* @__PURE__ */ h("span", {
 													className: "tidy-table-cell encounter-vitals-column font-default-small color-text-lighter",
@@ -18933,7 +19102,7 @@ function Gl({ encounter: e, isGm: t = !1, onStartCombat: n, combatPanel: r, mana
 											className: `tidy-table-row secondary-member-row${e.current ? " current-turn" : ""}`,
 											children: [/* @__PURE__ */ h("div", {
 												className: "tidy-table-cell primary item-label secondary-member-name-cell",
-												children: [/* @__PURE__ */ m(Bl, {
+												children: [/* @__PURE__ */ m(Wl, {
 													image: e.image,
 													name: e.name,
 													icon: "fas fa-user"
@@ -19069,16 +19238,16 @@ function Gl({ encounter: e, isGm: t = !1, onStartCombat: n, combatPanel: r, mana
 }
 //#endregion
 //#region src/projeto-rpg/sheets/TidyVehicleSheet.tsx
-function Kl(e) {
+function Xl(e) {
 	let { scope: t } = B(), n = JSON.stringify([
 		t?.campaignId,
 		t?.playerId,
 		e.vehicle.id,
 		e.isGm ?? !1
 	]);
-	return /* @__PURE__ */ m(Qi, { children: /* @__PURE__ */ m(ql, { ...e }) }, n);
+	return /* @__PURE__ */ m(Qi, { children: /* @__PURE__ */ m(Zl, { ...e }) }, n);
 }
-function ql({ vehicle: e, isGm: t = !1, onSwitchMemberRole: n, onRemoveMember: r, hiredCrew: i = 0, supportsEffects: a = !0, statusPanel: o, crewPanel: s, cargoPanel: c, floating: l = !1, onClose: f, api: g = hi }) {
+function Zl({ vehicle: e, isGm: t = !1, onSwitchMemberRole: n, onRemoveMember: r, hiredCrew: i = 0, supportsEffects: a = !0, statusPanel: o, crewPanel: s, cargoPanel: c, floating: l = !1, onClose: f, api: g = hi }) {
 	let [_, v] = d("statblock"), y = u(null), b = zi(y, gi.length, e.abilities !== void 0), x = _ === "effects" && !a ? "statblock" : _, [C, w] = d(g.config.defaultTheme), { openMenu: T } = $i();
 	pi({
 		id: e.id,
@@ -19547,7 +19716,7 @@ function ql({ vehicle: e, isGm: t = !1, onSwitchMemberRole: n, onRemoveMember: r
 													},
 													children: [/* @__PURE__ */ h("div", {
 														className: "tidy-table-cell primary item-label secondary-member-name-cell",
-														children: [/* @__PURE__ */ m(Bl, {
+														children: [/* @__PURE__ */ m(Wl, {
 															image: e.image,
 															name: e.name,
 															icon: "fas fa-user"
@@ -19587,7 +19756,7 @@ function ql({ vehicle: e, isGm: t = !1, onSwitchMemberRole: n, onRemoveMember: r
 													style: { padding: "0.4rem 0.65rem" },
 													children: /* @__PURE__ */ h("div", {
 														className: "tidy-table-cell primary item-label secondary-member-name-cell",
-														children: [/* @__PURE__ */ m(Bl, {
+														children: [/* @__PURE__ */ m(Wl, {
 															image: e.image,
 															name: e.name,
 															icon: "fas fa-user"
@@ -19710,16 +19879,16 @@ function ql({ vehicle: e, isGm: t = !1, onSwitchMemberRole: n, onRemoveMember: r
 }
 //#endregion
 //#region src/projeto-rpg/sheets/TidyFactionSheet.tsx
-function Jl(e) {
+function Ql(e) {
 	let { scope: t } = B(), n = JSON.stringify([
 		t?.campaignId,
 		t?.playerId,
 		e.faction.id,
 		e.isGm ?? !1
 	]);
-	return /* @__PURE__ */ m(Qi, { children: /* @__PURE__ */ m(Yl, { ...e }) }, n);
+	return /* @__PURE__ */ m(Qi, { children: /* @__PURE__ */ m($l, { ...e }) }, n);
 }
-function Yl({ faction: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, managementPanel: i, relationshipsPanel: a, floating: o = !1, onClose: s, api: c = hi }) {
+function $l({ faction: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, managementPanel: i, relationshipsPanel: a, floating: o = !1, onClose: s, api: c = hi }) {
 	let [l, u] = d("members"), f = l === "relationships" && a == null ? "members" : l, [p, g] = d(c.config.defaultTheme), { openMenu: _ } = $i();
 	pi({
 		id: e.id,
@@ -19770,7 +19939,7 @@ function Yl({ faction: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, mana
 					})]
 				}), /* @__PURE__ */ m("div", {
 					className: "actor-vitals-container secondary-actor-portrait",
-					children: /* @__PURE__ */ m(Bl, {
+					children: /* @__PURE__ */ m(Wl, {
 						image: e.image,
 						name: e.name,
 						icon: "fas fa-flag"
@@ -19893,7 +20062,7 @@ function Yl({ faction: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, mana
 											children: [
 												/* @__PURE__ */ h("div", {
 													className: "tidy-table-cell primary item-label secondary-member-name-cell",
-													children: [/* @__PURE__ */ m(Bl, {
+													children: [/* @__PURE__ */ m(Wl, {
 														image: e.image,
 														name: e.name,
 														icon: "fas fa-user"
@@ -19971,15 +20140,15 @@ function Yl({ faction: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, mana
 }
 //#endregion
 //#region src/projeto-rpg/sheets/TidyActorLimitedSheet.tsx
-function Xl(e) {
+function eu(e) {
 	let { scope: t } = B(), n = JSON.stringify([
 		t?.campaignId,
 		t?.playerId,
 		e.actor.id
 	]);
-	return /* @__PURE__ */ m(Zl, { ...e }, n);
+	return /* @__PURE__ */ m(tu, { ...e }, n);
 }
-function Zl({ actor: e, floating: t = !1, onClose: n, api: r = hi }) {
+function tu({ actor: e, floating: t = !1, onClose: n, api: r = hi }) {
 	let [i, a] = d(r.config.defaultTheme);
 	return /* @__PURE__ */ m(Fa, {
 		floating: t,
@@ -20093,10 +20262,10 @@ function Zl({ actor: e, floating: t = !1, onClose: n, api: r = hi }) {
 }
 //#endregion
 //#region src/projeto-rpg/theme/import-service.ts
-function Ql() {
+function nu() {
 	return typeof globalThis.crypto?.randomUUID == "function" ? globalThis.crypto.randomUUID().replaceAll("-", "").slice(0, 16) : Math.random().toString(36).slice(2, 18);
 }
-var $l = class e {
+var ru = class e {
 	static MIN_SUPPORTED_THEME_VERSION = 1;
 	static CURRENT_THEME_VERSION = 3;
 	static parseThemeJson(t, n = "Imported Theme") {
@@ -20127,7 +20296,7 @@ var $l = class e {
 			documentNames: void 0,
 			filter: void 0,
 			filterMode: "basic",
-			id: Ql(),
+			id: nu(),
 			name: t,
 			isWorldDefault: !1,
 			settings: {},
@@ -20147,7 +20316,7 @@ var $l = class e {
 	static serializeTheme(t) {
 		let n = "settings" in t ? t : {
 			filterMode: "basic",
-			id: Ql(),
+			id: nu(),
 			name: "",
 			isWorldDefault: !1,
 			settings: t,
@@ -20177,26 +20346,26 @@ var $l = class e {
 	}
 	static downloadTheme(t, n = "theme") {
 		let r = e.serializeTheme(t);
-		eu(`${n}${O.THEME_EXTENSION_WITH_DOT}`, r);
+		iu(`${n}${O.THEME_EXTENSION_WITH_DOT}`, r);
 	}
 	static downloadBundle(t, n = "themes") {
 		let r = e.serializeBundle(t);
-		eu(`${n}${O.THEME_BUNDLE_EXTENSION_WITH_DOT}`, r);
+		iu(`${n}${O.THEME_BUNDLE_EXTENSION_WITH_DOT}`, r);
 	}
 };
-function eu(e, t) {
+function iu(e, t) {
 	if (typeof document > "u") return;
 	let n = new Blob([t], { type: "application/json;charset=utf-8" }), r = URL.createObjectURL(n), i = document.createElement("a");
 	i.href = r, i.download = e, document.body.appendChild(i), i.click(), document.body.removeChild(i), URL.revokeObjectURL(r);
 }
 //#endregion
 //#region src/projeto-rpg/applications/SettingsDialogs.tsx
-function tu(e) {
+function au(e) {
 	let { scope: t } = B(), n = {
 		...e.doc,
 		scope: e.doc.scope ?? t
 	};
-	return /* @__PURE__ */ m(nu, {
+	return /* @__PURE__ */ m(ou, {
 		...e,
 		doc: n
 	}, JSON.stringify([
@@ -20205,7 +20374,7 @@ function tu(e) {
 		n.id
 	]));
 }
-function nu({ doc: e, sheetTitle: t, onClose: n }) {
+function ou({ doc: e, sheetTitle: t, onClose: n }) {
 	let r = Q.getSheetThemeSettings({ doc: e }), [i, a] = d(r), o = qr(i.accentColor), s = (e, t) => {
 		a((n) => ({
 			...n,
@@ -20333,20 +20502,20 @@ function nu({ doc: e, sheetTitle: t, onClose: n }) {
 		})
 	});
 }
-function ru(e) {
+function su(e) {
 	return e.persistenceScope ? /* @__PURE__ */ m(ge, {
 		scope: e.persistenceScope,
-		children: /* @__PURE__ */ m(iu, { ...e })
-	}) : /* @__PURE__ */ m(iu, { ...e });
+		children: /* @__PURE__ */ m(cu, { ...e })
+	}) : /* @__PURE__ */ m(cu, { ...e });
 }
-function iu({ onClose: e, preferenceSync: t }) {
+function cu({ onClose: e, preferenceSync: t }) {
 	let { scope: n } = B();
-	return /* @__PURE__ */ m(Qi, { children: /* @__PURE__ */ m(au, {
+	return /* @__PURE__ */ m(Qi, { children: /* @__PURE__ */ m(lu, {
 		onClose: e,
 		preferenceSync: t
 	}) }, JSON.stringify([n?.campaignId, n?.playerId]));
 }
-function au({ onClose: e, preferenceSync: t }) {
+function lu({ onClose: e, preferenceSync: t }) {
 	let n = B(), { scope: r } = n, i = _e(), [a, o] = d("general"), [s, c] = d(() => Object.values(Q.getWorldThemes(r)).sort((e, t) => e.sort - t.sort)), [l, u] = d(""), [f, p] = d("#741b2b"), { openMenu: g } = $i(), _ = () => {
 		c(Object.values(Q.getWorldThemes(r)).sort((e, t) => e.sort - t.sort));
 	};
@@ -20397,7 +20566,7 @@ function au({ onClose: e, preferenceSync: t }) {
 					className: "settings-form-section flexcol",
 					style: { gap: "0.6rem" },
 					children: [
-						t && /* @__PURE__ */ m(ou, { sync: t }),
+						t && /* @__PURE__ */ m(uu, { sync: t }),
 						/* @__PURE__ */ m(Po, {
 							checked: i.useContextMenu,
 							label: "Ativar menus de contexto com botão direito",
@@ -20504,7 +20673,7 @@ function au({ onClose: e, preferenceSync: t }) {
 										style: { display: "none" },
 										onChange: (e) => {
 											let t = e.target.files?.[0];
-											t && $l.importFromFile(t).then((e) => {
+											t && ru.importFromFile(t).then((e) => {
 												e && (Q.upsertWorldTheme(e, r), _());
 											});
 										}
@@ -20540,7 +20709,7 @@ function au({ onClose: e, preferenceSync: t }) {
 										isWorldDefault: e.isWorldDefault,
 										onEdit: () => {},
 										onExport: () => {
-											$l.downloadTheme(e, e.name || "theme");
+											ru.downloadTheme(e, e.name || "theme");
 										},
 										onSetDefault: () => {
 											let t = Q.getWorldThemes(r);
@@ -20573,7 +20742,7 @@ function au({ onClose: e, preferenceSync: t }) {
 										className: "button button-borderless button-icon-only",
 										title: "Exportar tema",
 										onClick: () => {
-											$l.downloadTheme(e, e.name || "theme");
+											ru.downloadTheme(e, e.name || "theme");
 										},
 										children: /* @__PURE__ */ m("i", { className: "fas fa-file-export color-text-lighter" })
 									}),
@@ -20595,7 +20764,7 @@ function au({ onClose: e, preferenceSync: t }) {
 		})
 	});
 }
-function ou({ sync: e }) {
+function uu({ sync: e }) {
 	let t = B(), [n, r] = d(!1), [i, a] = d(null), o = u(!1), s = () => {
 		let e = t.getSnapshot();
 		return {
@@ -20659,10 +20828,10 @@ function ou({ sync: e }) {
 }
 //#endregion
 //#region src/projeto-rpg/features/filtering.ts
-function su(e) {
+function du(e) {
 	return e === null || e !== !0 && null;
 }
-function cu(e) {
+function fu(e) {
 	let t = e.search.trim().toLowerCase(), n = e.items.filter((n) => {
 		if (t !== "" && !e.getSearchText(n).toLowerCase().includes(t)) return !1;
 		for (let t of e.filters) {
@@ -20683,7 +20852,7 @@ function cu(e) {
 	let r = e.sortOptions.find((t) => t.id === e.sortMode);
 	return r ? [...n].sort(r.compare) : n;
 }
-function lu(e) {
+function pu(e) {
 	let [t, n] = d(""), [r, a] = d({}), [o, s] = d(e.initialSort ?? "manual");
 	return {
 		search: t,
@@ -20692,7 +20861,7 @@ function lu(e) {
 		toggleFilter: i((e) => {
 			a((t) => ({
 				...t,
-				[e]: su(t[e] ?? null)
+				[e]: du(t[e] ?? null)
 			}));
 		}, []),
 		clearFilters: i(() => {
@@ -20701,7 +20870,7 @@ function lu(e) {
 		activeFilterCount: l(() => Object.values(r).filter((e) => e !== null).length, [r]),
 		sortMode: o,
 		setSortMode: s,
-		visibleItems: l(() => cu({
+		visibleItems: l(() => fu({
 			items: e.items,
 			search: t,
 			getSearchText: e.getSearchText,
@@ -20725,6 +20894,6 @@ function lu(e) {
 	};
 }
 //#endregion
-export { gi as ABILITIES, bi as ABILITY_LABEL, yc as ActionsTab, Jc as AdjustmentPanel, bc as AttributesTab, Ts as AttunementSummaryTooltip, Ir as BASE_CARD_COLOR, Fr as BASE_THEME_FOREGROUNDS, Lc as BastionTab, Kc as BiographyTab, Ci as CONDITION_LABEL, Fo as CollapsibleSection, _s as CompendiumBrowser, Es as ContainerCapacityTooltip, Si as DAMAGE_LABEL, le as DEFAULT_TIDY_SETTINGS, Ia as DocumentSheetDialog, ya as EMPTY_BIO_STUB, Yc as EffectsTab, us as FeaturesTab, zo as FiligreeDivider, ie as FoundryBridgeAdapter, Ds as GroupAbilityTooltip, Os as GroupMemberHpTooltip, ks as GroupSkillTooltip, As as GroupToolTooltip, js as GroupTraitTooltip, Fl as ITEM_SUBTYPE_FIELDS, Io as InlineDrawer, Qs as InventoryTab, Il as ItemSubtypeDetails, La as JournalEntryDialog, ol as JournalTab, Ms as ListItemsTooltip, yi as MAX_EXHAUSTION_LEVEL, za as MaxPreparedSpellsDialog, Mo as MeterBar, Ns as OccupantSummaryTooltip, Lo as PillList, Ro as PinCard, No as PipTracker, mi as ProjetoRpgTidyApi, wi as SENSE_LABEL, Ti as SIZE_LABEL, _i as SKILLS, xi as SKILL_LABEL, Bo as SearchActionBar, Ra as SectionSelectorDialog, Fa as SheetWindow, dc as SpellbookTab, vi as TABLE_CONDITIONS, Mr as TEXT_COLOR_DARK, jr as TEXT_COLOR_LIGHT, Pr as THEME_CLASS_DARK, Nr as THEME_CLASS_LIGHT, vs as TIDY_DRAG_MIME, $l as ThemeImportService, $r as ThemeStylesProvider, Xl as TidyActorLimitedSheet, fl as TidyCharacterSheet, zs as TidyContainerSheet, Qi as TidyContextMenuProvider, Wl as TidyEncounterSheet, Jl as TidyFactionSheet, Vl as TidyGroupSheet, Hi as TidyHeader, Rl as TidyItemSheet, wl as TidyNpcSheet, ge as TidySettingsScope, R as TidySettingsStore, tu as TidySheetSettingsDialog, _a as TidySidebar, di as TidyThemeEngine, Po as TidyToggle, Is as TidyTooltip, Kl as TidyVehicleSheet, ru as TidyWorldSettingsDialog, Ps as WeightDistributionTooltip, cu as applyTableFiltersAndSort, Fi as availableHitDice, xa as buildAbilities, ra as buildActivityContextMenu, na as buildEffectContextMenu, ua as buildEncounterMemberContextMenu, ca as buildFacilityContextMenu, aa as buildFavoriteContextMenu, la as buildGroupMemberContextMenu, ta as buildItemContextMenu, sa as buildJournalContextMenu, oa as buildSectionContextMenu, wa as buildSenses, ia as buildSkillRollContextMenu, Sa as buildSkills, Ca as buildSpeeds, Ta as buildSubtitleClasses, da as buildVehicleMemberContextMenu, fa as buildWorldThemeContextMenu, Yr as checkContrastBoth, Li as combatantOptions, Ea as computeHitDiceSummary, Da as computeHpSummary, ji as conditionLabel, ka as createDefaultRoller, Ss as createDragHandlers, Cs as createDropZoneHandlers, ja as createTidyActions, P as createWindowVttBridge, Pi as currentHitPoints, su as cycleTriState, Ai as damageLabel, Lr as deriveDarkerAccent, Ii as formatVisionSummary, qr as getColorWithContrast, Jr as getForegroundAtContrast, Oi as humanizeId, Di as isTableCondition, no as loadCustomSections, co as loadSheetPins, $ as nameOf, xs as parseDragPayload, ws as reorderArray, ba as resolveCharacterPortrait, Oa as resolveHeaderMetadata, Ya as resolveVisibleColumns, ro as saveCustomSections, oe as scopedStorageKey, Mi as senseLabel, ys as serializeDragPayload, ki as signed, Ni as sizeLabel, va as splitModifier, hi as tidy5eProjetoRpgApi, me as tidySettingsStore, Q as tidyThemeEngine, io as useCustomSections, uo as useExpansionTracker, Vo as useResizeWidth, lo as useSheetPins, lu as useTableFilterSort, $i as useTidyContextMenu, ve as useTidySetting, _e as useTidySettings, B as useTidySettingsStore, pi as useTidyTheme };
+export { gi as ABILITIES, bi as ABILITY_LABEL, yc as ActionsTab, Jc as AdjustmentPanel, bc as AttributesTab, Ts as AttunementSummaryTooltip, Ir as BASE_CARD_COLOR, Fr as BASE_THEME_FOREGROUNDS, Lc as BastionTab, Kc as BiographyTab, Ci as CONDITION_LABEL, Fo as CollapsibleSection, _s as CompendiumBrowser, Es as ContainerCapacityTooltip, Si as DAMAGE_LABEL, le as DEFAULT_TIDY_SETTINGS, Ia as DocumentSheetDialog, ya as EMPTY_BIO_STUB, Yc as EffectsTab, us as FeaturesTab, zo as FiligreeDivider, ie as FoundryBridgeAdapter, Ds as GroupAbilityTooltip, Os as GroupMemberHpTooltip, ks as GroupSkillTooltip, As as GroupToolTooltip, js as GroupTraitTooltip, zl as ITEM_SUBTYPE_FIELDS, Io as InlineDrawer, Qs as InventoryTab, Bl as ItemSubtypeDetails, La as JournalEntryDialog, ol as JournalTab, Ms as ListItemsTooltip, yi as MAX_EXHAUSTION_LEVEL, za as MaxPreparedSpellsDialog, Mo as MeterBar, Ns as OccupantSummaryTooltip, Lo as PillList, Ro as PinCard, No as PipTracker, mi as ProjetoRpgTidyApi, wi as SENSE_LABEL, Ti as SIZE_LABEL, _i as SKILLS, xi as SKILL_LABEL, Bo as SearchActionBar, Ra as SectionSelectorDialog, Fa as SheetWindow, dc as SpellbookTab, vi as TABLE_CONDITIONS, Mr as TEXT_COLOR_DARK, jr as TEXT_COLOR_LIGHT, Pr as THEME_CLASS_DARK, Nr as THEME_CLASS_LIGHT, vs as TIDY_DRAG_MIME, ru as ThemeImportService, $r as ThemeStylesProvider, eu as TidyActorLimitedSheet, fl as TidyCharacterSheet, zs as TidyContainerSheet, Qi as TidyContextMenuProvider, Jl as TidyEncounterSheet, Ql as TidyFactionSheet, Gl as TidyGroupSheet, Hi as TidyHeader, Hl as TidyItemSheet, wl as TidyNpcSheet, ge as TidySettingsScope, R as TidySettingsStore, au as TidySheetSettingsDialog, _a as TidySidebar, di as TidyThemeEngine, Po as TidyToggle, Is as TidyTooltip, Xl as TidyVehicleSheet, su as TidyWorldSettingsDialog, Ps as WeightDistributionTooltip, fu as applyTableFiltersAndSort, Fi as availableHitDice, xa as buildAbilities, ra as buildActivityContextMenu, na as buildEffectContextMenu, ua as buildEncounterMemberContextMenu, ca as buildFacilityContextMenu, aa as buildFavoriteContextMenu, la as buildGroupMemberContextMenu, ta as buildItemContextMenu, sa as buildJournalContextMenu, oa as buildSectionContextMenu, wa as buildSenses, ia as buildSkillRollContextMenu, Sa as buildSkills, Ca as buildSpeeds, Ta as buildSubtitleClasses, da as buildVehicleMemberContextMenu, fa as buildWorldThemeContextMenu, Yr as checkContrastBoth, Li as combatantOptions, Ea as computeHitDiceSummary, Da as computeHpSummary, ji as conditionLabel, ka as createDefaultRoller, Ss as createDragHandlers, Cs as createDropZoneHandlers, ja as createTidyActions, P as createWindowVttBridge, Pi as currentHitPoints, du as cycleTriState, Ai as damageLabel, Lr as deriveDarkerAccent, Ii as formatVisionSummary, qr as getColorWithContrast, Jr as getForegroundAtContrast, Oi as humanizeId, Di as isTableCondition, no as loadCustomSections, co as loadSheetPins, $ as nameOf, xs as parseDragPayload, ws as reorderArray, ba as resolveCharacterPortrait, Oa as resolveHeaderMetadata, Ya as resolveVisibleColumns, ro as saveCustomSections, oe as scopedStorageKey, Mi as senseLabel, ys as serializeDragPayload, ki as signed, Ni as sizeLabel, va as splitModifier, hi as tidy5eProjetoRpgApi, me as tidySettingsStore, Q as tidyThemeEngine, io as useCustomSections, uo as useExpansionTracker, Vo as useResizeWidth, lo as useSheetPins, pu as useTableFilterSort, $i as useTidyContextMenu, ve as useTidySetting, _e as useTidySettings, B as useTidySettingsStore, pi as useTidyTheme };
 
 //# sourceMappingURL=tidy-5e-projeto-rpg.js.map

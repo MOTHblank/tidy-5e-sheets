@@ -9,7 +9,7 @@ export interface ItemColumn {
     widthRems: number;
     priority: number;
 }
-export declare function visibleItemColumns(columns: readonly ItemColumn[], widthPx: number, rootFontPx: number, actionsWidthRems: number): ItemColumn[];
+export declare function visibleItemColumns(columns: readonly ItemColumn[], widthPx: number, rootFontPx: number, actionsWidthRems: number, minPrimaryRems?: number): ItemColumn[];
 export type ItemSort = 'original' | 'name';
 export declare function useItemTableControls(documentId: string, tab: string): {
     search: string;

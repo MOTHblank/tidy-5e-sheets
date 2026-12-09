@@ -30,6 +30,7 @@ export declare function buildActivityContextMenu(params: {
     canEdit: boolean;
     onUse?: () => void;
     onEdit?: () => void;
+    onDuplicate?: () => void;
     onDelete?: () => void;
 }): ContextMenuItem[];
 export declare function buildSkillRollContextMenu(params: {
