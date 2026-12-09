@@ -120,6 +120,11 @@ export class FoundryBridgeAdapter {
     return this.dispatch({ kind: 'character.update', data: { characterId, name: name.trim() } });
   }
 
+  /** Existing host character.update contract; the host validates score method, ownership and allocation. */
+  updateBaseScores(characterId: string, baseScores: { method: 'manual' | 'point_buy'; scores: Record<Ability, number> }): Promise<string | null> {
+    return this.dispatch({ kind: 'character.update', data: { characterId, baseScores } });
+  }
+
   updateBiography(characterId: string, edits: readonly BiographyEdit[]): Promise<string | null> {
     return this.dispatch({ kind: 'character.biography', data: { characterId, edits } });
   }

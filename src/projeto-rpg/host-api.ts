@@ -744,7 +744,7 @@ export interface ImportedAsset {
 }
 
 export type ProjetoRpgIntent =
-  | { kind: 'character.update'; data: { characterId: string; name?: string; portrait?: string | null } }
+  | { kind: 'character.update'; data: { characterId: string; name?: string; portrait?: string | null; baseScores?: { method: 'manual' | 'point_buy'; scores: Record<Ability, number> } } }
   | { kind: 'character.biography'; data: { characterId: string; edits: readonly BiographyEdit[] } }
   | { kind: 'token.journal'; data: { tokenId: string; expectedRevision: number; text: string } }
   | { kind: 'journal.create'; data: { characterId: string; entry: JournalDraft } }
