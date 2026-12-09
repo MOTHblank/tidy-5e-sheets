@@ -284,10 +284,10 @@ export class FoundryBridgeAdapter {
 
   changeTokenHitPoints(
     tokenId: string,
-    kind: 'damage' | 'healing' | 'temp',
+    kind: 'damage' | 'healing' | 'temp' | 'max',
     amount: number,
   ): Promise<string | null> {
-    if (!Number.isSafeInteger(amount) || amount < 0) return Promise.resolve('Quantidade de pontos de vida inválida.');
+    if (!Number.isSafeInteger(amount) || amount < (kind === 'max' ? 1 : 0) || amount > 100_000) return Promise.resolve('Quantidade de pontos de vida inválida.');
     return this.dispatch({
       kind: 'hp.change',
       data: { target: { tokenId }, change: { kind, amount: Math.max(0, Math.floor(amount)) } },
