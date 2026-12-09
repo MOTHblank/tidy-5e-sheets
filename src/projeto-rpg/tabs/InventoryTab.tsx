@@ -1,3 +1,5 @@
+import { applyCustomSections } from '../features/custom-item-sections';
+import { SectionAssignmentAction } from '../components/SectionAssignmentAction';
 import { RowActionsColumn } from '../components/RowActionsColumn';
 import { resolveRowActions, getRowActionWidthRems, INVENTORY_ROW_ACTIONS } from '../features/row-actions';
 import { SheetPins } from '../components/SheetPins';
@@ -79,11 +81,11 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
 
 /** Native InventoryTable sections; keep host-specific item types and unknowns. */
 export function inventorySections(ctx: TidyCharacterContext, controls: ItemTableControls, source: readonly InventoryLine[] = ctx.sheet.inventory) {
-  const filtered = source.filter(line => matchesItem(controls.search, line.name));
-  return KIND_GROUPS.map(({kind,label}) => ({
+  const grouped = KIND_GROUPS.map(({kind,label}) => ({
     key: 'inventory:' + kind, title: label,
-    rows: sortItems(filtered.filter(line => kind === 'other' ? !KIND_GROUPS.some(group => group.kind !== 'other' && group.kind === line.kind) : line.kind === kind), controls.sort, line => line.name),
+    rows: sortItems(source.filter(line => kind === 'other' ? !KIND_GROUPS.some(group => group.kind !== 'other' && group.kind === line.kind) : line.kind === kind), controls.sort, line => line.name),
   })).filter(section => section.rows.length);
+  return applyCustomSections(grouped,'inventory',controls.customSections.assignments,line=>'item:'+line.instanceId).map(section=>({...section,rows:sortItems(section.rows.filter(line=>matchesItem(controls.search,line.name,section.title)),controls.sort,line=>line.name)})).filter(section=>section.rows.length);
 }
 
 export function InventoryTables({ ctx, controls, sections }: { ctx: TidyCharacterContext; controls: ItemTableControls; sections: ReturnType<typeof inventorySections> }) {
@@ -156,7 +158,8 @@ export function InventoryTables({ ctx, controls, sections }: { ctx: TidyCharacte
             state={line.requiresAttunement ? <i title={line.attuned ? 'Sintonizado' : 'Não sintonizado'} className={`item-state-indicator ${line.attuned ? 'fas fa-sun color-icon-theme-highlight highlighted' : 'far fa-sun color-text-lightest'}`} /> : line.equipped ? <i className="fa-solid fa-hand-fist equip-icon color-text-lightest item-state-indicator" title="Equipado" /> : undefined}
             columns={visible} actionWidthRems={actionWidth} cell={key => key === 'quantity' ? quantity : <span className="font-data-small" title={line.unitWeight === undefined ? 'Peso não informado' : `${formatWeight(line.unitWeight)} lb por unidade`}>{line.totalWeight === undefined ? '—' : formatWeight(line.totalWeight)}</span>}
             actions={<RowActionsColumn keys={rowKeys(line)} renderers={{
-              favorite: () => <FavoriteAction active={ctx.favorites.has(favKey)} toggle={() => ctx.toggleFavorite(favKey)} />,
+              section: () => <SectionAssignmentAction controls={controls} id={favKey} name={line.name} />,
+          favorite: () => <FavoriteAction active={ctx.favorites.has(favKey)} toggle={() => ctx.toggleFavorite(favKey)} />,
               inspect: () => <button type="button" className="button button-borderless button-icon-only" aria-label="Abrir ficha do item" onClick={inspect}><i className="fas fa-edit" /></button>,
               read: () => <button type="button" className="button button-borderless button-icon-only" title="Ler pergaminho" aria-label="ler" onClick={() => { void actions.readItem(line.instanceId); }}><i className="fas fa-scroll color-text-gold" /></button>,
               use: () => <button type="button" className="button button-borderless button-icon-only" title="Usar item" aria-label="usar" onClick={() => setUsingId(previous => previous === line.instanceId ? null : line.instanceId)}><i className={`fas fa-bolt ${usingId === line.instanceId ? 'color-text-gold' : 'color-text-lightest'}`} /></button>,

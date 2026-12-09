@@ -1,3 +1,5 @@
+import { applyCustomSections } from '../features/custom-item-sections';
+import { SectionAssignmentAction } from '../components/SectionAssignmentAction';
 import { RowActionsColumn } from '../components/RowActionsColumn';
 import { resolveRowActions, getRowActionWidthRems, FEATURE_ROW_ACTIONS } from '../features/row-actions';
 import { SheetPins } from '../components/SheetPins';
@@ -9,7 +11,6 @@ type Feature = TidyCharacterContext['sheet']['features'][number];
 export function featureSections(ctx: TidyCharacterContext, controls: ItemTableControls) {
   const grouped = new Map<string, { key: string; title: string; rows: Feature[] }>();
   for (const entry of ctx.sheet.features) {
-    if (!matchesItem(controls.search, entry.feature.name, entry.source.name)) continue;
     const key = 'feature:' + entry.source.id;
     const section = grouped.get(key) ?? { key, title: entry.source.name, rows: [] };
     section.rows.push(entry);
@@ -19,9 +20,9 @@ export function featureSections(ctx: TidyCharacterContext, controls: ItemTableCo
   if (ctx.sheet.backgroundId) priority.push(ctx.sheet.backgroundId);
   if (ctx.sheet.speciesId) priority.push(ctx.sheet.speciesId);
   const rank = (key: string) => { const index = priority.indexOf(key.slice('feature:'.length)); return index < 0 ? Infinity : index; };
-  return [...grouped.values()].sort((a,b) => rank(a.key) - rank(b.key)).map(section => ({
-    ...section, rows: sortItems(section.rows, controls.sort, entry => entry.feature.name),
-  }));
+  return applyCustomSections([...grouped.values()].sort((a,b) => rank(a.key) - rank(b.key)), 'feature', controls.customSections.assignments, entry => 'feature:' + entry.source.id + ':' + entry.feature.id).map(section => ({
+    ...section, rows: sortItems(section.rows.filter(entry => matchesItem(controls.search, entry.feature.name, entry.source.name, section.title)), controls.sort, entry => entry.feature.name),
+  })).filter(section=>section.rows.length);
 }
 export function FeatureTables({ ctx, controls, sections }: { ctx: TidyCharacterContext; controls: ItemTableControls; sections: ReturnType<typeof featureSections> }) {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
@@ -36,6 +37,7 @@ export function FeatureTables({ ctx, controls, sections }: { ctx: TidyCharacterC
       return <TidyItemRow key={key} id={key} kind="feat" name={entry.feature.name} icon="feature" subtitle={entry.source.name}
         expanded={open} onExpand={toggle} actionWidthRems={actionWidth} summary={entry.feature.description}
         actions={<RowActionsColumn keys={rowKeys} renderers={{
+          section: () => <SectionAssignmentAction controls={controls} id={favKey} name={entry.feature.name} />,
           favorite: () => <FavoriteAction active={ctx.favorites.has(favKey)} toggle={() => ctx.toggleFavorite(favKey)} />,
           inspect: () => <button type="button" className="button button-borderless button-icon-only" aria-label="Abrir descrição no painel de detalhes" onClick={() => ctx.setDetail({ title: entry.feature.name, text: entry.feature.description })}><i className="fas fa-circle-info" /></button>,
         }} />} />;

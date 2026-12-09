@@ -1,3 +1,4 @@
+import { useCustomSections } from '../features/sections-and-columns';
 import { createPortal } from 'react-dom';
 import { useTableLayout, orderedEntries, sectionDomain, actionPartition, type LayoutEntry, type TableDomain } from '../features/table-layout';
 import { TableOptions } from './TableOptions';
@@ -28,6 +29,7 @@ export function visibleItemColumns(columns: readonly ItemColumn[], widthPx: numb
 export type ItemSort = 'original' | 'name';
 export function useItemTableControls(documentId: string, tab: string) {
   const [layout, updateLayout] = useTableLayout(documentId, tab);
+  const customSections = useCustomSections(JSON.stringify([documentId,tab]));
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<ItemSort>('original');
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
@@ -43,7 +45,7 @@ export function useItemTableControls(documentId: string, tab: string) {
     for (const key of keys) { if (open) next.delete(key); else next.add(key); }
     return next;
   });
-  return { search, setSearch, sort, setSort, collapsed, toggle, allCollapsed, toggleAll, tab, layout, updateLayout,
+  return { search, setSearch, sort, setSort, collapsed, toggle, allCollapsed, toggleAll, tab, layout, updateLayout, customSections,
     orderSections: <T extends {key:string}>(entries: readonly T[]) => orderedEntries(entries, layout.sections),
     actionKeys: (domain: TableDomain, keys: readonly string[]) => actionPartition(keys, layout.actions[domain]),
   };
