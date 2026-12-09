@@ -110,6 +110,11 @@ export class ProjetoRpgTidyApi {
     return ProjetoRpgTidyApi._instance;
   }
 
+  /** Create an independent API instance for a separate host or test. */
+  static create(bridge: ProjetoRpgHostBridge = createWindowVttBridge()): ProjetoRpgTidyApi {
+    return new ProjetoRpgTidyApi(bridge);
+  }
+
   /** Replaces the underlying `projeto_rpg` IPC host bridge (useful for tests or custom hosts). */
   setHostBridge(bridge: ProjetoRpgHostBridge): void {
     this.adapter.setHostBridge(bridge);
@@ -121,10 +126,19 @@ export class ProjetoRpgTidyApi {
 
   /** Marks the API ready and notifies subscribers (replaces `Hooks.callAll('tidy5e-sheet.ready', api)`). */
   markReady(): void {
+    if (this.initialized) return;
     this.initialized = true;
-    for (const listener of this.readyListeners) {
-      listener(this);
+    const listeners = [...this.readyListeners];
+    this.readyListeners.clear();
+    const errors: unknown[] = [];
+    for (const listener of listeners) {
+      try {
+        listener(this);
+      } catch (error) {
+        errors.push(error);
+      }
     }
+    if (errors.length) throw new AggregateError(errors, 'Tidy API readiness listener failed');
   }
 
   /** Subscribes to API readiness (replaces `Hooks.once('tidy5e-sheet.ready', fn)`). */
@@ -219,102 +233,102 @@ export class ProjetoRpgTidyApi {
 
   registerCharacterTab(tab: ProjetoRpgTabDefinition): void {
     if (!this.characterTabs.some((t) => t.id === tab.id)) {
-      this.characterTabs.push(tab);
+      this.characterTabs.push({ ...tab });
     }
   }
 
   getRegisteredCharacterTabs(): readonly ProjetoRpgTabDefinition[] {
-    return this.characterTabs;
+    return this.characterTabs.map((entry) => ({ ...entry }));
   }
 
   registerCharacterContent(content: ProjetoRpgContentDefinition): void {
     if (!this.characterContent.some((c) => c.id === content.id)) {
-      this.characterContent.push(content);
+      this.characterContent.push({ ...content, injectParams: { ...content.injectParams } });
     }
   }
 
   getRegisteredCharacterContent(): readonly ProjetoRpgContentDefinition[] {
-    return this.characterContent;
+    return this.characterContent.map((entry) => ({ ...entry, injectParams: { ...entry.injectParams } }));
   }
 
   registerNpcTab(tab: ProjetoRpgTabDefinition): void {
     if (!this.npcTabs.some((t) => t.id === tab.id)) {
-      this.npcTabs.push(tab);
+      this.npcTabs.push({ ...tab });
     }
   }
 
   getRegisteredNpcTabs(): readonly ProjetoRpgTabDefinition[] {
-    return this.npcTabs;
+    return this.npcTabs.map((entry) => ({ ...entry }));
   }
 
   registerItemTab(tab: ProjetoRpgTabDefinition): void {
     if (!this.itemTabs.some((t) => t.id === tab.id)) {
-      this.itemTabs.push(tab);
+      this.itemTabs.push({ ...tab });
     }
   }
 
   getRegisteredItemTabs(): readonly ProjetoRpgTabDefinition[] {
-    return this.itemTabs;
+    return this.itemTabs.map((entry) => ({ ...entry }));
   }
 
   registerContainerTab(tab: ProjetoRpgTabDefinition): void {
     if (!this.containerTabs.some((t) => t.id === tab.id)) {
-      this.containerTabs.push(tab);
+      this.containerTabs.push({ ...tab });
     }
   }
 
   getRegisteredContainerTabs(): readonly ProjetoRpgTabDefinition[] {
-    return this.containerTabs;
+    return this.containerTabs.map((entry) => ({ ...entry }));
   }
 
   registerGroupTab(tab: ProjetoRpgTabDefinition): void {
     if (!this.groupTabs.some((t) => t.id === tab.id)) {
-      this.groupTabs.push(tab);
+      this.groupTabs.push({ ...tab });
     }
   }
 
   getRegisteredGroupTabs(): readonly ProjetoRpgTabDefinition[] {
-    return this.groupTabs;
+    return this.groupTabs.map((entry) => ({ ...entry }));
   }
 
   registerEncounterTab(tab: ProjetoRpgTabDefinition): void {
     if (!this.encounterTabs.some((t) => t.id === tab.id)) {
-      this.encounterTabs.push(tab);
+      this.encounterTabs.push({ ...tab });
     }
   }
 
   getRegisteredEncounterTabs(): readonly ProjetoRpgTabDefinition[] {
-    return this.encounterTabs;
+    return this.encounterTabs.map((entry) => ({ ...entry }));
   }
 
   registerVehicleTab(tab: ProjetoRpgTabDefinition): void {
     if (!this.vehicleTabs.some((t) => t.id === tab.id)) {
-      this.vehicleTabs.push(tab);
+      this.vehicleTabs.push({ ...tab });
     }
   }
 
   getRegisteredVehicleTabs(): readonly ProjetoRpgTabDefinition[] {
-    return this.vehicleTabs;
+    return this.vehicleTabs.map((entry) => ({ ...entry }));
   }
 
   registerFactionTab(tab: ProjetoRpgTabDefinition): void {
     if (!this.factionTabs.some((t) => t.id === tab.id)) {
-      this.factionTabs.push(tab);
+      this.factionTabs.push({ ...tab });
     }
   }
 
   getRegisteredFactionTabs(): readonly ProjetoRpgTabDefinition[] {
-    return this.factionTabs;
+    return this.factionTabs.map((entry) => ({ ...entry }));
   }
 
   registerHeaderControl(control: ProjetoRpgHeaderControl): void {
     if (!this.headerControls.some((c) => c.id === control.id)) {
-      this.headerControls.push(control);
+      this.headerControls.push({ ...control });
     }
   }
 
   getRegisteredHeaderControls(): readonly ProjetoRpgHeaderControl[] {
-    return this.headerControls;
+    return this.headerControls.map((entry) => ({ ...entry }));
   }
 
   /**
