@@ -10,6 +10,7 @@ import { ContainerCapacityTooltip } from '../tooltips/QuadroneTooltips';
 import { TidyTooltip } from '../tooltips/TooltipPortal';
 import type { TidyTheme } from '../types';
 import { SheetWindow } from './SheetWindow';
+import { useTidySettingsStore } from '../settings/store';
 
 export interface TidyContainerSheetProps {
   container: TidyContainerSheetData;
@@ -35,7 +36,13 @@ const CURRENCIES = [
 /**
  * React port of `Tidy5eContainerSheetQuadrone` (`ContainerSheet.svelte`).
  */
-export function TidyContainerSheet({
+export function TidyContainerSheet(props: TidyContainerSheetProps) {
+  const { scope } = useTidySettingsStore();
+  const key = JSON.stringify([scope?.campaignId, scope?.playerId, props.container.id, props.canEdit ?? false]);
+  return <ContainerSheetInstance key={key} {...props} />;
+}
+
+function ContainerSheetInstance({
   container,
   canEdit = false,
   onRemoveItem,
@@ -48,7 +55,7 @@ export function TidyContainerSheet({
   const [activeTab, setActiveTab] = useState<ContainerTabId>('contents');
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
   const [search, setSearch] = useState('');
-  const [currencyDraft, setCurrencyDraft] = useState<Currency>(container.currency);
+  const [currencyDraft, setCurrencyDraft] = useState<{ key: keyof Currency; text: string; original: number } | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const { openMenu } = useTidyContextMenu();
   useTidyTheme({ id: container.id, documentName: 'Item', type: 'container' });
@@ -290,14 +297,21 @@ export function TidyContainerSheet({
                           type="text"
                           inputMode="numeric"
                           className={`currency-item uninput currency-${key}`}
-                          value={currencyDraft[key]}
+                          value={currencyDraft?.key === key ? currencyDraft.text : container.currency[key]}
                           disabled={!canEdit || !onUpdateCurrency}
                           onChange={(e) => {
-                            const val = Math.max(0, Math.floor(Number(e.target.value) || 0));
-                            setCurrencyDraft((prev) => ({ ...prev, [key]: val }));
+                            const text = e.target.value;
+                            if (!/^\d*$/.test(text)) return;
+                            setCurrencyDraft((prev) => ({ key, text, original: prev?.key === key ? prev.original : container.currency[key] }));
                           }}
                           onBlur={() => {
-                            onUpdateCurrency?.(currencyDraft);
+                            setCurrencyDraft(null);
+                            if (!canEdit || !onUpdateCurrency || currencyDraft?.key !== key) return;
+                            if (currencyDraft.original !== container.currency[key]) return;
+                            const value = currencyDraft.text === '' ? 0 : Number(currencyDraft.text);
+                            if (Number.isSafeInteger(value) && value >= 0 && value !== container.currency[key]) {
+                              onUpdateCurrency({ ...container.currency, [key]: value });
+                            }
                           }}
                         />
                         <span className={`denomination ${key}`}>{abbr}</span>
