@@ -1,3 +1,5 @@
+import { RowActionsColumn } from '../components/RowActionsColumn';
+import { resolveRowActions, getRowActionWidthRems, FEATURE_ROW_ACTIONS } from '../features/row-actions';
 import { SheetPins } from '../components/SheetPins';
 import { useState } from 'react';
 import { humanizeId } from '../labels';
@@ -23,18 +25,20 @@ export function featureSections(ctx: TidyCharacterContext, controls: ItemTableCo
 }
 export function FeatureTables({ ctx, controls, sections }: { ctx: TidyCharacterContext; controls: ItemTableControls; sections: ReturnType<typeof featureSections> }) {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
+  const rowKeys = resolveRowActions(FEATURE_ROW_ACTIONS, undefined);
+  const actionWidth = getRowActionWidthRems([undefined], () => rowKeys);
   return <>{sections.map(section => <TidyItemTable key={section.key} sectionKey={section.key} title={section.title} rows={section.rows}
-    controls={controls} actionWidthRems={3.5} renderRow={(entry, _visible, index) => {
+    controls={controls} actionWidthRems={actionWidth} renderRow={(entry, _visible, index) => {
       const favKey = 'feature:' + entry.source.id + ':' + entry.feature.id;
       const key = favKey + ':' + index;
       const open = expanded.has(key);
       const toggle = () => setExpanded(previous => { const next = new Set(previous); if (next.has(key)) next.delete(key); else next.add(key); return next; });
       return <TidyItemRow key={key} id={key} kind="feat" name={entry.feature.name} icon="feature" subtitle={entry.source.name}
-        expanded={open} onExpand={toggle} actionWidthRems={3.5} summary={entry.feature.description}
-        actions={<>
-          <FavoriteAction active={ctx.favorites.has(favKey)} toggle={() => ctx.toggleFavorite(favKey)} />
-          <button type="button" className="button button-borderless button-icon-only" aria-label="Abrir descrição no painel de detalhes" onClick={() => ctx.setDetail({ title: entry.feature.name, text: entry.feature.description })}><i className="fas fa-circle-info" /></button>
-        </>} />;
+        expanded={open} onExpand={toggle} actionWidthRems={actionWidth} summary={entry.feature.description}
+        actions={<RowActionsColumn keys={rowKeys} renderers={{
+          favorite: () => <FavoriteAction active={ctx.favorites.has(favKey)} toggle={() => ctx.toggleFavorite(favKey)} />,
+          inspect: () => <button type="button" className="button button-borderless button-icon-only" aria-label="Abrir descrição no painel de detalhes" onClick={() => ctx.setDetail({ title: entry.feature.name, text: entry.feature.description })}><i className="fas fa-circle-info" /></button>,
+        }} />} />;
     }} />)}</>;
 }
 export function FeaturesTab({ ctx }: { ctx: TidyCharacterContext }) {

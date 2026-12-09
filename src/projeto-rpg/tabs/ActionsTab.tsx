@@ -1,3 +1,5 @@
+import { RowActionsColumn } from '../components/RowActionsColumn';
+import { resolveRowActions, getRowActionWidthRems, ATTACK_ROW_ACTIONS } from '../features/row-actions';
 import { SheetPins } from '../components/SheetPins';
 import { useState } from 'react';
 import { currentHitPoints, damageLabel, humanizeId, signed } from '../labels';
@@ -16,7 +18,8 @@ type Attack = TidyCharacterContext['sheet']['attacks'][number];
 function AttackTable({ ctx, controls, rows }: { ctx: TidyCharacterContext; controls: ItemTableControls; rows: Attack[] }) {
   const { roller, setDetail, sheet } = ctx;
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
-  const actionWidth = roller ? 7 : 1.75;
+  const rowKeys = resolveRowActions(ATTACK_ROW_ACTIONS, roller !== undefined);
+  const actionWidth = getRowActionWidthRems(rows, () => rowKeys);
   const attackAction = sheet.attackAction;
   return <TidyItemTable sectionKey="attacks" title={<>Ataques{attackAction && attackAction.attacks > 1 ? ' · ' + attackAction.attacks + ' por ação' : ''}</>}
     rows={rows} columns={ATTACK_COLUMNS} controls={controls} actionWidthRems={actionWidth} renderRow={(a, visible) => {
@@ -38,13 +41,12 @@ function AttackTable({ ctx, controls, rows }: { ctx: TidyCharacterContext; contr
         columns={visible} actionWidthRems={actionWidth}
         cell={key => key === 'roll' ? <button type="button" className="button button-borderless" onClick={() => setDetail({ title: 'Ataque: ' + a.name, stat: a.attack, signedTotal: true })}>{signed(a.attack.total)}</button> :
           key === 'formula' ? <button type="button" className="button button-borderless" onClick={() => setDetail({ title: 'Dano: ' + a.name, stat: a.damage.bonus, signedTotal: true })}>{damageText} {extra}</button> : reach}
-        actions={<><FavoriteAction active={ctx.favorites.has(favKey)} toggle={() => ctx.toggleFavorite(favKey)} />
-          {roller && <>
-            <button type="button" className="button button-borderless button-icon-only" aria-label="atacar" title="Rolar ataque" onClick={() => roller.attack(a)}><i className="fas fa-dice-d20" /></button>
-            <button type="button" className="button button-borderless button-icon-only" aria-label="Rolar dano" onClick={() => roller.damage(a.instanceId, false)}><i className="fas fa-dice" /></button>
-            <button type="button" className="button button-borderless button-icon-only" aria-label="Rolar dano crítico" onClick={() => roller.damage(a.instanceId, true)}><i className="fas fa-burst" /></button>
-          </>}
-        </>} />;
+        actions={<RowActionsColumn keys={rowKeys} renderers={{
+          favorite: () => <FavoriteAction active={ctx.favorites.has(favKey)} toggle={() => ctx.toggleFavorite(favKey)} />,
+          attack: () => <button type="button" className="button button-borderless button-icon-only" aria-label="atacar" title="Rolar ataque" onClick={() => roller?.attack(a)}><i className="fas fa-dice-d20" /></button>,
+          damage: () => <button type="button" className="button button-borderless button-icon-only" aria-label="Rolar dano" onClick={() => roller?.damage(a.instanceId, false)}><i className="fas fa-dice" /></button>,
+          critical: () => <button type="button" className="button button-borderless button-icon-only" aria-label="Rolar dano crítico" onClick={() => { if (roller) roller.damage(a.instanceId, true); }}><i className="fas fa-burst" /></button>,
+        }} />} />;
     }} />;
 }
 
