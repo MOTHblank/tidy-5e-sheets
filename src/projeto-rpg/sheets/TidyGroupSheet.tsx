@@ -8,6 +8,7 @@ import { GroupMemberHpTooltip } from '../tooltips/QuadroneTooltips';
 import { TidyTooltip } from '../tooltips/TooltipPortal';
 import type { TidyTheme } from '../types';
 import { SheetWindow } from './SheetWindow';
+import { SecondaryActorPortrait } from './SecondaryActorPortrait';
 import { extensionEnabled, SafeExtension } from '../components/ExtensionBoundary';
 import { useTidySettingsStore } from '../settings/store';
 
@@ -106,7 +107,7 @@ function GroupSheetInstance({
     >
       <header className="sheet-header flexcol theme-dark">
         <div className="sheet-header-content flexrow" style={{ padding: '0.5rem 1rem', gap: '0.75rem' }}>
-          <div className="flexcol flex1">
+          <div className="actor-details-container flexcol flex1">
             <div className="actor-details-name-row">
               <h1 className="actor-name flex1">
                 <span>{group.name}</span>
@@ -151,6 +152,9 @@ function GroupSheetInstance({
                 </>
               )}
             </div>
+          </div>
+          <div className="actor-vitals-container secondary-actor-portrait">
+            <SecondaryActorPortrait image={group.image} name={group.name} icon="fas fa-users" />
           </div>
         </div>
 
@@ -199,14 +203,14 @@ function GroupSheetInstance({
         <div className="main-content">
           <div className="tidy-tab-contents">
             {visibleTab === 'members' && (
-              <div className="tidy-tab active" data-tab="members">
+              <div className="tidy-tab members active" data-tab="members">
                 <div className="tab-content">
                   <section className="tidy-table">
                     <header className="tidy-table-header-row theme-dark">
                       <div className="tidy-table-header-cell header-label-cell primary">
                         <h3>Membros do Grupo</h3>
                       </div>
-                      <div className="tidy-table-header-cell" style={{ width: '9rem', justifyContent: 'center' }}>
+                      <div className="tidy-table-header-cell group-hp-column" data-tidy-column-key="hp">
                         <TidyTooltip
                           theme={theme}
                           content={
@@ -224,10 +228,10 @@ function GroupSheetInstance({
                           <span>PV</span>
                         </TidyTooltip>
                       </div>
-                      <div className="tidy-table-header-cell" style={{ width: '3.5rem', justifyContent: 'center' }}>
+                      <div className="tidy-table-header-cell group-ac-column" data-tidy-column-key="ac">
                         CA
                       </div>
-                      <div className="tidy-table-header-cell" style={{ width: '7.5rem', justifyContent: 'center' }}>
+                      <div className="tidy-table-header-cell group-passive-column" data-tidy-column-key="passives">
                         Passivas
                       </div>
                     </header>
@@ -245,8 +249,7 @@ function GroupSheetInstance({
                           return (
                             <div
                               key={m.id}
-                              className="tidy-table-row flexrow"
-                              style={{ padding: '0.45rem 0.65rem', gap: '0.5rem' }}
+                              className="tidy-table-row secondary-member-row"
                               onContextMenu={(e) => {
                                 openMenu(
                                   e,
@@ -259,11 +262,13 @@ function GroupSheetInstance({
                                 );
                               }}
                             >
-                              <div className="flexcol flex1" style={{ minWidth: 0 }}>
+                              <div className="tidy-table-cell primary item-label secondary-member-name-cell">
+                                <SecondaryActorPortrait image={m.image} name={m.name} icon="fas fa-user" />
+                                <div className="item-name flexcol flex1">
                                 {onOpenMember ? (
                                   <button
                                     type="button"
-                                    className="unbutton font-label-medium color-text-default"
+                                    className="unbutton cell-name font-label-medium color-text-default"
                                     style={{ textAlign: 'left' }}
                                     onClick={() => {
                                       onOpenMember(m.id);
@@ -272,27 +277,33 @@ function GroupSheetInstance({
                                     {m.name}
                                   </button>
                                 ) : (
-                                  <span className="font-label-medium color-text-default">{m.name}</span>
+                                  <span className="cell-name font-label-medium color-text-default">{m.name}</span>
                                 )}
                                 {m.subtitle && (
-                                  <span className="font-default-small color-text-lighter">{m.subtitle}</span>
+                                  <span className="cell-context">{m.subtitle}</span>
                                 )}
-                              </div>
-                              <div style={{ width: '9rem' }}>
-                                <div
-                                  className="meter progress hit-points"
-                                  style={{ '--bar-percentage': `${pct}%` } as CSSProperties}
-                                >
-                                  <span className="label font-data-small">
-                                    {m.hpKnown === false ? '—' : `${m.hp.value}/${m.hp.max}`}
-                                    {m.hp.temp ? ` (+${m.hp.temp})` : ''}
-                                  </span>
                                 </div>
                               </div>
-                              <span className="font-data-medium" style={{ width: '3.5rem', textAlign: 'center' }}>
+                              <div className="tidy-table-cell group-hp-column" data-tidy-column-key="hp">
+                                {m.hpKnown === false ? <span>—</span> : (
+                                  <div className="hit-points-container" role="meter" aria-label="Pontos de vida" aria-valuemin={0} aria-valuemax={m.hp.max} aria-valuenow={m.hp.value}>
+                                    <div className={`meter meter-small progress hit-points${pct === 0 ? ' empty' : ''}`}
+                                      style={{ '--bar-percentage': `${pct}%`, ...(m.hp.temp && m.hp.max > 0 ? {
+                                        '--bar-adjusted': `${Math.min(100 - pct, m.hp.temp / m.hp.max * 100)}%`,
+                                        '--bar-adjusted-background': 'var(--t5e-color-hp-temp)',
+                                        '--bar-adjusted-content': "''",
+                                      } : {}) } as CSSProperties} />
+                                    <div className="flexrow hit-points font-data-small">
+                                      <span className="value">{m.hp.value}</span><span className="separator">/</span><span className="max">{m.hp.max}</span>
+                                      {m.hp.temp ? <span className="color-text-gold">+{m.hp.temp}</span> : null}
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                              <span className="tidy-table-cell group-ac-column font-data-medium" data-tidy-column-key="ac">
                                 {m.ac ?? '—'}
                               </span>
-                              <span className="font-default-small color-text-lighter" style={{ width: '7.5rem', textAlign: 'center' }}>
+                              <span className="tidy-table-cell group-passive-column font-default-small color-text-lighter">
                                 P:{m.passivePerception ?? '—'} · I:{m.passiveInvestigation ?? '—'} · N:{m.passiveInsight ?? '—'}
                               </span>
                             </div>
@@ -307,7 +318,7 @@ function GroupSheetInstance({
             )}
 
             {visibleTab === 'inventory' && (
-              <div className="tidy-tab active" data-tab="inventory">
+              <div className="tidy-tab inventory active" data-tab="inventory">
                 <div className="tab-content">
                   <section className="tidy-table">
                     <header className="tidy-table-header-row theme-dark">
@@ -323,9 +334,9 @@ function GroupSheetInstance({
                         </div>
                       ) : (
                         group.inventory.map((item) => (
-                          <div key={item.id} className="tidy-table-row flexrow" style={{ padding: '0.4rem 0.65rem' }}>
-                            <span className="font-label-medium color-text-default flex1">{item.name}</span>
-                            <span className="font-data-medium color-text-lighter">×{item.quantity}</span>
+                          <div key={item.id} className={`tidy-table-row secondary-inventory-row${item.equipped ? ' equipped' : ''}`}>
+                            <span className="tidy-table-cell primary item-label font-label-medium"><span className="cell-name">{item.name}</span></span>
+                            <span className="tidy-table-cell secondary-quantity-column font-data-medium color-text-lighter">×{item.quantity}</span>
                           </div>
                         ))
                       )}
@@ -345,7 +356,7 @@ function GroupSheetInstance({
             )}
 
             {visibleTab === 'bastions' && (
-              <div className="tidy-tab active" data-tab="bastions">
+              <div className="tidy-tab bastions active" data-tab="bastions">
                 <div className="tab-content">
                   {!group.bastions || group.bastions.length === 0 ? (
                     <p className="color-text-lighter font-default-medium">
@@ -380,7 +391,7 @@ function GroupSheetInstance({
             )}
 
             {visibleTab === 'description' && (
-              <div className="tidy-tab active" data-tab="description">
+              <div className="tidy-tab description active" data-tab="description">
                 <div className="tab-content">
                   <p className="font-default-longform color-text-default" style={{ whiteSpace: 'pre-wrap' }}>
                     {group.description && group.description.trim() !== ''
