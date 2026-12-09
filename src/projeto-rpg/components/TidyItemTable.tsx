@@ -15,13 +15,13 @@ export interface ItemColumn {
   widthRems: number;
   priority: number;
 }
-export function visibleItemColumns(columns: readonly ItemColumn[], widthPx: number, rootFontPx: number, actionsWidthRems: number): ItemColumn[] {
+export function visibleItemColumns(columns: readonly ItemColumn[], widthPx: number, rootFontPx: number, actionsWidthRems: number, minPrimaryRems = 12.5): ItemColumn[] {
   if (widthPx <= 0 || rootFontPx <= 0) return [...columns];
   let availableRems = widthPx / rootFontPx - actionsWidthRems;
   const hidden = new Set<string>();
   for (const column of [...columns].sort((a, b) => b.priority - a.priority)) {
     availableRems -= column.widthRems;
-    if (availableRems < 12.5) hidden.add(column.key);
+    if (availableRems < minPrimaryRems) hidden.add(column.key);
   }
   return columns.filter(column => !hidden.has(column.key));
 }
