@@ -1,138 +1,53 @@
-name: Release Creation
+name: Projeto RPG Release
 
 on:
   release:
     types: [published]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
-
-      # Remove the 'v' from the tag for versioning
-      - id: get_version
-        run: |
-          echo "VERSION=${GITHUB_REF_NAME#v}" >> $GITHUB_ENV
-          echo "FOUNDRY_MANIFEST=https://github.com/${{github.repository}}/releases/latest/download/module.json" >> $GITHUB_ENV
-          echo "FOUNDRY_DOWNLOAD=https://github.com/${{github.repository}}/releases/download/${{github.event.release.tag_name}}/module.zip" >> $GITHUB_ENV
-
-      - name: Substitute Manifest and Download Links For Versioned Ones
-        id: sub_manifest_link_version
-        uses: restackio/update-json-file-action@v2.0
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          file: './public/module.json'
-          fields: '{"version": "${{env.VERSION}}", "manifest": "${{env.FOUNDRY_MANIFEST}}", "download": "${{env.FOUNDRY_DOWNLOAD}}"}'
-
-      - name: Install and Build
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+      - name: Verify build outputs
         run: |
-          npm install
-          npm run build
-
-      # create a zip file with all files required by the module to add to the release
-      - name: Zip the dist
-        run: |
-          cd ./dist
-          zip -r ./module.zip *
-
-      # Update Release with Files
-      - name: Create Release
-        uses: ncipollo/release-action@v1.13.0
-        id: create_version_release
+          test -s dist-projeto-rpg/tidy-5e-projeto-rpg.js
+          test -s dist-projeto-rpg/tidy-5e-projeto-rpg.css
+          test -s dist-projeto-rpg/src/projeto-rpg/index.d.ts
+      - name: Archive library
+        run: zip -r tidy-5e-projeto-rpg.zip dist-projeto-rpg
+      - uses: actions/upload-artifact@v4
         with:
-          allowUpdates: true # set this to false if you want to prevent updating existing releases
-          name: ${{ github.event.release.name }}
-          token: ${{ secrets.GITHUB_TOKEN }}
-          artifacts: './dist/module.json, ./dist/module.zip'
-          tag: ${{ github.event.release.tag_name }}
-          body: ${{ github.event.release.body }}
-          prerelease: ${{ github.event.release.prerelease }}
-          makeLatest: false
+          name: tidy-5e-projeto-rpg
+          path: tidy-5e-projeto-rpg.zip
+          if-no-files-found: error
 
-      - name: Publish Module to FoundryVTT Website
-        if: ${{ !github.event.release.prerelease }}
-        id: publish-to-foundry-website
-        uses: cs96and/FoundryVTT-release-package@v1
+  publish:
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
         with:
-          package-token: ${{ secrets.PACKAGE_TOKEN }}
-          manifest-url: https://github.com/${{github.repository}}/releases/download/${{github.event.release.tag_name}}/module.json
-          notes-url: https://github.com/${{github.repository}}/releases/tag/${{github.event.release.tag_name}}
-
-      # Read module metadata for later steps
-      - name: Read module metadata
-        id: module
-        run: |
-          echo "title=$(jq -r '.title' ./public/module.json)" >> $GITHUB_OUTPUT
-          echo "compat_min=$(jq -r '.compatibility.minimum' ./public/module.json)" >> $GITHUB_OUTPUT
-          echo "compat_verified=$(jq -r '.compatibility.verified' ./public/module.json)" >> $GITHUB_OUTPUT
-          echo "dnd5e_min=$(jq -r '.relationships.systems[] | select(.id=="dnd5e") | .compatibility.minimum' ./public/module.json)" >> $GITHUB_OUTPUT
-          echo "dnd5e_max=$(jq -r '.relationships.systems[] | select(.id=="dnd5e") | .compatibility.maximum // empty' ./public/module.json)" >> $GITHUB_OUTPUT
-          COMPAT_MAX=$(jq -r '.compatibility.maximum // empty' ./public/module.json)
-          echo "compat_max=$COMPAT_MAX" >> $GITHUB_OUTPUT
-
-      # Post release notification to Discord
-      - name: Post to Discord
+          name: tidy-5e-projeto-rpg
+      - name: Attach library to release
         env:
-          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
-          RELEASE_BODY: ${{ github.event.release.body }}
-          MODULE_TITLE: ${{ steps.module.outputs.title }}
-          VERSION: ${{ github.event.release.tag_name }}
-          COMPAT_MIN: ${{ steps.module.outputs.compat_min }}
-          COMPAT_MAX: ${{ steps.module.outputs.compat_max }}
-          COMPAT_VERIFIED: ${{ steps.module.outputs.compat_verified }}
-          DND5E_MIN: ${{ steps.module.outputs.dnd5e_min }}
-          DND5E_MAX: ${{ steps.module.outputs.dnd5e_max }}
-          RELEASE_PAGE: https://github.com/${{github.repository}}/releases/tag/${{github.event.release.tag_name}}
-        run: |
-          python3 -c "
-          import json, os, sys
-
-          # Read curated release notes from file, fall back to release body
-          notes = ''
-          if os.path.isfile('release_notes.txt') and os.path.getsize('release_notes.txt') > 0:
-              with open('release_notes.txt', 'r', encoding='utf-8') as f:
-                  notes = f.read().strip()
-          if not notes:
-              notes = os.environ.get('RELEASE_BODY', 'New release available!')
-
-          # Truncate to 2000 characters
-          if len(notes) > 2000:
-              notes = notes[:1997] + '...'
-
-          title = os.environ.get('MODULE_TITLE', 'Tidy 5e Sheets') + ' ' + os.environ.get('VERSION', '')
-          compat_min = os.environ.get('COMPAT_MIN', '')
-          compat_max = os.environ.get('COMPAT_MAX', '')
-          verified = os.environ.get('COMPAT_VERIFIED', '')
-          compat_range = 'All' if not compat_min and not compat_max else f'{compat_min}-{compat_max}' if compat_min != compat_max and compat_max else f'{compat_min}+'
-          compat_text = f'{compat_range} (Verified {verified})'
-          dnd5e_min = os.environ.get('DND5E_MIN', '')
-          dnd5e_max = os.environ.get('DND5E_MAX', '')
-          dnd5e_text = 'All' if not dnd5e_min and not dnd5e_max else f'{dnd5e_min}-{dnd5e_max}' if dnd5e_min != dnd5e_max and dnd5e_max else f'{dnd5e_min}+'
-          release_page = os.environ.get('RELEASE_PAGE', '')
-          foundry_url = os.environ.get('FOUNDRY_URL', 'https://foundryvtt.com/packages/tidy5e-sheet')
-
-          payload = json.dumps({
-              # 'content': '<@&1384920094597185556> <@&1447730718464806973>', # Idea for future: server role pings for interested parties
-              'embeds': [{
-                  'title': title,
-                  'url': release_page,
-                  'description': notes,
-                  'fields': [
-                      {'name': 'Core Compatibility', 'value': compat_text, 'inline': True},
-                      {'name': 'D&D 5e Compatibility', 'value': dnd5e_text, 'inline': True},
-                      {'name': 'Foundry Package', 'value': f'[Install from Foundry]({foundry_url})', 'inline': True}
-                  ],
-                  'color': 3250562 # Keeper Of Sheets Green
-              }]
-          })
-
-          print('JSON Payload:')
-          print(json.dumps(json.loads(payload), indent=2))
-
-          with open('/tmp/discord_payload.json', 'w') as f:
-              f.write(payload)
-          "
-
-          curl -sS -H "Content-Type: application/json" \
-              -d @/tmp/discord_payload.json \
-              $DISCORD_WEBHOOK
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$RELEASE_TAG" tidy-5e-projeto-rpg.zip --clobber
