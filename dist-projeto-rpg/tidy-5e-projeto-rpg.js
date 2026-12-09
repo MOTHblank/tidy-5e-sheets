@@ -12203,34 +12203,35 @@ function xs({ ctx: e }) {
 }
 //#endregion
 //#region src/projeto-rpg/spellbook.ts
-function Ss(e, t, n, r, i) {
-	let a = new Map((e.castable ?? []).map((e) => [e.spellId, e])), o = n.trim().toLocaleLowerCase("pt-BR"), s = (n, r = !1) => {
-		let i = a.get(n);
+function Ss(e, t, n, r, i, a = {}) {
+	let o = new Map((e.castable ?? []).map((e) => [e.spellId, e])), s = n.trim().toLocaleLowerCase("pt-BR"), c = (n, r = !1, i) => {
+		let s = o.get(n), c = a[n];
 		return {
 			id: n,
 			name: $(n, t),
-			level: i?.level ?? (r ? 0 : void 0),
-			ritual: i?.ritual === !0,
-			concentration: i?.concentration ?? e.concentration.includes(n),
-			castable: i !== void 0
+			level: s?.level ?? c?.level ?? (r ? 0 : void 0),
+			ritual: (s?.ritual ?? c?.ritual) === !0,
+			concentration: s?.concentration ?? c?.concentration ?? e.concentration.includes(n),
+			castable: s !== void 0,
+			prepared: i
 		};
-	}, c = [], l = /* @__PURE__ */ new Set(), u = (e, t, n) => {
-		for (let e of n) l.add(e.id);
-		let a = [...new Map(n.map((e) => [e.id, e])).values()].filter((e) => (!o || e.name.toLocaleLowerCase("pt-BR").includes(o) || t.toLocaleLowerCase("pt-BR").includes(o)) && (r === "all" || e[r])), s = (e, t) => e.name.localeCompare(t.name, "pt-BR") || e.id.localeCompare(t.id);
-		a.sort((e, t) => i === "level" && (e.level ?? Infinity) - (t.level ?? Infinity) || s(e, t)), a.length && c.push({
+	}, l = [], u = /* @__PURE__ */ new Set(), d = (e, t, n) => {
+		for (let e of n) u.add(e.id);
+		let a = [...new Map(n.map((e) => [e.id, e])).values()].filter((e) => (!s || e.name.toLocaleLowerCase("pt-BR").includes(s) || t.toLocaleLowerCase("pt-BR").includes(s)) && (r === "all" || (r === "unprepared" ? e.prepared === !1 : e[r] === !0))), o = (e, t) => e.name.localeCompare(t.name, "pt-BR") || e.id.localeCompare(t.id);
+		a.sort((e, t) => i === "level" && (e.level ?? Infinity) - (t.level ?? Infinity) || o(e, t)), a.length && l.push({
 			key: e,
 			title: t,
 			rows: a
 		});
 	};
-	for (let n of e.classes) u("class:" + n.classId, $(n.classId, t), [...n.cantrips.map((e) => s(e, !0)), ...n.spells.map((e) => s(e))]);
-	let d = /* @__PURE__ */ new Map();
+	for (let n of e.classes) d("class:" + n.classId, $(n.classId, t), [...n.cantrips.map((e) => c(e, !0)), ...n.spells.map((e) => c(e, !1, n.preparedSpellIds?.includes(e)))]);
+	let f = /* @__PURE__ */ new Map();
 	for (let t of e.granted) {
-		let e = d.get(t.source.name) ?? [];
-		e.push(t.spellId), d.set(t.source.name, e);
+		let e = f.get(t.source.name) ?? [];
+		e.push(t.spellId), f.set(t.source.name, e);
 	}
-	for (let [e, t] of d) u("grant:" + e, "Concedidas — " + e, t.map((e) => s(e)));
-	return u("other", "Outras magias", [...a.keys()].filter((e) => !l.has(e)).map((e) => s(e))), c;
+	for (let [e, t] of f) d("grant:" + e, "Concedidas — " + e, t.map((e) => c(e)));
+	return d("other", "Outras magias", [...o.keys()].filter((e) => !u.has(e)).map((e) => c(e))), l;
 }
 //#endregion
 //#region src/projeto-rpg/tabs/SpellbookTab.tsx
@@ -12261,7 +12262,7 @@ var Cs = [
 	}
 ];
 function ws({ ctx: e }) {
-	let { sheet: t, sheetView: n, canEdit: r, setDetail: i, slots: a } = e, { names: o } = n, [s, c] = u(""), [l, d] = u("all"), [h, g] = u("level"), [_, v] = u(!1), [y, b] = u(), [x, S] = u(/* @__PURE__ */ new Set()), [C, w] = u(/* @__PURE__ */ new Set()), T = t.spellcasting, { classes: E, granted: D } = T, O = E.length > 0 || D.length > 0 || !!T.castable?.length, k = r && O && (a.concentrationControl !== void 0 || a.spellSlotsControl !== void 0 || a.castSpellForm !== void 0), A = Ss(T, o, s, l, h).flatMap((e) => {
+	let { sheet: t, sheetView: n, canEdit: r, setDetail: i, slots: a } = e, { names: o } = n, [s, c] = u(""), [l, d] = u("all"), [h, g] = u("level"), [_, v] = u(!1), [y, b] = u(), [x, S] = u(/* @__PURE__ */ new Set()), [C, w] = u(/* @__PURE__ */ new Set()), T = t.spellcasting, { classes: E, granted: D } = T, O = E.length > 0 || D.length > 0 || !!T.castable?.length, k = r && O && (a.concentrationControl !== void 0 || a.spellSlotsControl !== void 0 || a.castSpellForm !== void 0), A = Ss(T, o, s, l, h, n.spellDetails).flatMap((e) => {
 		if (!e.key.startsWith("class:") || h !== "level") return [e];
 		let t = /* @__PURE__ */ new Map();
 		for (let n of e.rows) {
@@ -12273,10 +12274,10 @@ function ws({ ctx: e }) {
 			title: t === 0 ? "Truques — " + e.title : t === void 0 ? "Magias — " + e.title : t + "º Círculo — " + e.title,
 			rows: n
 		}));
-	}), j = A.length > 0 && A.every((e) => C.has(e.key)), M = (e) => w((t) => {
+	}), j = E.some((e) => e.preparedSpellIds !== void 0), M = A.length > 0 && A.every((e) => C.has(e.key)), N = (e) => w((t) => {
 		let n = new Set(t);
 		return n.has(e) ? n.delete(e) : n.add(e), n;
-	}), N = (e) => S((t) => {
+	}), P = (e) => S((t) => {
 		let n = new Set(t);
 		return n.has(e) ? n.delete(e) : n.add(e), n;
 	});
@@ -12290,9 +12291,9 @@ function ws({ ctx: e }) {
 					/* @__PURE__ */ p("button", {
 						type: "button",
 						className: "button button-icon-only",
-						"aria-label": j ? "Expandir todas as seções" : "Recolher todas as seções",
-						onClick: () => w(j ? /* @__PURE__ */ new Set() : new Set(A.map((e) => e.key))),
-						children: /* @__PURE__ */ p("i", { className: `fas fa-angles-${j ? "down" : "up"}` })
+						"aria-label": M ? "Expandir todas as seções" : "Recolher todas as seções",
+						onClick: () => w(M ? /* @__PURE__ */ new Set() : new Set(A.map((e) => e.key))),
+						children: /* @__PURE__ */ p("i", { className: `fas fa-angles-${M ? "down" : "up"}` })
 					}),
 					/* @__PURE__ */ m("div", {
 						className: "search-container flex1",
@@ -12330,7 +12331,20 @@ function ws({ ctx: e }) {
 								"aria-pressed": l === "concentration",
 								onClick: () => d("concentration"),
 								children: "Concentração"
-							})
+							}),
+							j && /* @__PURE__ */ m(f, { children: [/* @__PURE__ */ p("button", {
+								type: "button",
+								className: `button button-secondary button-toggle${l === "prepared" ? " active" : ""}`,
+								"aria-pressed": l === "prepared",
+								onClick: () => d("prepared"),
+								children: "Preparadas"
+							}), /* @__PURE__ */ p("button", {
+								type: "button",
+								className: `button button-secondary button-toggle${l === "unprepared" ? " active" : ""}`,
+								"aria-pressed": l === "unprepared",
+								onClick: () => d("unprepared"),
+								children: "Não preparadas"
+							})] })
 						]
 					}),
 					/* @__PURE__ */ p("button", {
@@ -12392,7 +12406,7 @@ function ws({ ctx: e }) {
 											className: `button expand-button${C.has(e.key) ? "" : " expanded"}`,
 											"aria-expanded": !C.has(e.key),
 											"aria-label": e.title,
-											onClick: () => M(e.key),
+											onClick: () => N(e.key),
 											children: /* @__PURE__ */ p("i", { className: "fas fa-angle-right" })
 										}),
 										/* @__PURE__ */ p("h3", { children: e.title }),
@@ -12414,7 +12428,8 @@ function ws({ ctx: e }) {
 								let i = e.key + ":" + t.id, o = x.has(i), s = n.details?.[t.id], c = n.spellDetails?.[t.id], l = [
 									e.key.startsWith("grant:") ? e.key.slice(6) : e.title,
 									t.ritual ? "Ritual" : "",
-									t.concentration ? "Concentração" : ""
+									t.concentration ? "Concentração" : "",
+									t.prepared === !0 ? "Preparada" : t.prepared === !1 ? "Não preparada" : ""
 								].filter(Boolean).join(" · ");
 								return /* @__PURE__ */ m("div", {
 									className: "tidy-table-row-container",
@@ -12428,7 +12443,7 @@ function ws({ ctx: e }) {
 													className: "tidy-table-row-use-button spell-artwork",
 													"aria-label": `Ver ${t.name}`,
 													"aria-expanded": o,
-													onClick: () => N(i),
+													onClick: () => P(i),
 													children: c?.image ? /* @__PURE__ */ p("img", {
 														className: "item-image",
 														src: c.image,
@@ -12444,7 +12459,7 @@ function ws({ ctx: e }) {
 														className: "unbutton cell-name font-label-medium",
 														"aria-expanded": o,
 														title: t.name,
-														onClick: () => N(i),
+														onClick: () => P(i),
 														children: t.name
 													}), /* @__PURE__ */ p("span", {
 														className: "cell-context",
@@ -12534,7 +12549,7 @@ function ws({ ctx: e }) {
 							}),
 							/* @__PURE__ */ m("span", {
 								className: "font-default-small color-text-lighter",
-								children: [e.preparedSpells, " prep."]
+								children: [e.preparedSpellIds === void 0 ? e.preparedSpells : `${e.preparedSpellIds.length}/${e.preparedSpells}`, " prep."]
 							})
 						]
 					}, e.classId))

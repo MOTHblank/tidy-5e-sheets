@@ -441,6 +441,8 @@ export interface ProjetoRpgDerivedSheet {
             saveDc: Stat;
             attack: Stat;
             preparedSpells: number;
+            /** Explicit host-derived preparation, absent for legacy or other classes. */
+            preparedSpellIds?: readonly string[];
             cantrips: readonly string[];
             spells: readonly string[];
         }[];
@@ -515,6 +517,9 @@ export interface ProjetoRpgDerivedSheet {
 }
 /** Optional compendium presentation metadata; no inferred rules values. */
 export interface TidySpellPresentation {
+    level?: number;
+    ritual?: boolean;
+    concentration?: boolean;
     image?: string | null;
     components?: string;
     school?: string;
