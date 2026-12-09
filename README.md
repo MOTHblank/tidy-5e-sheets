@@ -47,6 +47,22 @@ import {
 } from 'tidy5e-sheet';
 ```
 
+### Campaign-scoped preferences
+
+Character sheets derive their storage scope from `view.state.campaign.id` and `view.info.playerId`. For NPC sheets and world settings dialogs, pass the same scope from the host:
+
+```tsx
+const persistenceScope = {
+  campaignId: view.state.campaign.id,
+  playerId: view.info.playerId,
+};
+
+<TidyNpcSheet token={token} persistenceScope={persistenceScope} onClose={closeNpc} />
+<TidyWorldSettingsDialog persistenceScope={persistenceScope} onClose={closeSettings} />
+```
+
+Alternatively, wrap the host sheet tree in `TidySettingsScope` with that scope. Theme-engine callers can pass the scope to world-theme methods and as `doc.scope` for sheet overrides. Legacy unscoped data is preserved but not imported automatically because ownership is unknown.
+
 ### Pulling the Latest Sheet Updates into `projeto_rpg`
 
 Whenever new fixes are pushed to `MOTHblank/tidy-5e-sheets` (`main`), update the lockfile in `projeto_rpg` with:
@@ -85,8 +101,8 @@ When making changes in `tidy-5e-sheets`:
    ```bash
    npm run check && npm run test && npm run build
    ```
-3. Commit both your source changes and the updated `dist-projeto-rpg/` files, then push to `main`.
-4. In `projeto_rpg`, run `pnpm run update:tidy` to pull the new commit.
+3. Commit both source and updated `dist-projeto-rpg/` files when building locally. On a push to `main`, the release workflow also checks, tests, builds, verifies npm exports and synchronizes the distribution in a separate bot commit if it changed. Manual runs on `main` can rebuild it as well; branch protection must allow the bot push.
+4. After the distribution commit is present on `main`, run `pnpm run update:tidy` in `projeto_rpg`.
 
 ### Live Local Iteration Across Both Repos
 
