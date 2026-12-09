@@ -286,16 +286,39 @@
   gap: 0.35rem;
 }
 
-/* Evenly distribute sidebar tab buttons across full sidebar width */
-.tidy5e-sheet .sidebar-tab-strip {
-  width: 100%;
+/* Use the upstream sidebar width and single scroll surface. Long translated
+ * labels may wrap into another row rather than clip or shrink to zero. */
+.tidy5e-sheet.application.quadrone.character .sidebar {
+  box-sizing: border-box;
+  flex-shrink: 0;
+  min-width: 0;
 }
 
-.tidy5e-sheet .sidebar-tab-strip > button {
-  flex: 1 1 0%;
-  min-width: 0;
+.tidy5e-sheet.application.quadrone.character .sidebar-tab-strip {
+  width: 100%;
+  flex-wrap: wrap;
+}
+
+.tidy5e-sheet.application.quadrone.character .sidebar-tab-strip > button {
+  flex: 1 1 auto;
+  min-width: max-content;
   justify-content: center;
   white-space: nowrap;
+}
+
+.tidy5e-sheet.application.quadrone.character .use-ability-list .proficiency {
+  justify-content: center;
+}
+
+.tidy5e-sheet.application.quadrone.character .use-ability-list .use-ability-roll-button {
+  min-width: 0;
+  justify-content: flex-start;
+}
+
+/* The sidebar modifier still opens the host's authoritative breakdown. */
+.tidy5e-sheet.application.quadrone.character .use-ability-list button.modifier {
+  box-shadow: none;
+  gap: 0;
 }
 
 /* Inventory & Spellbook footers fit cleanly without overlapping tab content */
