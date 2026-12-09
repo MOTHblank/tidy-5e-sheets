@@ -29,3 +29,5 @@ This directory adapts **Tidy 5e Sheets (Quadrone)** for [projeto_rpg](https://gi
 
 - **Live encounters**: the host may provide `round`, current-member markers, known-XP/CR flags and `combatPanel` for authoritative turn controls. `supportsTreasure: false` hides the unsupported loot interface.
 - **Limited actor sheets**: host decides when a viewer may inspect full or public-only data; the component never fetches a stat block itself.
+
+- **Encumbrance**: uses host-derived `inventoryLoad` and item `unitWeight`/`totalWeight`. Unknown weights are displayed as partial totals; older hosts without the fields omit the bar. No movement penalties are calculated by Tidy.

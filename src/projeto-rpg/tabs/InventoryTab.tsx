@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { EncumbranceBar, formatWeight } from '../components/EncumbranceBar';
 import { CompendiumBrowser } from '../components/CompendiumBrowser';
 import type { InventoryLine } from '../host-api';
 import type { TidyCharacterContext } from '../types';
@@ -91,7 +92,7 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
           </div>
         )}
 
-        {/* TODO(projeto_rpg): Encumbrance weight bar will reflect carried weight once DerivedSheet exposes item weights. */}
+        {sheet.inventoryLoad && <EncumbranceBar load={sheet.inventoryLoad} />}
 
         <div className="tidy-table-container">
           {filtered.length === 0 ? (
@@ -129,6 +130,7 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
                     <div className="tidy-table-header-cell" style={{ width: '5rem', justifyContent: 'center' }}>
                       Qtd
                     </div>
+                    {sheet.inventoryLoad && <div className="tidy-table-header-cell" style={{ width: '5rem', justifyContent: 'center' }}>Peso (lb)</div>}
                     <div className="tidy-table-header-cell" style={{ width: '7rem', justifyContent: 'flex-end' }}>
                       Controles
                     </div>
@@ -206,6 +208,7 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
                                 )}
                               </div>
 
+                              {sheet.inventoryLoad && <div className="tidy-table-cell font-data-small" style={{ width: '5rem', textAlign: 'center' }} title={line.unitWeight === undefined ? 'Peso não informado' : `${formatWeight(line.unitWeight)} lb por unidade`}>{line.totalWeight === undefined ? '—' : formatWeight(line.totalWeight)}</div>}
                               <div className="tidy-table-cell flexrow" style={{ width: '7.5rem', justifyContent: 'flex-end', gap: '0.2rem' }}>
                                 {canEdit && line.scroll?.spell != null && (
                                   <button

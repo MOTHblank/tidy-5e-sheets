@@ -291,6 +291,7 @@ export {
   type DeathSaves,
   type HeldInspirationState,
   type InventoryLine,
+  type InventoryLoad,
   type IpcError,
   type IpcResult,
   type MonsterBlockView,

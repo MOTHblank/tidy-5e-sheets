@@ -193,6 +193,8 @@ export interface InventoryLine {
   name: string;
   kind?: 'weapon' | 'armor' | 'tool' | 'gear' | 'magic_item';
   quantity: number;
+  unitWeight?: number;
+  totalWeight?: number;
   equipped: boolean;
   attuned: boolean;
   requiresAttunement: boolean;
@@ -216,6 +218,18 @@ export interface WeaponAttack {
   versatileDice?: string;
   mastery?: { available: boolean; property: string };
   riders?: readonly unknown[];
+}
+
+/** Authoritative load from the host rules engine; weights are in pounds. */
+export interface InventoryLoad {
+  itemWeight: number;
+  coinWeight: number;
+  weight: number;
+  unknownItems: number;
+  capacity?: number;
+  pushDragLift?: number;
+  melded: boolean;
+  status: 'within' | 'overloaded' | 'unknown';
 }
 
 export interface ProjetoRpgDerivedSheet {
@@ -250,6 +264,7 @@ export interface ProjetoRpgDerivedSheet {
   hitDice: readonly { die: number; count: number }[];
   attunement: { used: number; limit: number };
   inventory: readonly InventoryLine[];
+  inventoryLoad?: InventoryLoad;
   attacks: readonly WeaponAttack[];
   attackAction?: { attacks: number; pactAttacks: number };
   masterySwap?: unknown;
