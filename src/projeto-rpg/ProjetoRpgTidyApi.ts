@@ -8,6 +8,7 @@ import {
   type ProjetoRpgHostBridge,
   type ProjetoRpgIntent,
   createWindowVttBridge,
+  callHost,
 } from './host-api';
 import { tidySettingsStore } from './settings/store';
 import { tidyThemeEngine } from './theme/engine';
@@ -330,7 +331,7 @@ export class ProjetoRpgTidyApi {
   // --- projeto_rpg Host IPC Shortcuts ---
 
   loadCharacterSheet(characterId: string): Promise<IpcResult<CharacterSheetView>> {
-    return this.adapter.getHostBridge().characterSheet(characterId);
+    return callHost(() => this.adapter.getHostBridge().characterSheet(characterId));
   }
 
   loadMonsterBlock(monsterId: string): Promise<IpcResult<MonsterBlockView | null>> {
@@ -341,7 +342,7 @@ export class ProjetoRpgTidyApi {
         error: { code: 'NO_HOST', message: 'Host bridge does not implement monsterBlock()' },
       });
     }
-    return bridge.monsterBlock(monsterId);
+    return callHost(() => bridge.monsterBlock!(monsterId));
   }
 
   dispatchIntent(intent: ProjetoRpgIntent): Promise<string | null> {
