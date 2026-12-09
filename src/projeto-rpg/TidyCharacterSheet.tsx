@@ -66,22 +66,31 @@ type Load =
 const EMPTY_SLOTS: TidyHostSlots = {};
 
 function useSheet(api: ProjetoRpgTidyApi, characterId: string, revision: string): Load {
-  const [load, setLoad] = useState<Load>({ status: 'loading' });
+  const [loaded, setLoaded] = useState<{
+    api: ProjetoRpgTidyApi;
+    characterId: string;
+    revision: string;
+    load: Load;
+  } | null>(null);
   useEffect(() => {
     let alive = true;
-    void api.loadCharacterSheet(characterId).then((result) => {
-      if (!alive) return;
-      setLoad(
-        result.ok
-          ? { status: 'ready', view: result.value }
-          : { status: 'error', message: result.error.message },
-      );
-    });
-    return () => {
-      alive = false;
+    const publish = (load: Load) => {
+      if (alive) setLoaded({ api, characterId, revision, load });
     };
+    void api.loadCharacterSheet(characterId).then(
+      (result) => publish(result.ok
+        ? { status: 'ready', view: result.value }
+        : { status: 'error', message: result.error.message }),
+      (error: unknown) => publish({
+        status: 'error',
+        message: error instanceof Error ? error.message : String(error),
+      }),
+    );
+    return () => { alive = false; };
   }, [api, characterId, revision]);
-  return load;
+  return loaded?.api === api && loaded.characterId === characterId && loaded.revision === revision
+    ? loaded.load
+    : { status: 'loading' };
 }
 
 function readLocalSet(key: string): Set<string> {
@@ -109,7 +118,11 @@ function readLocalBio(key: string): TidyBiographyStub {
   }
 }
 
-export function TidyCharacterSheet({
+export function TidyCharacterSheet(props: TidyCharacterSheetProps) {
+  return <CharacterSheetInstance key={JSON.stringify([props.view.state.campaign.id, props.characterId])} {...props} />;
+}
+
+function CharacterSheetInstance({
   view,
   characterId,
   onClose,
