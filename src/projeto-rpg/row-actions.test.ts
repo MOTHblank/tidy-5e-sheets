@@ -3,13 +3,13 @@ import { resolveRowActions, getRowActionWidthRems, calculateRowActionWidthRems, 
 const data = { editable: true, inspect: true, read: false, use: true, equip: false, attune: false };
 describe('native row action runtime', () => {
   it('applies eligibility, partition order, and ignores unknown/duplicate keys', () => {
-    expect(resolveRowActions(INVENTORY_ROW_ACTIONS, data)).toEqual(['favorite','inspect','use','remove']);
+    expect(resolveRowActions(INVENTORY_ROW_ACTIONS, data)).toEqual(['favorite','inspect','use','remove','section']);
     expect(resolveRowActions(INVENTORY_ROW_ACTIONS, data, ['remove','unknown','favorite','remove','read'])).toEqual(['remove','favorite']);
-    expect(resolveRowActions(INVENTORY_ROW_ACTIONS, {...data, editable:false})).toEqual(['favorite','inspect']);
+    expect(resolveRowActions(INVENTORY_ROW_ACTIONS, {...data, editable:false})).toEqual(['favorite','inspect','section']);
   });
   it('reserves width using the native 1.5rem buttons and 0.1875rem padding', () => {
     expect(calculateRowActionWidthRems(4)).toBe(6.1875);
-    expect(getRowActionWidthRems([data,{...data,read:true}], row => resolveRowActions(INVENTORY_ROW_ACTIONS,row))).toBe(7.6875);
+    expect(getRowActionWidthRems([data,{...data,read:true}], row => resolveRowActions(INVENTORY_ROW_ACTIONS,row))).toBe(9.1875);
     expect(getRowActionWidthRems([], () => [])).toBe(1.6875);
     expect(getRowActionWidthRems([], () => [], ['a','b','c'])).toBe(4.6875);
   });

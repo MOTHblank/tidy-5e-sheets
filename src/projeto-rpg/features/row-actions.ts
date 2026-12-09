@@ -35,9 +35,10 @@ export const INVENTORY_ROW_ACTIONS: readonly RowActionDefinition<InventoryAction
   { key: 'equip', condition: d => d.editable && d.equip },
   { key: 'attune', condition: d => d.editable && d.attune },
   { key: 'remove', condition: d => d.editable },
+  { key: 'section' },
 ];
 export const ATTACK_ROW_ACTIONS: readonly RowActionDefinition<boolean>[] = [
-  { key: 'favorite' }, { key: 'attack', condition: canRoll => canRoll }, { key: 'damage', condition: canRoll => canRoll }, { key: 'critical', condition: canRoll => canRoll },
+  { key: 'favorite' }, { key: 'attack', condition: canRoll => canRoll }, { key: 'damage', condition: canRoll => canRoll }, { key: 'critical', condition: canRoll => canRoll }, { key: 'section' },
 ];
-export const FEATURE_ROW_ACTIONS: readonly RowActionDefinition<undefined>[] = [{ key: 'favorite' }, { key: 'inspect' }];
-export const SPELL_ROW_ACTIONS: readonly RowActionDefinition<boolean>[] = [{ key: 'favorite' }, { key: 'cast', condition: canCast => canCast }];
+export const FEATURE_ROW_ACTIONS: readonly RowActionDefinition<undefined>[] = [{ key: 'favorite' }, { key: 'inspect' }, { key: 'section' }];
+export const SPELL_ROW_ACTIONS: readonly RowActionDefinition<boolean>[] = [{ key: 'favorite' }, { key: 'cast', condition: canCast => canCast }, { key: 'section' }];
