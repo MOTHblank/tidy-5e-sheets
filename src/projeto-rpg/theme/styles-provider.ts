@@ -1,3 +1,4 @@
+import { themeScopeAttribute, type PersistenceScope } from '../persistence-scope';
 import {
   BASE_CARD_COLOR,
   BASE_THEME_FOREGROUNDS,
@@ -55,7 +56,7 @@ export class ThemeStylesProvider {
     options: ThemeSettingsConfigurationOptions = {},
   ): ThemeQuadroneStyleDeclaration[] {
     const { doc, idOverride } = options;
-    const selectorPrefix = this.getSelectorPrefix(doc, idOverride);
+    const selectorPrefix = this.getSelectorPrefix(doc, idOverride, options.scope ?? doc?.scope);
 
     return [
       ...this.getAccentColorDeclarations(selectorPrefix, settings, doc, idOverride),
@@ -289,10 +290,15 @@ export class ThemeStylesProvider {
     };
   }
 
-  private static getSelectorPrefix(doc?: ThemeDocumentTarget, idOverride?: string): string {
-    if (idOverride) return `#${idOverride}`;
-    if (doc?.sheetElementId) return `#${doc.sheetElementId}`;
-    if (doc) return `[data-tidy-sheet-id="${doc.id}"]`;
-    return '.tidy5e-sheet.application';
+  private static getSelectorPrefix(doc?: ThemeDocumentTarget, idOverride?: string, scope?: PersistenceScope): string {
+    const escape = (value: string) => Array.from(value).map((char) =>
+      /^[a-zA-Z0-9_-]$/.test(char) ? char : '\\' + char.codePointAt(0)!.toString(16) + ' ').join('');
+    const scoped = scope
+      ? '[data-tidy-theme-scope="' + themeScopeAttribute(scope) + '"]'
+      : ':not([data-tidy-theme-scope])';
+    if (idOverride) return '[id="' + escape(idOverride) + '"]' + scoped;
+    if (doc?.sheetElementId) return '[id="' + escape(doc.sheetElementId) + '"]' + scoped;
+    if (doc) return '[data-tidy-sheet-id="' + escape(doc.id) + '"]' + scoped;
+    return '.tidy5e-sheet.application' + scoped;
   }
 }
