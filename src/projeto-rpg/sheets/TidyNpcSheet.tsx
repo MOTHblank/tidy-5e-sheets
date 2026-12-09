@@ -112,6 +112,7 @@ function NpcSheetInstance({
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
   const [search, setSearch] = useState('');
   const [hpInput, setHpInput] = useState<string | null>(null);
+  const [hpEdit, setHpEdit] = useState<{ kind: 'max' | 'temp'; text: string } | null>(null);
   const { openMenu } = useTidyContextMenu();
   const sheetId = token?.id ?? providedBlock?.creature.id ?? 'npc';
   useTidyTheme({ id: sheetId, documentName: 'Actor', type: 'npc' });
@@ -200,16 +201,20 @@ function NpcSheetInstance({
   };
 
   const editTokenHp = (kind: 'max' | 'temp'): void => {
-    if (!canEditHp || !tokenId) return;
-    const raw = window.prompt(kind === 'max' ? 'PV máximos deste token (1–100000)' : 'PV temporários deste token (0–100000)', String(kind === 'max' ? hpMax : hpTemp));
-    if (raw === null) return;
-    const amount = parseNpcHpAmount(raw, kind);
+    if (!canEditHp) return;
+    setHpEdit({ kind, text: String(kind === 'max' ? hpMax : hpTemp) });
+  };
+
+  const commitTokenHp = (): void => {
+    if (!canEditHp || !tokenId || !hpEdit) return;
+    const amount = parseNpcHpAmount(hpEdit.text, hpEdit.kind);
     if (amount === null) {
       setErrorBanner('Informe um número inteiro válido de pontos de vida.');
       return;
     }
-    if (amount !== (kind === 'max' ? hpMax : hpTemp)) {
-      runAction(api.adapter.changeTokenHitPoints(tokenId, kind, amount));
+    setHpEdit(null);
+    if (amount !== (hpEdit.kind === 'max' ? hpMax : hpTemp)) {
+      runAction(api.adapter.changeTokenHitPoints(tokenId, hpEdit.kind, amount));
     }
   };
 
@@ -571,6 +576,27 @@ function NpcSheetInstance({
                       <span className="temp-hp font-data-medium color-text-gold">+{hpTemp}</span>
                     ) : null}
                   </div>
+                  {canEditHp && hpEdit && (
+                    <div className="hp-overlay-bar flexrow">
+                      <label>
+                        {hpEdit.kind === 'max' ? 'PV máximos' : 'PV temporários'}
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          autoFocus
+                          className="hp-temp-input uninput"
+                          value={hpEdit.text}
+                          onChange={(e) => { setHpEdit({ ...hpEdit, text: e.target.value }); }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') { e.preventDefault(); commitTokenHp(); }
+                            else if (e.key === 'Escape') { e.preventDefault(); setHpEdit(null); }
+                          }}
+                        />
+                      </label>
+                      <button type="button" className="button button-small" onClick={commitTokenHp}>Aplicar</button>
+                      <button type="button" className="button button-small" onClick={() => { setHpEdit(null); }}>Cancelar</button>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
