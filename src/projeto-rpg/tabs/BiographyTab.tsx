@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import { biographyLimit } from '../biography';
+import { GoldHeaderUnderline } from '../components/GoldHeaderUnderline';
 import type { TidyBiographyStub, TidyCharacterContext } from '../types';
 
 const BIO_FIELDS: readonly { field: keyof TidyBiographyStub; label: string }[] = [
@@ -40,6 +41,10 @@ export function BiographyTab({ ctx }: { ctx: TidyCharacterContext }) {
   const idPrefix = useId();
   const editing = unlocked && canEdit && !editor?.busy;
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
+  const hasDescriptions = DESCRIPTION_ENTRIES.some(({ field }) => bioStub[field] !== '');
+  const hasPersonalityEntries = PERSONALITY_ENTRIES.some(({ field }) => bioStub[field] !== '');
+  const hasBioFieldValues = BIO_FIELDS.some(({ field }) => bioStub[field] !== '');
+  const isEmpty = !hasDescriptions && !hasPersonalityEntries && !hasBioFieldValues;
 
   const toggle = (key: string): void => {
     setCollapsed((prev) => {
@@ -53,42 +58,34 @@ export function BiographyTab({ ctx }: { ctx: TidyCharacterContext }) {
   const renderSection = (entry: { field: keyof TidyBiographyStub; icon: string; label: string }) => {
     const isExpanded = !collapsed.has(entry.field);
     const value = bioStub[entry.field];
+    if (value === '' && !unlocked) return null;
     return (
-      <article key={entry.field} className="biography-editor-container collapsible-editor">
+      <article key={entry.field} className="biography-editor-container collapsible-editor" data-prop={entry.field}>
         <div className="biography-editor-title">
           <h3 className="font-title-small flexrow">
             <button
               type="button"
-              className="title unbutton flexrow flex1"
-              style={{ gap: '0.4rem', alignItems: 'center' }}
+              className="title unbutton"
+              aria-expanded={isExpanded}
               onClick={() => {
                 toggle(entry.field);
               }}
             >
               <i className={`fa-solid ${entry.icon} flexshrink`} />
               <span className="flex1">{entry.label}</span>
-              <i className={`fas fa-angle-right fa-fw expand-indicator${isExpanded ? ' expanded' : ''}`} />
+              {value !== '' && <i className={`fas fa-angle-right fa-fw expand-indicator${isExpanded ? ' expanded' : ''}`} />}
             </button>
           </h3>
+          <GoldHeaderUnderline />
         </div>
         {isExpanded && (
-          <div className="editor" style={{ paddingTop: '0.35rem' }}>
+          <div className="editor">
             {editing ? (
               <textarea
                 rows={3}
                 aria-label={entry.label}
                 maxLength={biographyLimit(entry.field)}
                 className="flex1"
-                style={{
-                  width: '100%',
-                  resize: 'vertical',
-                  background: 'rgba(0,0,0,0.2)',
-                  color: 'var(--t5e-color-text-default)',
-                  border: '1px solid rgba(159, 146, 117, 0.35)',
-                  borderRadius: '4px',
-                  padding: '0.4rem 0.5rem',
-                  fontFamily: 'var(--t5e-font-family-longform)',
-                }}
                 placeholder={`Escrever ${entry.label.toLowerCase()}…`}
                 value={value}
                 onChange={(e) => {
@@ -96,8 +93,8 @@ export function BiographyTab({ ctx }: { ctx: TidyCharacterContext }) {
                 }}
               />
             ) : (
-              <div className="user-select-text font-default-longform color-text-lighter">
-                {value !== '' ? value : '—'}
+              <div data-target={entry.field} className="user-select-text" style={{ whiteSpace: 'pre-wrap' }}>
+                {value}
               </div>
             )}
           </div>
@@ -107,7 +104,7 @@ export function BiographyTab({ ctx }: { ctx: TidyCharacterContext }) {
   };
 
   return (
-    <div className="tidy-tab active" data-tab="biography">
+    <div className="tidy-tab biography active" data-tab="biography">
       <div className="tab-content">
         {editor?.supported ? (
           <div className="flexcol" style={{ gap: '0.4rem', marginBottom: '0.75rem' }}>
@@ -125,35 +122,46 @@ export function BiographyTab({ ctx }: { ctx: TidyCharacterContext }) {
           </div>
         ) : canEdit ? <div className="tidy5e-stub-banner">Host anterior: alterações ficam apenas neste navegador.</div> : <p className="color-text-lighter">Biografia privada indisponível.</p>}
 
-        <div className="tidy-tab-column flexcol" style={{ gap: '0.75rem', marginBottom: '0.75rem' }}>
-          {DESCRIPTION_ENTRIES.map(renderSection)}
-        </div>
-
-        <div className="tidy-tab-row flexrow" style={{ gap: '1rem', alignItems: 'flex-start' }}>
-          <div className="tidy-tab-column flexcol flex1" style={{ gap: '0.75rem' }}>
-            {PERSONALITY_ENTRIES.map(renderSection)}
+        {isEmpty && !unlocked && canEdit && (
+          <div className="biography-empty empty-state-container">
+            <button type="button" className="button button-tertiary" onClick={() => setUnlocked(true)}>
+              <i className="fas fa-feather" /> Modo Edição
+            </button>
           </div>
+        )}
+        {(hasDescriptions || unlocked) && (
+          <div className="tidy-tab-column flexcol">
+            {DESCRIPTION_ENTRIES.map(renderSection)}
+          </div>
+        )}
 
-          <div className="tidy-tab-column flexcol flex1">
+        <div className="tidy-tab-row flexrow">
+          {(hasPersonalityEntries || unlocked) && (
+            <div className="tidy-tab-column flexcol">
+              {PERSONALITY_ENTRIES.map(renderSection)}
+            </div>
+          )}
+
+          {(hasBioFieldValues || unlocked) && <div className="tidy-tab-column flexcol">
             <div className="biography-editor-title title-underlined">
-              <h3 className="font-title-small flexrow" style={{ gap: '0.4rem' }}>
+              <h3 className="font-title-small flexrow">
                 <i className="fa-solid fa-address-card flexshrink" />
                 <span className="flex1">Características Físicas</span>
               </h3>
+              <GoldHeaderUnderline />
             </div>
-            <ul className="biography-entries unlist">
-              {BIO_FIELDS.map(({ field, label }) => (
-                <li key={field} className="form-group flexrow" style={{ gap: '0.5rem', marginBottom: '0.35rem' }}>
-                  <label className="biography-entry-label" htmlFor={`${idPrefix}-${field}`} style={{ width: '6.5rem' }}>
+            <ul className="biography-entries">
+              {BIO_FIELDS.filter(({ field }) => unlocked || bioStub[field] !== '').map(({ field, label }) => (
+                <li key={field} className="form-group">
+                  <label className="biography-entry-label" htmlFor={`${idPrefix}-${field}`}>
                     {label}
                   </label>
-                  <div className="form-fields flex1">
+                  <div className="form-fields">
                     <input
                       id={`${idPrefix}-${field}`}
                       maxLength={biographyLimit(field)}
                       type="text"
                       className="biography-entry-value"
-                      style={{ width: '100%' }}
                       disabled={!editing}
                       value={bioStub[field]}
                       onChange={(e) => {
@@ -164,20 +172,22 @@ export function BiographyTab({ ctx }: { ctx: TidyCharacterContext }) {
                 </li>
               ))}
             </ul>
-          </div>
+          </div>}
         </div>
 
         {canEdit && !unlocked && (
-          <div className="sheet-footer flexrow biography-footer" style={{ marginTop: '0.75rem' }}>
+          <div className="sheet-footer flexrow biography-footer">
             <div className="footer-content-right flexrow">
               <button
                 type="button"
-                className="button button-primary button-small"
+                className="button button-icon-only button-primary flexshrink"
+                aria-label="Editar biografia"
+                title="Editar biografia"
                 onClick={() => {
                   setUnlocked(true);
                 }}
               >
-                <i className="fas fa-feather" /> Modo Edição
+                <i className="fas fa-feather" />
               </button>
             </div>
           </div>
