@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadCustomSections, loadSheetPins, saveCustomSections } from './features/sections-and-columns';
 import { scopedStorageKey } from './persistence-scope';
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('document preferences', () => {
   const a = { campaignId: 'a', playerId: 'p' };
