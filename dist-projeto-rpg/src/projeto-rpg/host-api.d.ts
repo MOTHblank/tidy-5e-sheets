@@ -460,6 +460,11 @@ export interface ProjetoRpgDerivedSheet {
         }[];
         concentration: readonly string[];
         slots: readonly number[];
+        /** Separate host-derived Pact Magic pool; never merge it into shared slots. */
+        pactSlots?: {
+            count: number;
+            level: number;
+        };
         /** Authoritative casting metadata from the host; absent on older bridges. */
         canCast?: boolean;
         castable?: readonly {
@@ -1321,6 +1326,14 @@ export type ProjetoRpgIntent = {
             tokenId: string;
         };
         condition: string;
+    };
+} | {
+    kind: 'spell_slot.spend' | 'spell_slot.restore';
+    data: {
+        characterId: string;
+        slot: {
+            level: number;
+        } | 'pact';
     };
 } | {
     kind: 'spell.prepare_wizard';

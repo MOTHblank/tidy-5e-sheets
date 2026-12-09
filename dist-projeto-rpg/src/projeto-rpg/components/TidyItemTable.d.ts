@@ -44,7 +44,7 @@ export declare function ItemsActionBar({ controls, sectionKeys, configSections, 
     children?: ReactNode;
     placeholder?: string;
 }): import("react").JSX.Element;
-export declare function TidyItemTable<T>({ sectionKey, title, rows, columns, actionWidthRems, controls, renderRow, className, empty }: {
+export declare function TidyItemTable<T>({ sectionKey, title, rows, columns, actionWidthRems, controls, renderRow, className, empty, headerEnd }: {
     sectionKey: string;
     title: ReactNode;
     rows: readonly T[];
@@ -54,6 +54,7 @@ export declare function TidyItemTable<T>({ sectionKey, title, rows, columns, act
     renderRow: (row: T, columns: readonly ItemColumn[], index: number) => ReactNode;
     className?: string;
     empty?: ReactNode;
+    headerEnd?: ReactNode;
 }): import("react").JSX.Element | null;
 export declare function TidyItemRow({ id, kind, name, icon, image, subtitle, equipped, expanded, onExpand, onUse, onOpen, onDragStart, state, columns, cell, actions, actionWidthRems, summary, afterRow, className }: {
     id: string;

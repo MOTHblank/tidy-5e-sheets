@@ -16,7 +16,8 @@ interface PreparationControls {
     disabled: (id: string) => boolean;
     toggle: (id: string) => void;
 }
-export declare function SpellTables({ ctx, controls, sections, onCast, preparation }: SpellTablesProps & {
+export declare function SpellTables({ ctx, controls, sections, onCast, preparation, showSlotHeaders }: SpellTablesProps & {
     preparation?: PreparationControls;
+    showSlotHeaders?: boolean;
 }): import("react").JSX.Element;
 export {};
