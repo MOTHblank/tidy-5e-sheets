@@ -26,6 +26,7 @@ const SETTINGS_STORAGE_PREFIX = 'tidy5e:projeto-rpg:setting:';
 export class FoundryBridgeAdapter {
   private bridge: ProjetoRpgHostBridge;
   private isGmFlag = false;
+  private readonly pendingInventory = new Map<string, object>();
   private localeMap: Record<string, string>;
 
   constructor(bridge: ProjetoRpgHostBridge = createWindowVttBridge()) {
@@ -36,6 +37,7 @@ export class FoundryBridgeAdapter {
   setHostBridge(bridge: ProjetoRpgHostBridge): void {
     this.bridge = bridge;
     this.isGmFlag = false;
+    this.pendingInventory.clear();
   }
 
   getHostBridge(): ProjetoRpgHostBridge {
@@ -179,30 +181,52 @@ export class FoundryBridgeAdapter {
 
   // --- Inventory Intents ---
 
+  private async dispatchInventory(characterId: string, instanceId: string | null, intent: ProjetoRpgIntent): Promise<string | null> {
+    const key = JSON.stringify([characterId, instanceId]);
+    if (this.pendingInventory.has(key)) return 'Aguarde a conclusão da ação anterior.';
+    const operation = {};
+    this.pendingInventory.set(key, operation);
+    try {
+      return await this.dispatch(intent);
+    } finally {
+      if (this.pendingInventory.get(key) === operation) this.pendingInventory.delete(key);
+    }
+  }
+
   updateInventoryItem(
     characterId: string,
     instanceId: string,
     change: { equipped?: boolean; attuned?: boolean; quantity?: number; pact?: boolean },
   ): Promise<string | null> {
-    return this.dispatch({ kind: 'inventory.update', data: { characterId, instanceId, ...change } });
+    if (change.quantity !== undefined && (!Number.isSafeInteger(change.quantity) || change.quantity < 1)) {
+      return Promise.resolve('Quantidade de itens inválida.');
+    }
+    return this.dispatchInventory(characterId, instanceId, { kind: 'inventory.update', data: { characterId, instanceId, ...change } });
   }
 
   readInventoryItem(characterId: string, instanceId: string): Promise<string | null> {
-    return this.dispatch({
+    return this.dispatchInventory(characterId, instanceId, {
       kind: 'item.read',
       data: { characterId, instanceId },
     });
   }
 
   removeInventoryItem(characterId: string, instanceId: string, quantity?: number): Promise<string | null> {
-    return this.dispatch({
+    if (quantity !== undefined && (!Number.isSafeInteger(quantity) || quantity < 1)) {
+      return Promise.resolve('Quantidade de itens inválida.');
+    }
+    return this.dispatchInventory(characterId, instanceId, {
       kind: 'inventory.remove',
       data: { characterId, instanceId, ...(quantity !== undefined ? { quantity } : {}) },
     });
   }
 
   updateCurrency(characterId: string, currency: Currency): Promise<string | null> {
-    return this.dispatch({ kind: 'inventory.currency', data: { characterId, currency } });
+    const keys = ['pp', 'gp', 'ep', 'sp', 'cp'] as const;
+    if (keys.some((key) => !Number.isSafeInteger(currency[key]) || currency[key] < 0)) {
+      return Promise.resolve('Quantidade de moedas inválida.');
+    }
+    return this.dispatchInventory(characterId, null, { kind: 'inventory.currency', data: { characterId, currency } });
   }
 
   // --- Rolls ---
