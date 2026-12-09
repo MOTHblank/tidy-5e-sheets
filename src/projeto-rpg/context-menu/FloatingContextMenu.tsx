@@ -10,6 +10,7 @@ import {
   useState,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { useTidySettings } from '../settings/store';
 
 export interface ContextMenuItem {
   id: string;
@@ -39,29 +40,37 @@ interface ContextMenuController {
 }
 
 const ContextMenuContext = createContext<ContextMenuController | null>(null);
+let activeMenuCloser: (() => void) | undefined;
 
 /**
  * Floating Context Menu portal matching Tidy 5e Quadrone's `.floating-context-menu`.
  */
 export function TidyContextMenuProvider({ children }: { children: ReactNode }) {
+  const { useContextMenu: enabled } = useTidySettings();
+  const previousFocus = useRef<HTMLElement | null>(null);
   const [menu, setMenu] = useState<OpenMenuState | null>(null);
   const [pos, setPos] = useState<{ left: number; top: number }>({ left: 0, top: 0 });
   const menuRef = useRef<HTMLDivElement | null>(null);
 
   const closeMenu = useCallback(() => {
+    if (activeMenuCloser === closeMenu) activeMenuCloser = undefined;
     setMenu(null);
   }, []);
 
   const openMenu = useCallback<ContextMenuController['openMenu']>(
     (event, items, theme = 'theme-dark') => {
+      if (!enabled) return;
       const visibleItems = items.filter((item) => item.visible !== false);
       if (visibleItems.length === 0) return;
+      if (activeMenuCloser && activeMenuCloser !== closeMenu) activeMenuCloser();
+      activeMenuCloser = closeMenu;
+      previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       event.preventDefault();
       event.stopPropagation();
       setPos({ left: event.clientX, top: event.clientY });
       setMenu({ x: event.clientX, y: event.clientY, items: visibleItems, theme });
     },
-    [],
+    [enabled, closeMenu],
   );
 
   useLayoutEffect(() => {
@@ -76,6 +85,11 @@ export function TidyContextMenuProvider({ children }: { children: ReactNode }) {
   }, [menu]);
 
   useEffect(() => {
+    if (!enabled) closeMenu();
+    return () => { if (activeMenuCloser === closeMenu) activeMenuCloser = undefined; };
+  }, [enabled, closeMenu]);
+
+  useEffect(() => {
     if (!menu) return;
     const onPointerDown = (e: PointerEvent): void => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
@@ -83,14 +97,31 @@ export function TidyContextMenuProvider({ children }: { children: ReactNode }) {
       }
     };
     const onKeyDown = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') closeMenu();
+      if (activeMenuCloser !== closeMenu) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        closeMenu();
+        previousFocus.current?.focus();
+      } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
+        const buttons = Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>('button[role="menuitem"]:not(:disabled)') ?? []);
+        if (!buttons.length) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const index = buttons.findIndex((button) => button === document.activeElement);
+        const next = e.key === 'Home' ? 0 : e.key === 'End' ? buttons.length - 1
+          : index === -1 ? (e.key === 'ArrowDown' ? 0 : buttons.length - 1)
+          : (index + (e.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length;
+        buttons[next]?.focus();
+      }
     };
     window.addEventListener('pointerdown', onPointerDown, true);
-    window.addEventListener('keydown', onKeyDown);
+    menuRef.current?.querySelector<HTMLButtonElement>('button[role="menuitem"]:not(:disabled)')?.focus();
+    window.addEventListener('keydown', onKeyDown, true);
     window.addEventListener('scroll', closeMenu, true);
     return () => {
       window.removeEventListener('pointerdown', onPointerDown, true);
-      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keydown', onKeyDown, true);
       window.removeEventListener('scroll', closeMenu, true);
     };
   }, [menu, closeMenu]);
@@ -164,6 +195,7 @@ export function TidyContextMenuProvider({ children }: { children: ReactNode }) {
                           }}
                           onClick={() => {
                             closeMenu();
+                            previousFocus.current?.focus();
                             if (!item.disabled) item.onSelect();
                           }}
                         >
@@ -197,4 +229,10 @@ export function useTidyContextMenu(): ContextMenuController {
     };
   }
   return ctx;
+}
+
+/** Reuse the owning provider when the sheet already has one. */
+export function TidyContextMenuBoundary({ children }: { children: ReactNode }) {
+  const existing = useContext(ContextMenuContext);
+  return existing ? <>{children}</> : <TidyContextMenuProvider>{children}</TidyContextMenuProvider>;
 }
