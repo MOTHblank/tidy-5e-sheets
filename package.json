@@ -1,6 +1,6 @@
 {
   "name": "tidy5e-sheet",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "main": "./dist-projeto-rpg/tidy-5e-projeto-rpg.js",
   "module": "./dist-projeto-rpg/tidy-5e-projeto-rpg.js",
