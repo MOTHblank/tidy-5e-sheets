@@ -245,6 +245,24 @@ export interface InventoryLoad {
   status: 'within' | 'overloaded' | 'unknown';
 }
 
+export interface InventoryContainerView {
+  id: string;
+  parentId: string | null;
+  name: string;
+  items: readonly TidyContainerItem[];
+  currency: Currency;
+  weightlessContents: boolean;
+  contentWeight: number;
+  unknownItems: number;
+  carriedWeight: number;
+  carriedUnknown: number;
+  coinWeight: number;
+  carriedCoinWeight: number;
+  capacity?: number;
+  description?: string;
+}
+export type InventoryLocation = string | null;
+
 export interface ProjetoRpgDerivedSheet {
   level: number;
   speciesId?: string;
@@ -278,6 +296,7 @@ export interface ProjetoRpgDerivedSheet {
   attunement: { used: number; limit: number };
   inventory: readonly InventoryLine[];
   inventoryLoad?: InventoryLoad;
+  containers?: readonly InventoryContainerView[];
   attacks: readonly WeaponAttack[];
   attackAction?: { attacks: number; pactAttacks: number };
   masterySwap?: unknown;
@@ -659,6 +678,11 @@ export type ProjetoRpgIntent =
   | { kind: 'journal.create'; data: { characterId: string; entry: JournalDraft } }
   | { kind: 'journal.update'; data: { characterId: string; entryId: string; expectedRevision: number; entry: JournalDraft } }
   | { kind: 'journal.remove'; data: { characterId: string; entryId: string; expectedRevision: number } }
+  | { kind: 'container.open'; data: { characterId: string; instanceId: string } }
+  | { kind: 'container.close'; data: { characterId: string; containerId: string } }
+  | { kind: 'container.move'; data: { characterId: string; containerId: string; destinationId: InventoryLocation } }
+  | { kind: 'container.transfer'; data: { characterId: string; instanceId: string; sourceId: InventoryLocation; destinationId: InventoryLocation; quantity: number; expectedQuantity: number } }
+  | { kind: 'container.coins'; data: { characterId: string; sourceId: InventoryLocation; destinationId: InventoryLocation; coin: keyof Currency; quantity: number; expectedQuantity: number } }
   | { kind: 'character.remove'; data: { characterId: string } }
   | {
       kind: 'hp.change';

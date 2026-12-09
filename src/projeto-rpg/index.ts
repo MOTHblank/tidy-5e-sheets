@@ -292,6 +292,8 @@ export {
   type HeldInspirationState,
   type InventoryLine,
   type InventoryLoad,
+  type InventoryContainerView,
+  type InventoryLocation,
   type IpcError,
   type IpcResult,
   type MonsterBlockView,

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { EncumbranceBar, formatWeight } from '../components/EncumbranceBar';
 import { CompendiumBrowser } from '../components/CompendiumBrowser';
+import { ContainerSummary } from '../components/ContainerSummary';
 import type { InventoryLine } from '../host-api';
 import type { TidyCharacterContext } from '../types';
 import { resolveContainerCurrencyEdit, type ContainerCurrencyDraft } from '../sheets/container-currency';
@@ -93,6 +94,7 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
         )}
 
         {sheet.inventoryLoad && <EncumbranceBar load={sheet.inventoryLoad} />}
+        {!(showAddDrawer && canEdit && slots.inventoryDrawer) && (slots.inventoryContainers ? slots.inventoryContainers({ ctx }) : <ContainerSummary ctx={ctx} />)}
 
         <div className="tidy-table-container">
           {filtered.length === 0 ? (

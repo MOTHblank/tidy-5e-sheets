@@ -159,6 +159,8 @@ export interface TidyHostSlots {
     targets: readonly { id: string; name: string }[];
   }) => ReactNode;
   inventoryDrawer?: (props: { ctx: TidyCharacterContext }) => ReactNode;
+  /** Host-owned storage, currency and nested inventory transfer controls. */
+  inventoryContainers?: (props: { ctx: TidyCharacterContext }) => ReactNode;
   inventoryItemSheet?: (props: { ctx: TidyCharacterContext; line: InventoryLine; onClose: () => void }) => ReactNode;
   itemChargesControl?: (props: { ctx: TidyCharacterContext; line: InventoryLine }) => ReactNode;
   itemUseForm?: (props: {

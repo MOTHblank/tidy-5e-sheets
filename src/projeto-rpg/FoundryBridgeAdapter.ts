@@ -3,6 +3,7 @@ import {
   type Ability,
   type BiographyEdit,
   type JournalDraft,
+  type InventoryLocation,
   type Currency,
   type DeathSaves,
   type ImportedAsset,
@@ -133,6 +134,26 @@ export class FoundryBridgeAdapter {
 
   removeJournalEntry(characterId: string, entryId: string, expectedRevision: number): Promise<string | null> {
     return this.dispatch({ kind: 'journal.remove', data: { characterId, entryId, expectedRevision } });
+  }
+
+  openContainer(characterId: string, instanceId: string): Promise<string | null> {
+    return this.dispatch({ kind: 'container.open', data: { characterId, instanceId } });
+  }
+
+  closeContainer(characterId: string, containerId: string): Promise<string | null> {
+    return this.dispatch({ kind: 'container.close', data: { characterId, containerId } });
+  }
+
+  moveContainer(characterId: string, containerId: string, destinationId: InventoryLocation): Promise<string | null> {
+    return this.dispatch({ kind: 'container.move', data: { characterId, containerId, destinationId } });
+  }
+
+  transferContainerItem(data: Extract<ProjetoRpgIntent, { kind: 'container.transfer' }>['data']): Promise<string | null> {
+    return this.dispatch({ kind: 'container.transfer', data });
+  }
+
+  transferContainerCoins(data: Extract<ProjetoRpgIntent, { kind: 'container.coins' }>['data']): Promise<string | null> {
+    return this.dispatch({ kind: 'container.coins', data });
   }
 
   setCharacterPortrait(characterId: string, portrait: string | null): Promise<string | null> {
