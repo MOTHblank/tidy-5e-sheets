@@ -11,6 +11,43 @@ const SPELL_COLUMNS = [
   { key: 'roll', label: 'Rolagem' },
 ] as const;
 
+/* Standalone equivalents of the Foundry system's school glyphs. Only render
+ * a school glyph when the host supplies a recognized school. */
+const SCHOOL_ICONS: Readonly<Record<string, string>> = {
+  abjuration: 'fa-shield-halved',
+  conjuration: 'fa-circle-nodes',
+  divination: 'fa-eye',
+  enchantment: 'fa-wand-sparkles',
+  evocation: 'fa-burst',
+  illusion: 'fa-masks-theater',
+  necromancy: 'fa-skull',
+  transmutation: 'fa-arrows-rotate',
+};
+
+function SpellCellValue({ column, value, concentration, ritual }: {
+  column: typeof SPELL_COLUMNS[number]['key'];
+  value: string;
+  concentration: boolean;
+  ritual: boolean;
+}) {
+  if (column === 'school') {
+    const icon = SCHOOL_ICONS[value.trim().toLowerCase()];
+    return icon ? <span className="spell-school-icon" role="img" aria-label={value}><i className={`fas ${icon}`} aria-hidden="true" /></span> : value;
+  }
+  if (column === 'components') {
+    // Preserve unknown or free-form host strings. Only split canonical V/S/M.
+    const canonical = /^[VSM]+$/i.test(value);
+    return (
+      <span className="spell-components" aria-label={[value, concentration ? 'Concentração' : '', ritual ? 'Ritual' : ''].filter(Boolean).join(' · ')}>
+        {canonical ? value.toUpperCase().split('').map((component, index) => <span key={index} className="spell-component">{component}</span>) : <span>{value}</span>}
+        {concentration && <span className="spell-component spell-component-special" title="Concentração">C</span>}
+        {ritual && <span className="spell-component spell-component-special" title="Ritual">R</span>}
+      </span>
+    );
+  }
+  return value;
+}
+
 export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
   const { sheet, sheetView, canEdit, setDetail, slots } = ctx;
   const { names } = sheetView;
@@ -122,7 +159,7 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
                     <button type="button" className={`button expand-button${collapsed.has(section.key) ? '' : ' expanded'}`} aria-expanded={!collapsed.has(section.key)} aria-label={section.title} onClick={() => toggleSection(section.key)}><i className="fas fa-angle-right" /></button>
                     <h3>{section.title}</h3><span className="table-header-count">{section.rows.length}</span>
                   </div>
-                  {SPELL_COLUMNS.map(({ key, label }) => <div key={key} className={`tidy-table-header-cell spell-column spell-column-${key}`}>{label}</div>)}
+                  {SPELL_COLUMNS.map(({ key, label }) => <div key={key} className={`tidy-table-header-cell spell-column spell-column-${key}`} title={label} aria-label={label}>{key === 'school' ? <i className="fas fa-book-open" aria-hidden="true" /> : label}</div>)}
                   {canEdit && slots.castSpellForm && <div className="tidy-table-header-cell spell-cast-column" />}
                 </header>
                 {!collapsed.has(section.key) && <div className="item-table-body">
@@ -134,7 +171,7 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
                     const context = [section.key.startsWith('grant:') ? section.key.slice(6) : section.title, spell.ritual ? 'Ritual' : '', spell.concentration ? 'Concentração' : '', spell.prepared === true ? 'Preparada' : spell.prepared === false ? 'Não preparada' : ''].filter(Boolean).join(' · ');
                     return (
                       <div key={key} className="tidy-table-row-container">
-                        <div className={`tidy-table-row expandable spellbook-entry${open ? ' expanded' : ''}`}>
+                        <div className={`tidy-table-row expandable spellbook-entry${open ? ' expanded' : ''}`} data-tidy-item-type="spell">
                           <div className="tidy-table-cell primary item-label">
                             <button type="button" className="tidy-table-row-use-button spell-artwork" aria-label={`Ver ${spell.name}`} aria-expanded={open} onClick={() => toggle(key)}>
                               {metadata?.image ? <img className="item-image" src={metadata.image} alt="" /> : <i className="fas fa-wand-sparkles" aria-hidden="true" />}
@@ -144,7 +181,7 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
                               <span className="cell-context">{context}</span>
                             </div>
                           </div>
-                          {SPELL_COLUMNS.map(({ key, label }) => <div key={key} className={`tidy-table-cell spell-column spell-column-${key}`} title={metadata?.[key] ?? `${label}: não informado`}>{metadata?.[key] ?? '—'}</div>)}
+                          {SPELL_COLUMNS.map(({ key, label }) => <div key={key} className={`tidy-table-cell spell-column spell-column-${key}`} title={metadata?.[key] ?? `${label}: não informado`}><SpellCellValue column={key} value={metadata?.[key] ?? '—'} concentration={spell.concentration} ritual={spell.ritual} /></div>)}
                           {canEdit && slots.castSpellForm && (
                             <div className="tidy-table-cell spell-cast-column">
                               {spell.castable && <button type="button" className="button button-borderless button-icon-only"

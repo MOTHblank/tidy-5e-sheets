@@ -192,9 +192,24 @@ export function TidySidebar({ ctx, expanded }: TidySidebarProps) {
                       >
                         <i className={prof.icon} />
                       </span>
-                      <span className="skill-ability font-label-medium color-text-gold-emphasis">
-                        {skill.abilityAbbr}
-                      </span>
+                      <button
+                        type="button"
+                        className="button button-borderless skill-ability font-label-medium color-text-gold-emphasis"
+                        aria-label={`Opções de ${skill.label}`}
+                        title={`Opções de ${skill.label}`}
+                        onClick={(e) => openMenu(
+                          e,
+                          buildSkillRollContextMenu({
+                            label: skill.label,
+                            canRoll: canEdit,
+                            onRollNormal: () => actions.rollSkill(skill.key),
+                            onInspect: () => setDetail({ title: skill.label, stat: skill.stat, signedTotal: true }),
+                          }),
+                          theme,
+                        )}
+                      >
+                        {skill.abilityAbbr}<i className="fas fa-angle-down" aria-hidden="true" />
+                      </button>
                       <button
                         type="button"
                         className="button button-borderless use-ability-roll-button"
