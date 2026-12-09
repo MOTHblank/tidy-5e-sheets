@@ -66,6 +66,8 @@ export function TidyHeader({
   const [tempDraft, setTempDraft] = useState(String(ctx.hp.temp));
   const [tempMaxDraft, setTempMaxDraft] = useState(String(ctx.hp.max));
   const tempInputRef = useRef<HTMLInputElement | null>(null);
+  const maxInputRef = useRef<HTMLInputElement | null>(null);
+  const [hpOverlayTarget, setHpOverlayTarget] = useState<'temp' | 'max'>('temp');
 
   // Exhaustion bar toggle
   const [exhaustionBarFocused, setExhaustionBarFocused] = useState(false);
@@ -75,7 +77,8 @@ export function TidyHeader({
     setHpInputFocused(true);
   };
 
-  const openHpOverlay = (): void => {
+  const openHpOverlay = (target: 'temp' | 'max' = 'temp'): void => {
+    setHpOverlayTarget(target === 'max' && ctx.isGm ? 'max' : 'temp');
     setTempDraft(String(ctx.hp.temp));
     setTempMaxDraft(String(ctx.hp.max));
     setHpOverlayOpen(true);
@@ -90,10 +93,11 @@ export function TidyHeader({
 
   useEffect(() => {
     if (hpOverlayOpen) {
-      tempInputRef.current?.focus();
-      tempInputRef.current?.select();
+      const input = hpOverlayTarget === 'max' ? maxInputRef.current : tempInputRef.current;
+      input?.focus();
+      input?.select();
     }
-  }, [hpOverlayOpen]);
+  }, [hpOverlayOpen, hpOverlayTarget]);
 
   const commitHp = (): void => {
     setHpInputFocused(false);
@@ -530,7 +534,7 @@ export function TidyHeader({
         </div>
 
         {/* Right side: Portrait + Death Saves Overlay + HP / Hit Dice / Exhaustion Vitals */}
-        <div className="actor-vitals-container">
+        <div className="actor-vitals-container" data-tidy-sheet-part="actor-vitals-container">
           <div
             className={`actor-image ${ctx.portraitShape}${ctx.showDeathSaves ? ' death-saves-open' : ''}${actorIsDead ? ' dead' : ''}${canEdit && unlocked ? ' portrait-editable' : ''}`}
             style={{ position: 'relative' }}
@@ -579,6 +583,7 @@ export function TidyHeader({
                       aria-label="Falha na salvaguarda contra a morte"
                       title="Falha na salvaguarda contra a morte"
                       className={`button button-borderless button-icon-only${filled ? ' checked' : ''}`}
+                      aria-pressed={filled}
                       disabled={!ctx.isGm}
                       onClick={() => {
                         const next = filled ? character.deathSaves.failures - 1 : character.deathSaves.failures + 1;
@@ -596,6 +601,7 @@ export function TidyHeader({
                 aria-label="Rolar salvaguarda contra a morte"
                 title="Rolar salvaguarda contra a morte (clique direito para zerar, se mestre)"
                 className="death-save-roll-button button button-borderless button-icon-only"
+                data-tidy-sheet-part="death-save-roller"
                 disabled={!canEdit}
                 onClick={() => {
                   actions.rollDeathSave();
@@ -618,6 +624,7 @@ export function TidyHeader({
                       aria-label="Sucesso na salvaguarda contra a morte"
                       title="Sucesso na salvaguarda contra a morte"
                       className={`button button-borderless button-icon-only${filled ? ' checked' : ''}`}
+                      aria-pressed={filled}
                       disabled={!ctx.isGm}
                       onClick={() => {
                         const next = filled ? character.deathSaves.successes - 1 : character.deathSaves.successes + 1;
@@ -632,7 +639,7 @@ export function TidyHeader({
             </div>
           )}
 
-          {unlocked && (
+          {unlocked && canEdit && (
             <div className="portrait-shape-config">
               <button
                 type="button"
@@ -679,7 +686,7 @@ export function TidyHeader({
             {/* HP Bar Row */}
             <div className="hp-row flexrow aux-config">
               <div
-                className="meter progress hit-points"
+                className={`meter progress hit-points${ctx.hp.pct === 0 ? ' empty' : ''}`}
                 style={{ '--bar-percentage': `${ctx.hp.pct}%` } as CSSProperties}
               >
                 {!hpInputFocused ? (
@@ -691,7 +698,7 @@ export function TidyHeader({
                     onClick={openHpInput}
                     onContextMenu={(e) => {
                       e.preventDefault();
-                      if (canEdit) openHpOverlay();
+                      if (canEdit) openHpOverlay('max');
                     }}
                   >
                     <div className="value" aria-label="PV atuais">
@@ -706,7 +713,7 @@ export function TidyHeader({
                   <input
                     ref={hpInputRef}
                     type="text"
-                    className="hp-input uninput"
+                    className="hp-input"
                     aria-label="Alterar pontos de vida (aceita +N, -N ou valor)"
                     value={hpDraft}
                     onChange={(e) => {
@@ -731,10 +738,11 @@ export function TidyHeader({
                 ctx.hp.temp > 0 ? (
                   <button
                     type="button"
-                    className="temp-hp label pointer unbutton"
+                    className="temp-hp label pointer"
                     title="PV temporários — clique para editar"
                     disabled={!canEdit}
-                    onClick={openHpOverlay}
+                    onClick={() => openHpOverlay()}
+                    onContextMenu={(event) => { event.preventDefault(); if (canEdit) openHpOverlay('max'); }}
                   >
                     <span className="modifier font-label-large color-text-lighter">+</span>
                     <span className="value font-data-large color-text-default">{ctx.hp.temp}</span>
@@ -745,22 +753,35 @@ export function TidyHeader({
                     aria-label="PV temporários"
                     title="Definir PV temporários"
                     className="button button-borderless button-icon-only temp-hp"
-                    onClick={openHpOverlay}
+                    onClick={() => openHpOverlay()}
+                    onContextMenu={(event) => { event.preventDefault(); openHpOverlay('max'); }}
                   >
                     <i className="fas fa-hand-holding-heart" />
                   </button>
                 ) : null
               )}
 
-              {hpOverlayOpen && (
-                <div className="hp-overlay-bar flexrow">
+              {unlocked && canEdit && (
+                <button
+                  type="button"
+                  className="button button-borderless button-icon-only button-config aux-config-target"
+                  aria-label="Configurar pontos de vida"
+                  title="Configurar pontos de vida"
+                  onClick={() => openHpOverlay('max')}
+                >
+                  <i className="fas fa-cog" />
+                </button>
+              )}
+              {hpOverlayOpen && canEdit && (
+                <div className="hp-overlay-bar flexrow" role="group" aria-label="Configurar pontos de vida">
                   {ctx.isGm && canEdit && (
                     <>
                       <span className="font-label-medium color-text-gold">Max</span>
                       <input
                         type="text"
+                        ref={maxInputRef}
                         inputMode="numeric"
-                        className="hp-temp-input uninput"
+                        className="hp-temp-input"
                         aria-label="PV máximos"
                         title="Cria um ajuste removível na aba Efeitos; não altera a ficha base."
                         value={tempMaxDraft}
@@ -788,7 +809,7 @@ export function TidyHeader({
                   <input
                     ref={tempInputRef}
                     type="text"
-                    className="hp-temp-input uninput"
+                    className="hp-temp-input"
                     aria-label="PV temporários"
                     value={tempDraft}
                     onChange={(e) => {
@@ -868,7 +889,7 @@ export function TidyHeader({
                       }}
                     >
                       <div
-                        className="meter progress hit-die view-only"
+                        className={`meter progress hit-die view-only${ctx.hd.pct === 0 ? ' empty' : ''}`}
                         style={{ '--bar-percentage': `${ctx.hd.pct}%` } as CSSProperties}
                       >
                         <span className="label">
@@ -928,6 +949,7 @@ export function TidyHeader({
           className="sidebar-toggle button button-borderless"
           title={sidebarExpanded ? 'Recolher barra lateral' : 'Expandir barra lateral'}
           aria-label={sidebarExpanded ? 'Recolher barra lateral' : 'Expandir barra lateral'}
+          aria-expanded={sidebarExpanded}
           onClick={onToggleSidebar}
         >
           {sidebarExpanded ? (

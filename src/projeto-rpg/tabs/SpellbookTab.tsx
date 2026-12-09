@@ -18,7 +18,7 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
   );
 
   return (
-    <div className="tidy-tab active" data-tab="spellbook">
+    <div className="tidy-tab spellbook active" data-tab="spellbook">
       {/* Spellbook Action Bar */}
       <div className="action-bar flexrow" style={{ gap: '0.5rem' }}>
         <div className="search-container flex1">
@@ -94,12 +94,12 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
                       </header>
                       <div className="item-table-body">
                         {cantrips.map((spell) => (
-                          <div key={spell.id} className="tidy-table-row flexrow" style={{ padding: '0.35rem 0.65rem' }}>
-                            <span className="font-label-medium color-text-default flex1">
+                          <div key={spell.id} className="tidy-table-row spellbook-entry">
+                            <span className="tidy-table-cell primary item-label font-label-medium color-text-default">
                               <i className="fas fa-sparkles color-text-gold" style={{ marginRight: '0.4rem' }} />
                               {spell.name}
                             </span>
-                            <span className="font-default-small color-text-lighter">Truque</span>
+                            <span className="tidy-table-cell spellbook-info-column font-default-small color-text-lighter">Truque</span>
                           </div>
                         ))}
                       </div>
@@ -116,13 +116,13 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
                       </header>
                       <div className="item-table-body">
                         {spells.map((spell) => (
-                          <div key={spell.id} className="tidy-table-row flexrow" style={{ padding: '0.35rem 0.65rem' }}>
-                            <span className="font-label-medium color-text-default flex1">
+                          <div key={spell.id} className="tidy-table-row spellbook-entry">
+                            <span className="tidy-table-cell primary item-label font-label-medium color-text-default">
                               <i className="fas fa-hat-wizard color-text-gold" style={{ marginRight: '0.4rem' }} />
                               {spell.name}
                             </span>
                             {sheet.spellcasting.concentration.includes(spell.id) && (
-                              <span className="pill pill-small color-text-gold">Concentração</span>
+                              <span className="tidy-table-cell spellbook-info-column"><span className="pill pill-small color-text-gold">Concentração</span></span>
                             )}
                           </div>
                         ))}
@@ -146,11 +146,11 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
                   {granted
                     .filter((g) => query === '' || nameOf(g.spellId, names).toLowerCase().includes(query))
                     .map((g, i) => (
-                      <div key={`${g.spellId}-${i}`} className="tidy-table-row flexrow" style={{ padding: '0.35rem 0.65rem' }}>
-                        <span className="font-label-medium color-text-default flex1">
+                      <div key={`${g.spellId}-${i}`} className="tidy-table-row spellbook-entry">
+                        <span className="tidy-table-cell primary item-label font-label-medium color-text-default">
                           {nameOf(g.spellId, names)}
                         </span>
-                        <span className="font-default-small color-text-lighter">{g.source.name}</span>
+                        <span className="tidy-table-cell spellbook-info-column font-default-small color-text-lighter" title={g.source.name}><span className="cell-context">{g.source.name}</span></span>
                       </div>
                     ))}
                 </div>
@@ -166,7 +166,7 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
           <div className="sheet-footer-left spellcasting-cards flexrow" style={{ gap: '0.5rem', flexWrap: 'wrap' }}>
             {classes.map((sc) => (
               <div key={sc.classId} className="spellcasting-class-card flexrow" style={{ gap: '0.75rem', padding: '0.35rem 0.65rem' }}>
-                <span className="font-title-small color-text-gold">{nameOf(sc.classId, names)}</span>
+                <span className="name font-title-small color-text-gold">{nameOf(sc.classId, names)}</span>
                 <span className="font-label-medium color-text-lighter">
                   {ABILITY_LABEL[sc.ability].short.toUpperCase()}
                 </span>
