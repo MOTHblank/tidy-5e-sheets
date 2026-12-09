@@ -504,6 +504,10 @@ export interface TidyEncounterMember {
   quantity: number;
   cr: number;
   xp: number;
+  /** False when host metadata is unavailable or the field is not applicable. */
+  crKnown?: boolean;
+  xpKnown?: boolean;
+  current?: boolean;
   ac?: number;
   hp?: { value: number; max: number };
   initiative?: number | null;
@@ -520,6 +524,9 @@ export interface TidyEncounterSheetData {
   inventory: readonly TidyContainerItem[];
   currency: Currency;
   inCombat?: boolean;
+  round?: number;
+  /** False for encounters without a persisted treasure inventory. */
+  supportsTreasure?: boolean;
 }
 
 // --- Vehicle Sheet Types ---

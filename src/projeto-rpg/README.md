@@ -26,3 +26,6 @@ This directory adapts **Tidy 5e Sheets (Quadrone)** for [projeto_rpg](https://gi
 - **Biography & Personality tab**: fully interactive Quadrone layout persisted locally in `localStorage` until `character.biography` is added to the protocol.
 - **Favorites / Pins & Encumbrance**: favorites persist in `localStorage`; encumbrance bar awaits carried weight exposure on `DerivedSheet`.
 - **Additional sheets**: NPC, item, container, group, encounter and vehicle components are implemented; host integration and authoritative data models vary by sheet type.
+
+- **Live encounters**: the host may provide `round`, current-member markers, known-XP/CR flags and `combatPanel` for authoritative turn controls. `supportsTreasure: false` hides the unsupported loot interface.
+- **Limited actor sheets**: host decides when a viewer may inspect full or public-only data; the component never fetches a stat block itself.
