@@ -14,14 +14,32 @@ export function serializeDragPayload(payload: TidyDragPayload): string {
   return JSON.stringify(payload);
 }
 
+const MAX_DRAG_PAYLOAD_LENGTH = 16_384;
+
 export function parseDragPayload(raw: string | null | undefined): TidyDragPayload | null {
-  if (!raw) return null;
+  if (!raw || raw.length > MAX_DRAG_PAYLOAD_LENGTH) return null;
   try {
     const parsed: unknown = JSON.parse(raw);
-    if (typeof parsed === 'object' && parsed !== null && 'kind' in parsed) {
-      return parsed as TidyDragPayload;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    const p = parsed as Record<string, unknown>;
+    const valid = (value: unknown): value is string => typeof value === 'string' && value.trim().length > 0;
+    switch (p.kind) {
+      case 'item':
+        if (!valid(p.docId) || !valid(p.itemId) || (p.sourceSection !== undefined && !valid(p.sourceSection))) return null;
+        return { kind: 'item', docId: p.docId, itemId: p.itemId, ...(typeof p.sourceSection === 'string' ? { sourceSection: p.sourceSection } : {}) };
+      case 'spell':
+        return valid(p.docId) && valid(p.spellId) ? { kind: 'spell', docId: p.docId, spellId: p.spellId } : null;
+      case 'pin':
+        return valid(p.docId) && valid(p.pinId) ? { kind: 'pin', docId: p.docId, pinId: p.pinId } : null;
+      case 'section':
+        return valid(p.docId) && valid(p.sectionKey) ? { kind: 'section', docId: p.docId, sectionKey: p.sectionKey } : null;
+      case 'compendium-item':
+        return valid(p.itemId) && valid(p.name) ? { kind: 'compendium-item', itemId: p.itemId, name: p.name } : null;
+      case 'actor':
+        return valid(p.actorId) && valid(p.actorType) ? { kind: 'actor', actorId: p.actorId, actorType: p.actorType } : null;
+      default:
+        return null;
     }
-    return null;
   } catch {
     return null;
   }
@@ -45,6 +63,7 @@ export function createDropZoneHandlers(params: {
 }) {
   return {
     onDragOver: (e: ReactDragEvent) => {
+      if (!Array.from(e.dataTransfer.types).some((type) => type === TIDY_DRAG_MIME || type === 'text/plain')) return;
       e.preventDefault();
       e.dataTransfer.dropEffect = 'move';
       params.onDragStateChange?.(true);
@@ -53,12 +72,13 @@ export function createDropZoneHandlers(params: {
       params.onDragStateChange?.(false);
     },
     onDrop: (e: ReactDragEvent) => {
-      e.preventDefault();
       params.onDragStateChange?.(false);
       const raw = e.dataTransfer.getData(TIDY_DRAG_MIME) || e.dataTransfer.getData('text/plain');
       const payload = parseDragPayload(raw);
       if (!payload) return;
       if (params.accept && !params.accept.includes(payload.kind)) return;
+      e.preventDefault();
+      e.stopPropagation();
       params.onDrop(payload, e);
     },
   };
@@ -67,6 +87,7 @@ export function createDropZoneHandlers(params: {
 /** Immutably moves an item in an array from `fromIndex` to `toIndex`. */
 export function reorderArray<T>(list: readonly T[], fromIndex: number, toIndex: number): T[] {
   if (
+    !Number.isInteger(fromIndex) || !Number.isInteger(toIndex) ||
     fromIndex < 0 ||
     toIndex < 0 ||
     fromIndex >= list.length ||
@@ -76,9 +97,7 @@ export function reorderArray<T>(list: readonly T[], fromIndex: number, toIndex: 
     return [...list];
   }
   const next = [...list];
-  const [moved] = next.splice(fromIndex, 1);
-  if (moved !== undefined) {
-    next.splice(toIndex, 0, moved);
-  }
+  const moved = next.splice(fromIndex, 1);
+  next.splice(toIndex, 0, ...moved);
   return next;
 }
