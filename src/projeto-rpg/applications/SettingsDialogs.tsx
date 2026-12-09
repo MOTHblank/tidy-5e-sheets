@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { TidyToggle } from '../components/QuadronePrimitives';
-import { useTidyContextMenu } from '../context-menu/FloatingContextMenu';
+import { TidyContextMenuProvider, useTidyContextMenu } from '../context-menu/FloatingContextMenu';
 import { buildWorldThemeContextMenu } from '../context-menu/builders';
 import { TidySettingsScope, useTidySettings, useTidySettingsStore } from '../settings/store';
 import { type PersistenceScope } from '../persistence-scope';
@@ -173,7 +173,7 @@ export function TidyWorldSettingsDialog(props: { onClose: () => void; persistenc
 
 function ScopedWorldSettingsDialog({ onClose }: { onClose: () => void }) {
   const { scope } = useTidySettingsStore();
-  return <WorldSettingsInstance key={JSON.stringify([scope?.campaignId, scope?.playerId])} onClose={onClose} />;
+  return <TidyContextMenuProvider key={JSON.stringify([scope?.campaignId, scope?.playerId])}><WorldSettingsInstance onClose={onClose} /></TidyContextMenuProvider>;
 }
 
 function WorldSettingsInstance({ onClose }: { onClose: () => void }) {
