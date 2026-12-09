@@ -1,0 +1,18 @@
+# Repository instructions
+
+## Upstream visual and structural fidelity
+
+This repository is a React port and fork of [kgar/foundry-vtt-tidy-5e-sheets](https://github.com/kgar/foundry-vtt-tidy-5e-sheets), not a redesign.
+
+- Port original Svelte markup into React faithfully, preserving hierarchy, classes, component states and responsive behavior.
+- Reuse original CSS, assets, dimensions and design tokens. Prefer the original component's selectors over new styling.
+- Restrict compatibility overrides to demonstrated technical necessities of the standalone host. Record the specific reason; do not tune appearance speculatively.
+- Document unavoidable Foundry dependencies rather than invent visual replacements. Keep unavailable data unknown and preserve host permissions and behavior. Missing or restricted assets are explicit parity blockers.
+- Reference the corresponding upstream source file(s) and commit in every PR. For changes without a corresponding upstream component, explain why and identify the integration boundary.
+- Distinguish source-level alignment from actual rendered equivalence. Record what checks were run and what remains unverified; do not claim visual parity from successful compilation or source assertions alone.
+
+For upstream comparison, pin a commit, inspect the original Svelte component and applicable CSS, and translate only the host-dependent parts. A screenshot may identify a discrepancy, but the upstream source is the implementation specification.
+
+For this React port, use `npm ci`, `npm run check`, `npm test`, and `npm run build`. The upstream Foundry-specific tooling instructions below are retained for reference.
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before making changes. Keep changes scoped to the requested component; do not modify the host repository or its data contracts for visual-only tasks. Open a PR with the upstream reference, necessary deviations, and validation results.
