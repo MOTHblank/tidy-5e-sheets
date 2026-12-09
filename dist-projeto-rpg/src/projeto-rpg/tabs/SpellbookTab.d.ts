@@ -9,14 +9,15 @@ interface SpellTablesProps {
     ctx: TidyCharacterContext;
     controls: ItemTableControls;
     sections: SpellbookSection[];
-    onCast: (spellId: string) => void;
+    castingRowKey: string | undefined;
+    onCastRow: (key: string) => void;
 }
 interface PreparationControls {
     selected: ReadonlySet<string>;
     disabled: (id: string) => boolean;
     toggle: (id: string) => void;
 }
-export declare function SpellTables({ ctx, controls, sections, onCast, preparation, showSlotHeaders }: SpellTablesProps & {
+export declare function SpellTables({ ctx, controls, sections, castingRowKey, onCastRow, preparation, showSlotHeaders }: SpellTablesProps & {
     preparation?: PreparationControls;
     showSlotHeaders?: boolean;
 }): import("react").JSX.Element;
