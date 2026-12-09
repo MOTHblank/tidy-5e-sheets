@@ -5,6 +5,9 @@ on:
     types: [published]
   pull_request:
     branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -27,6 +30,21 @@ jobs:
           test -s dist-projeto-rpg/tidy-5e-projeto-rpg.js
           test -s dist-projeto-rpg/tidy-5e-projeto-rpg.css
           test -s dist-projeto-rpg/src/projeto-rpg/index.d.ts
+      - name: Verify npm package exports
+        run: |
+          npm pack --dry-run --json > "$RUNNER_TEMP/tidy-pack.json"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          const [packed] = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/tidy-pack.json', 'utf8'));
+          const files = new Set(packed.files.map(file => file.path));
+          function verify(value) {
+            if (typeof value === 'string') {
+              if (!files.has(value.replace(/^\.\//, ''))) throw new Error('Missing package export: ' + value);
+            } else for (const child of Object.values(value)) verify(child);
+          }
+          verify(pkg.exports);
+          NODE
       - name: Archive library
         run: zip -r tidy-5e-projeto-rpg.zip dist-projeto-rpg
       - uses: actions/upload-artifact@v4
