@@ -63,3 +63,27 @@ export function spellbookSections(
   add('other', 'Outras magias', [...metadata.keys()].filter(id => !seen.has(id)).map(id => makeRow(id)));
   return sections;
 }
+
+/** The host accepts a complete, unique selection of exactly this size. */
+export function wizardPreparationLimit(known: readonly string[], limit: number): number {
+  return Math.min(new Set(known).size, Math.max(0, limit));
+}
+
+export function wizardPreparationSelection(known: readonly string[], limit: number, selected: ReadonlySet<string>): string[] | undefined {
+  const unique = [...new Set(known)];
+  if (selected.size !== wizardPreparationLimit(known, limit)) return undefined;
+  const result = unique.filter(id => selected.has(id));
+  return result.length === selected.size ? result : undefined;
+}
+
+export function toggleWizardPreparation(known: readonly string[], limit: number, selected: ReadonlySet<string>, id: string): ReadonlySet<string> {
+  if (!known.includes(id)) return selected;
+  if (!selected.has(id) && selected.size >= wizardPreparationLimit(known, limit)) return selected;
+  const next = new Set(selected);
+  if (next.has(id)) next.delete(id); else next.add(id);
+  return next;
+}
+
+export function isWizardPreparationRow(sectionKey: string, row: SpellbookRow): boolean {
+  return (sectionKey === 'spell:class:wizard' || sectionKey.startsWith('spell:class:wizard:')) && row.prepared !== undefined;
+}

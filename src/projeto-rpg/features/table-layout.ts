@@ -66,5 +66,5 @@ export const COLUMN_OPTIONS: Record<TableDomain, LayoutEntry[]> = {
 };
 export const ACTION_LABELS: Record<string, string> = {
   favorite:'Favorito', inspect:'Inspecionar', read:'Ler pergaminho', use:'Usar', equip:'Equipar', attune:'Sintonizar', remove:'Remover',
-  attack:'Atacar', damage:'Rolar dano', critical:'Rolar dano crítico', cast:'Conjurar',
+  attack:'Atacar', damage:'Rolar dano', critical:'Rolar dano crítico', cast:'Conjurar', prepare:'Preparar magia',
 };

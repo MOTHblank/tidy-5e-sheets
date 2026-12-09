@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { spellbookSections } from './spellbook';
+import { spellbookSections, wizardPreparationLimit, wizardPreparationSelection, toggleWizardPreparation, isWizardPreparationRow } from './spellbook';
 import type { ProjetoRpgDerivedSheet } from './host-api';
 
 const stat = { total: 0, parts: [] };
@@ -41,4 +41,28 @@ it('uses host preparation status and known metadata independently of castability
   expect(rows).toMatchObject([{ id: 'alarm', level: 1, ritual: true, castable: false, prepared: false }]);
   expect(spellbookSections(configured, names, '', 'prepared', 'level').flatMap(s => s.rows.map(r => r.id))).toEqual(['shield']);
   expect(spellbookSections(casting, names, '', 'unprepared', 'level')).toEqual([]);
+});
+
+describe('wizard preparation draft', () => {
+  it('requires a complete unique selection from the spellbook and does not mutate the original', () => {
+    const known = ['shield', 'alarm', 'shield'];
+    const original = new Set(['shield']);
+    expect(wizardPreparationLimit(known, 3)).toBe(2);
+    expect(toggleWizardPreparation(known, 1, original, 'alarm')).toBe(original);
+    const removed = toggleWizardPreparation(known, 1, original, 'shield');
+    expect(original.has('shield')).toBe(true);
+    expect(wizardPreparationSelection(known, 1, removed)).toBeUndefined();
+    expect(toggleWizardPreparation(known, 1, removed, 'light')).toBe(removed);
+    const selected = toggleWizardPreparation(known, 1, removed, 'alarm');
+    expect(wizardPreparationSelection(known, 1, selected)).toEqual(['alarm']);
+    expect(wizardPreparationSelection(known, 1, new Set(['unknown']))).toBeUndefined();
+  });
+  it('only offers preparation for explicit wizard class rows, not grants or cantrips', () => {
+    const row = { id: 'shield', name: 'Shield', level: 1, ritual: false, concentration: false, castable: true, prepared: false };
+    expect(isWizardPreparationRow('spell:class:wizard:1', row)).toBe(true);
+    expect(isWizardPreparationRow('spell:class:wizard', row)).toBe(true);
+    expect(isWizardPreparationRow('spell:grant:Feat', row)).toBe(false);
+    expect(isWizardPreparationRow('spell:class:cleric:1', row)).toBe(false);
+    expect(isWizardPreparationRow('spell:class:wizard:0', {...row, prepared: undefined})).toBe(false);
+  });
 });
