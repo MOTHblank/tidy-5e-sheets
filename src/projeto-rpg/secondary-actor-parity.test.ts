@@ -1,0 +1,30 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+const source = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
+describe('secondary actor Quadrone parity', () => {
+  it.each(['Group', 'Faction', 'Encounter'])('%s has header and member portraits', (name) => {
+    const sheet = source(`./sheets/Tidy${name}Sheet.tsx`);
+    expect(sheet).toContain('secondary-actor-portrait');
+    expect(sheet).toContain('secondary-member-name-cell');
+    expect(sheet).toContain('tidy-tab members active');
+  });
+  it('uses compact member HP meters without revealing unknown HP', () => {
+    const group = source('./sheets/TidyGroupSheet.tsx');
+    expect(group).toContain('meter meter-small progress hit-points');
+    expect(group).toContain("m.hpKnown === false ? <span>—</span>");
+    expect(group.split('group-hp-column').length - 1).toBe(2);
+  });
+  it('uses encounter difficulty and current-turn styling', () => {
+    const encounter = source('./sheets/TidyEncounterSheet.tsx');
+    expect(encounter).toContain('difficulty-block theme-dark');
+    expect(encounter).toContain('current-turn');
+    expect(encounter.split('encounter-initiative-column').length - 1).toBe(2);
+  });
+  it('uses responsive vehicle abilities and native sidebar structure', () => {
+    const vehicle = source('./sheets/TidyVehicleSheet.tsx');
+    expect(vehicle).toContain('useCharacterAbilityLayout(headerRef');
+    expect(vehicle).toContain('vehicle-sidebar flexcol');
+    expect(vehicle).toContain('tidy-tab crew-and-passengers active');
+  });
+});

@@ -6,6 +6,7 @@ import type { TidyEncounterSheetData } from '../host-api';
 import { useTidyTheme } from '../theme/engine';
 import type { TidyTheme } from '../types';
 import { SheetWindow } from './SheetWindow';
+import { SecondaryActorPortrait } from './SecondaryActorPortrait';
 import { extensionEnabled, SafeExtension } from '../components/ExtensionBoundary';
 import { useTidySettingsStore } from '../settings/store';
 
@@ -96,7 +97,7 @@ function EncounterSheetInstance({
     >
       <header className="sheet-header flexcol theme-dark">
         <div className="sheet-header-content flexrow" style={{ padding: '0.5rem 1rem', gap: '0.75rem' }}>
-          <div className="flexcol flex1">
+          <div className="actor-details-container flexcol flex1">
             <div className="actor-details-name-row">
               <h1 className="actor-name flex1">
                 <span>{encounter.name}</span>
@@ -112,13 +113,16 @@ function EncounterSheetInstance({
               )}
             </div>
             <div className="actor-subtitle flexrow" style={{ gap: '0.5rem' }}>
-              {encounter.difficulty && (
-                <span className="pill pill-small color-text-gold">{encounter.difficulty}</span>
-              )}
               <span className="font-label-medium color-text-lighter">
                 {totalCreatures} criaturas · {xpLabel}{encounter.round !== undefined && ` · Rodada ${encounter.round}`}
               </span>
             </div>
+          </div>
+          {encounter.difficulty && (
+            <div className="difficulty-block theme-dark"><span className="label difficulty font-label-medium color-text-default">{encounter.difficulty}</span></div>
+          )}
+          <div className="actor-vitals-container secondary-actor-portrait">
+            <SecondaryActorPortrait image={encounter.image} name={encounter.name} icon="fas fa-skull" />
           </div>
         </div>
 
@@ -167,7 +171,7 @@ function EncounterSheetInstance({
         <div className="main-content">
           <div className="tidy-tab-contents">
             {visibleTab === 'members' && (
-              <div className="tidy-tab active" data-tab="members">
+              <div className="tidy-tab members active" data-tab="members">
                 <div className="tab-content">
                   {isGm && managementPanel != null && <div className="tidy5e-embedded-panel">{managementPanel}</div>}
                   <section className="tidy-table">
@@ -175,16 +179,16 @@ function EncounterSheetInstance({
                       <div className="tidy-table-header-cell header-label-cell primary">
                         <h3>Criaturas</h3>
                       </div>
-                      <div className="tidy-table-header-cell" style={{ width: '4rem', justifyContent: 'center' }}>
+                      <div className="tidy-table-header-cell secondary-quantity-column" data-tidy-column-key="quantity">
                         Qtd
                       </div>
-                      <div className="tidy-table-header-cell" style={{ width: '4rem', justifyContent: 'center' }}>
+                      <div className="tidy-table-header-cell encounter-cr-column" data-tidy-column-key="cr">
                         ND
                       </div>
-                      <div className="tidy-table-header-cell" style={{ width: '5rem', justifyContent: 'center' }}>
+                      <div className="tidy-table-header-cell encounter-vitals-column" data-tidy-column-key="vitals">
                         CA / PV
                       </div>
-                      <div className="tidy-table-header-cell" style={{ width: '5.5rem', justifyContent: 'flex-end' }}>
+                      <div className="tidy-table-header-cell encounter-xp-column" data-tidy-column-key="xp">
                         XP
                       </div>
                     </header>
@@ -197,8 +201,7 @@ function EncounterSheetInstance({
                         encounter.members.map((m) => (
                           <div
                             key={m.id}
-                            className="tidy-table-row flexrow"
-                            style={{ padding: '0.4rem 0.65rem', gap: '0.4rem' }}
+                            className="tidy-table-row secondary-member-row"
                             onContextMenu={(e) => {
                               openMenu(
                                 e,
@@ -216,11 +219,13 @@ function EncounterSheetInstance({
                               );
                             }}
                           >
-                            <div className="flex1">
+                            <div className="tidy-table-cell primary item-label secondary-member-name-cell">
+                              <SecondaryActorPortrait image={m.image} name={m.name} icon="fas fa-user" />
+                              <div className="item-name flexcol flex1">
                               {onOpenMember ? (
                                 <button
                                   type="button"
-                                  className="unbutton font-label-medium color-text-default"
+                                  className="unbutton cell-name font-label-medium color-text-default"
                                   onClick={() => {
                                     onOpenMember(m.id);
                                   }}
@@ -228,19 +233,20 @@ function EncounterSheetInstance({
                                   {m.name}
                                 </button>
                               ) : (
-                                <span className="font-label-medium color-text-default">{m.name}</span>
+                                <span className="cell-name font-label-medium color-text-default">{m.name}</span>
                               )}
+                              </div>
                             </div>
-                            <span className="font-data-medium" style={{ width: '4rem', textAlign: 'center' }}>
+                            <span className="tidy-table-cell secondary-quantity-column font-data-medium" data-tidy-column-key="quantity">
                               ×{m.quantity}
                             </span>
-                            <span className="font-data-medium color-text-gold" style={{ width: '4rem', textAlign: 'center' }}>
+                            <span className="tidy-table-cell encounter-cr-column font-data-medium color-text-gold" data-tidy-column-key="cr">
                               {m.crKnown === false ? '—' : formatCr(m.cr)}
                             </span>
-                            <span className="font-default-small color-text-lighter" style={{ width: '5rem', textAlign: 'center' }}>
+                            <span className="tidy-table-cell encounter-vitals-column font-default-small color-text-lighter" data-tidy-column-key="vitals">
                               {m.ac ?? '—'} / {m.hp ? `${m.hp.value}/${m.hp.max}` : '—'}
                             </span>
-                            <span className="font-data-small color-text-lighter" style={{ width: '5.5rem', textAlign: 'right' }}>
+                            <span className="tidy-table-cell encounter-xp-column font-data-small color-text-lighter" data-tidy-column-key="xp">
                               {m.xpKnown === false ? '—' : `${m.xp * m.quantity} XP`}
                             </span>
                           </div>
@@ -253,22 +259,25 @@ function EncounterSheetInstance({
             )}
 
             {visibleTab === 'combat' && (
-              <div className="tidy-tab active" data-tab="combat">
+              <div className="tidy-tab combat active" data-tab="combat">
                 <div className="tab-content">
                   <section className="tidy-table">
                     <header className="tidy-table-header-row theme-dark">
                       <div className="tidy-table-header-cell header-label-cell primary">
                         <h3>Ordem de Combate</h3>
                       </div>
-                      <div className="tidy-table-header-cell" style={{ width: '5rem', justifyContent: 'center' }}>
+                      <div className="tidy-table-header-cell encounter-initiative-column" data-tidy-column-key="initiative">
                         Iniciativa
                       </div>
                     </header>
                     <div className="item-table-body">
                       {turnOrder.map((m) => (
-                          <div key={m.id} className="tidy-table-row flexrow" style={{ padding: '0.4rem 0.65rem' }}>
-                            <span className="font-label-medium flex1">{m.name}{m.current && <span className="pill pill-small color-text-gold"> · Turno atual</span>}</span>
-                            <span className="font-data-medium color-text-gold" style={{ width: '5rem', textAlign: 'center' }}>
+                          <div key={m.id} className={`tidy-table-row secondary-member-row${m.current ? ' current-turn' : ''}`}>
+                            <div className="tidy-table-cell primary item-label secondary-member-name-cell">
+                              <SecondaryActorPortrait image={m.image} name={m.name} icon="fas fa-user" />
+                              <div className="item-name flexcol flex1"><span className="cell-name font-label-medium">{m.name}</span>{m.current && <span className="cell-context color-text-gold">Turno atual</span>}</div>
+                            </div>
+                            <span className="tidy-table-cell encounter-initiative-column font-data-medium color-text-gold" data-tidy-column-key="initiative">
                               {m.initiative ?? '—'}
                             </span>
                           </div>
@@ -281,7 +290,7 @@ function EncounterSheetInstance({
             )}
 
             {visibleTab === 'inventory' && (
-              <div className="tidy-tab active" data-tab="inventory">
+              <div className="tidy-tab inventory active" data-tab="inventory">
                 <div className="tab-content">
                   {isGm && lootPanel != null && <div className="tidy5e-embedded-panel">{lootPanel}</div>}
                   <section className="tidy-table">
@@ -298,9 +307,9 @@ function EncounterSheetInstance({
                         </div>
                       ) : (
                         encounter.inventory.map((item) => (
-                          <div key={item.id} className="tidy-table-row flexrow" style={{ padding: '0.4rem 0.65rem' }}>
-                            <span className="font-label-medium flex1">{item.name}</span>
-                            <span className="font-data-medium color-text-lighter">×{item.quantity}</span>
+                          <div key={item.id} className={`tidy-table-row secondary-inventory-row${item.equipped ? ' equipped' : ''}`}>
+                            <span className="tidy-table-cell primary item-label font-label-medium"><span className="cell-name">{item.name}</span></span>
+                            <span className="tidy-table-cell secondary-quantity-column font-data-medium color-text-lighter">×{item.quantity}</span>
                           </div>
                         ))
                       )}
@@ -319,7 +328,7 @@ function EncounterSheetInstance({
             )}
 
             {visibleTab === 'description' && (
-              <div className="tidy-tab active" data-tab="description">
+              <div className="tidy-tab description active" data-tab="description">
                 <div className="tab-content">
                   <p className="font-default-longform color-text-default" style={{ whiteSpace: 'pre-wrap' }}>
                     {encounter.description && encounter.description.trim() !== ''

@@ -955,3 +955,109 @@
   flex-wrap: wrap;
   gap: var(--t5e-size-1x);
 }
+
+/* Secondary actor layouts: upstream actor portrait and member cell structure.
+ * Keep the host's supported fields rather than fabricating Foundry statistics. */
+.tidy5e-sheet.application.quadrone:is(.group, .encounter) .secondary-actor-portrait {
+  width: var(--portrait-size);
+  min-width: 0;
+}
+.tidy5e-sheet.application.quadrone .secondary-actor-image {
+  position: relative;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 50%;
+}
+.tidy5e-sheet.application.quadrone .secondary-actor-image .portrait-placeholder {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+.tidy5e-sheet.application.quadrone .secondary-member-name-cell {
+  gap: var(--t5e-size-2x);
+  padding-block: var(--t5e-size-1x);
+  padding-inline-start: var(--t5e-size-1x);
+}
+.tidy5e-sheet.application.quadrone .secondary-member-name-cell .secondary-actor-image {
+  width: var(--t5e-table-avatar-size, 3.75rem);
+  height: var(--t5e-table-avatar-size, 3.75rem);
+}
+.tidy5e-sheet.application.quadrone .secondary-member-name-cell .secondary-actor-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.tidy5e-sheet.application.quadrone .secondary-member-name-cell .portrait-placeholder {
+  font-size: var(--font-size-24);
+}
+.tidy5e-sheet.application.quadrone .secondary-member-name-cell .item-name {
+  min-width: 0;
+}
+.tidy5e-sheet.application.quadrone .secondary-member-name-cell .cell-name {
+  text-align: start;
+}
+.tidy5e-sheet.application.quadrone .group-hp-column { --tidy-table-column-width: 8rem; }
+.tidy5e-sheet.application.quadrone .group-ac-column { --tidy-table-column-width: 3rem; }
+.tidy5e-sheet.application.quadrone .group-passive-column { --tidy-table-column-width: 7.5rem; }
+.tidy5e-sheet.application.quadrone .faction-rank-column { --tidy-table-column-width: 8rem; }
+.tidy5e-sheet.application.quadrone .faction-renown-column { --tidy-table-column-width: 5rem; }
+.tidy5e-sheet.application.quadrone .secondary-quantity-column { --tidy-table-column-width: 3.5rem; }
+.tidy5e-sheet.application.quadrone .encounter-cr-column { --tidy-table-column-width: 3rem; }
+.tidy5e-sheet.application.quadrone .encounter-vitals-column { --tidy-table-column-width: 5.5rem; }
+.tidy5e-sheet.application.quadrone .encounter-xp-column { --tidy-table-column-width: 5.5rem; }
+.tidy5e-sheet.application.quadrone .encounter-initiative-column { --tidy-table-column-width: 5rem; }
+.tidy5e-sheet.application.quadrone:is(.group, .encounter, .vehicle) :is(.tidy-table-header-cell, .tidy-table-cell):not(.primary) {
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+.tidy5e-sheet.application.quadrone:is(.group, .encounter, .vehicle) .tidy-table {
+  overflow-x: auto;
+}
+.tidy5e-sheet.application.quadrone:is(.group, .encounter) .members :is(.tidy-table-header-row, .secondary-member-row) {
+  min-width: 28rem;
+}
+.tidy5e-sheet.application.quadrone.faction .members :is(.tidy-table-header-row, .secondary-member-row) {
+  min-width: 22rem;
+}
+.tidy5e-sheet.application.quadrone .group-hp-column .hit-points-container {
+  min-width: 0;
+  padding-block: var(--t5e-size-1x);
+}
+.tidy5e-sheet.application.quadrone .group-hp-column .meter-small {
+  flex: 0 0 var(--t5e-size-1x);
+  --meter-height: var(--t5e-size-1x);
+}
+.tidy5e-sheet.application.quadrone .current-turn {
+  background: var(--t5e-table-row-expanded-background);
+  box-shadow: inset var(--t5e-size-halfx) 0 var(--t5e-theme-color-highlight);
+}
+.tidy5e-sheet.application.quadrone.encounter .difficulty-block {
+  isolation: isolate;
+  align-self: center;
+}
+.tidy5e-sheet.application.quadrone.vehicle .actor-vitals-container {
+  width: var(--vitals-width);
+  min-width: 0;
+}
+.tidy5e-sheet.application.quadrone.vehicle .actor-image.round {
+  position: relative;
+}
+.tidy5e-sheet.application.quadrone.vehicle .vehicle-statblock-layout {
+  display: flex;
+  flex-direction: row;
+  gap: 0;
+}
+.tidy5e-sheet.application.quadrone.vehicle .vehicle-statblock-layout > .sidebar {
+  flex: 0 0 var(--sidebar-expanded-width, 12rem);
+  overflow-y: auto;
+  padding: var(--t5e-size-3x);
+}
+.tidy5e-sheet.application.quadrone.vehicle .vehicle-statblock-layout > .tab-content {
+  min-width: 0;
+}
+.tidy5e-sheet.application.quadrone.vehicle .vehicle-sidebar .list-entry {
+  display: flex;
+  gap: var(--t5e-size-1x);
+  flex-wrap: wrap;
+}

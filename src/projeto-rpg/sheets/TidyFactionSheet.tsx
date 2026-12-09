@@ -6,6 +6,7 @@ import type { TidyFactionSheetData } from '../host-api';
 import { useTidyTheme } from '../theme/engine';
 import type { TidyTheme } from '../types';
 import { SheetWindow } from './SheetWindow';
+import { SecondaryActorPortrait } from './SecondaryActorPortrait';
 import { extensionEnabled, SafeExtension } from '../components/ExtensionBoundary';
 import { useTidySettingsStore } from '../settings/store';
 
@@ -78,7 +79,7 @@ function FactionSheetInstance({
     >
       <header className="sheet-header flexcol theme-dark">
         <div className="sheet-header-content flexrow" style={{ padding: '0.5rem 1rem', gap: '0.75rem' }}>
-          <div className="flexcol flex1">
+          <div className="actor-details-container flexcol flex1">
             <h1 className="actor-name" style={{ margin: 0 }}>
               <span>{faction.name}</span>
             </h1>
@@ -87,6 +88,9 @@ function FactionSheetInstance({
                 “{faction.motto}”
               </span>
             )}
+          </div>
+          <div className="actor-vitals-container secondary-actor-portrait">
+            <SecondaryActorPortrait image={faction.image} name={faction.name} icon="fas fa-flag" />
           </div>
         </div>
 
@@ -147,17 +151,17 @@ function FactionSheetInstance({
         <div className="main-content">
           <div className="tidy-tab-contents">
             {visibleTab === 'members' && (
-              <div className="tidy-tab active" data-tab="members">
+              <div className="tidy-tab members active" data-tab="members">
                 <div className="tab-content">
                   <section className="tidy-table">
                     <header className="tidy-table-header-row theme-dark">
                       <div className="tidy-table-header-cell header-label-cell primary">
                         <h3>Membros</h3>
                       </div>
-                      <div className="tidy-table-header-cell" style={{ width: '8rem', justifyContent: 'center' }}>
+                      <div className="tidy-table-header-cell faction-rank-column" data-tidy-column-key="rank">
                         Patente
                       </div>
-                      <div className="tidy-table-header-cell" style={{ width: '5rem', justifyContent: 'flex-end' }}>
+                      <div className="tidy-table-header-cell faction-renown-column" data-tidy-column-key="renown">
                         Renome
                       </div>
                     </header>
@@ -170,8 +174,7 @@ function FactionSheetInstance({
                         faction.members.map((m) => (
                           <div
                             key={m.id}
-                            className="tidy-table-row flexrow"
-                            style={{ padding: '0.4rem 0.65rem' }}
+                            className="tidy-table-row secondary-member-row"
                             onContextMenu={(e) => {
                               openMenu(
                                 e,
@@ -184,11 +187,13 @@ function FactionSheetInstance({
                               );
                             }}
                           >
-                            <div className="flex1">
+                            <div className="tidy-table-cell primary item-label secondary-member-name-cell">
+                              <SecondaryActorPortrait image={m.image} name={m.name} icon="fas fa-user" />
+                              <div className="item-name flexcol flex1">
                               {onOpenMember ? (
                                 <button
                                   type="button"
-                                  className="unbutton font-label-medium color-text-default"
+                                  className="unbutton cell-name font-label-medium color-text-default"
                                   onClick={() => {
                                     onOpenMember(m.id);
                                   }}
@@ -196,13 +201,14 @@ function FactionSheetInstance({
                                   {m.name}
                                 </button>
                               ) : (
-                                <span className="font-label-medium">{m.name}</span>
+                                <span className="cell-name font-label-medium color-text-default">{m.name}</span>
                               )}
+                              </div>
                             </div>
-                            <span className="font-default-small color-text-lighter" style={{ width: '8rem', textAlign: 'center' }}>
+                            <span className="tidy-table-cell faction-rank-column font-default-small color-text-lighter" data-tidy-column-key="rank">
                               {m.rank ?? '—'}
                             </span>
-                            <span className="font-data-medium color-text-gold" style={{ width: '5rem', textAlign: 'right' }}>
+                            <span className="tidy-table-cell faction-renown-column font-data-medium color-text-gold" data-tidy-column-key="renown">
                               {m.renown ?? '—'}
                             </span>
                           </div>
@@ -216,7 +222,7 @@ function FactionSheetInstance({
             )}
 
             {visibleTab === 'description' && (
-              <div className="tidy-tab active" data-tab="description">
+              <div className="tidy-tab description active" data-tab="description">
                 <div className="tab-content">
                   <p className="font-default-longform color-text-default" style={{ whiteSpace: 'pre-wrap' }}>
                     {faction.description && faction.description.trim() !== ''
@@ -228,7 +234,7 @@ function FactionSheetInstance({
             )}
 
             {visibleTab === 'relationships' && relationshipsPanel != null && (
-              <div className="tidy-tab active" data-tab="relationships">
+              <div className="tidy-tab relationships active" data-tab="relationships">
                 <div className="tab-content">{relationshipsPanel}</div>
               </div>
             )}
