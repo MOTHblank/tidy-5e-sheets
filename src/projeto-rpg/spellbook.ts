@@ -1,8 +1,8 @@
-import type { ProjetoRpgDerivedSheet } from './host-api';
+import type { ProjetoRpgDerivedSheet, TidySpellPresentation } from './host-api';
 import { nameOf } from './labels';
 
 type Spellcasting = ProjetoRpgDerivedSheet['spellcasting'];
-export type SpellFilter = 'all' | 'ritual' | 'concentration';
+export type SpellFilter = 'all' | 'ritual' | 'concentration' | 'prepared' | 'unprepared';
 export type SpellSort = 'name' | 'level';
 export interface SpellbookRow {
   id: string;
@@ -11,6 +11,7 @@ export interface SpellbookRow {
   ritual: boolean;
   concentration: boolean;
   castable: boolean;
+  prepared: boolean | undefined;
 }
 export interface SpellbookSection {
   key: string;
@@ -22,15 +23,17 @@ export interface SpellbookSection {
 export function spellbookSections(
   casting: Spellcasting, names: Record<string, string>, search: string,
   filter: SpellFilter, sort: SpellSort,
+  presentation: Readonly<Record<string, TidySpellPresentation>> = {},
 ): SpellbookSection[] {
   const metadata = new Map((casting.castable ?? []).map(spell => [spell.spellId, spell]));
   const query = search.trim().toLocaleLowerCase('pt-BR');
-  const makeRow = (id: string, cantrip = false): SpellbookRow => {
+  const makeRow = (id: string, cantrip = false, prepared?: boolean): SpellbookRow => {
     const data = metadata.get(id);
+    const info = presentation[id];
     return {
-      id, name: nameOf(id, names), level: data?.level ?? (cantrip ? 0 : undefined),
-      ritual: data?.ritual === true, concentration: data?.concentration ?? casting.concentration.includes(id),
-      castable: data !== undefined,
+      id, name: nameOf(id, names), level: data?.level ?? info?.level ?? (cantrip ? 0 : undefined),
+      ritual: (data?.ritual ?? info?.ritual) === true, concentration: data?.concentration ?? info?.concentration ?? casting.concentration.includes(id),
+      castable: data !== undefined, prepared,
     };
   };
   const sections: SpellbookSection[] = [];
@@ -40,14 +43,14 @@ export function spellbookSections(
     const unique = [...new Map(rows.map(row => [row.id, row])).values()];
     const visible = unique.filter(row =>
       (!query || row.name.toLocaleLowerCase('pt-BR').includes(query) || title.toLocaleLowerCase('pt-BR').includes(query)) &&
-      (filter === 'all' || row[filter]));
+      (filter === 'all' || (filter === 'unprepared' ? row.prepared === false : row[filter] === true)));
     const byName = (a: SpellbookRow, b: SpellbookRow) => a.name.localeCompare(b.name, 'pt-BR') || a.id.localeCompare(b.id);
     visible.sort((a, b) => sort === 'level' ? ((a.level ?? Infinity) - (b.level ?? Infinity) || byName(a, b)) : byName(a, b));
     if (visible.length) sections.push({ key, title, rows: visible });
   };
   for (const sc of casting.classes) {
     add('class:' + sc.classId, nameOf(sc.classId, names), [
-      ...sc.cantrips.map(id => makeRow(id, true)), ...sc.spells.map(id => makeRow(id)),
+      ...sc.cantrips.map(id => makeRow(id, true)), ...sc.spells.map(id => makeRow(id, false, sc.preparedSpellIds?.includes(id))),
     ]);
   }
   const grants = new Map<string, string[]>();
