@@ -30,3 +30,11 @@ it('renders host activity controls separately from definition editing', () => {
   expect(sheet).toContain('!renderActivityControls && onUseActivity');
   expect(sheet).toContain('const unlocked = canEdit && onChange !== undefined && editMode');
 });
+
+
+it('accepts a native advancement panel independently of definition editing', () => {
+  const sheet = source('./sheets/TidyItemSheet.tsx');
+  expect(sheet).toContain('advancementPanel != null &&');
+  expect(sheet).toContain('initialTab === \'advancement\'');
+  expect(sheet).toContain('const unlocked = canEdit && onChange !== undefined && editMode');
+});

@@ -19,6 +19,9 @@ export interface TidyItemSheetProps {
   onChange?: (patch: Partial<TidyItemSheetData>) => void;
   /** Host-owned instance controls; the definition can remain read-only. */
   instancePanel?: ReactNode;
+  /** Native progression controls, separate from editable compendium definitions. */
+  advancementPanel?: ReactNode;
+  initialTab?: 'description' | 'advancement';
   onUseActivity?: (activityId: string) => void;
   /** Optional row-level host controls (targets, resource costs, rolls). Independent of definition editing. */
   renderActivityControls?: (activity: TidyItemActivity) => ReactNode;
@@ -61,13 +64,15 @@ function ItemSheetInstance({
   canEdit = false,
   onChange,
   instancePanel,
+  advancementPanel,
+  initialTab = 'description',
   onUseActivity,
   renderActivityControls,
   floating = false,
   onClose,
   api = tidy5eProjetoRpgApi,
 }: TidyItemSheetProps) {
-  const [activeTab, setActiveTab] = useState<ItemTabId>('description');
+  const [activeTab, setActiveTab] = useState<ItemTabId>(initialTab === 'advancement' && (SUBTYPE_META[item.subtype].hasAdvancement || !!item.advancements?.length || advancementPanel != null) ? 'advancement' : 'description');
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
   const [editMode, setUnlocked] = useState(false);
   const [activityEdit, setActivityEdit] = useState<{ entry?: TidyItemActivity } | null>(null);
@@ -77,7 +82,7 @@ function ItemSheetInstance({
   useTidyTheme({ id: item.id, documentName: 'Item', type: item.subtype });
 
   const meta = SUBTYPE_META[item.subtype];
-  const showAdvancement = Boolean(meta.hasAdvancement || (item.advancements && item.advancements.length > 0));
+  const showAdvancement = Boolean(meta.hasAdvancement || (item.advancements && item.advancements.length > 0) || advancementPanel != null);
 
   const sheetCtx = { sheetKind: 'item' as const, item, canEdit, unlocked };
   const headerControls = api
@@ -428,6 +433,7 @@ function ItemSheetInstance({
             {activeTab === 'advancement' && showAdvancement && (
               <div className="tidy-tab advancement active" data-tab="advancement">
                 <div className="tab-content">
+                  {advancementPanel != null && <div className="tidy5e-embedded-panel">{advancementPanel}</div>}
                   <section className="tidy-table">
                     <header className="tidy-table-header-row theme-dark">
                       <div className="tidy-table-header-cell header-label-cell primary">
