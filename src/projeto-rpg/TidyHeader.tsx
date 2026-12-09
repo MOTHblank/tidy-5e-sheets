@@ -47,6 +47,11 @@ export function TidyHeader({
   const [swapAbilityScoreAndBonus] = useTidySetting('swapAbilityScoreAndBonus');
   const headerRef = useRef<HTMLElement>(null);
   const abilityLayout = useCharacterAbilityLayout(headerRef, ctx.abilities.length);
+  const tabs = [...TABS.map(tab => ({ id: tab.id, title: tab.label, iconClass: tab.icon })), ...customTabs];
+  const selectedTab = tabs.some(tab => tab.id === activeTab) ? activeTab : (tabs[0]?.id ?? 'actions');
+  useEffect(() => {
+    if (selectedTab !== activeTab) onSelectTab(selectedTab);
+  }, [selectedTab, activeTab, onSelectTab]);
 
   // Name inline editing (when unlocked)
   const [nameDraft, setNameDraft] = useState(character.name);
@@ -607,7 +612,7 @@ export function TidyHeader({
                       aria-pressed={filled}
                       disabled={!ctx.isGm}
                       onClick={() => {
-                        const next = filled ? character.deathSaves.failures - 1 : character.deathSaves.failures + 1;
+                        const next = filled ? Math.max(0, character.deathSaves.failures - 1) : Math.min(3, character.deathSaves.failures + 1);
                         void actions.setDeathSaves(character.deathSaves.successes, next);
                       }}
                     >
@@ -648,7 +653,7 @@ export function TidyHeader({
                       aria-pressed={filled}
                       disabled={!ctx.isGm}
                       onClick={() => {
-                        const next = filled ? character.deathSaves.successes - 1 : character.deathSaves.successes + 1;
+                        const next = filled ? Math.max(0, character.deathSaves.successes - 1) : Math.min(3, character.deathSaves.successes + 1);
                         void actions.setDeathSaves(next, character.deathSaves.failures);
                       }}
                     >
@@ -785,7 +790,7 @@ export function TidyHeader({
               {unlocked && canEdit && (
                 <button
                   type="button"
-                  className="button button-borderless button-icon-only button-config aux-config-target"
+                  className="button button-borderless button-icon-only button-config aux-config-target editMode"
                   aria-label="Configurar pontos de vida"
                   title="Configurar pontos de vida"
                   onClick={() => openHpOverlay('max')}
@@ -870,13 +875,14 @@ export function TidyHeader({
 
             {/* Bottom Vitals Row: Hit Dice + Exhaustion + Death Saves Toggle */}
             <div className="actor-vitals-row">
-              {exhaustionBarFocused ? (
+              {exhaustionBarFocused && canEdit && ctx.api.config.showExhaustionBar ? (
                 <div className="exhaustion-bar flexrow">
                   {Array.from({ length: MAX_EXHAUSTION_LEVEL + 1 }, (_, i) => (
                     <button
                       key={i}
                       type="button"
                       aria-label={`Exaustão nível ${i}`}
+                      aria-pressed={i === ctx.exhaustion}
                       title={`Exaustão nível ${i}`}
                       className={`button button-borderless button-icon-only button-config${i === ctx.exhaustion ? ' active' : ''}`}
                       onClick={() => {
@@ -914,10 +920,10 @@ export function TidyHeader({
                         style={{ '--bar-percentage': `${ctx.hd.pct}%` } as CSSProperties}
                       >
                         <span className="label">
-                          <div className="value">{ctx.hd.current}</div>
+                          <div className="value" title="Dados de Vida disponíveis">{ctx.hd.current}</div>
                           <div className="separator color-text-gold">/</div>
-                          <div className="max">{ctx.hd.max}</div>
-                          <div className="hd-label">DV</div>
+                          <div className="max" title="Dados de Vida máximos">{ctx.hd.max}</div>
+                          <div className="hd-label" title="Dados de Vida">DV</div>
                         </span>
                       </div>
                     </button>
@@ -945,14 +951,20 @@ export function TidyHeader({
                     <div className={`death-saves aux-config${ctx.showDeathSaves ? ' dying' : ''}`}>
                       <button
                         type="button"
-                        className={`button button-borderless button-icon-only button-death-saves${actorIsDead ? ' dead' : ''}`}
+                        className={unlocked ? 'button button-borderless button-icon-only button-config aux-config-target' : `button button-borderless button-icon-only button-death-saves${character.deathSaves.failures >= 3 ? ' dead' : ''}`}
+                        disabled={!canEdit}
+                        aria-pressed={ctx.showDeathSaves}
                         aria-label={ctx.showDeathSaves ? 'Ocultar salvaguardas contra a morte' : 'Mostrar salvaguardas contra a morte'}
-                        title="Alternar salvaguardas contra a morte no retrato"
+                        title="Alternar salvaguardas contra a morte no retrato (clique direito para zerar, se mestre)"
                         onClick={() => {
                           ctx.setShowDeathSaves(!ctx.showDeathSaves);
                         }}
+                        onContextMenu={(e) => {
+                          e.preventDefault();
+                          if (canEdit && ctx.isGm) void actions.resetDeathSaves();
+                        }}
                       >
-                        <i className="fas fa-skull" />
+                        <i className={unlocked ? 'fas fa-cog' : 'fas fa-skull'} />
                       </button>
                     </div>
                   )}
@@ -986,46 +998,46 @@ export function TidyHeader({
           )}
         </button>
 
-        <nav className="tidy-tabs actor-tabs" role="tablist" aria-label="Seções da ficha">
-          {TABS.map((tab) => {
-            const active = activeTab === tab.id;
+        <div className="tidy-tabs actor-tabs" role="tablist" aria-label="Seções da ficha">
+          {tabs.map((tab, index) => {
+            const active = selectedTab === tab.id;
+            const classes = [
+              'tab-option', 'item',
+              active && 'active',
+              index === 0 && 'first-tab',
+              index === tabs.length - 1 && 'no-border-on-last-tab',
+              tab.iconClass && 'icon-start',
+            ].filter(Boolean).join(' ');
             return (
               <button
                 key={tab.id}
                 type="button"
                 role="tab"
                 aria-selected={active}
-                className={`tab-option item${active ? ' active' : ''}`}
+                tabIndex={active ? 0 : -1}
+                className={classes}
                 data-tab={tab.id}
-                onClick={() => {
-                  onSelectTab(tab.id);
+                data-tab-id={tab.id}
+                title={tab.title}
+                onClick={() => onSelectTab(tab.id)}
+                onKeyDown={(e) => {
+                  const delta = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1
+                    : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+                  if (!delta) return;
+                  e.preventDefault();
+                  const nextIndex = (index + delta + tabs.length) % tabs.length;
+                  const nextTab = tabs[nextIndex];
+                  if (!nextTab) return;
+                  onSelectTab(nextTab.id);
+                  e.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[nextIndex]?.focus();
                 }}
               >
-                <i className={tab.icon} />
-                <span className="tab-title">{tab.label}</span>
-              </button>
-            );
-          })}
-          {customTabs.map((tab) => {
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                className={`tab-option item${active ? ' active' : ''}`}
-                data-tab={tab.id}
-                onClick={() => {
-                  onSelectTab(tab.id);
-                }}
-              >
-                {tab.iconClass && <i className={tab.iconClass} />}
+                {tab.iconClass && <i className={`tab-icon ${tab.iconClass}`} aria-hidden="true" />}
                 <span className="tab-title">{tab.title}</span>
               </button>
             );
           })}
-        </nav>
+        </div>
       </div>
     </header>
   );
