@@ -1,3 +1,4 @@
+import { npcGearRows, type NpcGearSort } from './npc-gear';
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
 import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
 import { splitModifier } from '../adapter';
@@ -115,6 +116,8 @@ function NpcSheetInstance({
   const [activeTab, setActiveTab] = useState<NpcTabId>('statblock');
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
   const [search, setSearch] = useState('');
+  const [gearSearch, setGearSearch] = useState('');
+  const [gearSort, setGearSort] = useState<NpcGearSort>('name');
   const headerRef = useRef<HTMLElement>(null);
   const [hpInput, setHpInput] = useState<string | null>(null);
   const [hpEdit, setHpEdit] = useState<{ kind: 'max' | 'temp'; text: string } | null>(null);
@@ -155,6 +158,7 @@ function NpcSheetInstance({
   }, [api, monsterId, providedBlock]);
 
   const creature = loadedBlock?.creature ?? null;
+  const gearRows = npcGearRows(creature?.gear ?? [], gearSearch, gearSort);
   const abilityLayout = useCharacterAbilityLayout(headerRef, ABILITIES.length, creature !== null);
   const spells = loadedBlock?.spells ?? [];
   const defenses = loadedBlock?.defenses;
@@ -805,24 +809,33 @@ function NpcSheetInstance({
 
                 {activeTab === 'inventory' && (
                   <div className="tidy-tab active" data-tab="inventory">
+                    <div className="action-bar flexrow" style={{ gap: '0.5rem' }}>
+                      <div className="search-container flex1">
+                        <i className="fas fa-search" />
+                        <input type="search" className="search uninput" aria-label="Buscar equipamento" placeholder="Filtrar equipamento…" value={gearSearch} onChange={e => setGearSearch(e.target.value)} />
+                      </div>
+                      <select aria-label="Ordenar equipamento" value={gearSort} onChange={e => setGearSort(e.target.value === 'quantity' ? 'quantity' : 'name')}>
+                        <option value="name">Nome</option><option value="quantity">Quantidade</option>
+                      </select>
+                    </div>
                     <div className="tab-content">
                       <section className="tidy-table">
                         <header className="tidy-table-header-row theme-dark">
                           <div className="tidy-table-header-cell header-label-cell primary">
                             <h3>Equipamento</h3>
-                            <span className="table-header-count">{creature.gear?.length ?? 0}</span>
+                            <span className="table-header-count">{gearRows.length}/{creature.gear?.length ?? 0}</span>
                           </div>
                         </header>
                         <div className="item-table-body">
-                          {!creature.gear || creature.gear.length === 0 ? (
+                          {gearRows.length === 0 ? (
                             <div className="empty-state-container" style={{ padding: '1rem' }}>
                               <span className="color-text-lighter font-default-medium">
-                                Nenhum equipamento listado no bloco.
+                                {creature.gear?.length ? 'Nenhum equipamento encontrado.' : 'Nenhum equipamento listado no bloco.'}
                               </span>
                             </div>
                           ) : (
-                            creature.gear.map((item, idx) => (
-                              <div key={`${item.name}-${idx}`} className="tidy-table-row flexrow" style={{ padding: '0.4rem 0.65rem' }}>
+                            gearRows.map(({ item, index }) => (
+                              <div key={`${item.name}-${index}`} className="tidy-table-row flexrow" style={{ padding: '0.4rem 0.65rem' }}>
                                 <span className="font-label-medium color-text-default flex1">{item.name}</span>
                                 <span className="font-data-medium color-text-lighter">×{item.quantity ?? 1}</span>
                               </div>
