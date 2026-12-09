@@ -46,3 +46,32 @@ describe('upstream character header structure', () => {
     expect(css).not.toContain('.sheet-header .actor-details-name-row {');
   });
 });
+
+describe('native character tab strip and vitals', () => {
+  const header = source('./TidyHeader.tsx');
+  it('shares one tab strip for built-in and extension tabs with native styling', () => {
+    expect(header).toContain('...customTabs]');
+    expect(header).toContain('data-tab-id={tab.id}');
+    expect(header).toContain("'first-tab'");
+    expect(header).toContain("'no-border-on-last-tab'");
+    expect(header).toContain("'icon-start'");
+    expect(header).toContain('tab-icon');
+  });
+  it('uses roving focus and wraparound arrow-key navigation', () => {
+    expect(header).toContain('tabIndex={active ? 0 : -1}');
+    expect(header).toContain("e.key === 'ArrowRight' || e.key === 'ArrowDown'");
+    expect(header).toContain("e.key === 'ArrowLeft' || e.key === 'ArrowUp'");
+    expect(header).toContain('(index + delta + tabs.length) % tabs.length');
+    expect(header).toContain("if (selectedTab !== activeTab) onSelectTab(selectedTab)");
+    expect(header).toContain('if (!nextTab) return');
+  });
+  it('retains host permission checks and native bounded death save adjustments', () => {
+    expect(header).toContain('if (canEdit && ctx.isGm) void actions.resetDeathSaves()');
+    expect(header).toContain('Math.max(0, character.deathSaves.failures - 1)');
+    expect(header).toContain('Math.min(3, character.deathSaves.failures + 1)');
+    expect(header).toContain('Math.max(0, character.deathSaves.successes - 1)');
+    expect(header).toContain('Math.min(3, character.deathSaves.successes + 1)');
+    expect(header).toContain('exhaustionBarFocused && canEdit && ctx.api.config.showExhaustionBar');
+    expect(header).toContain('aria-pressed={i === ctx.exhaustion}');
+  });
+});
