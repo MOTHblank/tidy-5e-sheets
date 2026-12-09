@@ -2,6 +2,7 @@ import {
   type ReactNode,
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -16,6 +17,20 @@ export interface TidyTooltipProps {
   children: ReactNode;
 }
 
+export function getTooltipPosition(
+  trigger: Pick<DOMRect, 'left' | 'top' | 'bottom' | 'width'>,
+  tip: Pick<DOMRect, 'width' | 'height'>,
+  viewportWidth: number,
+  viewportHeight: number,
+): { left: number; top: number } {
+  const gap = 8;
+  const left = Math.max(gap, Math.min(trigger.left + (trigger.width - tip.width) / 2, viewportWidth - tip.width - gap));
+  const above = trigger.top - tip.height - gap;
+  const below = trigger.bottom + gap;
+  const preferred = above >= gap ? above : below;
+  return { left, top: Math.max(gap, Math.min(preferred, viewportHeight - tip.height - gap)) };
+}
+
 /**
  * Portal-rendered Quadrone tooltip with hover/focus triggers and viewport clamping.
  */
@@ -26,6 +41,9 @@ export function TidyTooltip({
   disabled = false,
   children,
 }: TidyTooltipProps) {
+  const tooltipId = useId();
+  const hovered = useRef(false);
+  const focused = useRef(false);
   const [open, setOpen] = useState(false);
   const [coords, setCoords] = useState<{ left: number; top: number }>({ left: 0, top: 0 });
   const triggerRef = useRef<HTMLSpanElement | null>(null);
@@ -43,6 +61,7 @@ export function TidyTooltip({
     if (disabled) return;
     clearTimer();
     timerRef.current = window.setTimeout(() => {
+      timerRef.current = null;
       setOpen(true);
     }, delayMs);
   }, [clearTimer, delayMs, disabled]);
@@ -53,31 +72,58 @@ export function TidyTooltip({
   }, [clearTimer]);
 
   useEffect(() => clearTimer, [clearTimer]);
+  useEffect(() => {
+    if (disabled) hide();
+  }, [disabled, hide]);
 
   useLayoutEffect(() => {
-    if (!open || !triggerRef.current || !tooltipRef.current) return;
-    const triggerRect = triggerRef.current.getBoundingClientRect();
-    const tipRect = tooltipRef.current.getBoundingClientRect();
-    const left = Math.max(
-      8,
-      Math.min(
-        triggerRect.left + triggerRect.width / 2 - tipRect.width / 2,
-        window.innerWidth - tipRect.width - 8,
-      ),
-    );
-    const spaceAbove = triggerRect.top - tipRect.height - 8;
-    const top = spaceAbove >= 8 ? spaceAbove : triggerRect.bottom + 8;
-    setCoords({ left, top });
-  }, [open, content]);
+    if (!open || disabled) return;
+    const trigger = triggerRef.current;
+    const tip = tooltipRef.current;
+    if (!trigger || !tip) return;
+    const reposition = () => {
+      const next = getTooltipPosition(trigger.getBoundingClientRect(), tip.getBoundingClientRect(), window.innerWidth, window.innerHeight);
+      setCoords((prev) => prev.left === next.left && prev.top === next.top ? prev : next);
+    };
+    reposition();
+    window.addEventListener('resize', reposition);
+    window.addEventListener('scroll', reposition, true);
+    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(reposition);
+    observer?.observe(trigger);
+    observer?.observe(tip);
+    return () => {
+      window.removeEventListener('resize', reposition);
+      window.removeEventListener('scroll', reposition, true);
+      observer?.disconnect();
+    };
+  }, [open, disabled]);
+
+  useEffect(() => {
+    if (!open || disabled) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || document.querySelector('.floating-context-menu[role="menu"]')) return;
+      if (triggerRef.current?.contains(document.activeElement)) {
+        event.preventDefault();
+        hide();
+      }
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [open, disabled, hide]);
 
   return (
     <span
       ref={triggerRef}
       style={{ display: 'inline-flex', alignItems: 'center' }}
-      onMouseEnter={show}
-      onMouseLeave={hide}
-      onFocus={show}
-      onBlur={hide}
+      aria-describedby={open && !disabled ? tooltipId : undefined}
+      onMouseEnter={() => { hovered.current = true; show(); }}
+      onMouseLeave={() => { hovered.current = false; if (!focused.current) hide(); }}
+      onFocus={() => { focused.current = true; show(); }}
+      onBlur={(event) => {
+        if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
+        focused.current = false;
+        if (!hovered.current) hide();
+      }}
     >
       {children}
       {open &&
@@ -86,6 +132,7 @@ export function TidyTooltip({
         createPortal(
           <div
             ref={tooltipRef}
+            id={tooltipId}
             role="tooltip"
             className={`tidy5e-sheet tidy-tooltip themed ${theme}`}
             style={{
@@ -93,7 +140,9 @@ export function TidyTooltip({
               left: `${coords.left}px`,
               top: `${coords.top}px`,
               zIndex: 9998,
-              maxWidth: '22rem',
+              maxWidth: 'min(22rem, calc(100vw - 16px))',
+              maxHeight: 'calc(100vh - 16px)',
+              overflow: 'hidden',
               padding: '0.55rem 0.75rem',
               borderRadius: '6px',
               pointerEvents: 'none',
