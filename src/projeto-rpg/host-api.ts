@@ -684,6 +684,10 @@ export type ProjetoRpgIntent =
   | { kind: 'container.move'; data: { characterId: string; containerId: string; destinationId: InventoryLocation } }
   | { kind: 'container.transfer'; data: { characterId: string; instanceId: string; sourceId: InventoryLocation; destinationId: InventoryLocation; quantity: number; expectedQuantity: number } }
   | { kind: 'container.coins'; data: { characterId: string; sourceId: InventoryLocation; destinationId: InventoryLocation; coin: keyof Currency; quantity: number; expectedQuantity: number } }
+  | { kind: 'faction.create'; data: { name: string; motto: string; description: string; members: readonly { characterId: string; rank: string; renown: number }[] } }
+  | { kind: 'faction.update'; data: { factionId: string; expectedRevision: number; name: string; motto: string; description: string; members: readonly { characterId: string; rank: string; renown: number }[] } }
+  | { kind: 'faction.remove'; data: { factionId: string; expectedRevision: number } }
+  | { kind: 'faction.relation'; data: { factionId: string; otherId: string; expectedRevision: number; otherExpectedRevision: number; relation: 'allied' | 'neutral' | 'hostile' | null } }
   | { kind: 'vehicle.create'; data: { itemId: string; name: string } }
   | { kind: 'vehicle.update'; data: { vehicleId: string; expectedRevision: number; name: string; description: string; occupants: readonly { characterId: string; role: 'crew' | 'passenger'; station: string }[]; hiredCrew: number } }
   | { kind: 'vehicle.remove'; data: { vehicleId: string; expectedRevision: number } }

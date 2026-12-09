@@ -14,11 +14,15 @@ export interface TidyFactionSheetProps {
   isGm?: boolean;
   onOpenMember?: (memberId: string) => void;
   onRemoveMember?: (memberId: string) => void;
+  /** Authoritative editing controls supplied by the host. */
+  managementPanel?: ReactNode;
+  /** Read-only or editable diplomatic relationships. */
+  relationshipsPanel?: ReactNode;
   onClose: () => void;
   api?: ProjetoRpgTidyApi;
 }
 
-type FactionTabId = 'members' | 'description' | (string & {});
+type FactionTabId = 'members' | 'description' | 'relationships' | (string & {});
 
 /**
  * React port of `Tidy5eFactionSheetQuadrone` (`FactionSheet.svelte`).
@@ -34,10 +38,13 @@ function FactionSheetInstance({
   isGm = false,
   onOpenMember,
   onRemoveMember,
+  managementPanel,
+  relationshipsPanel,
   onClose,
   api = tidy5eProjetoRpgApi,
 }: TidyFactionSheetProps) {
   const [activeTab, setActiveTab] = useState<FactionTabId>('members');
+  const visibleTab = activeTab === 'relationships' && relationshipsPanel == null ? 'members' : activeTab;
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
   const { openMenu } = useTidyContextMenu();
   useTidyTheme({ id: faction.id, documentName: 'Actor', type: 'faction' });
@@ -85,8 +92,8 @@ function FactionSheetInstance({
             <button
               type="button"
               role="tab"
-              aria-selected={activeTab === 'members'}
-              className={`item${activeTab === 'members' ? ' active' : ''}`}
+              aria-selected={visibleTab === 'members'}
+              className={`item${visibleTab === 'members' ? ' active' : ''}`}
               onClick={() => {
                 setActiveTab('members');
               }}
@@ -97,8 +104,8 @@ function FactionSheetInstance({
             <button
               type="button"
               role="tab"
-              aria-selected={activeTab === 'description'}
-              className={`item${activeTab === 'description' ? ' active' : ''}`}
+              aria-selected={visibleTab === 'description'}
+              className={`item${visibleTab === 'description' ? ' active' : ''}`}
               onClick={() => {
                 setActiveTab('description');
               }}
@@ -106,6 +113,14 @@ function FactionSheetInstance({
               <i className="fas fa-book-open" />
               <span className="tab-title">Descrição</span>
             </button>
+            {relationshipsPanel != null && (
+              <button type="button" role="tab" aria-selected={visibleTab === 'relationships'}
+                className={`item${visibleTab === 'relationships' ? ' active' : ''}`}
+                onClick={() => setActiveTab('relationships')}>
+                <i className="fas fa-handshake" />
+                <span className="tab-title">Relações</span>
+              </button>
+            )}
             {customTabs.map((tab) => (
               <button
                 key={tab.id}
@@ -128,7 +143,7 @@ function FactionSheetInstance({
       <div className="sheet-body">
         <div className="main-content">
           <div className="tidy-tab-contents">
-            {activeTab === 'members' && (
+            {visibleTab === 'members' && (
               <div className="tidy-tab active" data-tab="members">
                 <div className="tab-content">
                   <section className="tidy-table">
@@ -192,11 +207,12 @@ function FactionSheetInstance({
                       )}
                     </div>
                   </section>
+                  {isGm && managementPanel != null && <div className="tidy5e-embedded-panel">{managementPanel}</div>}
                 </div>
               </div>
             )}
 
-            {activeTab === 'description' && (
+            {visibleTab === 'description' && (
               <div className="tidy-tab active" data-tab="description">
                 <div className="tab-content">
                   <p className="font-default-longform color-text-default" style={{ whiteSpace: 'pre-wrap' }}>
@@ -205,6 +221,12 @@ function FactionSheetInstance({
                       : 'Sem descrição da facção.'}
                   </p>
                 </div>
+              </div>
+            )}
+
+            {visibleTab === 'relationships' && relationshipsPanel != null && (
+              <div className="tidy-tab active" data-tab="relationships">
+                <div className="tab-content">{relationshipsPanel}</div>
               </div>
             )}
 

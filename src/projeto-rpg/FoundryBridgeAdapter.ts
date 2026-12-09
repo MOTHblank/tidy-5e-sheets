@@ -136,6 +136,11 @@ export class FoundryBridgeAdapter {
     return this.dispatch({ kind: 'journal.remove', data: { characterId, entryId, expectedRevision } });
   }
 
+  /** Host-owned faction management; the Host validates revisions and permissions. */
+  mutateFaction(intent: Extract<ProjetoRpgIntent, { kind: 'faction.create' | 'faction.update' | 'faction.remove' | 'faction.relation' }>): Promise<string | null> {
+    return this.dispatch(intent);
+  }
+
   /** Host-owned vessel management. */
   mutateVehicle(intent: Extract<ProjetoRpgIntent, { kind: 'vehicle.create' | 'vehicle.update' | 'vehicle.remove' | 'vehicle.hp' | 'vehicle.transfer' | 'vehicle.coins' }>): Promise<string | null> {
     return this.dispatch(intent);
