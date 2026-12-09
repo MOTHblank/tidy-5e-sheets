@@ -240,15 +240,15 @@ export function createDefaultRoller(
  */
 function parseDeltaOrAbsolute(raw: string, current: number): { delta: number } | null {
   const trimmed = raw.trim();
-  if (trimmed === '') return null;
+  if (!/^[+-]?\d+$/.test(trimmed)) return null;
   if (trimmed.startsWith('+') || trimmed.startsWith('-')) {
-    const parsed = Number.parseInt(trimmed, 10);
-    if (!Number.isFinite(parsed)) return null;
+    const parsed = Number(trimmed);
+    if (!Number.isSafeInteger(parsed)) return null;
     return { delta: parsed };
   }
-  const target = Number.parseInt(trimmed, 10);
-  if (!Number.isFinite(target) || target < 0) return null;
-  return { delta: target - current };
+  const target = Number(trimmed);
+  if (!Number.isSafeInteger(target) || target < 0) return null;
+  return Number.isSafeInteger(target - current) ? { delta: target - current } : null;
 }
 
 export function createTidyActions(params: {
@@ -295,7 +295,13 @@ export function createTidyActions(params: {
     applyHpValue: async (rawInput) => {
       const current = currentHitPoints(sheet.hpMax.total, character.hp);
       const parsed = parseDeltaOrAbsolute(rawInput, current);
-      if (!parsed || parsed.delta === 0) return null;
+      if (rawInput.trim() === '') return null;
+      if (!parsed) {
+        const error = 'Informe um número inteiro válido de pontos de vida.';
+        onError(error);
+        return error;
+      }
+      if (parsed.delta === 0) return null;
       if (parsed.delta < 0) {
         return run(adapter.changeHitPoints(characterId, 'damage', Math.abs(parsed.delta)));
       }
@@ -305,15 +311,12 @@ export function createTidyActions(params: {
     applyTempHp: async (rawInput) => {
       const trimmed = rawInput.trim();
       if (trimmed === '') return null;
-      let nextTemp: number;
-      if (trimmed.startsWith('+') || trimmed.startsWith('-')) {
-        const delta = Number.parseInt(trimmed, 10);
-        if (!Number.isFinite(delta)) return null;
-        nextTemp = Math.max(0, character.hp.temp + delta);
-      } else {
-        const parsed = Number.parseInt(trimmed, 10);
-        if (!Number.isFinite(parsed) || parsed < 0) return null;
-        nextTemp = parsed;
+      const parsed = /^[+-]?\d+$/.test(trimmed) ? Number(trimmed) : NaN;
+      const nextTemp = /^[+-]/.test(trimmed) ? Math.max(0, character.hp.temp + parsed) : parsed;
+      if (!Number.isSafeInteger(parsed) || !Number.isSafeInteger(nextTemp) || nextTemp < 0) {
+        const error = 'Informe um número inteiro válido de pontos de vida temporários.';
+        onError(error);
+        return error;
       }
       return run(adapter.changeHitPoints(characterId, 'temp', nextTemp));
     },

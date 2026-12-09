@@ -11,7 +11,7 @@
       "import": "./dist-projeto-rpg/tidy-5e-projeto-rpg.js"
     },
     "./styles.css": "./dist-projeto-rpg/tidy-5e-projeto-rpg.css",
-    "./foundry-bridge.css": "./src/css/foundry-bridge.css"
+    "./foundry-bridge.css": "./dist-projeto-rpg/tidy-5e-projeto-rpg.css"
   },
   "files": [
     "dist-projeto-rpg",

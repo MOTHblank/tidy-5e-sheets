@@ -86,10 +86,16 @@ export class FoundryBridgeAdapter {
   }
 
   async dispatch(intent: ProjetoRpgIntent): Promise<string | null> {
-    const res = await this.bridge.sendIntent(intent);
+    let res: Awaited<ReturnType<ProjetoRpgHostBridge['sendIntent']>>;
+    try {
+      res = await this.bridge.sendIntent(intent);
+    } catch (error) {
+      return error instanceof Error ? error.message : String(error);
+    }
     if (!res.ok) return res.error.message;
     const outcome = res.value;
     if ('status' in outcome) {
+      if (outcome.status === 'pending_gm') return 'Ação pendente de aprovação do Mestre.';
       return outcome.status === 'rejected' ? (outcome.message ?? 'Ação recusada pelo Host.') : null;
     }
     if (!outcome.accepted) return outcome.reason ?? 'Ação recusada pelo Host.';
