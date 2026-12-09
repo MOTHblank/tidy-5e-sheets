@@ -1,3 +1,5 @@
+import { RowActionsColumn } from '../components/RowActionsColumn';
+import { resolveRowActions, getRowActionWidthRems, INVENTORY_ROW_ACTIONS } from '../features/row-actions';
 import { SheetPins } from '../components/SheetPins';
 import { ActorInventoryFooter } from '../components/ActorInventoryFooter';
 import { FavoriteAction, ItemsActionBar, TidyItemRow, TidyItemTable, matchesItem, sortItems, useItemTableControls, type ItemTableControls, type ItemColumn } from '../components/TidyItemTable';
@@ -93,8 +95,12 @@ export function InventoryTables({ ctx, controls, sections }: { ctx: TidyCharacte
   if (sheet.inventoryLoad) columns.push({ key: 'weight', label: 'Peso (lb)', widthRems: 5, priority: 1 });
   return <>
     {sections.map(section => {
-      // Reserve space for the actual maximum number of visible row actions.
-      const actionWidth = Math.max(...section.rows.map(line => 1 + Number(slots.inventoryItemSheet !== undefined) + Number(canEdit) * (1 + Number(line.scroll?.spell != null) + Number(line.use !== undefined && slots.itemUseForm !== undefined) + Number(canEquip(line)) + Number(line.requiresAttunement)))) * 1.75;
+      const rowKeys = (line: InventoryLine) => resolveRowActions(INVENTORY_ROW_ACTIONS, {
+        editable: canEdit, inspect: slots.inventoryItemSheet !== undefined,
+        read: line.scroll?.spell != null, use: line.use !== undefined && slots.itemUseForm !== undefined,
+        equip: canEquip(line), attune: line.requiresAttunement,
+      });
+      const actionWidth = getRowActionWidthRems(section.rows, rowKeys);
       return <TidyItemTable key={section.key} sectionKey={section.key} title={section.title} rows={section.rows} columns={columns} actionWidthRems={actionWidth} controls={controls}
         renderRow={(line, visible) => {
           const favKey = 'item:' + line.instanceId;
@@ -147,78 +153,15 @@ export function InventoryTables({ ctx, controls, sections }: { ctx: TidyCharacte
             } : undefined}
             state={line.requiresAttunement ? <i title={line.attuned ? 'Sintonizado' : 'Não sintonizado'} className={`item-state-indicator ${line.attuned ? 'fas fa-sun color-icon-theme-highlight highlighted' : 'far fa-sun color-text-lightest'}`} /> : line.equipped ? <i className="fa-solid fa-hand-fist equip-icon color-text-lightest item-state-indicator" title="Equipado" /> : undefined}
             columns={visible} actionWidthRems={actionWidth} cell={key => key === 'quantity' ? quantity : <span className="font-data-small" title={line.unitWeight === undefined ? 'Peso não informado' : `${formatWeight(line.unitWeight)} lb por unidade`}>{line.totalWeight === undefined ? '—' : formatWeight(line.totalWeight)}</span>}
-            actions={<><FavoriteAction active={ctx.favorites.has(favKey)} toggle={() => ctx.toggleFavorite(favKey)} />
-              {inspect && <button type="button" className="button button-borderless button-icon-only" aria-label="Abrir ficha do item" onClick={inspect}><i className="fas fa-edit" /></button>}
-                                {canEdit && line.scroll?.spell != null && (
-                                  <button
-                                    type="button"
-                                    className="button button-borderless button-icon-only"
-                                    title="Ler pergaminho"
-                                    aria-label="ler"
-                                    onClick={() => {
-                                      void actions.readItem(line.instanceId);
-                                    }}
-                                  >
-                                    <i className="fas fa-scroll color-text-gold" />
-                                  </button>
-                                )}
-                                {canEdit && line.use !== undefined && slots.itemUseForm !== undefined && (
-                                  <button
-                                    type="button"
-                                    className="button button-borderless button-icon-only"
-                                    title="Usar item"
-                                    aria-label="usar"
-                                    onClick={() => {
-                                      setUsingId(usingId === line.instanceId ? null : line.instanceId);
-                                    }}
-                                  >
-                                    <i className={`fas fa-bolt ${usingId === line.instanceId ? 'color-text-gold' : 'color-text-lightest'}`} />
-                                  </button>
-                                )}
-                                {canEdit && canEquip(line) && (
-                                  <button
-                                    type="button"
-                                    role="checkbox"
-                                    aria-checked={line.equipped}
-                                    className="button button-borderless button-icon-only"
-                                    title={line.equipped ? 'Desequipar' : 'Equipar'}
-                                    aria-label="equipado"
-                                    onClick={() => {
-                                      void actions.toggleEquip(line.instanceId, !line.equipped);
-                                    }}
-                                  >
-                                    <i className={`fas fa-shield-alt ${line.equipped ? 'color-text-gold' : 'color-text-lightest'}`} />
-                                  </button>
-                                )}
-                                {canEdit && line.requiresAttunement && (
-                                  <button
-                                    type="button"
-                                    role="checkbox"
-                                    aria-checked={line.attuned}
-                                    className="button button-borderless button-icon-only"
-                                    title={line.attuned ? 'Encerrar sintonia' : 'Sintonizar'}
-                                    aria-label="sintonizado"
-                                    onClick={() => {
-                                      void actions.toggleAttune(line.instanceId, !line.attuned);
-                                    }}
-                                  >
-                                    <i className={`fas fa-sun ${line.attuned ? 'color-text-gold' : 'color-text-lightest'}`} />
-                                  </button>
-                                )}
-                                {canEdit && (
-                                  <button
-                                    type="button"
-                                    className="button button-borderless button-icon-only"
-                                    title="Remover item"
-                                    aria-label="Remover item"
-                                    onClick={() => {
-                                      void actions.removeItem(line.instanceId);
-                                    }}
-                                  >
-                                    <i className="fas fa-trash color-text-lighter" />
-                                  </button>
-                                )}
-            </>}
+            actions={<RowActionsColumn keys={rowKeys(line)} renderers={{
+              favorite: () => <FavoriteAction active={ctx.favorites.has(favKey)} toggle={() => ctx.toggleFavorite(favKey)} />,
+              inspect: () => <button type="button" className="button button-borderless button-icon-only" aria-label="Abrir ficha do item" onClick={inspect}><i className="fas fa-edit" /></button>,
+              read: () => <button type="button" className="button button-borderless button-icon-only" title="Ler pergaminho" aria-label="ler" onClick={() => { void actions.readItem(line.instanceId); }}><i className="fas fa-scroll color-text-gold" /></button>,
+              use: () => <button type="button" className="button button-borderless button-icon-only" title="Usar item" aria-label="usar" onClick={() => setUsingId(previous => previous === line.instanceId ? null : line.instanceId)}><i className={`fas fa-bolt ${usingId === line.instanceId ? 'color-text-gold' : 'color-text-lightest'}`} /></button>,
+              equip: () => <button type="button" role="checkbox" aria-checked={line.equipped} className="button button-borderless button-icon-only" title={line.equipped ? 'Desequipar' : 'Equipar'} aria-label="equipado" onClick={() => { void actions.toggleEquip(line.instanceId, !line.equipped); }}><i className={`fas fa-shield-alt ${line.equipped ? 'color-text-gold' : 'color-text-lightest'}`} /></button>,
+              attune: () => <button type="button" role="checkbox" aria-checked={line.attuned} className="button button-borderless button-icon-only" title={line.attuned ? 'Encerrar sintonia' : 'Sintonizar'} aria-label="sintonizado" onClick={() => { void actions.toggleAttune(line.instanceId, !line.attuned); }}><i className={`fas fa-sun ${line.attuned ? 'color-text-gold' : 'color-text-lightest'}`} /></button>,
+              remove: () => <button type="button" className="button button-borderless button-icon-only" title="Remover item" aria-label="Remover item" onClick={() => { void actions.removeItem(line.instanceId); }}><i className="fas fa-trash color-text-lighter" /></button>,
+            }} />}
             afterRow={<>
                             {/* Charges, Item Spells & Item Use controls when applicable */}
                             {canEdit &&
