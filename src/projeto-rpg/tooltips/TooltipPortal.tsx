@@ -134,7 +134,7 @@ export function TidyTooltip({
             ref={tooltipRef}
             id={tooltipId}
             role="tooltip"
-            className={`tidy5e-sheet tidy-tooltip themed ${theme}`}
+            className={`tidy5e-sheet application tooltip tidy-tooltip themed ${theme}`}
             style={{
               position: 'fixed',
               left: `${coords.left}px`,
@@ -143,13 +143,7 @@ export function TidyTooltip({
               maxWidth: 'min(22rem, calc(100vw - 16px))',
               maxHeight: 'calc(100vh - 16px)',
               overflow: 'hidden',
-              padding: '0.55rem 0.75rem',
-              borderRadius: '6px',
               pointerEvents: 'none',
-              background: theme === 'theme-dark' ? '#1c1e24' : '#f5f1e8',
-              border: '1px solid var(--t5e-color-gold, #9f9275)',
-              boxShadow: '0 8px 24px rgba(0, 0, 0, 0.5)',
-              color: theme === 'theme-dark' ? '#e5e7ee' : '#1f2023',
             }}
           >
             {content}

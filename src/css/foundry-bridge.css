@@ -1061,3 +1061,115 @@
   gap: var(--t5e-size-1x);
   flex-wrap: wrap;
 }
+
+/* Dialogs are compact applications, not full-size actor sheets. */
+.tidy5e-sheet.application.quadrone.dialog {
+  width: min(32rem, calc(100vw - 2rem));
+  height: auto;
+  min-width: 0;
+  min-height: 0;
+  max-height: min(90vh, calc(100vh - 2rem));
+}
+.tidy5e-sheet.application.quadrone.dialog.tidy-sheet-settings {
+  width: min(52rem, calc(100vw - 2rem));
+}
+.tidy5e-sheet.application.quadrone.dialog > .window-content {
+  flex: 0 1 auto;
+}
+.tidy5e-sheet.application.quadrone.dialog .dialog-content-container {
+  padding-block: var(--t5e-size-3x);
+  gap: var(--t5e-size-3x);
+}
+.tidy5e-sheet.application.quadrone.dialog .button-bar {
+  flex: 0 0 auto;
+  padding-block: var(--t5e-size-2x) var(--t5e-size-4x);
+}
+.tidy5e-sheet.application.quadrone.dialog :is(.dialog-text-field, .dialog-textarea) {
+  width: 100%;
+  min-width: 0;
+}
+.tidy5e-sheet.application.quadrone.dialog .dialog-textarea {
+  resize: vertical;
+  font-family: var(--t5e-font-family-longform);
+}
+.tidy5e-sheet.application.quadrone.dialog .settings-layout {
+  grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr);
+  grid-template-areas: 'nav body';
+  grid-template-rows: auto;
+  min-height: 0;
+}
+.tidy5e-sheet.application.quadrone.dialog .settings-layout .settings-pane {
+  padding: var(--t5e-size-3x);
+  min-width: 0;
+}
+.tidy5e-sheet.application.quadrone.dialog .settings-form-section {
+  padding: var(--t5e-size-3x);
+  border: var(--t5e-size-1) solid var(--t5e-component-field-border);
+  border-radius: var(--t5e-size-1x);
+  background: var(--t5e-component-card-default);
+}
+@media (max-width: 560px) {
+  .tidy5e-sheet.application.quadrone.dialog .settings-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'nav' 'body';
+  }
+  .tidy5e-sheet.application.quadrone.dialog .settings-layout .nav-tab-list {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}
+
+/* The portal cannot use Foundry's global #context-menu singleton. It shares
+ * the native menu selectors and only adds keyboard/button-specific behavior. */
+.tidy5e-sheet.floating-context-menu {
+  box-sizing: border-box;
+  font: var(--t5e-font-default-medium);
+  min-width: min(11.25rem, calc(100vw - 16px));
+  overscroll-behavior: contain;
+}
+.tidy5e-sheet.floating-context-menu .context-group + .context-group {
+  border-block-start: var(--t5e-size-1) solid var(--t5e-component-card-lighter);
+}
+.tidy5e-sheet.floating-context-menu button.context-item {
+  width: calc(100% - 2 * var(--t5e-size-1x));
+  text-align: start;
+  color: var(--t5e-color-text-default);
+  white-space: normal;
+}
+.tidy5e-sheet.floating-context-menu button.context-item i {
+  width: var(--t5e-size-4x);
+}
+.tidy5e-sheet.floating-context-menu button.context-item:focus-visible {
+  outline: var(--t5e-outline-field-focus);
+  background: var(--t5e-component-field-background-hover);
+}
+.tidy5e-sheet.floating-context-menu button.context-item.danger:not(:disabled) {
+  color: var(--t5e-color-text-warning, var(--t5e-color-palette-red-60));
+}
+.tidy5e-sheet.floating-context-menu button.context-item:disabled {
+  color: var(--t5e-color-text-disabled);
+  cursor: default;
+  background: none;
+  box-shadow: none;
+}
+.tidy5e-sheet.application.tooltip.tidy-tooltip {
+  box-sizing: border-box;
+  width: max-content;
+  min-width: 0;
+  min-height: 0;
+  padding: var(--t5e-size-2x) var(--t5e-size-3x);
+  background: var(--t5e-component-card-darker);
+  color: var(--t5e-color-text-default);
+  border: var(--t5e-size-1) solid var(--t5e-component-field-border);
+  border-radius: var(--t5e-size-1x);
+  box-shadow: var(--t5e-drop-shadow-card);
+  font: var(--t5e-font-default-medium);
+}
+.tidy5e-sheet.application.tooltip.tidy-tooltip .tooltip-list-row {
+  justify-content: space-between;
+  gap: var(--t5e-size-3x);
+}
+.tidy5e-sheet.application.tooltip.tidy-tooltip .container-capacity-tooltip .meter {
+  width: 100%;
+  margin-block-end: var(--t5e-size-1x);
+}

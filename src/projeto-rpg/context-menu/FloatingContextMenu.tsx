@@ -39,6 +39,14 @@ interface ContextMenuController {
   closeMenu: () => void;
 }
 
+export function getContextMenuPosition(x: number, y: number, width: number, height: number, viewportWidth: number, viewportHeight: number) {
+  const gap = 8;
+  return {
+    left: Math.max(gap, Math.min(x, viewportWidth - width - gap)),
+    top: Math.max(gap, Math.min(y, viewportHeight - height - gap)),
+  };
+}
+
 const ContextMenuContext = createContext<ContextMenuController | null>(null);
 let activeMenuCloser: (() => void) | undefined;
 
@@ -75,13 +83,20 @@ export function TidyContextMenuProvider({ children }: { children: ReactNode }) {
 
   useLayoutEffect(() => {
     if (!menu || !menuRef.current) return;
-    const rect = menuRef.current.getBoundingClientRect();
-    const maxLeft = Math.max(8, window.innerWidth - rect.width - 8);
-    const maxTop = Math.max(8, window.innerHeight - rect.height - 8);
-    setPos({
-      left: Math.min(menu.x, maxLeft),
-      top: Math.min(menu.y, maxTop),
-    });
+    const node = menuRef.current;
+    const reposition = () => {
+      const rect = node.getBoundingClientRect();
+      const next = getContextMenuPosition(menu.x, menu.y, rect.width, rect.height, window.innerWidth, window.innerHeight);
+      setPos((prev) => prev.left === next.left && prev.top === next.top ? prev : next);
+    };
+    reposition();
+    window.addEventListener('resize', reposition);
+    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(reposition);
+    observer?.observe(node);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', reposition);
+    };
   }, [menu]);
 
   useEffect(() => {
@@ -103,6 +118,9 @@ export function TidyContextMenuProvider({ children }: { children: ReactNode }) {
         e.stopImmediatePropagation();
         closeMenu();
         previousFocus.current?.focus();
+      } else if (e.key === 'Tab') {
+        closeMenu();
+        previousFocus.current?.focus();
       } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
         const buttons = Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>('button[role="menuitem"]:not(:disabled)') ?? []);
         if (!buttons.length) return;
@@ -118,11 +136,15 @@ export function TidyContextMenuProvider({ children }: { children: ReactNode }) {
     window.addEventListener('pointerdown', onPointerDown, true);
     menuRef.current?.querySelector<HTMLButtonElement>('button[role="menuitem"]:not(:disabled)')?.focus();
     window.addEventListener('keydown', onKeyDown, true);
-    window.addEventListener('scroll', closeMenu, true);
+    const onScroll = (event: Event) => {
+      if (event.target instanceof Node && menuRef.current?.contains(event.target)) return;
+      closeMenu();
+    };
+    window.addEventListener('scroll', onScroll, true);
     return () => {
       window.removeEventListener('pointerdown', onPointerDown, true);
       window.removeEventListener('keydown', onKeyDown, true);
-      window.removeEventListener('scroll', closeMenu, true);
+      window.removeEventListener('scroll', onScroll, true);
     };
   }, [menu, closeMenu]);
 
@@ -154,45 +176,22 @@ export function TidyContextMenuProvider({ children }: { children: ReactNode }) {
               left: `${pos.left}px`,
               top: `${pos.top}px`,
               zIndex: 9999,
-              minWidth: '12rem',
-              padding: '0.3rem 0',
-              borderRadius: '6px',
-              background: menu.theme === 'theme-dark' ? '#1c1e24' : '#f5f1e8',
-              border: '1px solid var(--t5e-color-gold, #9f9275)',
-              boxShadow: '0 10px 28px rgba(0, 0, 0, 0.55)',
+              maxWidth: 'calc(100vw - 16px)',
+              maxHeight: 'calc(100vh - 16px)',
             }}
           >
-            <ul className="unlist context-items">
+            <menu className="unlist context-items" role="presentation">
               {groups.map((group, gIdx) => (
-                <li key={`${group.name ?? 'default'}-${gIdx}`} role="none">
-                  {gIdx > 0 && (
-                    <hr
-                      style={{
-                        border: 'none',
-                        borderTop: '1px solid rgba(159, 146, 117, 0.28)',
-                        margin: '0.25rem 0.5rem',
-                      }}
-                    />
-                  )}
-                  <ul className="unlist">
+                <li key={`${group.name ?? 'default'}-${gIdx}`} className="context-group" role="none">
+                  <ol className="unlist" role="presentation">
                     {group.items.map((item) => (
                       <li key={item.id} role="none">
                         <button
                           type="button"
                           role="menuitem"
                           disabled={item.disabled}
-                          className={`unbutton context-item flexrow${item.danger ? ' danger' : ''}`}
-                          style={{
-                            width: '100%',
-                            padding: '0.35rem 0.75rem',
-                            gap: '0.5rem',
-                            textAlign: 'left',
-                            color: item.danger
-                              ? '#ff8a8a'
-                              : item.disabled
-                                ? 'var(--t5e-color-text-disabled, #7a7a7a)'
-                                : 'inherit',
-                          }}
+                          className={`context-item${item.danger ? ' danger' : ''}`}
+                          tabIndex={-1}
                           onClick={() => {
                             closeMenu();
                             previousFocus.current?.focus();
@@ -202,17 +201,17 @@ export function TidyContextMenuProvider({ children }: { children: ReactNode }) {
                           {item.icon && (
                             <i
                               className={item.icon}
-                              style={{ width: '1rem', textAlign: 'center', opacity: 0.85 }}
+                              aria-hidden="true"
                             />
                           )}
                           <span className="font-label-medium flex1">{item.label}</span>
                         </button>
                       </li>
                     ))}
-                  </ul>
+                  </ol>
                 </li>
               ))}
-            </ul>
+            </menu>
           </div>,
           document.body,
         )}
