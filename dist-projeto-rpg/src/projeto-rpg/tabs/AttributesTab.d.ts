@@ -1,8 +1,5 @@
 import type { TidyCharacterContext } from '../types';
-/**
- * 1-to-1 React port of `CharacterAttributesTab.svelte` — dedicated overview of
- * Abilities, Saves, Speeds, Senses, Defenses, Proficiencies, Weapon Masteries, and Pinned Cards.
- */
+/** CharacterAttributesTab.svelte / SavingThrowsCard.svelte, upstream f4e01c7daae07fd1c2fd3b0f3bcf578914a75835. */
 export declare function AttributesTab({ ctx }: {
     ctx: TidyCharacterContext;
 }): import("react").JSX.Element;
