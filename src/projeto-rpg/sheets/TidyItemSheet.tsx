@@ -20,6 +20,8 @@ export interface TidyItemSheetProps {
   /** Host-owned instance controls; the definition can remain read-only. */
   instancePanel?: ReactNode;
   onUseActivity?: (activityId: string) => void;
+  /** Optional row-level host controls (targets, resource costs, rolls). Independent of definition editing. */
+  renderActivityControls?: (activity: TidyItemActivity) => ReactNode;
   floating?: boolean;
   onClose: () => void;
   api?: ProjetoRpgTidyApi;
@@ -60,6 +62,7 @@ function ItemSheetInstance({
   onChange,
   instancePanel,
   onUseActivity,
+  renderActivityControls,
   floating = false,
   onClose,
   api = tidy5eProjetoRpgApi,
@@ -374,7 +377,7 @@ function ItemSheetInstance({
                                 e,
                                 buildActivityContextMenu({
                                   canEdit: unlocked,
-                                  onUse: onUseActivity ? () => onUseActivity(act.id) : undefined,
+                                  onUse: !renderActivityControls && onUseActivity ? () => onUseActivity(act.id) : undefined,
                                   onEdit: () => setActivityEdit({ entry: act }),
                                   onDelete: () => {
                                     if (unlocked && window.confirm('Remover esta atividade?')) onChange?.({ activities: (item.activities ?? []).filter(x => x.id !== act.id) });
@@ -395,7 +398,7 @@ function ItemSheetInstance({
                                 <button type="button" className="button button-small" onClick={() => { onChange?.({ activities: [...(item.activities ?? []), { ...act, id: crypto.randomUUID(), name: `${act.name} (cópia)` }] }); }} aria-label={`Duplicar ${act.name}`}>Duplicar</button>
                                 <button type="button" className="button button-small" onClick={() => { if (window.confirm('Remover esta atividade?')) onChange?.({ activities: (item.activities ?? []).filter(x => x.id !== act.id) }); }} aria-label={`Remover ${act.name}`}>Remover</button>
                               </>}
-                              {onUseActivity && (
+                              {!renderActivityControls && onUseActivity && (
                                 <button
                                   type="button"
                                   className="button button-primary button-small"
@@ -412,6 +415,7 @@ function ItemSheetInstance({
                                 {act.description}
                               </p>
                             )}
+                            {renderActivityControls?.(act)}
                           </div>
                         ))
                       )}
