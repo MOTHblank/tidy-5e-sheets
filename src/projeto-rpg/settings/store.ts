@@ -1,4 +1,5 @@
-import { useSyncExternalStore } from 'react';
+import { createContext, createElement, useContext, useMemo, useSyncExternalStore, type ReactNode } from 'react';
+import { scopedStorageKey, type PersistenceScope } from '../persistence-scope';
 import type {
   TidySettingKey,
   TidySettingsState,
@@ -65,8 +66,15 @@ export class TidySettingsStore {
   private state: TidySettingsState;
   private readonly listeners = new Set<Listener>();
 
-  constructor(storage?: TidySettingsStorage) {
-    this.storage = storage ?? (typeof globalThis.localStorage !== 'undefined' ? globalThis.localStorage : undefined);
+  private readonly storageKey: string;
+
+  constructor(storage?: TidySettingsStorage, scope?: PersistenceScope) {
+    this.storageKey = scope ? scopedStorageKey(SETTINGS_STORAGE_KEY, scope) : SETTINGS_STORAGE_KEY;
+    try {
+      this.storage = storage ?? globalThis.localStorage;
+    } catch {
+      this.storage = storage;
+    }
     this.state = this.load();
   }
 
@@ -117,7 +125,7 @@ export class TidySettingsStore {
 
   private load(): TidySettingsState {
     try {
-      const raw = this.storage?.getItem(SETTINGS_STORAGE_KEY);
+      const raw = this.storage?.getItem(this.storageKey);
       if (!raw) return { ...DEFAULT_TIDY_SETTINGS };
       const parsed: unknown = JSON.parse(raw);
       if (typeof parsed !== 'object' || parsed === null) {
@@ -134,7 +142,7 @@ export class TidySettingsStore {
 
   private persist(): void {
     try {
-      this.storage?.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(this.state));
+      this.storage?.setItem(this.storageKey, JSON.stringify(this.state));
     } catch {
       // Ignore storage quota errors
     }
@@ -149,22 +157,41 @@ export class TidySettingsStore {
 
 export const tidySettingsStore = TidySettingsStore.getInstance();
 
+const SettingsContext = createContext(tidySettingsStore);
+const scopedStores = new Map<string, TidySettingsStore>();
+
+export function TidySettingsScope({ scope, children }: { scope: PersistenceScope; children: ReactNode }) {
+  const { campaignId, playerId } = scope;
+  const store = useMemo(() => {
+    const key = scopedStorageKey(SETTINGS_STORAGE_KEY, { campaignId, playerId });
+    let existing = scopedStores.get(key);
+    if (!existing) {
+      existing = new TidySettingsStore(undefined, { campaignId, playerId });
+      scopedStores.set(key, existing);
+    }
+    return existing;
+  }, [campaignId, playerId]);
+  return createElement(SettingsContext.Provider, { value: store }, children);
+}
+
+export function useTidySettingsStore(): TidySettingsStore {
+  return useContext(SettingsContext);
+}
+
 export function useTidySettings(): TidySettingsState {
-  return useSyncExternalStore(
-    tidySettingsStore.subscribe,
-    tidySettingsStore.getSnapshot,
-    tidySettingsStore.getSnapshot,
-  );
+  const store = useTidySettingsStore();
+  return useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
 }
 
 export function useTidySetting<K extends TidySettingKey>(
   key: K,
 ): [TidySettingsState[K], (value: TidySettingsState[K]) => void] {
+  const store = useTidySettingsStore();
   const all = useTidySettings();
   return [
     all[key],
     (value) => {
-      tidySettingsStore.set(key, value);
+      store.set(key, value);
     },
   ];
 }
