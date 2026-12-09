@@ -326,9 +326,17 @@ export function createTidyActions(params: {
       return run(adapter.changeHitPoints(characterId, 'temp', nextTemp));
     },
 
-    applyTempMaxStub: () => {
-      return run(adapter.setTempMaxHpStub(characterId, 0));
+    applyMaxHp: async (rawInput) => {
+      const text = rawInput.trim();
+      const target = /^\d+$/.test(text) ? Number(text) : NaN;
+      if (!Number.isSafeInteger(target) || target < 1 || target > 100_000) {
+        const error = 'Informe um máximo de PV inteiro entre 1 e 100000.';
+        onError(error);
+        return error;
+      }
+      return run(adapter.addMaxHpAdjustment(characterId, target - sheet.hpMax.total));
     },
+    applyTempMaxStub: () => Promise.resolve(null),
 
     setExhaustion: async (level) => {
       const clamped = Math.max(0, Math.min(MAX_EXHAUSTION_LEVEL, Math.round(level)));

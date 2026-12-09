@@ -105,7 +105,9 @@ export interface TidySheetActions {
   remove: () => Promise<string | null>;
   applyHpValue: (rawInput: string) => Promise<string | null>;
   applyTempHp: (rawInput: string) => Promise<string | null>;
-  /** TODO(projeto_rpg): hp.change does not yet support tempmax overrides on characters. */
+  /** Adds a removable adjustment to reach the requested derived maximum. */
+  applyMaxHp: (rawInput: string) => Promise<string | null>;
+  /** @deprecated Use applyMaxHp. */
   applyTempMaxStub: () => Promise<string | null>;
   setExhaustion: (level: number) => Promise<string | null>;
   setHeroicInspiration: (value: boolean) => Promise<string | null>;

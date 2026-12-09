@@ -59,7 +59,7 @@ export function TidyHeader({
   // Temp HP / Temp Max overlay bar
   const [hpOverlayOpen, setHpOverlayOpen] = useState(false);
   const [tempDraft, setTempDraft] = useState(String(ctx.hp.temp));
-  const [tempMaxDraft, setTempMaxDraft] = useState('0');
+  const [tempMaxDraft, setTempMaxDraft] = useState(String(ctx.hp.max));
   const tempInputRef = useRef<HTMLInputElement | null>(null);
 
   // Exhaustion bar toggle
@@ -72,6 +72,7 @@ export function TidyHeader({
 
   const openHpOverlay = (): void => {
     setTempDraft(String(ctx.hp.temp));
+    setTempMaxDraft(String(ctx.hp.max));
     setHpOverlayOpen(true);
   };
 
@@ -709,26 +710,36 @@ export function TidyHeader({
 
               {hpOverlayOpen && (
                 <div className="hp-overlay-bar flexrow">
-                  <span className="font-label-medium color-text-gold">Max</span>
-                  <input
-                    type="text"
-                    className="hp-temp-input uninput"
-                    aria-label="PV máximo temporário (stub)"
-                    title="TODO: Temp Max ainda não suportado no protocolo"
-                    value={tempMaxDraft}
-                    onChange={(e) => {
-                      setTempMaxDraft(e.target.value);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        void actions.applyTempMaxStub();
-                        setHpOverlayOpen(false);
-                      } else if (e.key === 'Escape') {
-                        setHpOverlayOpen(false);
-                      }
-                    }}
-                  />
+                  {ctx.isGm && canEdit && (
+                    <>
+                      <span className="font-label-medium color-text-gold">Max</span>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        className="hp-temp-input uninput"
+                        aria-label="PV máximos"
+                        title="Cria um ajuste removível na aba Efeitos; não altera a ficha base."
+                        value={tempMaxDraft}
+                        onChange={(e) => { setTempMaxDraft(e.target.value); }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            void actions.applyMaxHp(tempMaxDraft).then((error) => { if (!error) setHpOverlayOpen(false); });
+                          } else if (e.key === 'Escape') {
+                            e.preventDefault();
+                            setHpOverlayOpen(false);
+                          }
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className="button-borderless button-icon-only"
+                        aria-label="Aplicar ajuste de PV máximos"
+                        title="Aplicar ajuste de PV máximos"
+                        onClick={() => { void actions.applyMaxHp(tempMaxDraft).then((error) => { if (!error) setHpOverlayOpen(false); }); }}
+                      ><i className="fas fa-check" /></button>
+                    </>
+                  )}
                   <span className="font-label-medium color-text-gold">Temp</span>
                   <input
                     ref={tempInputRef}

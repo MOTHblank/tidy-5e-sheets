@@ -15,10 +15,10 @@ This directory adapts **Tidy 5e Sheets (Quadrone)** for [projeto_rpg](https://gi
 
 ## Explicit `TODO` / `STUB` Items (Awaiting `projeto_rpg` Protocol Support)
 
-- **Temp Max HP (`setTempMaxHpStub`)**: `hp.change` does not yet support temporary max HP overrides on characters.
+- **Maximum HP**: NPC sheets edit their selected token via `hp.change` (`max`); character sheets create removable GM `flat_bonus` adjustments targeting `hp_max` rather than editing derived stats directly. Each character maximum edit adds an adjustment that can be removed from Effects. NPC vitals use the host's `max - damage` representation and support older bridges supplying `current`.
 - **Raw Ability Checks (`rollAbilityCheck`)**: `SheetRollTarget` does not yet include `kind: 'ability'`; currently falls back to `dice.roll` (`1d20+mod`).
-- **Heroic Inspiration (`toggleHeroicInspirationStub`)**: `SessionCharacter` currently models held Bardic Inspiration dice rather than a boolean Heroic Inspiration flag.
+- **Heroic Inspiration**: implemented through `heroic.set`; `toggleHeroicInspirationStub` is a deprecated compatibility alias.
 - **Character Portrait**: resolves from `SessionCharacter.portrait` (`vtt-asset://...`, falling back to any linked map token's `image`); clicking the portrait on the character sheet opens the image picker and updates the character portrait and linked map tokens.
 - **Biography & Personality tab**: fully interactive Quadrone layout persisted locally in `localStorage` until `character.biography` is added to the protocol.
 - **Favorites / Pins & Encumbrance**: favorites persist in `localStorage`; encumbrance bar awaits carried weight exposure on `DerivedSheet`.
-- **NPC / Item / Container / Group / Encounter / Vehicle sheets**: stubbed in `ProjetoRpgTidyApi` for follow-up phases.
+- **Additional sheets**: NPC, item, container, group, encounter and vehicle components are implemented; host integration and authoritative data models vary by sheet type.

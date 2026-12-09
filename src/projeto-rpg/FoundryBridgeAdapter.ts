@@ -144,14 +144,19 @@ export class FoundryBridgeAdapter {
     });
   }
 
-  /**
-   * STUB: `projeto_rpg`'s `hp.change` does not yet support temporary max HP overrides on characters.
-   * TODO(projeto_rpg): Wire once `tempmax` or max-HP adjustment helper is added to protocol.
-   */
-  setTempMaxHpStub(_characterId: string, _tempMax: number): Promise<string | null> {
-    return Promise.resolve(
-      'TODO(projeto_rpg): Temp Max HP ainda não suportado pelo protocolo; use Ajustes do Mestre.',
-    );
+  /** Apply a removable flat bonus to the derived maximum; never overwrite the base sheet. */
+  addMaxHpAdjustment(characterId: string, delta: number): Promise<string | null> {
+    if (!Number.isSafeInteger(delta) || Math.abs(delta) > 100_000) return Promise.resolve('Ajuste de PV máximos inválido.');
+    if (delta === 0) return Promise.resolve(null);
+    return this.dispatch({
+      kind: 'adjustment.add',
+      data: { characterId, name: 'Ajuste de PV máximos (Tidy)', effects: [{ type: 'flat_bonus', target: 'hp_max', value: delta }] },
+    });
+  }
+
+  /** @deprecated Use addMaxHpAdjustment with an explicit signed modifier. */
+  setTempMaxHpStub(characterId: string, tempMax: number): Promise<string | null> {
+    return this.addMaxHpAdjustment(characterId, tempMax);
   }
 
   setExhaustion(characterId: string, level: number): Promise<string | null> {
@@ -284,10 +289,10 @@ export class FoundryBridgeAdapter {
 
   changeTokenHitPoints(
     tokenId: string,
-    kind: 'damage' | 'healing' | 'temp',
+    kind: 'damage' | 'healing' | 'temp' | 'max',
     amount: number,
   ): Promise<string | null> {
-    if (!Number.isSafeInteger(amount) || amount < 0) return Promise.resolve('Quantidade de pontos de vida inválida.');
+    if (!Number.isSafeInteger(amount) || amount < (kind === 'max' ? 1 : 0) || amount > 100_000) return Promise.resolve('Quantidade de pontos de vida inválida.');
     return this.dispatch({
       kind: 'hp.change',
       data: { target: { tokenId }, change: { kind, amount: Math.max(0, Math.floor(amount)) } },

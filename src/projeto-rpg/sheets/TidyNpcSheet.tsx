@@ -1,6 +1,7 @@
 import { type CSSProperties, type ReactNode, useEffect, useState } from 'react';
 import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
 import { splitModifier } from '../adapter';
+import { resolveNpcHitPoints, parseNpcHpAmount } from './npc-hit-points';
 import { scopedStorageKey, type PersistenceScope } from '../persistence-scope';
 import { TidySettingsScope, useTidySettingsStore } from '../settings/store';
 import { TidyContextMenuProvider, useTidyContextMenu } from '../context-menu/FloatingContextMenu';
@@ -111,6 +112,7 @@ function NpcSheetInstance({
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
   const [search, setSearch] = useState('');
   const [hpInput, setHpInput] = useState<string | null>(null);
+  const [hpEdit, setHpEdit] = useState<{ kind: 'max' | 'temp'; text: string } | null>(null);
   const { openMenu } = useTidyContextMenu();
   const sheetId = token?.id ?? providedBlock?.creature.id ?? 'npc';
   useTidyTheme({ id: sheetId, documentName: 'Actor', type: 'npc' });
@@ -155,12 +157,11 @@ function NpcSheetInstance({
   const conditions = token?.conditions ?? { active: [], exhaustion: 0 };
   const activeConditionSet = new Set(conditions.active.map((c) => c.condition));
 
-  const hpMax = token?.hp?.max ?? creature?.hp.average ?? 0;
-  const hpCurrent = token?.hp?.current ?? hpMax;
-  const hpTemp = token?.hp?.temp ?? 0;
+  const { max: hpMax, current: hpCurrent, temp: hpTemp } = resolveNpcHitPoints(token?.hp, creature?.hp.average ?? 0);
   const hpPct = hpMax > 0 ? Math.max(0, Math.min(100, Math.round((hpCurrent / hpMax) * 100))) : 0;
 
   const canEdit = isGm && tokenId !== undefined;
+  const canEditHp = canEdit && token?.hp != null;
   const portraitSrc = token?.image ? `vtt-asset://${token.image}` : null;
   const title = token?.name ?? creature?.name ?? 'PdM / Monstro';
 
@@ -182,7 +183,7 @@ function NpcSheetInstance({
   const commitHp = (): void => {
     const raw = hpInput?.trim() ?? '';
     setHpInput(null);
-    if (!tokenId || raw === '') return;
+    if (!canEditHp || !tokenId || raw === '') return;
     const parsed = /^[+-]?\d+$/.test(raw) ? Number(raw) : NaN;
     const delta = /^[+-]/.test(raw) ? parsed : parsed - hpCurrent;
     if (!Number.isSafeInteger(parsed) || !Number.isSafeInteger(delta)) {
@@ -197,6 +198,24 @@ function NpcSheetInstance({
         Math.abs(delta),
       ),
     );
+  };
+
+  const editTokenHp = (kind: 'max' | 'temp'): void => {
+    if (!canEditHp) return;
+    setHpEdit({ kind, text: String(kind === 'max' ? hpMax : hpTemp) });
+  };
+
+  const commitTokenHp = (): void => {
+    if (!canEditHp || !tokenId || !hpEdit) return;
+    const amount = parseNpcHpAmount(hpEdit.text, hpEdit.kind);
+    if (amount === null) {
+      setErrorBanner('Informe um número inteiro válido de pontos de vida.');
+      return;
+    }
+    setHpEdit(null);
+    if (amount !== (hpEdit.kind === 'max' ? hpMax : hpTemp)) {
+      runAction(api.adapter.changeTokenHitPoints(tokenId, hpEdit.kind, amount));
+    }
   };
 
   const query = search.trim().toLowerCase();
@@ -517,8 +536,8 @@ function NpcSheetInstance({
                         <button
                           type="button"
                           className="label pointer"
-                          disabled={!canEdit}
-                          title={`PV (${creature.hp.formula})${canEdit ? ' — clique para alterar (-N, +N ou valor)' : ''}`}
+                          disabled={!canEditHp}
+                          title={`PV (${creature.hp.formula})${canEditHp ? ' — clique para alterar (-N, +N ou valor)' : ''}`}
                           onClick={() => {
                             setHpInput(String(hpCurrent));
                           }}
@@ -539,15 +558,45 @@ function NpcSheetInstance({
                           onBlur={commitHp}
                           onKeyDown={(e) => {
                             if (e.key === 'Enter') commitHp();
-                            else if (e.key === 'Escape') setHpInput(null);
+                            else if (e.key === 'Escape') { e.preventDefault(); setHpInput(null); }
                           }}
                         />
                       )}
                     </div>
-                    {hpTemp > 0 && (
+                    {canEditHp ? (
+                      <>
+                        <button type="button" className="button button-small button-secondary" title="Alterar PV máximos deste token" aria-label="Alterar PV máximos" onClick={() => { editTokenHp('max'); }}>
+                          Max
+                        </button>
+                        <button type="button" className="button button-small button-secondary temp-hp" title="Alterar PV temporários deste token" aria-label="Alterar PV temporários" onClick={() => { editTokenHp('temp'); }}>
+                          Temp {hpTemp}
+                        </button>
+                      </>
+                    ) : hpTemp > 0 ? (
                       <span className="temp-hp font-data-medium color-text-gold">+{hpTemp}</span>
-                    )}
+                    ) : null}
                   </div>
+                  {canEditHp && hpEdit && (
+                    <div className="hp-overlay-bar flexrow">
+                      <label>
+                        {hpEdit.kind === 'max' ? 'PV máximos' : 'PV temporários'}
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          autoFocus
+                          className="hp-temp-input uninput"
+                          value={hpEdit.text}
+                          onChange={(e) => { setHpEdit({ ...hpEdit, text: e.target.value }); }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') { e.preventDefault(); commitTokenHp(); }
+                            else if (e.key === 'Escape') { e.preventDefault(); setHpEdit(null); }
+                          }}
+                        />
+                      </label>
+                      <button type="button" className="button button-small" onClick={commitTokenHp}>Aplicar</button>
+                      <button type="button" className="button button-small" onClick={() => { setHpEdit(null); }}>Cancelar</button>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
