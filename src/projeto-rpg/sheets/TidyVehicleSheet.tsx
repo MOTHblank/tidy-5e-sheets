@@ -18,6 +18,11 @@ export interface TidyVehicleSheetProps {
   isGm?: boolean;
   onSwitchMemberRole?: (memberId: string) => void;
   onRemoveMember?: (memberId: string) => void;
+  hiredCrew?: number;
+  supportsEffects?: boolean;
+  statusPanel?: ReactNode;
+  crewPanel?: ReactNode;
+  cargoPanel?: ReactNode;
   onClose: () => void;
   api?: ProjetoRpgTidyApi;
 }
@@ -38,10 +43,16 @@ function VehicleSheetInstance({
   isGm = false,
   onSwitchMemberRole,
   onRemoveMember,
+  hiredCrew = 0,
+  supportsEffects = true,
+  statusPanel,
+  crewPanel,
+  cargoPanel,
   onClose,
   api = tidy5eProjetoRpgApi,
 }: TidyVehicleSheetProps) {
   const [activeTab, setActiveTab] = useState<VehicleTabId>('statblock');
+  const visibleTab = activeTab === 'effects' && !supportsEffects ? 'statblock' : activeTab;
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
   const { openMenu } = useTidyContextMenu();
   useTidyTheme({ id: vehicle.id, documentName: 'Actor', type: 'vehicle' });
@@ -117,6 +128,7 @@ function VehicleSheetInstance({
               )}
             </div>
 
+            {!vehicle.abilities && <span className="font-label-medium">CA {vehicle.ac}</span>}
             {vehicle.abilities && (
               <div className="abilities-container" style={{ marginTop: '0.5rem' }}>
                 <div className="abilities-container-inner">
@@ -176,18 +188,18 @@ function VehicleSheetInstance({
         <div className="tabs-row">
           <nav className="tidy-tabs actor-tabs" role="tablist" aria-label="Seções do veículo">
             {[
-              { id: 'statblock', label: 'Estações & Ações', icon: 'fas fa-compass' },
+              { id: 'statblock', label: 'Veículo', icon: 'fas fa-compass' },
               { id: 'crew', label: 'Tripulação', icon: 'fas fa-users' },
               { id: 'cargo', label: 'Carga', icon: 'fas fa-boxes-stacked' },
               { id: 'effects', label: 'Efeitos', icon: 'fas fa-bolt' },
               { id: 'description', label: 'Descrição', icon: 'fas fa-book-open' },
-            ].map((tab) => (
+            ].filter((tab) => tab.id !== 'effects' || supportsEffects).map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 role="tab"
-                aria-selected={activeTab === tab.id}
-                className={`item${activeTab === tab.id ? ' active' : ''}`}
+                aria-selected={visibleTab === tab.id}
+                className={`item${visibleTab === tab.id ? ' active' : ''}`}
                 onClick={() => {
                   setActiveTab(tab.id);
                 }}
@@ -201,8 +213,8 @@ function VehicleSheetInstance({
                 key={tab.id}
                 type="button"
                 role="tab"
-                aria-selected={activeTab === tab.id}
-                className={`item${activeTab === tab.id ? ' active' : ''}`}
+                aria-selected={visibleTab === tab.id}
+                className={`item${visibleTab === tab.id ? ' active' : ''}`}
                 onClick={() => {
                   setActiveTab(tab.id);
                 }}
@@ -218,10 +230,11 @@ function VehicleSheetInstance({
       <div className="sheet-body">
         <div className="main-content">
           <div className="tidy-tab-contents">
-            {activeTab === 'statblock' && (
+            {visibleTab === 'statblock' && (
               <div className="tidy-tab active" data-tab="statblock">
                 <div className="tab-content">
                   <div className="tidy-table-container">
+                    {statusPanel && <div className="tidy5e-embedded-panel">{statusPanel}</div>}
                     {vehicle.traits && vehicle.traits.length > 0 && (
                       <section className="tidy-table">
                         <header className="tidy-table-header-row theme-dark">
@@ -244,7 +257,7 @@ function VehicleSheetInstance({
                       </section>
                     )}
 
-                    <section className="tidy-table">
+                    {(!statusPanel || (vehicle.actions?.length ?? 0) > 0) && <section className="tidy-table">
                       <header className="tidy-table-header-row theme-dark">
                         <div className="tidy-table-header-cell header-label-cell primary">
                           <h3>Estações &amp; Ações</h3>
@@ -275,13 +288,13 @@ function VehicleSheetInstance({
                           ))
                         )}
                       </div>
-                    </section>
+                    </section>}
                   </div>
                 </div>
               </div>
             )}
 
-            {activeTab === 'crew' && (
+            {visibleTab === 'crew' && (
               <div className="tidy-tab active" data-tab="crew">
                 <div className="tab-content">
                   <div className="tidy-table-container">
@@ -301,13 +314,14 @@ function VehicleSheetInstance({
                             <h3>Tripulação</h3>
                           </TidyTooltip>
                           <span className="table-header-count">
-                            {crew.length}
-                            {vehicle.crewCapacity !== undefined ? `/${vehicle.crewCapacity}` : ''}
+                            {crew.length + hiredCrew}
+                            {vehicle.crewCapacity !== undefined ? `/${vehicle.crewCapacity} mínimo` : ''}
                           </span>
                         </div>
                       </header>
                       <div className="item-table-body">
-                        {crew.length === 0 ? (
+                        {hiredCrew > 0 && <p className="font-default-small">{hiredCrew} tripulante(s) contratado(s)</p>}
+                        {crew.length === 0 && hiredCrew === 0 ? (
                           <div className="empty-state-container" style={{ padding: '0.75rem' }}>
                             <span className="color-text-lighter">Nenhum tripulante designado.</span>
                           </div>
@@ -362,12 +376,13 @@ function VehicleSheetInstance({
                         )}
                       </div>
                     </section>
+                    {crewPanel && <div className="tidy5e-embedded-panel">{crewPanel}</div>}
                   </div>
                 </div>
               </div>
             )}
 
-            {activeTab === 'cargo' && (
+            {visibleTab === 'cargo' && (
               <div className="tidy-tab active" data-tab="cargo">
                 <div className="tab-content">
                   <section className="tidy-table">
@@ -398,11 +413,12 @@ function VehicleSheetInstance({
                       )}
                     </div>
                   </section>
+                  {cargoPanel && <div className="tidy5e-embedded-panel">{cargoPanel}</div>}
                 </div>
               </div>
             )}
 
-            {activeTab === 'effects' && (
+            {visibleTab === 'effects' && (
               <div className="tidy-tab active" data-tab="effects">
                 <div className="tab-content">
                   {!vehicle.conditions || vehicle.conditions.length === 0 ? (
@@ -422,7 +438,7 @@ function VehicleSheetInstance({
               </div>
             )}
 
-            {activeTab === 'description' && (
+            {visibleTab === 'description' && (
               <div className="tidy-tab active" data-tab="description">
                 <div className="tab-content">
                   <p className="font-default-longform color-text-default" style={{ whiteSpace: 'pre-wrap' }}>

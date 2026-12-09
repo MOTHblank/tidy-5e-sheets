@@ -684,6 +684,12 @@ export type ProjetoRpgIntent =
   | { kind: 'container.move'; data: { characterId: string; containerId: string; destinationId: InventoryLocation } }
   | { kind: 'container.transfer'; data: { characterId: string; instanceId: string; sourceId: InventoryLocation; destinationId: InventoryLocation; quantity: number; expectedQuantity: number } }
   | { kind: 'container.coins'; data: { characterId: string; sourceId: InventoryLocation; destinationId: InventoryLocation; coin: keyof Currency; quantity: number; expectedQuantity: number } }
+  | { kind: 'vehicle.create'; data: { itemId: string; name: string } }
+  | { kind: 'vehicle.update'; data: { vehicleId: string; expectedRevision: number; name: string; description: string; occupants: readonly { characterId: string; role: 'crew' | 'passenger'; station: string }[]; hiredCrew: number } }
+  | { kind: 'vehicle.remove'; data: { vehicleId: string; expectedRevision: number } }
+  | { kind: 'vehicle.hp'; data: { vehicleId: string; expectedRevision: number; kind: 'damage' | 'repair'; amount: number } }
+  | { kind: 'vehicle.transfer'; data: { vehicleId: string; expectedRevision: number; characterId: string; direction: 'load' | 'unload'; instanceId: string; quantity: number; expectedQuantity: number } }
+  | { kind: 'vehicle.coins'; data: { vehicleId: string; expectedRevision: number; characterId: string; direction: 'load' | 'unload'; coin: keyof Currency; quantity: number; expectedQuantity: number } }
   | { kind: 'group.create'; data: { name: string; description: string; memberIds: readonly string[] } }
   | { kind: 'group.update'; data: { groupId: string; expectedRevision: number; name: string; description: string; memberIds: readonly string[] } }
   | { kind: 'group.remove'; data: { groupId: string; expectedRevision: number } }
