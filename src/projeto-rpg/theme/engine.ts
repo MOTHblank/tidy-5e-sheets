@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { PortraitShape } from '../types';
 import { ThemeStylesProvider } from './styles-provider';
+import { isThemeRecord, validateThemeSettings, validateWorldTheme } from './validation';
 import type {
   ThemeDocumentTarget,
   ThemeQuadroneStyleDeclaration,
@@ -93,9 +94,12 @@ export class TidyThemeEngine {
       const raw = globalThis.localStorage?.getItem(WORLD_THEMES_STORAGE_KEY);
       if (!raw) return {};
       const parsed: unknown = JSON.parse(raw);
-      return typeof parsed === 'object' && parsed !== null
-        ? (parsed as WorldThemesSetting)
-        : {};
+      if (!isThemeRecord(parsed)) return {};
+      return Object.fromEntries(Object.entries(parsed)
+        .filter(([, value]) => isThemeRecord(value))
+        .map(([id, value]) => [id, validateWorldTheme(value, {
+          id, name: '', isWorldDefault: false, sort: 0, settings: {}, filterMode: 'basic',
+        })]));
     } catch {
       return {};
     }
@@ -156,9 +160,7 @@ export class TidyThemeEngine {
       const raw = globalThis.localStorage?.getItem(`${SHEET_THEME_PREFIX}${docId}`);
       if (!raw) return {};
       const parsed: unknown = JSON.parse(raw);
-      return typeof parsed === 'object' && parsed !== null
-        ? (parsed as Partial<ThemeSettings>)
-        : {};
+      return validateThemeSettings(parsed);
     } catch {
       return {};
     }
@@ -166,7 +168,7 @@ export class TidyThemeEngine {
 
   saveSheetThemeSettings(doc: ThemeDocumentTarget, settings: Partial<ThemeSettings>): void {
     try {
-      globalThis.localStorage?.setItem(`${SHEET_THEME_PREFIX}${doc.id}`, JSON.stringify(settings));
+      globalThis.localStorage?.setItem(`${SHEET_THEME_PREFIX}${doc.id}`, JSON.stringify(validateThemeSettings(settings)));
     } catch {
       // Ignore storage quota errors
     }
@@ -197,7 +199,7 @@ export class TidyThemeEngine {
     }
 
     const sheetRaw = options.settingsOverride ?? (options.doc ? this.getRawSheetThemeSettings(options.doc.id) : {});
-    return mergeThemeSettings(base, sheetRaw);
+    return mergeThemeSettings(base, validateThemeSettings(sheetRaw));
   }
 
   // --- Stylesheet Rendering ---
