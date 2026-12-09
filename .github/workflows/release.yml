@@ -53,6 +53,39 @@ jobs:
           path: tidy-5e-projeto-rpg.zip
           if-no-files-found: error
 
+  sync-distribution:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: tidy-5e-projeto-rpg
+          path: ${{ runner.temp }}/tidy-distribution
+      - name: Commit verified distribution
+        run: |
+          git fetch origin main
+          if [ "$(git rev-parse origin/main)" != "$GITHUB_SHA" ]; then
+            echo "Main advanced; its newer build will synchronize the distribution."
+            exit 0
+          fi
+          rm -rf dist-projeto-rpg
+          unzip -q "$RUNNER_TEMP/tidy-distribution/tidy-5e-projeto-rpg.zip"
+          git add -A -- dist-projeto-rpg
+          if git diff --cached --quiet; then
+            echo "Distribution already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: sync verified distribution"
+          git push origin HEAD:main
+
   publish:
     if: github.event_name == 'release'
     needs: build
