@@ -296,9 +296,9 @@ export class ThemeStylesProvider {
     const scoped = scope
       ? '[data-tidy-theme-scope="' + themeScopeAttribute(scope) + '"]'
       : ':not([data-tidy-theme-scope])';
-    if (idOverride) return '[id="' + escape(idOverride) + '"]' + scoped;
-    if (doc?.sheetElementId) return '[id="' + escape(doc.sheetElementId) + '"]' + scoped;
-    if (doc) return '[data-tidy-sheet-id="' + escape(doc.id) + '"]' + scoped;
-    return ':where(.tidy5e-sheet.application' + scoped + ')';
+    if (idOverride) return '[id="' + escape(idOverride) + '"][id]' + scoped;
+    if (doc?.sheetElementId) return '[id="' + escape(doc.sheetElementId) + '"][id]' + scoped;
+    if (doc) return '.tidy5e-sheet[data-tidy-sheet-id="' + escape(doc.id) + '"]' + scoped;
+    return '.tidy5e-sheet.application:where(' + scoped + ')';
   }
 }
