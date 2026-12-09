@@ -299,6 +299,6 @@ export class ThemeStylesProvider {
     if (idOverride) return '[id="' + escape(idOverride) + '"]' + scoped;
     if (doc?.sheetElementId) return '[id="' + escape(doc.sheetElementId) + '"]' + scoped;
     if (doc) return '[data-tidy-sheet-id="' + escape(doc.id) + '"]' + scoped;
-    return '.tidy5e-sheet.application' + scoped;
+    return ':where(.tidy5e-sheet.application' + scoped + ')';
   }
 }
