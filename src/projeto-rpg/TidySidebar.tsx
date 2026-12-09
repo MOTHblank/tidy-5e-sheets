@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { FiligreeCard } from './components/FiligreeCard';
 import { useTidyContextMenu } from './context-menu/FloatingContextMenu';
 import { buildFavoriteContextMenu, buildSkillRollContextMenu } from './context-menu/builders';
 import {
@@ -37,10 +38,12 @@ function TraitPillList({
   icon,
   label,
   items,
+  pillClass = '',
 }: {
   icon: string;
   label: string;
   items: readonly string[];
+  pillClass?: string;
 }) {
   if (items.length === 0) return null;
   return (
@@ -54,7 +57,7 @@ function TraitPillList({
         <div className="list-values">
           <ul className="pills">
             {items.map((item) => (
-              <li key={item} className="pill pill-medium trait-pill">
+              <li key={item} className={`pill pill-medium trait-pill${pillClass ? ' ' + pillClass : ''}`}>
                 <span className="label font-label-medium">{item}</span>
               </li>
             ))}
@@ -65,85 +68,16 @@ function TraitPillList({
   );
 }
 
-export function TidySidebar({ ctx, expanded }: TidySidebarProps) {
-  const [sidebarTab, setSidebarTab] = useState<TidySidebarTabId>('skills');
+/** SkillsCard and ToolsCard use filigree on Attributes, but not in sidebar tabs. */
+export function CharacterSkillsCards({ ctx, showFiligree = false }: { ctx: TidyCharacterContext; showFiligree?: boolean }) {
   const [onlyProficient, setOnlyProficient] = useState(false);
   const { openMenu } = useTidyContextMenu();
-
   const { sheet, sheetView, canEdit, actions, setDetail, theme } = ctx;
   const { names } = sheetView;
-  const visibleSkills = onlyProficient
-    ? ctx.skills.filter((s) => s.proficiency !== 'none')
-    : ctx.skills;
-
-  const visionLines = formatVisionSummary(sheet.vision);
-  const { defenses, proficiencies } = sheet;
-
-  const favoriteAttacks = sheet.attacks.filter((a) => ctx.favorites.has(`attack:${a.instanceId}`));
-  const favoriteItems = sheet.inventory.filter((i) => ctx.favorites.has(`item:${i.instanceId}`));
-  const favoriteFeatures = sheet.features.filter((f) => ctx.favorites.has(`feature:${f.source.id}:${f.feature.id}`));
-
-  return (
-    <div className={`sidebar flexcol${expanded ? ' expanded' : ''}`} data-tidy-sheet-part="sidebar-container" inert={!expanded}>
-      <div className="sidebar-header" data-tidy-sheet-part="sidebar-header">
-        <div className="flexrow">
-          <div className="sidebar-tab-strip button-group wrap flexrow flex1" role="tablist" aria-label="Barra lateral">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={sidebarTab === 'skills'}
-              className={`button button-secondary button-toggle${sidebarTab === 'skills' ? ' active' : ''}`}
-              onClick={() => {
-                setSidebarTab('skills');
-              }}
-            >
-              Perícias
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={sidebarTab === 'traits'}
-              className={`button button-secondary button-toggle${sidebarTab === 'traits' ? ' active' : ''}`}
-              onClick={() => {
-                setSidebarTab('traits');
-              }}
-            >
-              Traços
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={sidebarTab === 'skills-and-traits'}
-              className={`button button-secondary button-toggle${sidebarTab === 'skills-and-traits' ? ' active' : ''}`}
-              title="Perícias & Traços combinados"
-              onClick={() => {
-                setSidebarTab('skills-and-traits');
-              }}
-            >
-              Tudo
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={sidebarTab === 'favorites'}
-              aria-label="Favoritos"
-              title="Favoritos"
-              className={`button button-secondary button-toggle${sidebarTab === 'favorites' ? ' active' : ''}`}
-              onClick={() => {
-                setSidebarTab('favorites');
-              }}
-            >
-              Favoritos
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div className="sidebar-tab-contents flexcol">
-        {(sidebarTab === 'skills' || sidebarTab === 'skills-and-traits') && (
-          <>
-            <div className="skills card">
-              <div className="use-ability-header flexrow">
+  const { proficiencies } = sheet;
+  const visibleSkills = onlyProficient ? ctx.skills.filter(s => s.proficiency !== 'none') : ctx.skills;
+  const skillsContent = <>
+    <div className="use-ability-header flexrow">
                 <button
                   type="button"
                   className="button button-borderless skill-expand-button"
@@ -239,16 +173,16 @@ export function TidySidebar({ ctx, expanded }: TidySidebarProps) {
                   );
                 })}
               </ul>
-            </div>
-
-            {proficiencies.tools.length > 0 && (
-              <div className="tools card">
-                <div className="use-ability-header flexrow">
-                  <h3 className="font-label-medium flexrow">
-                    <i className="fas fa-hammer" /> Ferramentas
-                  </h3>
+  </>;
+  const toolsContent = <>
+    <div className="use-ability-header flexrow">
+                  <div className="button button-borderless skill-expand-button view-only">
+                    <i className="fa-solid fa-hammer" />
+                    <h3 className="font-label-medium"><span>Ferramentas</span></h3>
+                    <span className="modifier-label color-text-lightest font-default-medium">Mod.</span>
+                  </div>
                 </div>
-                <ul className="tool-list unlist use-ability-list">
+                {proficiencies.tools.length > 0 ? <ul className="tool-list unlist use-ability-list">
                   {proficiencies.tools.map((tool) => (
                     <li key={tool.id} className="skill-list-item">
                       <span
@@ -261,45 +195,83 @@ export function TidySidebar({ ctx, expanded }: TidySidebarProps) {
                       <span className="flex1 font-default-medium">{nameOf(tool.id, names)}</span>
                     </li>
                   ))}
-                </ul>
-              </div>
-            )}
-          </>
-        )}
+                </ul> : <div className="tools-empty">Nenhuma ferramenta proficiente.</div>}
+  </>;
+  return <>
+    {showFiligree ? <FiligreeCard className="skills card">{skillsContent}</FiligreeCard> : <div className="skills card">{skillsContent}</div>}
+    {showFiligree ? <FiligreeCard className="tools card">{toolsContent}</FiligreeCard> : <div className="tools card">{toolsContent}</div>}
+  </>;
+}
 
-        {(sidebarTab === 'traits' || sidebarTab === 'skills-and-traits') && (
-          <div className="list traits">
+export function CharacterTraitPills({ ctx, includeIdentity = false }: { ctx: TidyCharacterContext; includeIdentity?: boolean }) {
+  const { sheet, sheetView } = ctx;
+  const { names } = sheetView;
+  const { defenses, proficiencies } = sheet;
+  const visionLines = formatVisionSummary(sheet.vision);
+  return <div className="list traits">
+            {includeIdentity && <>
+              {sheet.classes.map((entry, index) => (
+                <div key={entry.classId} className="list-entry">
+                  <div className="list-label">{index === 0 && <h4 className="font-weight-label">Classe</h4>}</div>
+                  <div className="list-content">
+                    <div className="class-item">
+                      <div className="flexrow">
+                        <div className="list-values trait-class trait-item">
+                          <span className="trait-name font-label-medium">{nameOf(entry.classId, names)}</span>
+                          <div className="divider-dot" />
+                          <span className="trait-class-level color-text-lighter font-label-medium">Nível</span>
+                          <span className="font-data-medium color-text-default">{entry.level}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+              {sheet.speciesId && <div className="list-entry">
+                <div className="list-label"><h4 className="font-weight-label">Espécie</h4></div>
+                <div className="list-content"><div className="list-values trait-item"><span className="font-weight-label trait-name">{nameOf(sheet.speciesId, names)}</span></div></div>
+              </div>}
+              {sheet.backgroundId && <div className="list-entry">
+                <div className="list-label"><h4 className="font-weight-label">Antecedente</h4></div>
+                <div className="list-content"><div className="list-values trait-item"><span className="font-weight-label">{nameOf(sheet.backgroundId, names)}</span></div></div>
+              </div>}
+            </>}
+            <TraitPillList icon="fas fa-ruler-combined" label="Tamanho" items={sheet.size ? [sheet.size] : []} />
+            <TraitPillList icon="fas fa-rabbit-running" label="Deslocamentos" items={ctx.speeds.map(speed => `${speed.label}: ${speed.value} ${speed.units}`)} />
             <TraitPillList icon="fas fa-eye" label="Visão" items={visionLines} />
             <TraitPillList
-              icon="fas fa-binoculars"
+              icon="fas fa-eye"
               label="Sentidos"
               items={sheet.senses.map((s) => `${senseLabel(s.sense)} ${s.range} ft`)}
             />
             <TraitPillList
               icon="fas fa-shield-halved"
               label="Resistências"
+              pillClass="positive"
               items={defenses.resistances.map((r) => damageLabel(r.damageType))}
             />
             <TraitPillList
               icon="fas fa-shield"
-              label="Imunidades"
-              items={[
-                ...defenses.damageImmunities.map((r) => damageLabel(r.damageType)),
-                ...defenses.conditionImmunities.map((c) => conditionLabel(c.condition)),
-              ]}
+              label="Imunidades a dano"
+              pillClass="positive"
+              items={defenses.damageImmunities.map((r) => damageLabel(r.damageType))}
+            />
+            <TraitPillList icon="fas fa-shield-virus" label="Imunidades a condições" pillClass="positive"
+              items={defenses.conditionImmunities.map((c) => conditionLabel(c.condition))}
             />
             <TraitPillList
               icon="fas fa-heart-crack"
               label="Vulnerabilidades"
+              pillClass="negative"
               items={defenses.vulnerabilities.map((r) => damageLabel(r.damageType))}
             />
             <TraitPillList
-              icon="fas fa-vest"
+              icon="fas fa-shield-quartered"
               label="Armaduras"
               items={proficiencies.armor.map((id) => nameOf(id, names))}
             />
             <TraitPillList
-              icon="fas fa-gavel"
+              icon="fas fa-swords"
               label="Armas"
               items={proficiencies.weapons.map((id) => nameOf(id, names))}
             />
@@ -318,7 +290,84 @@ export function TidySidebar({ ctx, expanded }: TidySidebarProps) {
               label="Talentos"
               items={sheet.feats.map((f) => f.source.name)}
             />
+          </div>;
+}
+
+export function TidySidebar({ ctx, expanded }: TidySidebarProps) {
+  const [sidebarTab, setSidebarTab] = useState<TidySidebarTabId>('skills');
+  const { openMenu } = useTidyContextMenu();
+
+  const { sheet, setDetail, theme } = ctx;
+
+  const favoriteAttacks = sheet.attacks.filter((a) => ctx.favorites.has(`attack:${a.instanceId}`));
+  const favoriteItems = sheet.inventory.filter((i) => ctx.favorites.has(`item:${i.instanceId}`));
+  const favoriteFeatures = sheet.features.filter((f) => ctx.favorites.has(`feature:${f.source.id}:${f.feature.id}`));
+
+  return (
+    <div className={`sidebar flexcol${expanded ? ' expanded' : ''}`} data-tidy-sheet-part="sidebar-container" inert={!expanded}>
+      <div className="sidebar-header" data-tidy-sheet-part="sidebar-header">
+        <div className="flexrow">
+          <div className="sidebar-tab-strip button-group wrap flexrow flex1" role="tablist" aria-label="Barra lateral">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={sidebarTab === 'skills'}
+              className={`button button-secondary button-toggle${sidebarTab === 'skills' ? ' active' : ''}`}
+              onClick={() => {
+                setSidebarTab('skills');
+              }}
+            >
+              Perícias
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={sidebarTab === 'traits'}
+              className={`button button-secondary button-toggle${sidebarTab === 'traits' ? ' active' : ''}`}
+              onClick={() => {
+                setSidebarTab('traits');
+              }}
+            >
+              Traços
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={sidebarTab === 'skills-and-traits'}
+              className={`button button-secondary button-toggle${sidebarTab === 'skills-and-traits' ? ' active' : ''}`}
+              title="Perícias & Traços combinados"
+              onClick={() => {
+                setSidebarTab('skills-and-traits');
+              }}
+            >
+              Tudo
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={sidebarTab === 'favorites'}
+              aria-label="Favoritos"
+              title="Favoritos"
+              className={`button button-secondary button-toggle${sidebarTab === 'favorites' ? ' active' : ''}`}
+              onClick={() => {
+                setSidebarTab('favorites');
+              }}
+            >
+              Favoritos
+            </button>
           </div>
+        </div>
+      </div>
+
+      <div className="sidebar-tab-contents flexcol">
+        {(sidebarTab === 'skills' || sidebarTab === 'skills-and-traits') && (
+          <>
+            <CharacterSkillsCards ctx={ctx} />
+          </>
+        )}
+
+        {(sidebarTab === 'traits' || sidebarTab === 'skills-and-traits') && (
+          <CharacterTraitPills ctx={ctx} />
         )}
 
         {sidebarTab === 'favorites' && (
