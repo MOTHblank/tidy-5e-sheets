@@ -503,7 +503,7 @@ export function TidyHeader({
                 </button>
               </div>
 
-              <div className="concentration flexcol aux-config">
+              <div className="concentration aux-config">
                 <div className="flexrow concentration-bonus">
                   {ctx.isConcentrating ? (
                     <i
@@ -525,7 +525,7 @@ export function TidyHeader({
                     actions.rollConcentration();
                   }}
                 >
-                  <span className="label font-label-medium color-text-gold">Conc.</span>
+                  <span className="label font-label-medium color-text-gold">Concentração</span>
                 </button>
               </div>
             </div>
