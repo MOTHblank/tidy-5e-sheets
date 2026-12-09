@@ -2,7 +2,8 @@ import { type ReactNode, useState } from 'react';
 import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
 import { TidyContextMenuProvider, useTidyContextMenu } from '../context-menu/FloatingContextMenu';
 import { buildActivityContextMenu, buildEffectContextMenu } from '../context-menu/builders';
-import type { TidyItemSheetData, TidyItemSubtype } from '../host-api';
+import type { TidyItemActivity, TidyItemAdvancement, TidyItemSheetData, TidyItemSubtype } from '../host-api';
+import { ActivityEditor, AdvancementEditor } from './item/DefinitionEditors';
 import { humanizeId } from '../labels';
 import { useTidyTheme } from '../theme/engine';
 import type { TidyTheme } from '../types';
@@ -66,6 +67,8 @@ function ItemSheetInstance({
   const [activeTab, setActiveTab] = useState<ItemTabId>('description');
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
   const [editMode, setUnlocked] = useState(false);
+  const [activityEdit, setActivityEdit] = useState<{ entry?: TidyItemActivity } | null>(null);
+  const [advancementEdit, setAdvancementEdit] = useState<{ entry?: TidyItemAdvancement } | null>(null);
   const unlocked = canEdit && onChange !== undefined && editMode;
   const { openMenu } = useTidyContextMenu();
   useTidyTheme({ id: item.id, documentName: 'Item', type: item.subtype });
@@ -98,6 +101,8 @@ function ItemSheetInstance({
       canEdit={canEdit && onChange !== undefined}
       unlocked={unlocked}
       onToggleUnlocked={() => {
+        setActivityEdit(null);
+        setAdvancementEdit(null);
         setUnlocked((u) => !u);
       }}
       headerControls={headerControls}
@@ -347,8 +352,11 @@ function ItemSheetInstance({
                         <h3>Atividades</h3>
                         <span className="table-header-count">{item.activities?.length ?? 0}</span>
                       </div>
+                      {unlocked && <button type="button" className="button button-small" onClick={() => setActivityEdit({})}>+ Atividade</button>}
                     </header>
                     <div className="item-table-body">
+                      {unlocked && activityEdit && <ActivityEditor key={activityEdit.entry?.id ?? 'new'} entries={item.activities ?? []} entry={activityEdit.entry}
+                        onSave={activities => { onChange?.({ activities }); setActivityEdit(null); }} onCancel={() => setActivityEdit(null)} />}
                       {!item.activities || item.activities.length === 0 ? (
                         <div className="empty-state-container" style={{ padding: '1rem' }}>
                           <span className="color-text-lighter font-default-medium">
@@ -365,8 +373,12 @@ function ItemSheetInstance({
                               openMenu(
                                 e,
                                 buildActivityContextMenu({
-                                  canEdit,
+                                  canEdit: unlocked,
                                   onUse: onUseActivity ? () => onUseActivity(act.id) : undefined,
+                                  onEdit: () => setActivityEdit({ entry: act }),
+                                  onDelete: () => {
+                                    if (unlocked && window.confirm('Remover esta atividade?')) onChange?.({ activities: (item.activities ?? []).filter(x => x.id !== act.id) });
+                                  },
                                 }),
                                 theme,
                               );
@@ -378,6 +390,11 @@ function ItemSheetInstance({
                               {act.activation && <span className="pill pill-small">{act.activation}</span>}
                               {act.damage && <span className="font-data-small color-text-gold">{act.damage}</span>}
                               {act.save && <span className="font-data-small color-text-lighter">{act.save}</span>}
+                              {unlocked && <>
+                                <button type="button" className="button button-small" onClick={() => setActivityEdit({ entry: act })} aria-label={`Editar ${act.name}`}>Editar</button>
+                                <button type="button" className="button button-small" onClick={() => { onChange?.({ activities: [...(item.activities ?? []), { ...act, id: crypto.randomUUID(), name: `${act.name} (cópia)` }] }); }} aria-label={`Duplicar ${act.name}`}>Duplicar</button>
+                                <button type="button" className="button button-small" onClick={() => { if (window.confirm('Remover esta atividade?')) onChange?.({ activities: (item.activities ?? []).filter(x => x.id !== act.id) }); }} aria-label={`Remover ${act.name}`}>Remover</button>
+                              </>}
                               {onUseActivity && (
                                 <button
                                   type="button"
@@ -413,8 +430,11 @@ function ItemSheetInstance({
                         <h3>Progressão por Nível</h3>
                         <span className="table-header-count">{item.advancements?.length ?? 0}</span>
                       </div>
+                      {unlocked && <button type="button" className="button button-small" onClick={() => setAdvancementEdit({})}>+ Progressão</button>}
                     </header>
                     <div className="item-table-body">
+                      {unlocked && advancementEdit && <AdvancementEditor key={advancementEdit.entry?.id ?? 'new'} entries={item.advancements ?? []} entry={advancementEdit.entry}
+                        onSave={advancements => { onChange?.({ advancements }); setAdvancementEdit(null); }} onCancel={() => setAdvancementEdit(null)} />}
                       {!item.advancements || item.advancements.length === 0 ? (
                         <div className="empty-state-container" style={{ padding: '1rem' }}>
                           <span className="color-text-lighter font-default-medium">
@@ -434,6 +454,11 @@ function ItemSheetInstance({
                                 )}
                               </div>
                               <span className="font-default-small color-text-lighter">{humanizeId(adv.type)}</span>
+                              {unlocked && <>
+                                <button type="button" className="button button-small" onClick={() => setAdvancementEdit({ entry: adv })} aria-label={`Editar ${adv.title}`}>Editar</button>
+                                <button type="button" className="button button-small" onClick={() => { onChange?.({ advancements: [...(item.advancements ?? []), { ...adv, id: crypto.randomUUID(), title: `${adv.title} (cópia)` }] }); }} aria-label={`Duplicar ${adv.title}`}>Duplicar</button>
+                                <button type="button" className="button button-small" onClick={() => { if (window.confirm('Remover esta progressão?')) onChange?.({ advancements: (item.advancements ?? []).filter(x => x.id !== adv.id) }); }} aria-label={`Remover ${adv.title}`}>Remover</button>
+                              </>}
                             </div>
                           ))
                       )}
