@@ -693,53 +693,63 @@ export interface ProjetoRpgHostBridge {
   /** Optional: opens the native image picker and imports/uploads the image to the Host AssetStore. */
   importAsset?(): Promise<IpcResult<ImportedAsset | null>>;
   /** Optional: returns the current table viewer role (`gm` | `player`). */
-  getViewerRole?(): Role;
+  getViewerRole?(): Role | undefined;
+}
+
+/** Normalize synchronous preload failures and rejected IPC promises. */
+export async function callHost<T>(operation: () => Promise<IpcResult<T>>): Promise<IpcResult<T>> {
+  try {
+    return await operation();
+  } catch (error) {
+    return { ok: false, error: { code: 'HOST_ERROR', message: error instanceof Error ? error.message : String(error) } };
+  }
 }
 
 /**
- * Default host bridge that delegates to `window.vtt` exposed by projeto_rpg's Electron preload.
+ * Default host bridge that delegates to window.vtt exposed by projeto_rpg's Electron preload.
  */
 export function createWindowVttBridge(): ProjetoRpgHostBridge {
-  const getVtt = (): ProjetoRpgHostBridge | undefined => {
-    const g = globalThis as unknown as { vtt?: ProjetoRpgHostBridge };
-    return g.vtt;
-  };
+  const getVtt = (): ProjetoRpgHostBridge | undefined =>
+    (globalThis as unknown as { vtt?: ProjetoRpgHostBridge }).vtt;
+
+  const missing = <T>(method: string): IpcResult<T> => ({
+    ok: false,
+    error: { code: 'NO_HOST', message: 'window.vtt.' + method + ' not available' },
+  });
 
   return {
-    async characterSheet(characterId) {
-      const vtt = getVtt();
-      if (!vtt) {
-        return { ok: false, error: { code: 'NO_HOST', message: 'window.vtt bridge not available' } };
-      }
-      return vtt.characterSheet(characterId);
+    characterSheet(characterId) {
+      return callHost(async () => {
+        const vtt = getVtt();
+        return vtt?.characterSheet ? vtt.characterSheet(characterId) : missing<CharacterSheetView>('characterSheet');
+      });
     },
-    async monsterBlock(monsterId) {
-      const vtt = getVtt();
-      if (!vtt?.monsterBlock) {
-        return { ok: false, error: { code: 'NO_HOST', message: 'window.vtt.monsterBlock not available' } };
-      }
-      return vtt.monsterBlock(monsterId);
+    monsterBlock(monsterId) {
+      return callHost(async () => {
+        const vtt = getVtt();
+        return vtt?.monsterBlock ? vtt.monsterBlock(monsterId) : missing<MonsterBlockView | null>('monsterBlock');
+      });
     },
-    async sendIntent(intent) {
-      const vtt = getVtt();
-      if (!vtt) {
-        return { ok: false, error: { code: 'NO_HOST', message: 'window.vtt bridge not available' } };
-      }
-      return vtt.sendIntent(intent);
+    sendIntent(intent) {
+      return callHost(async () => {
+        const vtt = getVtt();
+        return vtt?.sendIntent ? vtt.sendIntent(intent) : missing<ProjetoRpgIntentOutcome>('sendIntent');
+      });
     },
-    async searchItems(query) {
-      const vtt = getVtt();
-      if (!vtt?.searchItems) {
-        return { ok: true, value: [] };
-      }
-      return vtt.searchItems(query);
+    searchItems(query) {
+      return callHost(async () => {
+        const vtt = getVtt();
+        return vtt?.searchItems ? vtt.searchItems(query) : missing<readonly unknown[]>('searchItems');
+      });
     },
-    async importAsset() {
-      const vtt = getVtt();
-      if (!vtt?.importAsset) {
-        return { ok: false, error: { code: 'NO_HOST', message: 'window.vtt.importAsset not available' } };
-      }
-      return vtt.importAsset();
+    importAsset() {
+      return callHost(async () => {
+        const vtt = getVtt();
+        return vtt?.importAsset ? vtt.importAsset() : missing<ImportedAsset | null>('importAsset');
+      });
+    },
+    getViewerRole() {
+      return getVtt()?.getViewerRole?.();
     },
   };
 }
