@@ -54,3 +54,22 @@
   display: flex;
   grid-template-columns: none;
 }
+
+
+/* Actual collisions with projeto_rpg's .sidebar ul, .skills li and .card
+ * selectors. Keep these scoped to native sheet content; host panels retain
+ * their own spacing, font sizes, borders and backgrounds. */
+.tidy5e-sheet .sidebar ul.use-ability-list:where(:not(.tidy5e-embedded-panel *)) {
+  gap: 0;
+}
+.tidy5e-sheet .sidebar .use-ability-list li:where(:not(.tidy5e-embedded-panel *)) {
+  padding: 0;
+  font: var(--t5e-font-default-medium);
+}
+.tidy5e-sheet .sidebar .card:where(:not(.tidy5e-embedded-panel *)) {
+  gap: 0;
+  border: 0;
+}
+.tidy5e-sheet .sidebar:where(:not(.tidy5e-embedded-panel *)) {
+  border-inline-end: 0;
+}

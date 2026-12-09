@@ -12,6 +12,8 @@
 /* Foundry supplies these typography tokens globally. Define them locally so
  * upstream font shorthands and icon sizing work in a standalone host. */
 .tidy5e-sheet {
+  --t5e-font-modesto-condensed: 'Modesto Condensed', 'Girassol', 'Palatino Linotype', serif;
+  --t5e-font-family-title: var(--t5e-font-modesto-condensed);
   --font-size-10: 0.625rem;
   --font-size-12: 0.75rem;
   --font-size-15: 0.9375rem;
@@ -1174,9 +1176,8 @@
   margin-block-end: var(--t5e-size-1x);
 }
 
-/* Screenshot-driven character-sheet refinement. Foundry's Modesto Condensed
- * face is not distributed by this project; keep its local name as first choice,
- * then approximate the compact small-cap appearance with a system serif. */
+/* Screenshot-driven character-sheet refinement. Keep the upstream title
+ * token; the standalone face is Girassol when Modesto is unavailable. */
 .tidy5e-sheet.application.quadrone.character .sheet-header {
   padding-block-start: 0;
   gap: var(--t5e-size-1x);
@@ -1205,16 +1206,15 @@
   background: var(--t5e-component-field-background-active);
 }
 .tidy5e-sheet.application.quadrone.character .sheet-header .actor-name {
-  font-family: 'Modesto Condensed', 'Georgia', serif;
-  font-size: clamp(1.75rem, 4.1cqi, 2.5rem);
-  font-variant-caps: small-caps;
-  font-weight: 700;
-  line-height: 1;
+  font-family: var(--t5e-font-family-title);
+  font-size: clamp(2rem, 4.35cqi, var(--font-size-46));
+  font-weight: 400;
+  line-height: 1.05;
 }
 .tidy5e-sheet.application.quadrone.character .sheet-header h1.actor-name > span {
-  display: inline-block;
-  transform: scaleX(.83);
-  transform-origin: left center;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .tidy5e-sheet.application.quadrone.character .actor-details-container {
   gap: var(--t5e-size-1x);
@@ -1286,10 +1286,10 @@
   min-width: 36rem;
 }
 .tidy5e-sheet.application.quadrone.character .spellbook .header-label-cell h3 {
-  font-family: 'Modesto Condensed', 'Georgia', serif;
-  font-variant-caps: small-caps;
-  font-weight: 700;
+  font-family: var(--t5e-font-family-title);
+  font-weight: 400;
   font-size: var(--font-size-16);
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1335,3 +1335,102 @@
 .tidy5e-sheet.application.quadrone.character .spell-column-roll { --tidy-table-column-width: 4rem; }
 
 .tidy5e-sheet.application.quadrone.character .spell-cast-column { --tidy-table-column-width: 2rem; flex-shrink: 0; }
+
+
+/* Restore a single compact skills-list rhythm even when the host's generic
+ * list/card stylesheet loads after the library. */
+.tidy5e-sheet.application.quadrone.character .sidebar .filigree-card {
+  gap: 0;
+  border: 0;
+  border-radius: var(--t5e-size-5x);
+  padding: var(--t5e-size-3x);
+}
+.tidy5e-sheet.application.quadrone.character .sidebar ul.use-ability-list {
+  gap: 0;
+}
+.tidy5e-sheet.application.quadrone.character .sidebar .use-ability-list li {
+  padding: 0;
+  font: var(--t5e-font-default-medium);
+  min-height: 1.625rem;
+}
+.tidy5e-sheet.application.quadrone.character .sidebar .use-ability-list li > * {
+  min-height: 1.625rem;
+}
+.tidy5e-sheet.application.quadrone.character .sidebar .use-ability-list .use-ability-roll-button {
+  font: var(--t5e-font-label-medium);
+}
+.tidy5e-sheet.application.quadrone.character .sidebar .filigree-card .backdrop {
+  background: var(--t5e-component-card-default);
+}
+.tidy5e-sheet.application.quadrone.character .sidebar {
+  border-inline-end: 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--t5e-color-palette-grey-40) transparent;
+}
+.tidy5e-sheet.application.quadrone.character .sheet-header-content {
+  gap: var(--t5e-size-2x);
+}
+.tidy5e-sheet.application.quadrone.character .sheet-header .actor-details-name-row {
+  align-items: center;
+}
+.tidy5e-sheet.application.quadrone.character .sheet-header .actor-name,
+.tidy5e-sheet.application.quadrone.character .sheet-header .actor-subtitle,
+.tidy5e-sheet.application.quadrone.character .sheet-header .abilities-container-inner {
+  margin-inline-start: var(--t5e-size-2x);
+}
+/* The compact lock badge is a character-window header control. Match the
+ * specificity of the generic header-control rules rather than losing to them. */
+.tidy5e-sheet.application.quadrone.character > .window-header .header-control.character-mode-toggle {
+  min-width: 2rem;
+  height: 1.125rem;
+  padding: 0 var(--t5e-size-1x);
+  border: 0;
+  border-radius: 1rem;
+  background: var(--t5e-theme-color-default);
+  color: var(--t5e-theme-color-foreground);
+}
+.tidy5e-sheet.application.quadrone.character > .window-header .header-control.character-mode-toggle.active {
+  background: var(--t5e-component-field-background-active);
+}
+.tidy5e-sheet.application.quadrone.character .spellbook .spell-section {
+  /* One horizontal scroll for the full table collection, not one per group. */
+  overflow: visible;
+}
+.tidy5e-sheet.application.quadrone.character .spellbook .tidy-table-container {
+  overflow-x: auto;
+}
+.tidy5e-sheet.application.quadrone.character .spellbook .spell-section :is(.tidy-table-header-row, .spellbook-entry) {
+  min-width: 38rem;
+}
+.tidy5e-sheet.application.quadrone.character .spellbook .spell-section + .spell-section {
+  margin-block-start: var(--t5e-size-2x);
+}
+.tidy5e-sheet.application.quadrone.character .spellbook-entry {
+  min-height: 2.125rem;
+}
+.tidy5e-sheet.application.quadrone.character .spellbook-entry .spell-artwork {
+  width: 1.875rem;
+  height: 1.875rem;
+}
+.tidy5e-sheet.application.quadrone.character .spellbook-entry .item-label {
+  padding-inline-start: var(--t5e-size-halfx);
+}
+.tidy5e-sheet.application.quadrone.character .spellbook-entry .cell-context {
+  font: var(--t5e-font-default-small);
+}
+.tidy5e-sheet.application.quadrone.character .spellbook .spell-column-school {
+  --tidy-table-column-width: 2.75rem;
+}
+.tidy5e-sheet.application.quadrone.character .spellbook-action-bar :is(.button, select, .search-container) {
+  min-height: var(--t5e-field-size-default);
+  height: var(--t5e-field-size-default);
+}
+.tidy5e-sheet.application.quadrone.character .spellbook-action-bar select {
+  width: auto;
+  max-width: 8rem;
+  flex-shrink: 0;
+  font: var(--t5e-font-default-medium);
+}
+.tidy5e-sheet.application.quadrone.character .spellbook-action-bar .search-container {
+  min-width: 7rem;
+}
