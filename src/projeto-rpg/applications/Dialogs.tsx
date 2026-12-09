@@ -7,6 +7,8 @@ import type { TidyTheme } from '../types';
 export interface DocumentSheetDialogProps {
   title: string;
   subtitle?: string;
+  /** Additional native dialog selectors, e.g. tidy-sheet-settings. */
+  dialogClass?: string;
   iconClass?: string;
   confirmLabel?: string;
   cancelLabel?: string;
@@ -22,6 +24,7 @@ export interface DocumentSheetDialogProps {
 export function DocumentSheetDialog({
   title,
   subtitle,
+  dialogClass = '',
   iconClass = 'fas fa-window-maximize',
   confirmLabel,
   cancelLabel = 'Fechar',
@@ -34,7 +37,7 @@ export function DocumentSheetDialog({
 
   return (
     <SheetWindow
-      sheetClass="dialog"
+      sheetClass={`dialog ${dialogClass}`}
       title={title}
       subtitle={subtitle}
       iconClass={iconClass}
@@ -44,23 +47,15 @@ export function DocumentSheetDialog({
       }}
       onClose={onClose}
     >
-      <div className="sheet-body" style={{ padding: '1rem', overflowY: 'auto', flex: '1 1 0%' }}>
+      <div className="dialog-content-container flexcol">
         {children}
       </div>
-      <footer
-        className="sheet-footer flexrow"
-        style={{
-          padding: '0.6rem 1rem',
-          justifyContent: 'flex-end',
-          gap: '0.5rem',
-          borderTop: '1px solid rgba(159, 146, 117, 0.25)',
-        }}
-      >
-        <button type="button" className="button button-secondary button-small" onClick={onClose}>
+      <footer className="button-bar">
+        <button type="button" className="button button-secondary" onClick={onClose}>
           {cancelLabel}
         </button>
         {onConfirm && confirmLabel && (
-          <button type="button" className="button button-primary button-small" onClick={onConfirm}>
+          <button type="button" className="button button-primary" onClick={onConfirm}>
             {confirmLabel}
           </button>
         )}
@@ -114,12 +109,7 @@ export function JournalEntryDialog({
             onChange={(e) => {
               setTitle(e.target.value);
             }}
-            style={{
-              background: 'rgba(0,0,0,0.22)',
-              border: '1px solid rgba(159, 146, 117, 0.35)',
-              borderRadius: '4px',
-              padding: '0.4rem 0.6rem',
-            }}
+            className="dialog-text-field"
           />
         </label>
         <label className="flexcol" style={{ gap: '0.25rem' }}>
@@ -131,16 +121,7 @@ export function JournalEntryDialog({
             onChange={(e) => {
               setContent(e.target.value);
             }}
-            style={{
-              width: '100%',
-              resize: 'vertical',
-              background: 'rgba(0,0,0,0.22)',
-              color: 'var(--t5e-color-text-default)',
-              border: '1px solid rgba(159, 146, 117, 0.35)',
-              borderRadius: '4px',
-              padding: '0.55rem',
-              fontFamily: 'var(--t5e-font-family-longform)',
-            }}
+            className="dialog-textarea"
           />
         </label>
         {canEdit && onDelete && (
@@ -182,6 +163,7 @@ export function SectionSelectorDialog({
 
   return (
     <DocumentSheetDialog
+      dialogClass="tidy-section-selector-application"
       title="Escolher Seção"
       subtitle={itemName}
       iconClass="fas fa-folder-open"
@@ -202,19 +184,14 @@ export function SectionSelectorDialog({
             onChange={(e) => {
               setCustomSection(e.target.value);
             }}
-            style={{
-              background: 'rgba(0,0,0,0.22)',
-              border: '1px solid rgba(159, 146, 117, 0.35)',
-              borderRadius: '4px',
-              padding: '0.4rem 0.6rem',
-            }}
+            className="dialog-text-field"
           />
         </label>
 
         {availableSections.length > 0 && (
           <div className="flexcol" style={{ gap: '0.35rem' }}>
             <span className="font-label-small color-text-lighter">Seções existentes</span>
-            <div className="flexrow" style={{ gap: '0.35rem', flexWrap: 'wrap' }}>
+            <div className="existing-sections">
               {availableSections.map((sec) => (
                 <button
                   key={sec}
@@ -286,12 +263,7 @@ export function MaxPreparedSpellsDialog({
           onChange={(e) => {
             setFormula(e.target.value);
           }}
-          style={{
-            background: 'rgba(0,0,0,0.22)',
-            border: '1px solid rgba(159, 146, 117, 0.35)',
-            borderRadius: '4px',
-            padding: '0.4rem 0.6rem',
-          }}
+          className="dialog-text-field"
         />
       </div>
     </DocumentSheetDialog>

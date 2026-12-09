@@ -1,5 +1,5 @@
 /* Quadrone Sheet Context Menu */
-.tidy5e-sheet:where(#context-menu) {
+.tidy5e-sheet:where(#context-menu, .floating-context-menu) {
   --icon-width: var(--t5e-size-4x);
   --icon-fill: var(--t5e-color-icon-button);
   --t5e-warning-accent-color: var(--t5e-color-palette-red-60);
@@ -49,7 +49,7 @@
   }
 
   a,
-  li.context-item {
+  :is(li.context-item, button.context-item) {
     --button-text-color: var(--t5e-color-text-default);
     --button-hover-text-color: var(--t5e-color-text-default);
     --t5e-context-item-background-hover: var(--t5e-component-field-background-hover);
@@ -96,7 +96,7 @@
   }
 
   &:where(.theme-dark) {
-    li.context-item:hover {
+    :is(li.context-item, button.context-item):hover {
       --t5e-context-item-background-hover: rgba(0, 0, 0, 1);
       --t5e-warning-accent-color: var(--t5e-color-palette-red-100);
     }

@@ -13,13 +13,14 @@ export function AttunementSummaryTooltip({
 }) {
   return (
     <div className="document-list-summary-tooltip">
-      <h4 className="font-title-small color-text-gold" style={{ margin: '0 0 0.35rem' }}>
+      <h3 className="font-title-small">
         Itens Sintonizados ({attunedItems.length}/{max})
-      </h4>
+      </h3>
+      <hr />
       {attunedItems.length === 0 ? (
         <span className="font-default-small color-text-lighter">Nenhum item sintonizado.</span>
       ) : (
-        <ul className="unlist" style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+        <ul className="unlist tooltip-list">
           {attunedItems.map((item) => (
             <li key={item.id} className="font-default-small">
               <i className="fas fa-sun color-text-gold" style={{ marginRight: '0.35rem' }} />
@@ -46,12 +47,14 @@ export function ContainerCapacityTooltip({
   const pct = max > 0 ? Math.round((value / max) * 100) : 0;
   return (
     <div className="container-capacity-tooltip">
-      <h4 className="font-title-small color-text-gold" style={{ margin: '0 0 0.3rem' }}>
+      <h3 className="font-title-small">
         Capacidade do Recipiente
-      </h4>
-      <div className="font-default-small">
-        Uso: <strong>{value}</strong> / {max} {units} ({pct}%)
+      </h3>
+      <hr />
+      <div className="meter progress capacity" style={{ '--bar-percentage': `${Math.max(0, Math.min(100, pct))}%` } as import('react').CSSProperties}>
+        <span className="label font-data-medium">{value} / {max} {units}</span>
       </div>
+      <div className="font-default-small color-text-lighter">Uso: {pct}%</div>
       <div className="font-default-small color-text-lighter">
         Itens armazenados: {itemCount}
       </div>
@@ -67,13 +70,14 @@ export function GroupAbilityTooltip({
   members: readonly { id: string; name: string; score: number; mod: number; save: number }[];
 }) {
   return (
-    <div className="group-tooltip">
-      <h4 className="font-title-small color-text-gold" style={{ margin: '0 0 0.35rem' }}>
+    <div className="document-list-summary-tooltip group-tooltip">
+      <h3 className="font-title-small">
         {abilityLabel} do Grupo
-      </h4>
-      <ul className="unlist" style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+      </h3>
+      <hr />
+      <ul className="unlist tooltip-list">
         {members.map((m) => (
-          <li key={m.id} className="flexrow" style={{ gap: '0.75rem', justifyContent: 'space-between' }}>
+          <li key={m.id} className="flexrow tooltip-list-row">
             <span className="font-default-small">{m.name}</span>
             <span className="font-data-small">
               {m.score} ({signed(m.mod)}) · Salv {signed(m.save)}
@@ -91,13 +95,14 @@ export function GroupMemberHpTooltip({
   members: readonly { id: string; name: string; value: number; max: number; temp?: number }[];
 }) {
   return (
-    <div className="group-tooltip">
-      <h4 className="font-title-small color-text-gold" style={{ margin: '0 0 0.35rem' }}>
+    <div className="document-list-summary-tooltip group-tooltip">
+      <h3 className="font-title-small">
         Pontos de Vida do Grupo
-      </h4>
-      <ul className="unlist" style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+      </h3>
+      <hr />
+      <ul className="unlist tooltip-list">
         {members.map((m) => (
-          <li key={m.id} className="flexrow" style={{ gap: '0.75rem', justifyContent: 'space-between' }}>
+          <li key={m.id} className="flexrow tooltip-list-row">
             <span className="font-default-small">{m.name}</span>
             <span className="font-data-small">
               {m.value}/{m.max}
@@ -118,13 +123,14 @@ export function GroupSkillTooltip({
   members: readonly { id: string; name: string; total: number; passive: number }[];
 }) {
   return (
-    <div className="group-tooltip">
-      <h4 className="font-title-small color-text-gold" style={{ margin: '0 0 0.35rem' }}>
+    <div className="document-list-summary-tooltip group-tooltip">
+      <h3 className="font-title-small">
         {skillLabel}
-      </h4>
-      <ul className="unlist" style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+      </h3>
+      <hr />
+      <ul className="unlist tooltip-list">
         {members.map((m) => (
-          <li key={m.id} className="flexrow" style={{ gap: '0.75rem', justifyContent: 'space-between' }}>
+          <li key={m.id} className="flexrow tooltip-list-row">
             <span className="font-default-small">{m.name}</span>
             <span className="font-data-small">
               {signed(m.total)} (Pass. {m.passive})
@@ -144,13 +150,14 @@ export function GroupToolTooltip({
   members: readonly { id: string; name: string; level: string }[];
 }) {
   return (
-    <div className="group-tooltip">
-      <h4 className="font-title-small color-text-gold" style={{ margin: '0 0 0.35rem' }}>
+    <div className="document-list-summary-tooltip group-tooltip">
+      <h3 className="font-title-small">
         {toolLabel}
-      </h4>
-      <ul className="unlist" style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+      </h3>
+      <hr />
+      <ul className="unlist tooltip-list">
         {members.map((m) => (
-          <li key={m.id} className="flexrow" style={{ gap: '0.75rem', justifyContent: 'space-between' }}>
+          <li key={m.id} className="flexrow tooltip-list-row">
             <span className="font-default-small">{m.name}</span>
             <span className="font-default-small color-text-gold">{m.level}</span>
           </li>
@@ -168,13 +175,14 @@ export function GroupTraitTooltip({
   members: readonly { id: string; name: string; value?: string }[];
 }) {
   return (
-    <div className="group-tooltip">
-      <h4 className="font-title-small color-text-gold" style={{ margin: '0 0 0.35rem' }}>
+    <div className="document-list-summary-tooltip group-tooltip">
+      <h3 className="font-title-small">
         {traitLabel}
-      </h4>
-      <ul className="unlist" style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+      </h3>
+      <hr />
+      <ul className="unlist tooltip-list">
         {members.map((m) => (
-          <li key={m.id} className="flexrow" style={{ gap: '0.75rem', justifyContent: 'space-between' }}>
+          <li key={m.id} className="flexrow tooltip-list-row">
             <span className="font-default-small">{m.name}</span>
             {m.value && <span className="font-data-small color-text-lighter">{m.value}</span>}
           </li>
@@ -193,12 +201,13 @@ export function ListItemsTooltip({
 }) {
   return (
     <div className="document-list-summary-tooltip">
-      <h4 className="font-title-small color-text-gold" style={{ margin: '0 0 0.35rem' }}>
+      <h3 className="font-title-small">
         {title} ({items.length})
-      </h4>
-      <ul className="unlist" style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+      </h3>
+      <hr />
+      <ul className="unlist tooltip-list">
         {items.map((item) => (
-          <li key={item.id} className="flexrow" style={{ gap: '0.5rem', justifyContent: 'space-between' }}>
+          <li key={item.id} className="flexrow tooltip-list-row">
             <span className="font-default-small">{item.name}</span>
             {item.detail && <span className="font-default-small color-text-lighter">{item.detail}</span>}
           </li>
@@ -218,17 +227,18 @@ export function OccupantSummaryTooltip({
   capacity?: number;
 }) {
   return (
-    <div className="occupant-summary-tooltip">
-      <h4 className="font-title-small color-text-gold" style={{ margin: '0 0 0.35rem' }}>
+    <div className="document-list-summary-tooltip occupant-summary-tooltip">
+      <h3 className="font-title-small">
         {title} ({occupants.length}
         {capacity !== undefined ? `/${capacity}` : ''})
-      </h4>
+      </h3>
+      <hr />
       {occupants.length === 0 ? (
         <span className="font-default-small color-text-lighter">Nenhum ocupante.</span>
       ) : (
-        <ul className="unlist" style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+        <ul className="unlist tooltip-list">
           {occupants.map((occ) => (
-            <li key={occ.id} className="flexrow" style={{ gap: '0.5rem', justifyContent: 'space-between' }}>
+            <li key={occ.id} className="flexrow tooltip-list-row">
               <span className="font-default-small">{occ.name}</span>
               {occ.role && <span className="font-default-small color-text-lighter">{occ.role}</span>}
             </li>
@@ -248,13 +258,14 @@ export function WeightDistributionTooltip({
 }) {
   const total = entries.reduce((sum, e) => sum + e.weight, 0);
   return (
-    <div className="weight-distribution-tooltip">
-      <h4 className="font-title-small color-text-gold" style={{ margin: '0 0 0.35rem' }}>
+    <div className="document-list-summary-tooltip weight-distribution-tooltip">
+      <h3 className="font-title-small">
         Distribuição de Peso ({total.toFixed(1)} {units})
-      </h4>
-      <ul className="unlist" style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+      </h3>
+      <hr />
+      <ul className="unlist tooltip-list">
         {entries.map((entry) => (
-          <li key={entry.id} className="flexrow" style={{ gap: '0.75rem', justifyContent: 'space-between' }}>
+          <li key={entry.id} className="flexrow tooltip-list-row">
             <span className="font-default-small">{entry.name}</span>
             <span className="font-data-small">
               {entry.weight.toFixed(1)}

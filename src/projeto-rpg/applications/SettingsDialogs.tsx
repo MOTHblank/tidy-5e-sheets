@@ -47,6 +47,7 @@ function SheetSettingsInstance({
 
   return (
     <DocumentSheetDialog
+      dialogClass="tidy-sheet-settings"
       title="Configurações da Ficha"
       subtitle={sheetTitle}
       iconClass="fas fa-palette"
@@ -58,7 +59,7 @@ function SheetSettingsInstance({
       onClose={onClose}
     >
       <div className="flexcol" style={{ gap: '0.85rem' }}>
-        <div className="tidy5e-embedded-panel flexcol" style={{ gap: '0.6rem' }}>
+        <div className="settings-form-section flexcol" style={{ gap: '0.6rem' }}>
           <h4 className="font-title-small color-text-gold">Cor de Destaque (Theme 3.0)</h4>
           <div className="flexrow" style={{ gap: '0.6rem' }}>
             <input
@@ -77,12 +78,7 @@ function SheetSettingsInstance({
               onChange={(e) => {
                 update('accentColor', e.target.value);
               }}
-              style={{
-                background: 'rgba(0,0,0,0.22)',
-                border: '1px solid rgba(159, 146, 117, 0.35)',
-                borderRadius: '4px',
-                padding: '0.35rem 0.5rem',
-              }}
+              
             />
             <span
               className="pill pill-small"
@@ -96,7 +92,7 @@ function SheetSettingsInstance({
           </div>
         </div>
 
-        <div className="tidy5e-embedded-panel flexcol" style={{ gap: '0.6rem' }}>
+        <div className="settings-form-section flexcol" style={{ gap: '0.6rem' }}>
           <h4 className="font-title-small color-text-gold">Cabeçalho &amp; Retrato</h4>
           <TidyToggle
             checked={draft.useHeaderBackground}
@@ -114,12 +110,7 @@ function SheetSettingsInstance({
               onChange={(e) => {
                 update('actorHeaderBackground', e.target.value);
               }}
-              style={{
-                background: 'rgba(0,0,0,0.22)',
-                border: '1px solid rgba(159, 146, 117, 0.35)',
-                borderRadius: '4px',
-                padding: '0.35rem 0.5rem',
-              }}
+              
             />
           </label>
           <label className="flexrow" style={{ justifyContent: 'space-between', gap: '0.5rem' }}>
@@ -129,12 +120,7 @@ function SheetSettingsInstance({
               onChange={(e) => {
                 update('portraitShape', e.target.value as PortraitShape);
               }}
-              style={{
-                background: 'rgba(0,0,0,0.22)',
-                border: '1px solid rgba(159, 146, 117, 0.35)',
-                borderRadius: '4px',
-                padding: '0.3rem 0.5rem',
-              }}
+              
             >
               {TidyThemeEngine.getActorPortraitShapes().map((shape) => (
                 <option key={shape} value={shape}>
@@ -215,35 +201,40 @@ function WorldSettingsInstance({ onClose, preferenceSync }: WorldSettingsProps) 
 
   return (
     <DocumentSheetDialog
+      dialogClass="tidy-sheet-settings"
       title="Configurações Globais Tidy 5e"
       subtitle="Mesa & Preferências"
       iconClass="fas fa-gears"
       onClose={onClose}
     >
-      <div className="flexcol" style={{ gap: '0.85rem' }}>
-        <div className="flexrow" style={{ gap: '0.4rem' }}>
+      <div className="tidy-sheet-settings settings-layout">
+        <nav className="settings-nav" aria-label="Configurações">
+          <div className="nav-tab-list">
           <button
             type="button"
-            className={`button button-small ${tab === 'general' ? 'button-primary' : 'button-secondary'}`}
+            className={`button nav-tab icon-start${tab === 'general' ? ' active' : ''}`}
+            aria-pressed={tab === 'general'}
             onClick={() => {
               setTab('general');
             }}
           >
-            <i className="fas fa-sliders" /> Geral
+            <i className="fas fa-sliders nav-tab-icon" /><span className="nav-tab-title">Geral</span>
           </button>
           <button
             type="button"
-            className={`button button-small ${tab === 'themes' ? 'button-primary' : 'button-secondary'}`}
+            className={`button nav-tab icon-start${tab === 'themes' ? ' active' : ''}`}
+            aria-pressed={tab === 'themes'}
             onClick={() => {
               setTab('themes');
             }}
           >
-            <i className="fas fa-palette" /> Temas da Mesa ({worldThemes.length})
+            <i className="fas fa-palette nav-tab-icon" /><span className="nav-tab-title">Temas da Mesa ({worldThemes.length})</span>
           </button>
-        </div>
-
+          </div>
+        </nav>
+        <div className="settings-pane">
         {tab === 'general' && (
-          <div className="tidy5e-embedded-panel flexcol" style={{ gap: '0.6rem' }}>
+          <div className="settings-form-section flexcol" style={{ gap: '0.6rem' }}>
             {preferenceSync && <PreferenceSyncPanel sync={preferenceSync} />}
             <TidyToggle
               checked={settings.useContextMenu}
@@ -296,7 +287,7 @@ function WorldSettingsInstance({ onClose, preferenceSync }: WorldSettingsProps) 
 
         {tab === 'themes' && (
           <div className="flexcol" style={{ gap: '0.75rem' }}>
-            <div className="tidy5e-embedded-panel flexrow" style={{ gap: '0.5rem', flexWrap: 'wrap' }}>
+            <div className="settings-form-section flexrow" style={{ gap: '0.5rem', flexWrap: 'wrap' }}>
               <input
                 type="color"
                 value={newThemeAccent}
@@ -313,12 +304,7 @@ function WorldSettingsInstance({ onClose, preferenceSync }: WorldSettingsProps) 
                 onChange={(e) => {
                   setNewThemeName(e.target.value);
                 }}
-                style={{
-                  background: 'rgba(0,0,0,0.22)',
-                  border: '1px solid rgba(159, 146, 117, 0.35)',
-                  borderRadius: '4px',
-                  padding: '0.3rem 0.5rem',
-                }}
+                
               />
               <button type="button" className="button button-primary button-small" onClick={addWorldTheme}>
                 <i className="fas fa-plus" /> Criar Tema
@@ -430,6 +416,7 @@ function WorldSettingsInstance({ onClose, preferenceSync }: WorldSettingsProps) 
           </div>
         )}
       </div>
+      </div>
     </DocumentSheetDialog>
   );
 }
@@ -458,7 +445,7 @@ function PreferenceSyncPanel({ sync }: { sync: PreferenceSync }) {
     } catch (error) { setMessage(error instanceof Error ? error.message : String(error)); }
     finally { pending.current = false; setBusy(false); }
   }
-  return <section className="tidy5e-embedded-panel flexcol">
+  return <section className="settings-form-section flexcol">
     <h4>Preferências entre dispositivos</h4>
     <p>Perfil pessoal desta campanha: tema, menus, organização e tooltips. As alterações locais não são enviadas automaticamente.</p>
     <p>{sync.record ? `Perfil salvo · revisão ${sync.record.revision}` : 'Nenhum perfil salvo.'}</p>
