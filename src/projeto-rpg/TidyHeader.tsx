@@ -48,7 +48,7 @@ export function TidyHeader({
   const headerRef = useRef<HTMLElement>(null);
   const abilityLayout = useCharacterAbilityLayout(headerRef, ctx.abilities.length);
   const tabs = [...TABS.map(tab => ({ id: tab.id, title: tab.label, iconClass: tab.icon })), ...customTabs];
-  const selectedTab = tabs.some(tab => tab.id === activeTab) ? activeTab : tabs[0].id;
+  const selectedTab = tabs.some(tab => tab.id === activeTab) ? activeTab : (tabs[0]?.id ?? 'actions');
   useEffect(() => {
     if (selectedTab !== activeTab) onSelectTab(selectedTab);
   }, [selectedTab, activeTab, onSelectTab]);
@@ -1026,7 +1026,9 @@ export function TidyHeader({
                   if (!delta) return;
                   e.preventDefault();
                   const nextIndex = (index + delta + tabs.length) % tabs.length;
-                  onSelectTab(tabs[nextIndex].id);
+                  const nextTab = tabs[nextIndex];
+                  if (!nextTab) return;
+                  onSelectTab(nextTab.id);
                   e.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[nextIndex]?.focus();
                 }}
               >
