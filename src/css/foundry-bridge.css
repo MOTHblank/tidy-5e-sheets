@@ -1122,11 +1122,6 @@
 .tidy5e-sheet.application.quadrone.character .character-mode-toggle.active {
   background: var(--t5e-component-field-background-active);
 }
-.tidy5e-sheet.application.quadrone.character .sheet-header h1.actor-name > span {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 .tidy5e-sheet.application.quadrone.character .sidebar .use-ability-roll-button {
   min-width: 0;
   justify-content: flex-start;
@@ -1162,9 +1157,6 @@
 }
 .tidy5e-sheet.application.quadrone.character .sheet-header-content {
   gap: var(--t5e-size-2x);
-}
-.tidy5e-sheet.application.quadrone.character .sheet-header .actor-details-name-row {
-  align-items: center;
 }
 /* The compact lock badge is a character-window header control. Match the
  * specificity of the generic header-control rules rather than losing to them. */
