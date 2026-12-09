@@ -28,6 +28,11 @@ export declare class FoundryBridgeAdapter {
     setTidySetting(key: string, value: unknown): void;
     dispatch(intent: ProjetoRpgIntent): Promise<string | null>;
     renameCharacter(characterId: string, name: string): Promise<string | null>;
+    /** Existing host character.update contract; the host validates score method, ownership and allocation. */
+    updateBaseScores(characterId: string, baseScores: {
+        method: 'manual' | 'point_buy';
+        scores: Record<Ability, number>;
+    }): Promise<string | null>;
     updateBiography(characterId: string, edits: readonly BiographyEdit[]): Promise<string | null>;
     updateNpcJournal(tokenId: string, expectedRevision: number, text: string): Promise<string | null>;
     createJournalEntry(characterId: string, entry: JournalDraft): Promise<string | null>;

@@ -885,6 +885,10 @@ export type ProjetoRpgIntent = {
         characterId: string;
         name?: string;
         portrait?: string | null;
+        baseScores?: {
+            method: 'manual' | 'point_buy';
+            scores: Record<Ability, number>;
+        };
     };
 } | {
     kind: 'character.biography';
