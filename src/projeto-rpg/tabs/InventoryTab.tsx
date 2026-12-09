@@ -4,7 +4,7 @@ import { FavoriteAction, ItemsActionBar, TidyItemRow, TidyItemTable, matchesItem
 import { useState } from 'react';
 import { EncumbranceBar, formatWeight } from '../components/EncumbranceBar';
 import { CompendiumBrowser } from '../components/CompendiumBrowser';
-import { ContainerSummary } from '../components/ContainerSummary';
+import { InlineContainerTables, containerForest, filterContainerForest, containerSectionKeys } from '../components/InlineContainerTables';
 import type { InventoryLine } from '../host-api';
 import type { TidyCharacterContext } from '../types';
 import { type ContainerCurrencyDraft } from '../sheets/container-currency';
@@ -32,12 +32,14 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
   const [currencyDraft, setCurrencyDraft] = useState<ContainerCurrencyDraft | null>(null);
 
   const sections = inventorySections(ctx, controls, sheet.inventory.filter(line => filter === 'all' || line[filter]));
+  const containers = filter === 'all' ? filterContainerForest(containerForest(sheet.containers ?? []), controls.search) : [];
+  const sectionKeys = [...sections.map(section => section.key), ...containerSectionKeys(containers)];
 
 
 
   return (
     <div className="tidy-tab inventory active" role="region" aria-label="Inventário" data-tab="inventory">
-      <ItemsActionBar controls={controls} sectionKeys={sections.map(section => section.key)} placeholder="Filtrar inventário…">
+      <ItemsActionBar controls={controls} sectionKeys={sectionKeys} placeholder="Filtrar inventário…">
         <div className="button-group" role="group" aria-label="Filtros de inventário">
           <button type="button" className={`button button-secondary button-toggle${filter === 'equipped' ? ' active' : ''}`} aria-pressed={filter === 'equipped'} onClick={() => setFilter(value => value === 'equipped' ? 'all' : 'equipped')}>Equipados</button>
           <button type="button" className={`button button-secondary button-toggle${filter === 'attuned' ? ' active' : ''}`} aria-pressed={filter === 'attuned'} onClick={() => setFilter(value => value === 'attuned' ? 'all' : 'attuned')}>Sintonizados</button>
@@ -55,10 +57,12 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
         )}
 
         {sheet.inventoryLoad && <EncumbranceBar load={sheet.inventoryLoad} />}
-        {!(showAddDrawer && canEdit && slots.inventoryDrawer) && (slots.inventoryContainers ? slots.inventoryContainers({ ctx }) : <ContainerSummary ctx={ctx} />)}
+        {!(showAddDrawer && canEdit && slots.inventoryDrawer) && (slots.inventoryContainers?.({ ctx }))}
 
         <div className="tidy-table-container">
-          {sections.length ? <InventoryTables ctx={ctx} controls={controls} sections={sections} /> : <div className="empty-state-container">{sheet.inventory.length === 0 ? 'O inventário está vazio. Use Adicionar item para buscar no compêndio.' : 'Nenhum item corresponde à busca.'}</div>}
+          <InventoryTables ctx={ctx} controls={controls} sections={sections} />
+          <InlineContainerTables ctx={ctx} controls={controls} nodes={containers} />
+          {!sectionKeys.length && <div className="empty-state-container">{sheet.inventory.length === 0 && !sheet.containers?.length ? 'O inventário está vazio. Use Adicionar item para buscar no compêndio.' : 'Nenhum item corresponde à busca.'}</div>}
         </div>
         <ActorInventoryFooter ctx={ctx} variant="inline" draft={currencyDraft} setDraft={setCurrencyDraft} />
       </div>
