@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from 'react';
 import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
-import { useTidyContextMenu } from '../context-menu/FloatingContextMenu';
+import { TidyContextMenuProvider, useTidyContextMenu } from '../context-menu/FloatingContextMenu';
 import { buildActivityContextMenu, buildEffectContextMenu } from '../context-menu/builders';
 import type { TidyItemSheetData, TidyItemSubtype } from '../host-api';
 import { humanizeId } from '../labels';
@@ -45,7 +45,7 @@ const SUBTYPE_META: Record<TidyItemSubtype, { label: string; icon: string; hasAd
 export function TidyItemSheet(props: TidyItemSheetProps) {
   const { scope } = useTidySettingsStore();
   const key = JSON.stringify([scope?.campaignId, scope?.playerId, props.item.id, props.item.subtype, props.canEdit ?? false]);
-  return <ItemSheetInstance key={key} {...props} />;
+  return <TidyContextMenuProvider key={key}><ItemSheetInstance {...props} /></TidyContextMenuProvider>;
 }
 
 function ItemSheetInstance({
