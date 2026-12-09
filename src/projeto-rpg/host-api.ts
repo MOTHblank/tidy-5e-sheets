@@ -152,7 +152,8 @@ export interface SessionToken {
   monsterId: string | null;
   image: string | null;
   ownerIds: readonly string[];
-  hp?: { current: number; max: number; temp: number };
+  /** Host stores damage, not current HP. Older bridges may supply current instead. */
+  hp?: ({ max: number; temp: number } & ({ damage: number; current?: number } | { current: number; damage?: number })) | null;
   conditions?: ConditionState;
   uses?: { spent: Readonly<Record<string, number>>; lair: boolean };
 }
