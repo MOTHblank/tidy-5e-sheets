@@ -1,6 +1,7 @@
-import { type CSSProperties, type ReactNode, useEffect, useState } from 'react';
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
 import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
 import { splitModifier } from '../adapter';
+import { useCharacterAbilityLayout } from '../components/character-ability-layout';
 import { resolveNpcHitPoints, parseNpcHpAmount } from './npc-hit-points';
 import { scopedStorageKey, type PersistenceScope } from '../persistence-scope';
 import { TidySettingsScope, useTidySettingsStore } from '../settings/store';
@@ -114,6 +115,7 @@ function NpcSheetInstance({
   const [activeTab, setActiveTab] = useState<NpcTabId>('statblock');
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
   const [search, setSearch] = useState('');
+  const headerRef = useRef<HTMLElement>(null);
   const [hpInput, setHpInput] = useState<string | null>(null);
   const [hpEdit, setHpEdit] = useState<{ kind: 'max' | 'temp'; text: string } | null>(null);
   const { openMenu } = useTidyContextMenu();
@@ -153,6 +155,7 @@ function NpcSheetInstance({
   }, [api, monsterId, providedBlock]);
 
   const creature = loadedBlock?.creature ?? null;
+  const abilityLayout = useCharacterAbilityLayout(headerRef, ABILITIES.length, creature !== null);
   const spells = loadedBlock?.spells ?? [];
   const defenses = loadedBlock?.defenses;
   const tokenId = token?.id;
@@ -321,7 +324,7 @@ function NpcSheetInstance({
 
       {creature && (
         <>
-          <header className="sheet-header flexcol theme-dark">
+          <header ref={headerRef} className="sheet-header flexcol theme-dark">
             <div className="sheet-header-content flexrow">
               <div className="actor-details-container flexcol">
                 <div className="actor-context-row flexrow">
@@ -390,23 +393,14 @@ function NpcSheetInstance({
                     </div>
                   </div>
 
-                  <div className="level-container flex0 flexrow">
-                    <div className="level-block">
-                      <span className="level bonus font-data-xlarge color-text-default" title="Nível de Desafio">
-                        {formatCr(creature.cr)}
-                      </span>
-                      <div className="proficiency-bonus flexrow" title="Pontos de Experiência">
-                        <span className="label font-label-medium color-text-gold">ND</span>
-                        <span className="value font-data-small color-text-lighter">
-                          {creature.xp} XP
-                        </span>
-                      </div>
-                    </div>
+                  <div className="level-container challenge-rating flex0 flexrow" title={`Nível de Desafio — ${creature.xp} XP`}>
+                    <span className="label font-label-medium color-text-gold-emphasis">ND</span>
+                    <span className="value font-data-xlarge color-text-default">{formatCr(creature.cr)}</span>
                   </div>
                 </div>
 
                 {/* AC + 6 Abilities + Initiative */}
-                <div className="abilities-container">
+                <div className={`abilities-container${abilityLayout ? ` ${abilityLayout}` : ''}`}>
                   <div className="abilities-container-inner">
                     <div className="ac-container flexcol">
                       <div className="shield" title="Classe de Armadura">
@@ -490,7 +484,7 @@ function NpcSheetInstance({
                     })}
 
                     <div className="ability initiative flexcol">
-                      <div className="initiative-score-container">
+                      <div className={`initiative-score-container${Math.abs(creature.initiative) >= 10 ? ' double-digit' : ''}`}>
                         <button
                           type="button"
                           className="ability-roll-button button-borderless"
@@ -532,7 +526,7 @@ function NpcSheetInstance({
                 <div className="actor-vitals theme-dark">
                   <div className="hp-row flexrow">
                     <div
-                      className="meter progress hit-points"
+                      className={`meter progress hit-points${hpPct === 0 ? ' empty' : ''}`}
                       style={{ '--bar-percentage': `${hpPct}%` } as CSSProperties}
                     >
                       {hpInput === null ? (
@@ -552,7 +546,7 @@ function NpcSheetInstance({
                       ) : (
                         <input
                           type="text"
-                          className="hp-input uninput"
+                          className="hp-input"
                           autoFocus
                           value={hpInput}
                           onChange={(e) => {
@@ -587,7 +581,7 @@ function NpcSheetInstance({
                           type="text"
                           inputMode="numeric"
                           autoFocus
-                          className="hp-temp-input uninput"
+                          className="hp-temp-input"
                           value={hpEdit.text}
                           onChange={(e) => { setHpEdit({ ...hpEdit, text: e.target.value }); }}
                           onKeyDown={(e) => {
@@ -652,25 +646,25 @@ function NpcSheetInstance({
             <div className="main-content">
               {/* NPC Sidebar: Skills, Defenses, Languages */}
               <div className="sidebar flexcol expanded">
-                <div className="sidebar-tab-contents flexcol" style={{ overflowY: 'auto', flex: '1 1 0%', padding: '0.5rem', gap: '0.6rem' }}>
+                <div className="sidebar-tab-contents flexcol">
                   {creature.skills && Object.keys(creature.skills).length > 0 && (
                     <div className="skills card">
-                      <div className="card-header flexrow">
-                        <h3>
+                      <div className="use-ability-header flexrow">
+                        <h3 className="font-label-medium flexrow">
                           <i className="fas fa-briefcase" /> Perícias
                         </h3>
+                        <span className="modifier-label color-text-lightest font-default-medium">Mod.</span>
                       </div>
-                      <ul className="skill-list unlist">
+                      <ul className="skill-list unlist use-ability-list">
                         {Object.entries(creature.skills).map(([skillKey, bonus]) => {
                           if (bonus === undefined) return null;
                           const label =
                             (SKILL_LABEL as Record<string, string>)[skillKey] ?? humanizeId(skillKey);
                           return (
-                            <li key={skillKey} className="skill-list-item flexrow" style={{ justifyContent: 'space-between', padding: '0.2rem 0.4rem' }}>
+                            <li key={skillKey} className="skill-list-item">
                               <button
                                 type="button"
-                                className="button button-borderless flex1"
-                                style={{ justifyContent: 'flex-start' }}
+                                className="button button-borderless use-ability-roll-button"
                                 onClick={() => {
                                   runAction(api.adapter.rollAbilityCheck(title, label, bonus));
                                 }}
@@ -690,7 +684,7 @@ function NpcSheetInstance({
                               >
                                 {label}
                               </button>
-                              <strong className="font-data-medium">{signed(bonus)}</strong>
+                              <span className="modifier font-data-medium">{signed(bonus)}</span>
                             </li>
                           );
                         })}
@@ -700,37 +694,37 @@ function NpcSheetInstance({
 
                   {defenses?.senses && defenses.senses.length > 0 && (
                     <div className="list-entry">
-                      <h4 className="font-weight-label color-text-gold">Sentidos</h4>
-                      <p className="font-default-small color-text-lighter" style={{ margin: '0.2rem 0 0' }}>
-                        {defenses.senses.join(', ')}
-                      </p>
+                      <h4 className="font-weight-label">Sentidos</h4>
+                      <ul className="pills">
+                        {defenses.senses.map((value, index) => <li key={index} className="pill pill-medium trait-pill"><span className="label font-label-medium">{value}</span></li>)}
+                      </ul>
                     </div>
                   )}
 
                   {defenses?.resistances && defenses.resistances.length > 0 && (
                     <div className="list-entry">
-                      <h4 className="font-weight-label color-text-gold">Resistências</h4>
-                      <p className="font-default-small color-text-lighter" style={{ margin: '0.2rem 0 0' }}>
-                        {defenses.resistances.join(', ')}
-                      </p>
+                      <h4 className="font-weight-label">Resistências</h4>
+                      <ul className="pills">
+                        {defenses.resistances.map((value, index) => <li key={index} className="pill pill-medium trait-pill"><span className="label font-label-medium">{value}</span></li>)}
+                      </ul>
                     </div>
                   )}
 
                   {defenses?.immunities && defenses.immunities.length > 0 && (
                     <div className="list-entry">
-                      <h4 className="font-weight-label color-text-gold">Imunidades a Dano</h4>
-                      <p className="font-default-small color-text-lighter" style={{ margin: '0.2rem 0 0' }}>
-                        {defenses.immunities.join(', ')}
-                      </p>
+                      <h4 className="font-weight-label">Imunidades a Dano</h4>
+                      <ul className="pills">
+                        {defenses.immunities.map((value, index) => <li key={index} className="pill pill-medium trait-pill"><span className="label font-label-medium">{value}</span></li>)}
+                      </ul>
                     </div>
                   )}
 
                   {defenses?.conditionImmunities && defenses.conditionImmunities.length > 0 && (
                     <div className="list-entry">
-                      <h4 className="font-weight-label color-text-gold">Imunidades a Condições</h4>
-                      <p className="font-default-small color-text-lighter" style={{ margin: '0.2rem 0 0' }}>
-                        {defenses.conditionImmunities.join(', ')}
-                      </p>
+                      <h4 className="font-weight-label">Imunidades a Condições</h4>
+                      <ul className="pills">
+                        {defenses.conditionImmunities.map((value, index) => <li key={index} className="pill pill-medium trait-pill"><span className="label font-label-medium">{value}</span></li>)}
+                      </ul>
                     </div>
                   )}
 
@@ -749,7 +743,7 @@ function NpcSheetInstance({
               {/* Main Tab Contents */}
               <div className="tidy-tab-contents">
                 {activeTab === 'statblock' && (
-                  <div className="tidy-tab active" data-tab="statblock">
+                  <div className="tidy-tab statblock active" data-tab="statblock">
                     <div className="action-bar">
                       <div className="search-container flex1">
                         <i className="fas fa-search" />

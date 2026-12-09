@@ -36,7 +36,7 @@ export function FeaturesTab({ ctx }: { ctx: TidyCharacterContext }) {
   };
 
   return (
-    <div className="tidy-tab active" data-tab="features">
+    <div className="tidy-tab features active" data-tab="features">
       <div className="action-bar">
         <div className="search-container flex1">
           <i className="fas fa-search" />
@@ -108,8 +108,8 @@ export function FeaturesTab({ ctx }: { ctx: TidyCharacterContext }) {
                     const isOpen = expandedKeys.has(key);
 
                     return (
-                      <div key={key} className="tidy-table-row flexcol" style={{ padding: '0.35rem 0.6rem', gap: '0.35rem' }}>
-                        <div className="flexrow" style={{ gap: '0.4rem', width: '100%' }}>
+                      <div key={key} className="tidy-table-row-container">
+                        <div className={`tidy-table-row expandable feature-row${isOpen ? ' expanded' : ''}`}>
                           <button
                             type="button"
                             className="button button-borderless button-icon-only"
@@ -122,14 +122,14 @@ export function FeaturesTab({ ctx }: { ctx: TidyCharacterContext }) {
                           </button>
                           <button
                             type="button"
-                            className="unbutton flexrow flex1"
-                            style={{ gap: '0.4rem', textAlign: 'left', alignItems: 'center' }}
+                            className="tidy-table-cell primary item-label button-borderless feature-name"
+                            aria-expanded={isOpen}
                             onClick={() => {
                               toggleExpand(key);
                             }}
                           >
                             <i className={`fas fa-chevron-${isOpen ? 'down' : 'right'} font-default-small color-text-lighter`} />
-                            <span className="font-label-medium color-text-default">{entry.feature.name}</span>
+                            <span className="cell-name font-label-medium color-text-default">{entry.feature.name}</span>
                           </button>
                           <button
                             type="button"
@@ -144,8 +144,7 @@ export function FeaturesTab({ ctx }: { ctx: TidyCharacterContext }) {
                         </div>
                         {isOpen && (
                           <p
-                            className="font-default-longform color-text-lighter"
-                            style={{ margin: 0, paddingLeft: '1.75rem', whiteSpace: 'pre-wrap' }}
+                            className="inline-content-view feature-description font-default-longform color-text-lighter"
                           >
                             {entry.feature.description}
                           </p>

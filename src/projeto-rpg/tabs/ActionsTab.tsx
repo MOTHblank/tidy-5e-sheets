@@ -29,7 +29,7 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
     slots.heldInspiration !== undefined;
 
   return (
-    <div className="tidy-tab active" data-tab="actions">
+    <div className="tidy-tab actions active" data-tab="actions">
       {/* Action Bar */}
       <div className="action-bar">
         <div className="search-container flex1">
@@ -69,16 +69,17 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
         <div className="tidy-table-container">
           {/* Attacks Table */}
           <section className="tidy-table" aria-label="Ataques" data-tidy-section-key="attacks">
-            <header className="tidy-table-header-row theme-dark">
-              <button
-                type="button"
-                className="tidy-table-header-cell header-label-cell primary unbutton flexrow"
-                style={{ gap: '0.4rem', flex: '1 1 0%' }}
-                onClick={() => {
-                  setAttacksOpen((o) => !o);
-                }}
-              >
-                <i className={`fas fa-chevron-${attacksOpen ? 'down' : 'right'} font-default-small`} />
+            <header className="tidy-table-header-row toggleable theme-dark">
+              <div className="tidy-table-header-cell header-label-cell primary">
+                <button
+                  type="button"
+                  className={`button button-borderless button-icon-only expand-button${attacksOpen ? ' expanded' : ''}`}
+                  aria-expanded={attacksOpen}
+                  aria-label={attacksOpen ? 'Recolher ataques' : 'Expandir ataques'}
+                  onClick={() => setAttacksOpen((o) => !o)}
+                >
+                  <i className="fas fa-angle-right" />
+                </button>
                 <h3>Ataques</h3>
                 <span className="table-header-count">{filteredAttacks.length}</span>
                 {(attackAction.attacks > 1 || attackAction.pactAttacks > 1) && (
@@ -86,17 +87,17 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
                     ({attackAction.attacks} ataque{attackAction.attacks > 1 ? 's' : ''} por ação Attack)
                   </span>
                 )}
-              </button>
-              <div className="tidy-table-header-cell" style={{ width: '3.75rem', flexShrink: 0, justifyContent: 'center' }}>
+              </div>
+              <div className="tidy-table-header-cell attack-bonus-column">
                 Acerto
               </div>
-              <div className="tidy-table-header-cell" style={{ width: '7.5rem', flexShrink: 0, justifyContent: 'center' }}>
+              <div className="tidy-table-header-cell attack-damage-column">
                 Dano
               </div>
-              <div className="tidy-table-header-cell" style={{ width: '3.75rem', flexShrink: 0, justifyContent: 'center' }}>
+              <div className="tidy-table-header-cell attack-reach-column">
                 Alcance
               </div>
-              <div className="tidy-table-header-cell" style={{ width: '10.75rem', flexShrink: 0, justifyContent: 'flex-end' }}>
+              <div className="tidy-table-header-cell header-cell-actions attack-controls-column">
                 Ações
               </div>
             </header>
@@ -118,8 +119,8 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
                     const isFav = ctx.favorites.has(favKey);
 
                     return (
-                      <div key={a.instanceId} role="row" className="tidy-table-row flexrow" style={{ padding: '0.35rem 0.5rem', gap: '0.4rem' }}>
-                        <div className="tidy-table-cell primary flex1 flexrow" style={{ gap: '0.45rem', minWidth: 0 }}>
+                      <div key={a.instanceId} role="row" className="tidy-table-row attack-row">
+                        <div className="tidy-table-cell primary item-label attack-name-cell">
                           <button
                             type="button"
                             className="button button-borderless button-icon-only"
@@ -130,11 +131,11 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
                           >
                             <i className={`${isFav ? 'fas color-text-gold' : 'far color-text-lightest'} fa-star`} />
                           </button>
-                          <div className="flexcol" style={{ minWidth: 0 }}>
-                            <span className="font-label-medium color-text-default" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          <div className="item-name flexcol flex1">
+                            <span className="cell-name font-label-medium color-text-default">
                               {a.name}
                             </span>
-                            <span className="font-default-small color-text-lighter">
+                            <span className="cell-context">
                               {!a.proficient && 'Sem proficiência · '}
                               {a.pact && 'Arma do pacto · '}
                               {a.mastery?.available ? `Maestria: ${humanizeId(a.mastery.property)}` : ''}
@@ -143,7 +144,7 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
                           </div>
                         </div>
 
-                        <div className="tidy-table-cell" style={{ width: '3.75rem', flexShrink: 0, justifyContent: 'center' }}>
+                        <div className="tidy-table-cell attack-bonus-column">
                           <button
                             type="button"
                             className="button button-secondary button-small"
@@ -156,10 +157,10 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
                           </button>
                         </div>
 
-                        <div className="tidy-table-cell" style={{ width: '7.5rem', flexShrink: 0, justifyContent: 'center', textAlign: 'center' }}>
+                        <div className="tidy-table-cell attack-damage-column">
                           <button
                             type="button"
-                            className="unbutton font-default-small color-text-default"
+                            className="button-borderless attack-damage-label font-default-small color-text-default"
                             title="Ver conta do bônus de dano"
                             onClick={() => {
                               setDetail({ title: `Dano: ${a.name}`, stat: a.damage.bonus, signedTotal: true });
@@ -175,11 +176,11 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
                           </button>
                         </div>
 
-                        <div className="tidy-table-cell font-default-small color-text-lighter" style={{ width: '3.75rem', flexShrink: 0, justifyContent: 'center' }}>
+                        <div className="tidy-table-cell attack-reach-column font-default-small color-text-lighter">
                           {reach}
                         </div>
 
-                        <div className="tidy-table-cell flexrow" style={{ width: '10.75rem', flexShrink: 0, justifyContent: 'flex-end', gap: '0.25rem' }}>
+                        <div className="tidy-table-cell tidy-table-actions attack-controls-column">
                           {roller && (
                             <>
                               <button
