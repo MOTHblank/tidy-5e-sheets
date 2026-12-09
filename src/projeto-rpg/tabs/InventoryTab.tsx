@@ -57,7 +57,7 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
   };
 
   return (
-    <div className="tidy-tab active" role="region" aria-label="Inventário" data-tab="inventory">
+    <div className="tidy-tab inventory active" role="region" aria-label="Inventário" data-tab="inventory">
       {/* Inventory Action Bar */}
       <div className="action-bar flexrow" style={{ gap: '0.5rem' }}>
         <div className="search-container flex1">
@@ -116,25 +116,26 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
 
               return (
                 <section key={kind} className="tidy-table" data-tidy-section-key={kind}>
-                  <header className="tidy-table-header-row theme-dark">
-                    <button
-                      type="button"
-                      className="tidy-table-header-cell header-label-cell primary unbutton flexrow"
-                      style={{ gap: '0.4rem', flex: '1 1 0%' }}
-                      onClick={() => {
-                        toggleGroup(kind);
-                      }}
-                    >
-                      <i className={`fas fa-chevron-${isOpen ? 'down' : 'right'} font-default-small`} />
-                      <i className={icon} />
+                  <header className="tidy-table-header-row toggleable theme-dark">
+                    <div className="tidy-table-header-cell header-label-cell primary">
+                      <button
+                        type="button"
+                        className={`button button-borderless button-icon-only expand-button${isOpen ? ' expanded' : ''}`}
+                        aria-expanded={isOpen}
+                        aria-label={`${isOpen ? 'Recolher' : 'Expandir'} ${label}`}
+                        onClick={() => toggleGroup(kind)}
+                      >
+                        <i className="fas fa-angle-right" />
+                      </button>
+                      <i className={icon} aria-hidden="true" />
                       <h3>{label}</h3>
                       <span className="table-header-count">{items.length}</span>
-                    </button>
-                    <div className="tidy-table-header-cell" style={{ width: '5rem', justifyContent: 'center' }}>
+                    </div>
+                    <div className="tidy-table-header-cell inventory-value-column">
                       Qtd
                     </div>
-                    {sheet.inventoryLoad && <div className="tidy-table-header-cell" style={{ width: '5rem', justifyContent: 'center' }}>Peso (lb)</div>}
-                    <div className="tidy-table-header-cell" style={{ width: '7rem', justifyContent: 'flex-end' }}>
+                    {sheet.inventoryLoad && <div className="tidy-table-header-cell inventory-value-column">Peso (lb)</div>}
+                    <div className="tidy-table-header-cell header-cell-actions inventory-controls-column">
                       Controles
                     </div>
                   </header>
@@ -146,9 +147,9 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
                         const isFav = ctx.favorites.has(favKey);
 
                         return (
-                          <div key={line.instanceId} role="listitem" className="tidy-table-row flexcol" style={{ padding: '0.35rem 0.5rem', gap: '0.25rem' }}>
-                            <div className="flexrow" style={{ gap: '0.4rem', width: '100%' }}>
-                              <div className="tidy-table-cell primary flex1 flexrow" style={{ gap: '0.4rem', minWidth: 0 }}>
+                          <div key={line.instanceId} role="listitem" className="inventory-entry">
+                            <div className={`tidy-table-row inventory-row${line.equipped ? ' equipped' : ''}`}>
+                              <div className="tidy-table-cell primary item-label inventory-name-cell">
                                 <button
                                   type="button"
                                   className="button button-borderless button-icon-only"
@@ -160,7 +161,7 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
                                   <i className={`${isFav ? 'fas color-text-gold' : 'far color-text-lightest'} fa-star`} />
                                 </button>
                                 {slots.inventoryItemSheet ? (
-                                  <button type="button" className="button button-borderless font-label-medium" title="Abrir ficha do item; arraste para um recipiente" draggable={canDrag && !line.equipped && !line.attuned && sheet.pactWeapon?.instanceId !== line.instanceId} onDragStart={(event) => {
+                                  <button type="button" className="button button-borderless font-label-medium cell-name inventory-name" title="Abrir ficha do item; arraste para um recipiente" draggable={canDrag && !line.equipped && !line.attuned && sheet.pactWeapon?.instanceId !== line.instanceId} onDragStart={(event) => {
                                     if (!canDrag || line.equipped || line.attuned || sheet.pactWeapon?.instanceId === line.instanceId) { event.preventDefault(); return; }
                                     event.dataTransfer.effectAllowed = 'move';
                                     event.dataTransfer.setData('application/x-projeto-rpg-inventory', JSON.stringify({ characterId: character.id, instanceId: line.instanceId, sourceId: null, quantity: line.quantity, kind: 'item' }));
@@ -168,7 +169,7 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
                                     {line.name}{line.scroll?.spell != null && `: ${line.scroll.spell}`}
                                   </button>
                                 ) : (
-                                  <span className="font-label-medium color-text-default" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                  <span className="font-label-medium color-text-default cell-name inventory-name">
                                     {line.name}{line.scroll?.spell != null && `: ${line.scroll.spell}`}
                                   </span>
                                 )}
@@ -186,7 +187,7 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
                                 )}
                               </div>
 
-                              <div className="tidy-table-cell flexrow" style={{ width: '5rem', justifyContent: 'center', gap: '0.25rem' }}>
+                              <div className="tidy-table-cell inventory-value-column inventory-quantity">
                                 {canEdit && (
                                   <button
                                     type="button"
@@ -215,8 +216,8 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
                                 )}
                               </div>
 
-                              {sheet.inventoryLoad && <div className="tidy-table-cell font-data-small" style={{ width: '5rem', textAlign: 'center' }} title={line.unitWeight === undefined ? 'Peso não informado' : `${formatWeight(line.unitWeight)} lb por unidade`}>{line.totalWeight === undefined ? '—' : formatWeight(line.totalWeight)}</div>}
-                              <div className="tidy-table-cell flexrow" style={{ width: '7.5rem', justifyContent: 'flex-end', gap: '0.2rem' }}>
+                              {sheet.inventoryLoad && <div className="tidy-table-cell font-data-small inventory-value-column" title={line.unitWeight === undefined ? 'Peso não informado' : `${formatWeight(line.unitWeight)} lb por unidade`}>{line.totalWeight === undefined ? '—' : formatWeight(line.totalWeight)}</div>}
+                              <div className="tidy-table-cell tidy-table-actions inventory-controls-column">
                                 {canEdit && line.scroll?.spell != null && (
                                   <button
                                     type="button"
@@ -296,7 +297,7 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
                                 (line.use !== undefined &&
                                   usingId === line.instanceId &&
                                   slots.itemUseForm !== undefined)) && (
-                                <div className="flexrow" style={{ gap: '0.5rem', paddingLeft: '1.75rem', flexWrap: 'wrap' }}>
+                                <div className="tidy5e-embedded-panel inventory-inline-controls flexrow">
                                   {(line.charges !== undefined || line.spells !== undefined) &&
                                     slots.itemChargesControl?.({ ctx, line })}
                                   {line.use !== undefined &&
