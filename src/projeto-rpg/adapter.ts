@@ -273,14 +273,14 @@ export function createTidyActions(params: {
   };
 
   const applyMaxHp = async (rawInput: string): Promise<string | null> => {
-  const text = rawInput.trim();
-  const target = /^\d+$/.test(text) ? Number(text) : NaN;
-  if (!Number.isSafeInteger(target) || target < 1 || target > 100_000) {
-    const error = 'Informe um máximo de PV inteiro entre 1 e 100000.';
-    onError(error);
-    return error;
-  }
-  return run(adapter.addMaxHpAdjustment(characterId, target - sheet.hpMax.total));
+    const text = rawInput.trim();
+    const target = /^\d+$/.test(text) ? Number(text) : NaN;
+    if (!Number.isSafeInteger(target) || target < 1 || target > 100_000) {
+      const error = 'Informe um máximo de PV inteiro entre 1 e 100000.';
+      onError(error);
+      return error;
+    }
+    return run(adapter.addMaxHpAdjustment(characterId, target - sheet.hpMax.total));
   };
 
   return {
