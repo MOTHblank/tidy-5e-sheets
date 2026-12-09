@@ -3,6 +3,8 @@ import '../../css/foundry-bridge.css';
 import type { ProjetoRpgHeaderControl } from '../ProjetoRpgTidyApi';
 import { TidyContextMenuProvider } from '../context-menu/FloatingContextMenu';
 import type { TidyTheme } from '../types';
+import { themeScopeAttribute } from '../persistence-scope';
+import { useTidySettingsStore } from '../settings/store';
 
 export interface SheetWindowProps {
   /** Extra Quadrone sheet classes, e.g. `"actor npc"` or `"item weapon"`. */
@@ -53,6 +55,7 @@ export function SheetWindow({
   onClose,
   children,
 }: SheetWindowProps) {
+  const { scope } = useTidySettingsStore();
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') onClose();
@@ -67,6 +70,7 @@ export function SheetWindow({
     <div
       className={`tidy5e-sheet application quadrone ${sheetClass} themed ${theme}${floating ? ' floating' : ''}`}
       {...(sheetId ? { 'data-tidy-sheet-id': sheetId } : {})}
+      data-tidy-theme-scope={scope ? themeScopeAttribute(scope) : undefined}
       role="dialog"
       aria-modal={!floating}
       aria-label={title}
