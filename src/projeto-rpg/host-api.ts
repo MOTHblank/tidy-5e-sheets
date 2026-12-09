@@ -344,6 +344,8 @@ export interface ProjetoRpgDerivedSheet {
   containers?: readonly InventoryContainerView[];
   attacks: readonly WeaponAttack[];
   attackAction?: { attacks: number; pactAttacks: number };
+  /** Host-derived Pact of the Blade binding; absent when the character has no pact weapon feature. */
+  pactWeapon?: { ability: Ability; instanceId?: string | undefined; source: { kind: string; id: string; name: string } } | undefined;
   masterySwap?: unknown;
   resources?: readonly unknown[];
   slotConversion?: unknown;

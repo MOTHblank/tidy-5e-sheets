@@ -117,9 +117,11 @@ function BastionManagement({ bastion, ctx, busy, run }: { bastion: BastionRecord
       <p>{pendingOrders.length} ordem(ns) aguardando resolução. Cada turno avança sete dias de construção; o Host aplica recompensas configuradas e o mestre registra os demais resultados.</p>
       {!turn ? <button type="button" disabled={busy || combat} onClick={() => setTurn({ revision: bastion.revision, notes: '', results: {} })}>Preparar próximo turno</button> : <form className="flexcol" onSubmit={(e) => {
         e.preventDefault();
-        if (turnConflict || busy || combat || manualOrders.some((f) => !turn.results[f.id]?.trim())) return;
+        if (turnConflict || busy || combat) return;
+        const results = manualOrders.map((f) => ({ facilityId: f.id, outcome: turn.results[f.id]?.trim() ?? '' }));
+        if (results.some((result) => !result.outcome)) return;
         if (!window.confirm('Resolver ordens e avançar sete dias?')) return;
-        void run({ kind: 'bastion.turn', data: { bastionId: bastion.id, expectedRevision: turn.revision, notes: turn.notes, results: manualOrders.map((f) => ({ facilityId: f.id, outcome: turn.results[f.id].trim() })) } }).then((ok) => { if (ok) setTurn(null); });
+        void run({ kind: 'bastion.turn', data: { bastionId: bastion.id, expectedRevision: turn.revision, notes: turn.notes, results } }).then((ok) => { if (ok) setTurn(null); });
       }}>
         {turnConflict && <p role="alert">Bastião alterado durante a preparação. Cancele e revise as ordens.</p>}
         <fieldset disabled={busy || combat || turnConflict}>
