@@ -23,9 +23,9 @@ export function featureSections(ctx: TidyCharacterContext, controls: ItemTableCo
 export function FeatureTables({ ctx, controls, sections }: { ctx: TidyCharacterContext; controls: ItemTableControls; sections: ReturnType<typeof featureSections> }) {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   return <>{sections.map(section => <TidyItemTable key={section.key} sectionKey={section.key} title={section.title} rows={section.rows}
-    controls={controls} actionWidthRems={3.5} renderRow={(entry) => {
-      const key = entry.source.id + ':' + entry.feature.id;
-      const favKey = 'feature:' + key;
+    controls={controls} actionWidthRems={3.5} renderRow={(entry, _visible, index) => {
+      const favKey = 'feature:' + entry.source.id + ':' + entry.feature.id;
+      const key = favKey + ':' + index;
       const open = expanded.has(key);
       const toggle = () => setExpanded(previous => { const next = new Set(previous); if (next.has(key)) next.delete(key); else next.add(key); return next; });
       return <TidyItemRow key={key} id={key} kind="feat" name={entry.feature.name} icon="feature" subtitle={entry.source.name}

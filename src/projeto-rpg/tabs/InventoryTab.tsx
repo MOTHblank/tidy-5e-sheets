@@ -205,7 +205,7 @@ export function InventoryTables({ ctx, controls, sections }: { ctx: TidyCharacte
           const name = line.name + (line.scroll?.spell != null ? ': ' + line.scroll.spell : '');
           const subtitle = [line.scroll?.problem, line.scroll?.checkDc === undefined ? undefined : 'teste CD ' + line.scroll.checkDc].filter(Boolean).join(' · ');
           return <TidyItemRow key={line.instanceId} id={line.instanceId} kind={line.kind ?? 'other'} name={name} icon={line.kind ?? 'other'}
-            subtitle={subtitle} equipped={line.equipped} onUse={use ?? inspect} onExpand={toggle} expanded={open}
+            subtitle={subtitle} equipped={line.equipped} onUse={use} onOpen={inspect} onExpand={toggle} expanded={open}
             summary={<div className="flexrow"><span>Quantidade:</span>{quantity}{inspect && <button type="button" className="button button-borderless button-icon-only" aria-label="Abrir ficha do item" onClick={inspect}><i className="fas fa-edit" /></button>}{line.totalWeight !== undefined && <span>Peso: {formatWeight(line.totalWeight)} lb</span>}</div>}
             onDragStart={draggable && inspect ? event => {
               event.dataTransfer.effectAllowed = 'move';

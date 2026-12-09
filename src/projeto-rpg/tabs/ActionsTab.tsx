@@ -39,7 +39,7 @@ function AttackTable({ ctx, controls, rows }: { ctx: TidyCharacterContext; contr
           key === 'formula' ? <button type="button" className="button button-borderless" onClick={() => setDetail({ title: 'Dano: ' + a.name, stat: a.damage.bonus, signedTotal: true })}>{damageText} {extra}</button> : reach}
         actions={<><FavoriteAction active={ctx.favorites.has(favKey)} toggle={() => ctx.toggleFavorite(favKey)} />
           {roller && <>
-            <button type="button" className="button button-borderless button-icon-only" aria-label="Rolar ataque" onClick={() => roller.attack(a)}><i className="fas fa-dice-d20" /></button>
+            <button type="button" className="button button-borderless button-icon-only" aria-label="atacar" title="Rolar ataque" onClick={() => roller.attack(a)}><i className="fas fa-dice-d20" /></button>
             <button type="button" className="button button-borderless button-icon-only" aria-label="Rolar dano" onClick={() => roller.damage(a.instanceId, false)}><i className="fas fa-dice" /></button>
             <button type="button" className="button button-borderless button-icon-only" aria-label="Rolar dano crítico" onClick={() => roller.damage(a.instanceId, true)}><i className="fas fa-burst" /></button>
           </>}

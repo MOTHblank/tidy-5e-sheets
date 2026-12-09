@@ -80,7 +80,7 @@ function widthStyle(widthRems: number): CSSProperties {
 }
 export function TidyItemTable<T>({ sectionKey, title, rows, columns = [], actionWidthRems = 0, controls, renderRow, className = '', empty }: {
   sectionKey: string; title: ReactNode; rows: readonly T[]; columns?: readonly ItemColumn[]; actionWidthRems?: number; controls: ItemTableControls;
-  renderRow: (row: T, columns: readonly ItemColumn[]) => ReactNode; className?: string; empty?: ReactNode;
+  renderRow: (row: T, columns: readonly ItemColumn[], index: number) => ReactNode; className?: string; empty?: ReactNode;
 }) {
   const ref = useRef<HTMLElement>(null);
   const width = useResizeWidth(ref);
@@ -99,12 +99,12 @@ export function TidyItemTable<T>({ sectionKey, title, rows, columns = [], action
       {visible.map(column => <div key={column.key} className="tidy-table-header-cell" data-tidy-column-key={column.key} style={widthStyle(column.widthRems)}>{column.label}</div>)}
       {actionWidthRems > 0 && <div className="tidy-table-header-cell header-cell-actions" data-tidy-column-key="row-actions" style={widthStyle(actionWidthRems)} />}
     </header>
-    {open && <div className="item-table-body">{rows.length ? rows.map(row => renderRow(row, visible)) : empty}</div>}
+    {open && <div className="item-table-body">{rows.length ? rows.map((row, index) => renderRow(row, visible, index)) : empty}</div>}
   </section>;
 }
-export function TidyItemRow({ id, kind, name, icon, image, subtitle, equipped, expanded, onExpand, onUse, onDragStart, state, columns = [], cell, actions, actionWidthRems = 0, summary, afterRow, className = '' }: {
+export function TidyItemRow({ id, kind, name, icon, image, subtitle, equipped, expanded, onExpand, onUse, onOpen, onDragStart, state, columns = [], cell, actions, actionWidthRems = 0, summary, afterRow, className = '' }: {
   id: string; kind: string; name: string; icon: string; image?: string; subtitle?: ReactNode; equipped?: boolean;
-  expanded?: boolean; onExpand?: () => void; onUse?: () => void; onDragStart?: DragEventHandler<HTMLButtonElement>; state?: ReactNode;
+  expanded?: boolean; onExpand?: () => void; onUse?: () => void; onOpen?: () => void; onDragStart?: DragEventHandler<HTMLButtonElement>; state?: ReactNode;
   columns?: readonly ItemColumn[]; cell?: (key: string) => ReactNode; actions?: ReactNode; actionWidthRems?: number;
   summary?: ReactNode; afterRow?: ReactNode; className?: string;
 }) {
@@ -112,13 +112,13 @@ export function TidyItemRow({ id, kind, name, icon, image, subtitle, equipped, e
     <div className={`tidy-table-row tidy-table-row-v2${expanded ? ' expanded' : ''}${equipped ? ' equipped' : ''} ${className}`}
       data-tidy-table-row="" data-tidy-sheet-part="item-table-row" data-tidy-item-type={kind}>
       <div className="highlight" />
-      <button type="button" className="tidy-table-row-use-button" aria-label={onUse ? `Usar ${name}` : `Ver ${name}`}
-        disabled={!onUse && !onExpand} onClick={onUse ?? onExpand}>
+      <button type="button" className="tidy-table-row-use-button" aria-label={onUse ? `Usar ${name}` : onOpen ? `Abrir ficha: ${name}` : `Ver ${name}`}
+        disabled={!onUse && !onOpen && !onExpand} onClick={onUse ?? onOpen ?? onExpand}>
         {image ? <img className="item-image" src={image} alt="" /> : <GameIcon name={icon} className="item-image" />}
         <span className="roll-prompt"><i className={onUse ? 'fa-solid fa-dice-d20' : 'fa-solid fa-book-open'} aria-hidden="true" /></span>
       </button>
       <div className="tidy-table-cell primary item-label text-cell">
-        {onExpand ? <button type="button" className="unbutton item-name" aria-expanded={expanded} draggable={!!onDragStart} onDragStart={onDragStart} onClick={onExpand}>
+        {onExpand ? <button type="button" className="unbutton item-name" title={name} aria-expanded={expanded} draggable={!!onDragStart} onDragStart={onDragStart} onClick={onExpand}>
           <span className="cell-text"><span className="cell-name">{name}</span>{subtitle && <span className="cell-context">{subtitle}</span>}</span>
           <span className={`row-detail-expand-indicator ${expanded ? 'expanded' : 'collapsed'}`}><i className="fa-solid fa-angle-right expand-indicator" /></span>
         </button> : <span className="item-name"><span className="cell-text"><span className="cell-name">{name}</span>{subtitle && <span className="cell-context">{subtitle}</span>}</span></span>}
