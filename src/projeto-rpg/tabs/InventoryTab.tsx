@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { CompendiumBrowser } from '../components/CompendiumBrowser';
 import type { InventoryLine } from '../host-api';
 import type { TidyCharacterContext } from '../types';
 import { resolveContainerCurrencyEdit, type ContainerCurrencyDraft } from '../sheets/container-currency';
@@ -66,7 +67,7 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
             }}
           />
         </div>
-        {canEdit && slots.inventoryDrawer && (
+        {canEdit && (
           <button
             type="button"
             className={`button button-small ${showAddDrawer ? 'button-primary' : 'button-secondary'}`}
@@ -82,9 +83,9 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
 
       <div className="tab-content">
         {/* Full projeto_rpg Compendium Add-Item Drawer */}
-        {showAddDrawer && canEdit && slots.inventoryDrawer && (
+        {showAddDrawer && canEdit && (
           <div className="tidy5e-embedded-panel">
-            {slots.inventoryDrawer({ ctx })}
+            {slots.inventoryDrawer ? slots.inventoryDrawer({ ctx }) : <CompendiumBrowser ctx={ctx} />}
           </div>
         )}
 
@@ -353,7 +354,7 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
           ))}
         </div>
 
-        {canEdit && slots.inventoryDrawer && (
+        {canEdit && (
           <div className="footer-content-right flexrow flexshrink">
             <button
               type="button"

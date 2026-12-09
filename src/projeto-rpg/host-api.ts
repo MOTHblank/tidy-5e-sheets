@@ -653,6 +653,10 @@ export type ProjetoRpgIntent =
         pact?: boolean;
       };
     }
+  | { kind: 'adjustment.add'; data: { characterId: string; name: string; effects: readonly unknown[] } }
+  | { kind: 'adjustment.remove'; data: { characterId: string; adjustmentId: string } }
+  | { kind: 'inventory.add'; data: { characterId: string; itemId: string; quantity?: number; variantId?: string; baseItemId?: string; spellId?: string } }
+  | { kind: 'inventory.pay'; data: { characterId: string; itemId: string; quantity: number } }
   | { kind: 'inventory.remove'; data: { characterId: string; instanceId: string; quantity?: number } }
   | { kind: 'item.read'; data: { characterId: string; instanceId: string } }
   | { kind: 'inventory.currency'; data: { characterId: string; currency: Currency } }

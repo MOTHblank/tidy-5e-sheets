@@ -4,6 +4,7 @@ import {
   TABLE_CONDITIONS,
   combatantOptions,
 } from '../labels';
+import { AdjustmentPanel } from '../components/AdjustmentPanel';
 import type { TidyCharacterContext } from '../types';
 
 export function EffectsTab({ ctx }: { ctx: TidyCharacterContext }) {
@@ -100,11 +101,9 @@ export function EffectsTab({ ctx }: { ctx: TidyCharacterContext }) {
           )}
 
           {/* GM Adjustments (Active Effects equivalent in projeto_rpg) */}
-          {slots.adjustments && (
-            <div className="tidy5e-embedded-panel">
-              {slots.adjustments({ ctx })}
-            </div>
-          )}
+          <div className="tidy5e-embedded-panel">
+            {slots.adjustments ? slots.adjustments({ ctx }) : <AdjustmentPanel ctx={ctx} />}
+          </div>
         </div>
       </div>
     </div>

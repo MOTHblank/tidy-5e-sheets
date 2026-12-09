@@ -336,7 +336,11 @@ export function createTidyActions(params: {
       }
       return run(adapter.addMaxHpAdjustment(characterId, target - sheet.hpMax.total));
     },
-    applyTempMaxStub: () => Promise.resolve(null),
+    applyTempMaxStub: () => {
+      const error = 'Informe o novo máximo de PV usando applyMaxHp.';
+      onError(error);
+      return Promise.resolve(error);
+    },
 
     setExhaustion: async (level) => {
       const clamped = Math.max(0, Math.min(MAX_EXHAUSTION_LEVEL, Math.round(level)));
