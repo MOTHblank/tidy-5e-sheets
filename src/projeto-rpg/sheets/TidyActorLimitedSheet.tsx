@@ -7,6 +7,7 @@ import { useTidySettingsStore } from '../settings/store';
 
 export interface TidyActorLimitedSheetProps {
   actor: TidyActorLimitedData;
+  floating?: boolean;
   onClose: () => void;
   api?: ProjetoRpgTidyApi;
 }
@@ -23,6 +24,7 @@ export function TidyActorLimitedSheet(props: TidyActorLimitedSheetProps) {
 
 function ActorLimitedSheetInstance({
   actor,
+  floating = false,
   onClose,
   api = tidy5eProjetoRpgApi,
 }: TidyActorLimitedSheetProps) {
@@ -30,6 +32,7 @@ function ActorLimitedSheetInstance({
 
   return (
     <SheetWindow
+      floating={floating}
       sheetClass="actor limited"
       sheetId={actor.id}
       title={actor.name}
@@ -81,14 +84,22 @@ function ActorLimitedSheetInstance({
               </div>
             )}
 
-            <div className="tidy5e-embedded-panel">
+            {actor.sharedJournal === undefined && <div className="tidy5e-embedded-panel">
               <h4 className="font-title-small color-text-gold">Biografia</h4>
               <p className="font-default-longform color-text-default" style={{ margin: 0, whiteSpace: 'pre-wrap' }}>
                 {actor.biography && actor.biography.trim() !== ''
                   ? actor.biography
                   : 'Nenhuma informação pública disponível.'}
               </p>
-            </div>
+            </div>}
+            {actor.sharedJournal !== undefined && <section className="tidy5e-embedded-panel">
+              <h4 className="font-title-small color-text-gold">Diário compartilhado</h4>
+              {actor.sharedJournal.filter((entry) => entry.visibility === 'shared').map((entry) => <article key={entry.id}>
+                <h5>{entry.title}</h5>
+                <p className="font-default-longform" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{entry.content || '—'}</p>
+              </article>)}
+              {!actor.sharedJournal.some((entry) => entry.visibility === 'shared') && <p>Nenhuma anotação compartilhada.</p>}
+            </section>}
           </div>
         </div>
       </div>

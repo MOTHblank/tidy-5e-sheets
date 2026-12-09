@@ -28,6 +28,7 @@ import { useTidyTheme } from '../theme/engine';
 import type { TidyTheme } from '../types';
 import { SheetWindow } from './SheetWindow';
 import { extensionEnabled, SafeExtension } from '../components/ExtensionBoundary';
+import { NpcJournalEditor } from '../components/NpcJournalEditor';
 
 export interface TidyNpcSheetProps {
   /** Linked map token (optional for compendium-only previews). */
@@ -37,6 +38,7 @@ export interface TidyNpcSheetProps {
   /** Pre-loaded `MonsterBlockView` (if omitted, loads via `api.loadMonsterBlock(token.monsterId)`). */
   block?: MonsterBlockView | null;
   isGm?: boolean;
+  canControlToken?: boolean;
   floating?: boolean;
   onClose: () => void;
   api?: ProjetoRpgTidyApi;
@@ -93,7 +95,7 @@ export function TidyNpcSheet(props: TidyNpcSheetProps) {
 
 function ScopedNpcSheet(props: TidyNpcSheetProps) {
   const { scope } = useTidySettingsStore();
-  const identity = JSON.stringify([scope?.campaignId, scope?.playerId, props.token?.id, props.token?.monsterId, props.block?.creature.id, props.isGm ?? false]);
+  const identity = JSON.stringify([scope?.campaignId, scope?.playerId, props.token?.id, props.token?.monsterId, props.block?.creature.id, props.isGm ?? false, props.canControlToken ?? props.isGm ?? false]);
   return <TidyContextMenuProvider key={identity}><NpcSheetInstance {...props} /></TidyContextMenuProvider>;
 }
 
@@ -101,6 +103,7 @@ function NpcSheetInstance({
   token,
   block: providedBlock,
   isGm = false,
+  canControlToken = isGm,
   floating = false,
   onClose,
   api = tidy5eProjetoRpgApi,
@@ -160,7 +163,7 @@ function NpcSheetInstance({
   const { max: hpMax, current: hpCurrent, temp: hpTemp } = resolveNpcHitPoints(token?.hp, creature?.hp.average ?? 0);
   const hpPct = hpMax > 0 ? Math.max(0, Math.min(100, Math.round((hpCurrent / hpMax) * 100))) : 0;
 
-  const canEdit = isGm && tokenId !== undefined;
+  const canEdit = canControlToken && tokenId !== undefined;
   const canEditHp = canEdit && token?.hp != null;
   const portraitSrc = token?.image ? `vtt-asset://${token.image}` : null;
   const title = token?.name ?? creature?.name ?? 'PdM / Monstro';
@@ -327,7 +330,7 @@ function NpcSheetInstance({
                       <h1 className="actor-name flex1">
                         <span>{title}</span>
                       </h1>
-                      {canEdit && (
+                      {isGm && tokenId !== undefined && (
                         <div className="sheet-header-actions flexrow">
                           <button
                             type="button"
@@ -985,7 +988,7 @@ function NpcSheetInstance({
                 {activeTab === 'journal' && (
                   <div className="tidy-tab active" data-tab="journal">
                     <div className="tab-content">
-                      <textarea
+                      {tokenId && token?.npcJournal !== undefined ? <NpcJournalEditor tokenId={tokenId} journal={token.npcJournal} canEdit={canEdit} legacy={journalDraft} storageKey={journalKey + ':draft'} save={(revision, text) => api.adapter.updateNpcJournal(tokenId, revision, text)} /> : <textarea
                         rows={14}
                         disabled={!isGm}
                         placeholder="Anotações do mestre sobre este PdM / Monstro…"
@@ -1009,7 +1012,7 @@ function NpcSheetInstance({
                           padding: '0.55rem',
                           fontFamily: 'var(--t5e-font-family-longform)',
                         }}
-                      />
+                      />}
                     </div>
                   </div>
                 )}

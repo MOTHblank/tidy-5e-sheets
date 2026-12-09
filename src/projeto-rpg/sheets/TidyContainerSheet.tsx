@@ -21,6 +21,7 @@ export interface TidyContainerSheetProps {
   onOpenItem?: (itemId: string) => void;
   onDropItem?: (payload: TidyDragPayload) => void;
   onUpdateCurrency?: (currency: Currency) => void;
+  floating?: boolean;
   onClose: () => void;
   api?: ProjetoRpgTidyApi;
 }
@@ -51,6 +52,7 @@ function ContainerSheetInstance({
   onOpenItem,
   onDropItem,
   onUpdateCurrency,
+  floating = false,
   onClose,
   api = tidy5eProjetoRpgApi,
 }: TidyContainerSheetProps) {
@@ -93,6 +95,7 @@ function ContainerSheetInstance({
 
   return (
     <SheetWindow
+      floating={floating}
       sheetClass="container item"
       sheetId={container.id}
       title={container.name}

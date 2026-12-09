@@ -111,11 +111,26 @@ export interface HeldInspirationState {
   giverName: string;
 }
 
+export const BIOGRAPHY_FIELDS = ['appearance', 'biography', 'trait', 'ideal', 'bond', 'flaw', 'alignment', 'gender', 'age', 'height', 'weight', 'eyes', 'skin', 'hair', 'faith'] as const;
+export type BiographyField = typeof BIOGRAPHY_FIELDS[number];
+export type CharacterBiography = Partial<Record<BiographyField, string>>;
+export interface BiographyEdit { field: BiographyField; expected: string; value: string }
+
+export type JournalVisibility = 'private' | 'shared';
+export interface JournalDraft { title: string; content: string; visibility: JournalVisibility }
+export interface CharacterJournalEntry extends JournalDraft { id: string; revision: number; updatedAt: number }
+
 export interface SessionCharacter {
+  movementEncumbrance?: boolean;
+  form?: unknown;
   id: string;
   name: string;
   ownerId: string;
   portrait?: string | null;
+  /** Private to the owner and GM; absent on older hosts or unauthorized views. */
+  biography?: CharacterBiography;
+  /** The Host filters this list for the current viewer. */
+  journal?: readonly CharacterJournalEntry[];
   baseScores: { method: string; scores: Record<Ability, number> } | null;
   hp: { damage: number; temp: number };
   hitDiceSpent: Readonly<Partial<Record<string, number>>>;
@@ -145,6 +160,7 @@ export interface SessionCharacter {
 }
 
 export interface SessionToken {
+  npcJournal?: { text: string; revision: number };
   id: string;
   mapId: string;
   name: string;
@@ -158,10 +174,51 @@ export interface SessionToken {
   uses?: { spent: Readonly<Record<string, number>>; lair: boolean };
 }
 
+export const BASTION_ORDERS = ['Craft', 'Empower', 'Harvest', 'Maintain', 'Recruit', 'Research', 'Trade'] as const;
+export type BastionOrder = typeof BASTION_ORDERS[number];
+export interface BastionFacilityDetails {
+  name: string; kind: 'basic' | 'special'; size: 'cramped' | 'roomy' | 'vast';
+  hirelings: number; defenders: number; disabled: boolean; notes: string;
+}
+export type BastionReward = { kind: 'manual' } | { kind: 'gold'; gp: number } | { kind: 'defenders'; count: number } | { kind: 'item'; itemId: string; quantity: number };
+export interface BastionTemplateDetails {
+  name: string; kind: 'basic' | 'special'; size: 'cramped' | 'roomy' | 'vast';
+  minimumLevel: number; hirelings: number; costGp: number; days: number;
+  order: BastionOrder | null; orderCostGp: number; reward: BastionReward;
+}
+export interface BastionTemplate extends BastionTemplateDetails { id: string; revision: number }
+export interface BastionFacilityRecord extends BastionFacilityDetails {
+  id: string; costGp: number; daysRemaining: number; order: BastionOrder | null;
+  template?: BastionTemplate;
+}
+export interface BastionRecord {
+  id: string; characterId: string; revision: number; name: string; description: string; turn: number; days: number;
+  facilities: readonly BastionFacilityRecord[];
+  history: readonly { turn: number; at: number; notes: string; results: readonly { facilityId: string; facilityName: string; order: BastionOrder; outcome: string }[]; completed: readonly string[] }[];
+}
+
+export interface SyncedSheetPreferences {
+  colorScheme: 'theme-dark' | 'theme-light';
+  useContextMenu: boolean;
+  swapAbilityScoreAndBonus: boolean;
+  inlineActivitiesPosition: 'top' | 'bottom';
+  characterSheetTabOrganization: 'default' | 'compact';
+  referenceTooltipCondition: boolean;
+  referenceTooltipCreatureType: boolean;
+  referenceTooltipFavorite: boolean;
+  referenceTooltipSkill: boolean;
+  referenceTooltipTool: boolean;
+  referenceTooltipMastery: boolean;
+  referenceTooltipProperty: boolean;
+}
+export interface SyncedSheetPreferenceRecord { revision: number; settings: SyncedSheetPreferences }
 export interface SessionState {
   campaign: { id: string; name: string };
   players: Readonly<Record<string, { displayName: string; role: Role; connected: boolean }>>;
   characters: Readonly<Record<string, SessionCharacter>>;
+  bastions?: Readonly<Record<string, BastionRecord>>;
+  bastionCatalog?: Readonly<Record<string, BastionTemplate>>;
+  sheetPreferences?: Readonly<Record<string, SyncedSheetPreferenceRecord>>;
   tokens: Readonly<Record<string, SessionToken>>;
   activeMapId: string | null;
   combat: { combatants: readonly { tokenId: string }[] } | null;
@@ -193,6 +250,8 @@ export interface InventoryLine {
   name: string;
   kind?: 'weapon' | 'armor' | 'tool' | 'gear' | 'magic_item';
   quantity: number;
+  unitWeight?: number;
+  totalWeight?: number;
   equipped: boolean;
   attuned: boolean;
   requiresAttunement: boolean;
@@ -217,6 +276,37 @@ export interface WeaponAttack {
   mastery?: { available: boolean; property: string };
   riders?: readonly unknown[];
 }
+
+/** Authoritative load from the host rules engine; weights are in pounds. */
+export interface InventoryLoad {
+  itemWeight: number;
+  coinWeight: number;
+  weight: number;
+  unknownItems: number;
+  capacity?: number;
+  pushDragLift?: number;
+  melded: boolean;
+  movementPenalty?: number;
+  status: 'within' | 'overloaded' | 'unknown';
+}
+
+export interface InventoryContainerView {
+  id: string;
+  parentId: string | null;
+  name: string;
+  items: readonly TidyContainerItem[];
+  currency: Currency;
+  weightlessContents: boolean;
+  contentWeight: number;
+  unknownItems: number;
+  carriedWeight: number;
+  carriedUnknown: number;
+  coinWeight: number;
+  carriedCoinWeight: number;
+  capacity?: number;
+  description?: string;
+}
+export type InventoryLocation = string | null;
 
 export interface ProjetoRpgDerivedSheet {
   level: number;
@@ -250,6 +340,8 @@ export interface ProjetoRpgDerivedSheet {
   hitDice: readonly { die: number; count: number }[];
   attunement: { used: number; limit: number };
   inventory: readonly InventoryLine[];
+  inventoryLoad?: InventoryLoad;
+  containers?: readonly InventoryContainerView[];
   attacks: readonly WeaponAttack[];
   attackAction?: { attacks: number; pactAttacks: number };
   masterySwap?: unknown;
@@ -476,6 +568,7 @@ export interface TidyGroupMember {
   image?: string | null;
   subtitle?: string;
   hp: { value: number; max: number; temp?: number };
+  hpKnown?: boolean;
   ac?: number;
   passivePerception?: number;
   passiveInvestigation?: number;
@@ -492,7 +585,7 @@ export interface TidyGroupSheetData {
   members: readonly TidyGroupMember[];
   inventory: readonly TidyContainerItem[];
   currency: Currency;
-  bastions?: readonly { id: string; name: string; ownerName?: string; summary?: string }[];
+  bastions?: readonly { id: string; name: string; ownerName?: string; ownerId?: string; summary?: string }[];
 }
 
 // --- Encounter Sheet Types ---
@@ -504,6 +597,10 @@ export interface TidyEncounterMember {
   quantity: number;
   cr: number;
   xp: number;
+  /** False when host metadata is unavailable or the field is not applicable. */
+  crKnown?: boolean;
+  xpKnown?: boolean;
+  current?: boolean;
   ac?: number;
   hp?: { value: number; max: number };
   initiative?: number | null;
@@ -520,6 +617,9 @@ export interface TidyEncounterSheetData {
   inventory: readonly TidyContainerItem[];
   currency: Currency;
   inCombat?: boolean;
+  round?: number;
+  /** False for encounters without a persisted treasure inventory. */
+  supportsTreasure?: boolean;
 }
 
 // --- Vehicle Sheet Types ---
@@ -589,9 +689,11 @@ export interface TidyActorLimitedData {
   subtitle?: string;
   appearance?: string;
   biography?: string;
+  sharedJournal?: readonly CharacterJournalEntry[];
 }
 
 export type SheetRollTarget =
+  | { kind: 'ability'; ability: Ability }
   | { kind: 'initiative' }
   | { kind: 'death_save' }
   | { kind: 'save'; ability: Ability }
@@ -618,6 +720,54 @@ export interface ImportedAsset {
 
 export type ProjetoRpgIntent =
   | { kind: 'character.update'; data: { characterId: string; name?: string; portrait?: string | null } }
+  | { kind: 'character.biography'; data: { characterId: string; edits: readonly BiographyEdit[] } }
+  | { kind: 'token.journal'; data: { tokenId: string; expectedRevision: number; text: string } }
+  | { kind: 'journal.create'; data: { characterId: string; entry: JournalDraft } }
+  | { kind: 'journal.update'; data: { characterId: string; entryId: string; expectedRevision: number; entry: JournalDraft } }
+  | { kind: 'journal.remove'; data: { characterId: string; entryId: string; expectedRevision: number } }
+  | { kind: 'container.open'; data: { characterId: string; instanceId: string } }
+  | { kind: 'container.close'; data: { characterId: string; containerId: string } }
+  | { kind: 'container.move'; data: { characterId: string; containerId: string; destinationId: InventoryLocation } }
+  | { kind: 'container.transfer'; data: { characterId: string; instanceId: string; sourceId: InventoryLocation; destinationId: InventoryLocation; quantity: number; expectedQuantity: number } }
+  | { kind: 'container.coins'; data: { characterId: string; sourceId: InventoryLocation; destinationId: InventoryLocation; coin: keyof Currency; quantity: number; expectedQuantity: number } }
+  | { kind: 'bastion.template.create'; data: BastionTemplateDetails }
+  | { kind: 'bastion.template.update'; data: { templateId: string; expectedRevision: number; definition: BastionTemplateDetails } }
+  | { kind: 'bastion.template.remove'; data: { templateId: string; expectedRevision: number } }
+  | { kind: 'bastion.build.template'; data: { bastionId: string; expectedRevision: number; templateId: string; templateRevision: number } }
+  | { kind: 'bastion.create'; data: { characterId: string; name: string } }
+  | { kind: 'bastion.update'; data: { bastionId: string; expectedRevision: number; name: string; description: string } }
+  | { kind: 'bastion.remove'; data: { bastionId: string; expectedRevision: number } }
+  | { kind: 'bastion.build'; data: BastionFacilityDetails & { bastionId: string; expectedRevision: number; costGp: number; days: number } }
+  | { kind: 'bastion.facility.update'; data: BastionFacilityDetails & { bastionId: string; expectedRevision: number; facilityId: string } }
+  | { kind: 'bastion.facility.remove'; data: { bastionId: string; expectedRevision: number; facilityId: string } }
+  | { kind: 'bastion.order'; data: { bastionId: string; expectedRevision: number; facilityId: string; order: BastionOrder | null } }
+  | { kind: 'bastion.turn'; data: { bastionId: string; expectedRevision: number; notes: string; results: readonly { facilityId: string; outcome: string }[] } }
+  | { kind: 'character.encumbrance'; data: { characterId: string; enabled: boolean } }
+  | { kind: 'encounter.create'; data: { name: string; description: string; mapId: string; tokenIds: readonly string[] } }
+  | { kind: 'encounter.update'; data: { encounterId: string; expectedRevision: number; name: string; description: string; mapId: string; tokenIds: readonly string[] } }
+  | { kind: 'encounter.remove' | 'encounter.start'; data: { encounterId: string; expectedRevision: number } }
+  | { kind: 'encounter.loot.add'; data: { encounterId: string; expectedRevision: number; itemId: string; baseItemId?: string; variantId?: string; spellId?: string; quantity: number } }
+  | { kind: 'encounter.loot.remove'; data: { encounterId: string; expectedRevision: number; instanceId: string } }
+  | { kind: 'encounter.loot.currency'; data: { encounterId: string; expectedRevision: number; currency: Currency } }
+  | { kind: 'encounter.transfer'; data: { encounterId: string; expectedRevision: number; characterId: string; direction: 'deposit' | 'withdraw'; instanceId: string; quantity: number; expectedQuantity: number } }
+  | { kind: 'encounter.coins'; data: { encounterId: string; expectedRevision: number; characterId: string; direction: 'deposit' | 'withdraw'; coin: keyof Currency; quantity: number; expectedQuantity: number } }
+  | { kind: 'preferences.sheet.save'; data: { expectedRevision: number; settings: SyncedSheetPreferences } }
+  | { kind: 'faction.create'; data: { name: string; motto: string; description: string; visibility?: 'public' | 'members' | 'gm'; memberVisibility?: 'all' | 'self'; members: readonly { characterId: string; rank: string; renown: number }[] } }
+  | { kind: 'faction.update'; data: { factionId: string; expectedRevision: number; name: string; motto: string; description: string; visibility?: 'public' | 'members' | 'gm'; memberVisibility?: 'all' | 'self'; members: readonly { characterId: string; rank: string; renown: number }[] } }
+  | { kind: 'faction.remove'; data: { factionId: string; expectedRevision: number } }
+  | { kind: 'faction.relation'; data: { factionId: string; otherId: string; expectedRevision: number; otherExpectedRevision: number; relation: 'allied' | 'neutral' | 'hostile' | null } }
+  | { kind: 'vehicle.create'; data: { itemId: string; name: string } }
+  | { kind: 'vehicle.update'; data: { vehicleId: string; expectedRevision: number; name: string; description: string; occupants: readonly { characterId: string; role: 'crew' | 'passenger'; station: string }[]; hiredCrew: number } }
+  | { kind: 'vehicle.remove'; data: { vehicleId: string; expectedRevision: number } }
+  | { kind: 'vehicle.hp'; data: { vehicleId: string; expectedRevision: number; kind: 'damage' | 'repair'; amount: number } }
+  | { kind: 'vehicle.transfer'; data: { vehicleId: string; expectedRevision: number; characterId: string; direction: 'load' | 'unload'; instanceId: string; quantity: number; expectedQuantity: number } }
+  | { kind: 'vehicle.coins'; data: { vehicleId: string; expectedRevision: number; characterId: string; direction: 'load' | 'unload'; coin: keyof Currency; quantity: number; expectedQuantity: number } }
+  | { kind: 'group.create'; data: { name: string; description: string; memberIds: readonly string[] } }
+  | { kind: 'group.update'; data: { groupId: string; expectedRevision: number; name: string; description: string; memberIds: readonly string[] } }
+  | { kind: 'group.remove'; data: { groupId: string; expectedRevision: number } }
+  | { kind: 'group.transfer'; data: { groupId: string; characterId: string; direction: 'deposit' | 'withdraw'; expectedRevision: number; instanceId: string; quantity: number; expectedQuantity: number } }
+  | { kind: 'group.coins'; data: { groupId: string; characterId: string; direction: 'deposit' | 'withdraw'; expectedRevision: number; coin: keyof Currency; quantity: number; expectedQuantity: number } }
+  | { kind: 'group.rest'; data: { groupId: string; expectedRevision: number; kind: 'short' | 'long' } }
   | { kind: 'character.remove'; data: { characterId: string } }
   | {
       kind: 'hp.change';

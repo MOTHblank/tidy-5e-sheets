@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { EncumbranceBar, formatWeight } from '../components/EncumbranceBar';
 import { CompendiumBrowser } from '../components/CompendiumBrowser';
+import { ContainerSummary } from '../components/ContainerSummary';
 import type { InventoryLine } from '../host-api';
 import type { TidyCharacterContext } from '../types';
 import { resolveContainerCurrencyEdit, type ContainerCurrencyDraft } from '../sheets/container-currency';
@@ -26,7 +28,10 @@ const canEquip = (line: InventoryLine): boolean =>
 
 export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
   const { character, sheet, canEdit, actions, slots } = ctx;
+  const canDrag = canEdit && slots.inventoryContainers !== undefined && ctx.view.state.combat === null && !character.form;
   const [search, setSearch] = useState('');
+  const [inspectingId, setInspectingId] = useState<string | null>(null);
+  const inspectedItem = ctx.sheet.inventory.find((line) => line.instanceId === inspectingId);
   const [showAddDrawer, setShowAddDrawer] = useState(false);
   const [usingId, setUsingId] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
@@ -89,7 +94,8 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
           </div>
         )}
 
-        {/* TODO(projeto_rpg): Encumbrance weight bar will reflect carried weight once DerivedSheet exposes item weights. */}
+        {sheet.inventoryLoad && <EncumbranceBar load={sheet.inventoryLoad} />}
+        {!(showAddDrawer && canEdit && slots.inventoryDrawer) && (slots.inventoryContainers ? slots.inventoryContainers({ ctx }) : <ContainerSummary ctx={ctx} />)}
 
         <div className="tidy-table-container">
           {filtered.length === 0 ? (
@@ -127,6 +133,7 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
                     <div className="tidy-table-header-cell" style={{ width: '5rem', justifyContent: 'center' }}>
                       Qtd
                     </div>
+                    {sheet.inventoryLoad && <div className="tidy-table-header-cell" style={{ width: '5rem', justifyContent: 'center' }}>Peso (lb)</div>}
                     <div className="tidy-table-header-cell" style={{ width: '7rem', justifyContent: 'flex-end' }}>
                       Controles
                     </div>
@@ -152,10 +159,19 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
                                 >
                                   <i className={`${isFav ? 'fas color-text-gold' : 'far color-text-lightest'} fa-star`} />
                                 </button>
-                                <span className="font-label-medium color-text-default" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                  {line.name}
-                                  {line.scroll?.spell != null && `: ${line.scroll.spell}`}
-                                </span>
+                                {slots.inventoryItemSheet ? (
+                                  <button type="button" className="button button-borderless font-label-medium" title="Abrir ficha do item; arraste para um recipiente" draggable={canDrag && !line.equipped && !line.attuned && sheet.pactWeapon?.instanceId !== line.instanceId} onDragStart={(event) => {
+                                    if (!canDrag || line.equipped || line.attuned || sheet.pactWeapon?.instanceId === line.instanceId) { event.preventDefault(); return; }
+                                    event.dataTransfer.effectAllowed = 'move';
+                                    event.dataTransfer.setData('application/x-projeto-rpg-inventory', JSON.stringify({ characterId: character.id, instanceId: line.instanceId, sourceId: null, quantity: line.quantity, kind: 'item' }));
+                                  }} onClick={() => setInspectingId(line.instanceId)}>
+                                    {line.name}{line.scroll?.spell != null && `: ${line.scroll.spell}`}
+                                  </button>
+                                ) : (
+                                  <span className="font-label-medium color-text-default" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                    {line.name}{line.scroll?.spell != null && `: ${line.scroll.spell}`}
+                                  </span>
+                                )}
                                 {line.scroll?.problem !== undefined && (
                                   <span className="pill pill-small">{line.scroll.problem}</span>
                                 )}
@@ -199,6 +215,7 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
                                 )}
                               </div>
 
+                              {sheet.inventoryLoad && <div className="tidy-table-cell font-data-small" style={{ width: '5rem', textAlign: 'center' }} title={line.unitWeight === undefined ? 'Peso não informado' : `${formatWeight(line.unitWeight)} lb por unidade`}>{line.totalWeight === undefined ? '—' : formatWeight(line.totalWeight)}</div>}
                               <div className="tidy-table-cell flexrow" style={{ width: '7.5rem', justifyContent: 'flex-end', gap: '0.2rem' }}>
                                 {canEdit && line.scroll?.spell != null && (
                                   <button
@@ -370,6 +387,7 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
           </div>
         )}
       </div>
+      {inspectedItem && slots.inventoryItemSheet?.({ ctx, line: inspectedItem, onClose: () => setInspectingId(null) })}
     </div>
   );
 }

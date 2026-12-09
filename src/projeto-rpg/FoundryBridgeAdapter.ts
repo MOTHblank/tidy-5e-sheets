@@ -1,6 +1,9 @@
 import ptBr from '../../public/lang/pt-BR.json';
 import {
   type Ability,
+  type BiographyEdit,
+  type JournalDraft,
+  type InventoryLocation,
   type Currency,
   type DeathSaves,
   type ImportedAsset,
@@ -115,6 +118,65 @@ export class FoundryBridgeAdapter {
 
   renameCharacter(characterId: string, name: string): Promise<string | null> {
     return this.dispatch({ kind: 'character.update', data: { characterId, name: name.trim() } });
+  }
+
+  updateBiography(characterId: string, edits: readonly BiographyEdit[]): Promise<string | null> {
+    return this.dispatch({ kind: 'character.biography', data: { characterId, edits } });
+  }
+
+  updateNpcJournal(tokenId: string, expectedRevision: number, text: string): Promise<string | null> {
+    return this.dispatch({ kind: 'token.journal', data: { tokenId, expectedRevision, text } });
+  }
+
+  createJournalEntry(characterId: string, entry: JournalDraft): Promise<string | null> {
+    return this.dispatch({ kind: 'journal.create', data: { characterId, entry } });
+  }
+
+  updateJournalEntry(characterId: string, entryId: string, expectedRevision: number, entry: JournalDraft): Promise<string | null> {
+    return this.dispatch({ kind: 'journal.update', data: { characterId, entryId, expectedRevision, entry } });
+  }
+
+  removeJournalEntry(characterId: string, entryId: string, expectedRevision: number): Promise<string | null> {
+    return this.dispatch({ kind: 'journal.remove', data: { characterId, entryId, expectedRevision } });
+  }
+
+  /** Host-owned faction management; the Host validates revisions and permissions. */
+  mutateBastion(intent: Extract<ProjetoRpgIntent, { kind: 'bastion.template.create' | 'bastion.template.update' | 'bastion.template.remove' | 'bastion.build.template' | 'bastion.create' | 'bastion.update' | 'bastion.remove' | 'bastion.build' | 'bastion.facility.update' | 'bastion.facility.remove' | 'bastion.order' | 'bastion.turn' }>): Promise<string | null> {
+    return this.dispatch(intent);
+  }
+
+  mutateFaction(intent: Extract<ProjetoRpgIntent, { kind: 'faction.create' | 'faction.update' | 'faction.remove' | 'faction.relation' }>): Promise<string | null> {
+    return this.dispatch(intent);
+  }
+
+  /** Host-owned vessel management. */
+  mutateVehicle(intent: Extract<ProjetoRpgIntent, { kind: 'vehicle.create' | 'vehicle.update' | 'vehicle.remove' | 'vehicle.hp' | 'vehicle.transfer' | 'vehicle.coins' }>): Promise<string | null> {
+    return this.dispatch(intent);
+  }
+
+  /** Host-owned party management. The Host enforces permissions and revisions. */
+  mutateGroup(intent: Extract<ProjetoRpgIntent, { kind: 'group.create' | 'group.update' | 'group.remove' | 'group.transfer' | 'group.coins' | 'group.rest' }>): Promise<string | null> {
+    return this.dispatch(intent);
+  }
+
+  openContainer(characterId: string, instanceId: string): Promise<string | null> {
+    return this.dispatch({ kind: 'container.open', data: { characterId, instanceId } });
+  }
+
+  closeContainer(characterId: string, containerId: string): Promise<string | null> {
+    return this.dispatch({ kind: 'container.close', data: { characterId, containerId } });
+  }
+
+  moveContainer(characterId: string, containerId: string, destinationId: InventoryLocation): Promise<string | null> {
+    return this.dispatch({ kind: 'container.move', data: { characterId, containerId, destinationId } });
+  }
+
+  transferContainerItem(data: Extract<ProjetoRpgIntent, { kind: 'container.transfer' }>['data']): Promise<string | null> {
+    return this.dispatch({ kind: 'container.transfer', data });
+  }
+
+  transferContainerCoins(data: Extract<ProjetoRpgIntent, { kind: 'container.coins' }>['data']): Promise<string | null> {
+    return this.dispatch({ kind: 'container.coins', data });
   }
 
   setCharacterPortrait(characterId: string, portrait: string | null): Promise<string | null> {
@@ -252,10 +314,12 @@ export class FoundryBridgeAdapter {
     return this.dispatch({ kind: 'roll.d20', data: { characterId, target: { kind: 'death_save' }, visibility } });
   }
 
-  /**
-   * TODO(projeto_rpg): Add `kind: 'ability'` to `SheetRollTarget` so raw ability checks
-   * receive native advantage/disadvantage/exhaustion rules from the Host rules-engine.
-   */
+  /** Native character ability check. The Host derives the modifier and rolls the dice. */
+  rollCharacterAbility(characterId: string, ability: Ability, visibility: 'public' | 'gm' = 'public'): Promise<string | null> {
+    return this.dispatch({ kind: 'roll.d20', data: { characterId, target: { kind: 'ability', ability }, visibility } });
+  }
+
+  /** @deprecated For generic dice rolls only; use rollCharacterAbility for character checks. */
   rollAbilityCheck(
     characterName: string,
     abilityLabel: string,
