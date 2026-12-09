@@ -1,3 +1,4 @@
+import { SheetPins } from '../components/SheetPins';
 import { useState } from 'react';
 import { currentHitPoints, damageLabel, humanizeId, signed } from '../labels';
 import { FavoriteAction, ItemsActionBar, TidyItemRow, TidyItemTable, matchesItem, sortItems, useItemTableControls, type ItemColumn, type ItemTableControls } from '../components/TidyItemTable';
@@ -74,6 +75,7 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
     </ItemsActionBar>
     {canEdit && slots.rollToolbar && <div className="tidy5e-roll-toolbar-bar tidy5e-embedded-panel">{slots.rollToolbar({ ctx, targets })}</div>}
     <div className="tab-content">
+        <SheetPins ctx={ctx} tab="actions" search={controls.search} onCast={setSelectedSpellId} />
       {selectedSpellId !== undefined && canEdit && slots.castSpellForm && <div className="tidy5e-embedded-panel">
         <button type="button" className="button button-borderless button-icon-only" aria-label="Fechar conjuração" onClick={() => setSelectedSpellId(undefined)}><i className="fas fa-times" /></button>
         <div key={selectedSpellId}>{slots.castSpellForm({ ctx, spellId: selectedSpellId })}</div>

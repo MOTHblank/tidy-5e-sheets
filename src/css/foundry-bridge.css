@@ -701,20 +701,38 @@
 }
 
 
-/* This port has one currency editor, not Foundry's duplicate inline footer.
- * Keep it visible at all heights and wrap instead of overlaying the list. */
-.tidy5e-sheet.application.quadrone.character .inventory .inventory-footer.footer-pinned {
-  position: relative;
-  flex-wrap: wrap;
-  pointer-events: auto;
+/* React adds a tab wrapper between main-content and the active tab.
+ * Restore the native size container and direct-child inventory rules so
+ * actor-inventory-tab.css can switch its inline/pinned footers at 21rem. */
+.tidy5e-sheet.application.quadrone.character .tidy-tab-contents:has(> .tidy-tab.inventory) {
+  container: tab-content / size;
 }
-
-.tidy5e-sheet.application.quadrone.character .inventory .inventory-footer.footer-pinned .currency-container {
+.tidy5e-sheet.application.quadrone.character .tidy-tab-contents > .tidy-tab.inventory {
+  container-type: size;
+  --padding-vertical: var(--t5e-size-3x);
+  --padding-horizontal: var(--t5e-size-4x);
+  row-gap: 0;
+  padding-inline-end: 0;
+}
+.tidy5e-sheet.application.quadrone.character .tidy-tab.inventory > .tab-content {
   display: flex;
-  flex: 1 1 15rem;
-  min-width: 0;
+  flex-direction: column;
+  padding-block: var(--padding-vertical);
+  padding-inline: var(--padding-horizontal);
+  row-gap: var(--t5e-size-3x);
 }
-
+@container tab-content (height <= 21rem) {
+  .tidy5e-sheet.application.quadrone.character .tidy-tab.inventory > .tab-content {
+    padding-block-end: calc(var(--t5e-field-size-default) + 2 * var(--padding-vertical));
+    padding-block-start: var(--t5e-size-1x);
+  }
+}
+/* Native pin artwork uses the same image overlay, with the pin's original
+ * 10x size instead of the table row's 7x. */
+.tidy5e-sheet .sheet-pin .tidy-table-row-use-button > svg.tidy-game-icon {
+  width: var(--t5e-icon-size-10x);
+  height: var(--t5e-icon-size-10x);
+}
 
 .tidy5e-sheet.application.quadrone.character .spellbook-info-column {
   --tidy-table-column-width: 8rem;

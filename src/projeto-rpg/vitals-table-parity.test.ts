@@ -25,12 +25,17 @@ describe('Quadrone vitals and table structure', () => {
     expect(table).toContain('aria-expanded={open}');
   });
 
-  it('uses actual table cells for spells and preserves the standalone footer', () => {
+  it('uses actual table cells for spells and restores native footer variants', () => {
     const spellbook = source('./tabs/SpellbookTab.tsx');
     expect(spellbook).toContain('tidy-tab spellbook active');
     expect(spellbook).toContain('<SpellTables');
     expect(source('./components/TidyItemTable.tsx')).toContain('tidy-table-cell primary item-label');
     const bridge = source('../css/foundry-bridge.css');
-    expect(bridge).toContain('inventory-footer.footer-pinned .currency-container');
+    const inventory = source('./tabs/InventoryTab.tsx');
+    expect(inventory).toContain('variant="inline" draft={currencyDraft}');
+    expect(inventory).toContain('variant="pinned" draft={currencyDraft}');
+    expect(bridge).not.toContain('.inventory .inventory-footer.footer-pinned .currency-container');
+    expect(bridge).toContain('container: tab-content / size');
+    expect(source('../css/sheets/sheet-tabs/actor-inventory-tab.css')).toContain('@container tab-content (height <= 21rem)');
   });
 });
