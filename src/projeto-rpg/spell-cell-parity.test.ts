@@ -11,7 +11,8 @@ describe('Quadrone spell cell and skill presentation', () => {
     expect(spellbook).toContain("metadata?.[key] ?? '—'");
     expect(spellbook).toContain('concentration={spell.concentration}');
     expect(spellbook).toContain('ritual={spell.ritual}');
-    expect(spellbook).toContain('data-tidy-item-type="spell"');
+    expect(spellbook).toContain('kind="spell"');
+    expect(source('./components/TidyItemTable.tsx')).toContain('data-tidy-item-type={kind}');
   });
   it('exposes the existing skill menu through the ability indicator', () => {
     const sidebar = source('./TidySidebar.tsx');

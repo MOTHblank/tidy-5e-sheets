@@ -18,7 +18,7 @@ describe('native Quadrone layout cascade', () => {
     expect(spellbook).toContain('button-group flexrow spellbook-filters');
     expect(spellbook).toContain("setFilter('ritual')");
     expect(spellbook).toContain("setFilter('concentration')");
-    expect(spellbook).toContain("setSort(value => value === 'level' ? 'name' : 'level')");
-    expect(spellbook).toContain('setSelectedSpellId(spell.id)');
+    expect(source('./components/TidyItemTable.tsx')).toContain("controls.setSort(value => value === 'name' ? 'original' : 'name')");
+    expect(spellbook).toContain('setSelectedSpellId(spellId)');
   });
 });

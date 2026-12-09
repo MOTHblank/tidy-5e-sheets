@@ -7,18 +7,24 @@ const source = (path: string) => readFileSync(new URL(path, import.meta.url), 'u
 describe('Quadrone actions, features and NPC parity', () => {
   it('uses aligned attack columns and native expansion control', () => {
     const actions = source('./tabs/ActionsTab.tsx');
-    for (const column of ['attack-bonus-column', 'attack-damage-column', 'attack-reach-column', 'attack-controls-column']) {
-      expect(actions.split(column).length - 1).toBe(2);
-    }
-    expect(actions).toContain('aria-expanded={attacksOpen}');
+    expect(actions).toContain('columns={ATTACK_COLUMNS}');
+    expect(actions).toContain('<TidyItemRow');
+    expect(actions).toContain('<InventoryTables');
+    expect(actions).toContain('<SpellTables');
+    expect(actions).toContain('<FeatureTables');
+    expect(actions).toContain('roller.damage(a.instanceId, true)');
     expect(actions).toContain('tidy-tab actions active');
   });
 
   it('uses separate expandable feature rows and summaries', () => {
     const features = source('./tabs/FeaturesTab.tsx');
-    expect(features).toContain('tidy-table-row-container');
-    expect(features).toContain('inline-content-view feature-description');
-    expect(features).toContain('aria-expanded={isOpen}');
+    const table = source('./components/TidyItemTable.tsx');
+    expect(features).toContain('<TidyItemTable');
+    expect(features).toContain('<TidyItemRow');
+    expect(features).toContain('summary={entry.feature.description}');
+    expect(table).toContain('tidy-table-row-container');
+    expect(table).toContain('editor-rendered-content');
+    expect(table).toContain('aria-expanded={expanded}');
   });
 
   it('uses NPC challenge rating and responsive badge selectors', () => {

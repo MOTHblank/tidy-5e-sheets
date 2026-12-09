@@ -34,3 +34,11 @@ Source: [game-icons/icons@82d948812bfe3f269ef8f731dcdb07b08160edc4](https://gith
 | species | Delapouite | [delapouite/dwarf-face.svg](https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/dwarf-face.svg) |
 | background | Delapouite | [delapouite/trail.svg](https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/trail.svg) |
 | coin | Lorc | [lorc/crown-coin.svg](https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/crown-coin.svg) |
+| weapon | Lorc | [lorc/crossed-sabres.svg](https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/crossed-sabres.svg) |
+| armor | Lorc | [lorc/lamellar.svg](https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/lamellar.svg) |
+| gear | Delapouite | [delapouite/backpack.svg](https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/backpack.svg) |
+| tool | Lorc | [lorc/stone-crafting.svg](https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/lorc/stone-crafting.svg) |
+| magic_item | Skoll | [skoll/pentacle.svg](https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/skoll/pentacle.svg) |
+| feature | Delapouite | [delapouite/round-star.svg](https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/delapouite/round-star.svg) |
+| spell | Skoll | [skoll/pentacle.svg](https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/skoll/pentacle.svg) |
+| other | Skoll | [skoll/open-treasure-chest.svg](https://github.com/game-icons/icons/blob/82d948812bfe3f269ef8f731dcdb07b08160edc4/skoll/open-treasure-chest.svg) |

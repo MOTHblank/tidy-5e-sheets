@@ -1,0 +1,137 @@
+import { useRef, useState, type CSSProperties, type ReactNode, type DragEventHandler } from 'react';
+import { useResizeWidth } from './QuadronePrimitives';
+import { GameIcon } from './GameIcon';
+
+/** Port of TidyItemTable, TidyTable, TidyItemTableRow, TidyTableRow and
+ * ItemsActionBar at kgar/foundry-vtt-tidy-5e-sheets@f4e01c7.
+ * Host data/actions are supplied as props rather than Foundry documents. */
+export interface ItemColumn {
+  key: string;
+  label: ReactNode;
+  widthRems: number;
+  priority: number;
+}
+export function visibleItemColumns(columns: readonly ItemColumn[], widthPx: number, rootFontPx: number, actionsWidthRems: number): ItemColumn[] {
+  if (widthPx <= 0 || rootFontPx <= 0) return [...columns];
+  let availableRems = widthPx / rootFontPx - actionsWidthRems;
+  const hidden = new Set<string>();
+  for (const column of [...columns].sort((a, b) => b.priority - a.priority)) {
+    availableRems -= column.widthRems;
+    if (availableRems < 12.5) hidden.add(column.key);
+  }
+  return columns.filter(column => !hidden.has(column.key));
+}
+
+export type ItemSort = 'original' | 'name';
+export function useItemTableControls() {
+  const [search, setSearch] = useState('');
+  const [sort, setSort] = useState<ItemSort>('original');
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
+  const toggle = (key: string) => setCollapsed(previous => {
+    const next = new Set(previous);
+    if (next.has(key)) next.delete(key); else next.add(key);
+    return next;
+  });
+  const allCollapsed = (keys: readonly string[]) => keys.length > 0 && keys.every(key => collapsed.has(key));
+  const toggleAll = (keys: readonly string[]) => setCollapsed(previous => {
+    const next = new Set(previous);
+    const open = keys.every(key => previous.has(key));
+    for (const key of keys) { if (open) next.delete(key); else next.add(key); }
+    return next;
+  });
+  return { search, setSearch, sort, setSort, collapsed, toggle, allCollapsed, toggleAll };
+}
+export type ItemTableControls = ReturnType<typeof useItemTableControls>;
+
+export function sortItems<T>(items: readonly T[], sort: ItemSort, name: (item: T) => string): T[] {
+  return sort === 'name' ? [...items].sort((a,b) => name(a).localeCompare(name(b), 'pt-BR')) : [...items];
+}
+export function matchesItem(search: string, ...values: string[]): boolean {
+  const query = search.trim().toLocaleLowerCase('pt-BR');
+  return !query || values.some(value => value.toLocaleLowerCase('pt-BR').includes(query));
+}
+
+export function ItemsActionBar({ controls, sectionKeys, children, placeholder = 'Buscar…' }: {
+  controls: ItemTableControls; sectionKeys: readonly string[]; children?: ReactNode; placeholder?: string;
+}) {
+  const collapsed = controls.allCollapsed(sectionKeys);
+  return <section className="action-bar tidy-shared-action-bar" data-tidy-sheet-part="action-bar">
+    <button type="button" className={`button button-secondary button-icon-only expand-button button-toggle ${collapsed ? 'collapsed' : 'expanded'}`}
+      aria-label={collapsed ? 'Expandir todas as seções' : 'Recolher todas as seções'} title={collapsed ? 'Expandir todas as seções' : 'Recolher todas as seções'}
+      disabled={sectionKeys.length === 0} onClick={() => controls.toggleAll(sectionKeys)}>
+      <i className="expand-button-indicator fas fa-angles-down fa-fw" aria-hidden="true" />
+    </button>
+    <search className="clearable-input">
+      <span className="icon-and-input">
+        <i className="fa-fw fa-solid fa-magnifying-glass" aria-hidden="true" />
+        <input type="text" aria-label={placeholder} placeholder={placeholder} value={controls.search} onChange={e => controls.setSearch(e.target.value)} />
+      </span>
+      {controls.search && <button type="button" className="unbutton clear-input" aria-label="Limpar busca" onClick={() => controls.setSearch('')}><i className="fas fa-xmark fa-fw" /></button>}
+    </search>
+    {children}
+    <button type="button" className="button button-secondary button-icon-only" aria-label={controls.sort === 'name' ? 'Restaurar ordem original' : 'Ordenar por nome'}
+      title={controls.sort === 'name' ? 'Restaurar ordem original' : 'Ordenar por nome'} onClick={() => controls.setSort(value => value === 'name' ? 'original' : 'name')}>
+      <i className={`fas ${controls.sort === 'name' ? 'fa-arrow-down-a-z' : 'fa-arrow-down-1-9'}`} aria-hidden="true" />
+    </button>
+  </section>;
+}
+function widthStyle(widthRems: number): CSSProperties {
+  return { '--tidy-table-column-width': widthRems + 'rem' } as CSSProperties;
+}
+export function TidyItemTable<T>({ sectionKey, title, rows, columns = [], actionWidthRems = 0, controls, renderRow, className = '', empty }: {
+  sectionKey: string; title: ReactNode; rows: readonly T[]; columns?: readonly ItemColumn[]; actionWidthRems?: number; controls: ItemTableControls;
+  renderRow: (row: T, columns: readonly ItemColumn[], index: number) => ReactNode; className?: string; empty?: ReactNode;
+}) {
+  const ref = useRef<HTMLElement>(null);
+  const width = useResizeWidth(ref);
+  const rootFont = typeof document === 'undefined' ? 16 : parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  const visible = visibleItemColumns(columns, width, rootFont, actionWidthRems);
+  const open = !controls.collapsed.has(sectionKey);
+  return <section ref={ref} className={`tidy-table ${className}`} data-tidy-sheet-part="item-table" data-tidy-section-key={sectionKey}>
+    <header className="tidy-table-header-row toggleable theme-dark" data-tidy-sheet-part="table-header-row">
+      <div className="tidy-table-header-cell header-label-cell primary">
+        <button type="button" className={`button button-borderless button-icon-only expand-button${open ? ' expanded' : ''}`}
+          aria-label={open ? 'Recolher seção' : 'Expandir seção'} aria-expanded={open} onClick={() => controls.toggle(sectionKey)}>
+          <i className="fas fa-angle-right" aria-hidden="true" />
+        </button>
+        <h3>{title}</h3><span className="table-header-count">{rows.length}</span>
+      </div>
+      {visible.map(column => <div key={column.key} className="tidy-table-header-cell" data-tidy-column-key={column.key} style={widthStyle(column.widthRems)}>{column.label}</div>)}
+      {actionWidthRems > 0 && <div className="tidy-table-header-cell header-cell-actions" data-tidy-column-key="row-actions" style={widthStyle(actionWidthRems)} />}
+    </header>
+    {open && <div className="item-table-body">{rows.length ? rows.map((row, index) => renderRow(row, visible, index)) : empty}</div>}
+  </section>;
+}
+export function TidyItemRow({ id, kind, name, icon, image, subtitle, equipped, expanded, onExpand, onUse, onOpen, onDragStart, state, columns = [], cell, actions, actionWidthRems = 0, summary, afterRow, className = '' }: {
+  id: string; kind: string; name: string; icon: string; image?: string; subtitle?: ReactNode; equipped?: boolean;
+  expanded?: boolean; onExpand?: () => void; onUse?: () => void; onOpen?: () => void; onDragStart?: DragEventHandler<HTMLButtonElement>; state?: ReactNode;
+  columns?: readonly ItemColumn[]; cell?: (key: string) => ReactNode; actions?: ReactNode; actionWidthRems?: number;
+  summary?: ReactNode; afterRow?: ReactNode; className?: string;
+}) {
+  return <div className="tidy-table-row-container" data-item-id={id}>
+    <div className={`tidy-table-row tidy-table-row-v2${expanded ? ' expanded' : ''}${equipped ? ' equipped' : ''} ${className}`}
+      data-tidy-table-row="" data-tidy-sheet-part="item-table-row" data-tidy-item-type={kind}>
+      <div className="highlight" />
+      <button type="button" className="tidy-table-row-use-button" aria-label={onUse ? `Usar ${name}` : onOpen ? `Abrir ficha: ${name}` : `Ver ${name}`}
+        disabled={!onUse && !onOpen && !onExpand} onClick={onUse ?? onOpen ?? onExpand}>
+        {image ? <img className="item-image" src={image} alt="" /> : <GameIcon name={icon} className="item-image" />}
+        <span className="roll-prompt"><i className={onUse ? 'fa-solid fa-dice-d20' : 'fa-solid fa-book-open'} aria-hidden="true" /></span>
+      </button>
+      <div className="tidy-table-cell primary item-label text-cell">
+        {onExpand ? <button type="button" className="unbutton item-name" title={name} aria-expanded={expanded} draggable={!!onDragStart} onDragStart={onDragStart} onClick={onExpand}>
+          <span className="cell-text"><span className="cell-name">{name}</span>{subtitle && <span className="cell-context">{subtitle}</span>}</span>
+          <span className={`row-detail-expand-indicator ${expanded ? 'expanded' : 'collapsed'}`}><i className="fa-solid fa-angle-right expand-indicator" /></span>
+        </button> : <span className="item-name"><span className="cell-text"><span className="cell-name">{name}</span>{subtitle && <span className="cell-context">{subtitle}</span>}</span></span>}
+      </div>
+      {state}
+      {columns.map(column => <div key={column.key} className="tidy-table-cell" data-tidy-column-key={column.key} style={widthStyle(column.widthRems)}>{cell?.(column.key)}</div>)}
+      {actionWidthRems > 0 && <div className="tidy-table-cell tidy-table-actions" data-tidy-column-key="row-actions" style={widthStyle(actionWidthRems)}>{actions}</div>}
+    </div>
+    {expanded && summary != null && <div className="editor-rendered-content" data-tidy-sheet-part="item-summary"><div className="user-select-text" style={{ whiteSpace: 'pre-wrap' }}>{summary}</div></div>}
+    {afterRow}
+  </div>;
+}
+export function FavoriteAction({ active, toggle }: { active: boolean; toggle: () => void }) {
+  return <button type="button" className="button button-borderless button-icon-only" aria-pressed={active} aria-label={active ? 'Remover dos favoritos' : 'Fixar nos favoritos'}
+    onClick={toggle}><i className={`${active ? 'fas color-text-gold' : 'far color-text-lightest'} fa-star`} /></button>;
+}
