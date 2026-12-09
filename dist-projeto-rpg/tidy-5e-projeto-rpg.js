@@ -9087,8 +9087,53 @@ function yo(e, t, n, r, i, o) {
 	};
 }
 //#endregion
+//#region src/projeto-rpg/components/GoldHeaderUnderline.tsx
+function bo() {
+	return /* @__PURE__ */ m("div", {
+		role: "presentation",
+		className: "gold-header-underline",
+		"aria-hidden": "true",
+		children: [
+			/* @__PURE__ */ p("svg", {
+				xmlns: "http://www.w3.org/2000/svg",
+				width: "14",
+				height: "9",
+				viewBox: "0 0 14 9",
+				fill: "none",
+				children: /* @__PURE__ */ p("path", {
+					d: "M0.5 4.42259V7.42259C0.5 7.42259 6 4.42297 14 4.42259C22 4.42221 0.5 4.42259 0.5 4.42259Z",
+					stroke: "var(--line-color)"
+				})
+			}),
+			/* @__PURE__ */ p("svg", {
+				className: "middle",
+				xmlns: "http://www.w3.org/2000/svg",
+				height: "9",
+				viewBox: "0 0 1 9",
+				fill: "none",
+				preserveAspectRatio: "none",
+				children: /* @__PURE__ */ p("path", {
+					d: "M0 4.42259H1",
+					stroke: "var(--line-color)"
+				})
+			}),
+			/* @__PURE__ */ p("svg", {
+				xmlns: "http://www.w3.org/2000/svg",
+				width: "14",
+				height: "9",
+				viewBox: "0 0 14 9",
+				fill: "none",
+				children: /* @__PURE__ */ p("path", {
+					d: "M 0.00338251,4.42259 H 13.5 V 1.42242 C 8.5,3.03931 5.2033825,4.42259 0.00338251,4.42259 Z",
+					stroke: "var(--line-color)"
+				})
+			})
+		]
+	});
+}
+//#endregion
 //#region src/projeto-rpg/tabs/BiographyTab.tsx
-var bo = [
+var xo = [
 	{
 		field: "alignment",
 		label: "Alinhamento"
@@ -9125,7 +9170,7 @@ var bo = [
 		field: "faith",
 		label: "Fé"
 	}
-], xo = [
+], So = [
 	{
 		field: "trait",
 		icon: "fa-puzzle-piece",
@@ -9146,7 +9191,7 @@ var bo = [
 		icon: "fa-heart-crack",
 		label: "Defeitos"
 	}
-], So = [{
+], Co = [{
 	field: "appearance",
 	icon: "fa-image-portrait",
 	label: "Aparência"
@@ -9155,29 +9200,27 @@ var bo = [
 	icon: "fa-book-user",
 	label: "Biografia"
 }];
-function Co({ ctx: e }) {
-	let { bioStub: t, setBioStubField: n, unlocked: r, setUnlocked: i, canEdit: a, biographyEditor: s } = e, c = o(), l = r && a && !s?.busy, [d, f] = u(/* @__PURE__ */ new Set()), h = (e) => {
+function wo({ ctx: e }) {
+	let { bioStub: t, setBioStubField: n, unlocked: r, setUnlocked: i, canEdit: a, biographyEditor: s } = e, c = o(), l = r && a && !s?.busy, [d, f] = u(/* @__PURE__ */ new Set()), h = Co.some(({ field: e }) => t[e] !== ""), g = So.some(({ field: e }) => t[e] !== ""), _ = xo.some(({ field: e }) => t[e] !== ""), v = !h && !g && !_, y = (e) => {
 		f((t) => {
 			let n = new Set(t);
 			return n.has(e) ? n.delete(e) : n.add(e), n;
 		});
-	}, g = (e) => {
-		let r = !d.has(e.field), i = t[e.field];
-		return /* @__PURE__ */ m("article", {
+	}, b = (e) => {
+		let i = !d.has(e.field), a = t[e.field];
+		return a === "" && !r ? null : /* @__PURE__ */ m("article", {
 			className: "biography-editor-container collapsible-editor",
-			children: [/* @__PURE__ */ p("div", {
+			"data-prop": e.field,
+			children: [/* @__PURE__ */ m("div", {
 				className: "biography-editor-title",
-				children: /* @__PURE__ */ p("h3", {
+				children: [/* @__PURE__ */ p("h3", {
 					className: "font-title-small flexrow",
 					children: /* @__PURE__ */ m("button", {
 						type: "button",
-						className: "title unbutton flexrow flex1",
-						style: {
-							gap: "0.4rem",
-							alignItems: "center"
-						},
+						className: "title unbutton",
+						"aria-expanded": i,
 						onClick: () => {
-							h(e.field);
+							y(e.field);
 						},
 						children: [
 							/* @__PURE__ */ p("i", { className: `fa-solid ${e.icon} flexshrink` }),
@@ -9185,42 +9228,33 @@ function Co({ ctx: e }) {
 								className: "flex1",
 								children: e.label
 							}),
-							/* @__PURE__ */ p("i", { className: `fas fa-angle-right fa-fw expand-indicator${r ? " expanded" : ""}` })
+							a !== "" && /* @__PURE__ */ p("i", { className: `fas fa-angle-right fa-fw expand-indicator${i ? " expanded" : ""}` })
 						]
 					})
-				})
-			}), r && /* @__PURE__ */ p("div", {
+				}), /* @__PURE__ */ p(bo, {})]
+			}), i && /* @__PURE__ */ p("div", {
 				className: "editor",
-				style: { paddingTop: "0.35rem" },
 				children: l ? /* @__PURE__ */ p("textarea", {
 					rows: 3,
 					"aria-label": e.label,
 					maxLength: ho(e.field),
 					className: "flex1",
-					style: {
-						width: "100%",
-						resize: "vertical",
-						background: "rgba(0,0,0,0.2)",
-						color: "var(--t5e-color-text-default)",
-						border: "1px solid rgba(159, 146, 117, 0.35)",
-						borderRadius: "4px",
-						padding: "0.4rem 0.5rem",
-						fontFamily: "var(--t5e-font-family-longform)"
-					},
 					placeholder: `Escrever ${e.label.toLowerCase()}…`,
-					value: i,
+					value: a,
 					onChange: (t) => {
 						n(e.field, t.target.value);
 					}
 				}) : /* @__PURE__ */ p("div", {
-					className: "user-select-text font-default-longform color-text-lighter",
-					children: i === "" ? "—" : i
+					"data-target": e.field,
+					className: "user-select-text",
+					style: { whiteSpace: "pre-wrap" },
+					children: a
 				})
 			})]
 		}, e.field);
 	};
 	return /* @__PURE__ */ p("div", {
-		className: "tidy-tab active",
+		className: "tidy-tab biography active",
 		"data-tab": "biography",
 		children: /* @__PURE__ */ m("div", {
 			className: "tab-content",
@@ -9285,57 +9319,50 @@ function Co({ ctx: e }) {
 					className: "color-text-lighter",
 					children: "Biografia privada indisponível."
 				}),
-				/* @__PURE__ */ p("div", {
+				v && !r && a && /* @__PURE__ */ p("div", {
+					className: "biography-empty empty-state-container",
+					children: /* @__PURE__ */ m("button", {
+						type: "button",
+						className: "button button-tertiary",
+						onClick: () => i(!0),
+						children: [/* @__PURE__ */ p("i", { className: "fas fa-feather" }), " Modo Edição"]
+					})
+				}),
+				(h || r) && /* @__PURE__ */ p("div", {
 					className: "tidy-tab-column flexcol",
-					style: {
-						gap: "0.75rem",
-						marginBottom: "0.75rem"
-					},
-					children: So.map(g)
+					children: Co.map(b)
 				}),
 				/* @__PURE__ */ m("div", {
 					className: "tidy-tab-row flexrow",
-					style: {
-						gap: "1rem",
-						alignItems: "flex-start"
-					},
-					children: [/* @__PURE__ */ p("div", {
-						className: "tidy-tab-column flexcol flex1",
-						style: { gap: "0.75rem" },
-						children: xo.map(g)
-					}), /* @__PURE__ */ m("div", {
-						className: "tidy-tab-column flexcol flex1",
-						children: [/* @__PURE__ */ p("div", {
+					children: [(g || r) && /* @__PURE__ */ p("div", {
+						className: "tidy-tab-column flexcol",
+						children: So.map(b)
+					}), (_ || r) && /* @__PURE__ */ m("div", {
+						className: "tidy-tab-column flexcol",
+						children: [/* @__PURE__ */ m("div", {
 							className: "biography-editor-title title-underlined",
-							children: /* @__PURE__ */ m("h3", {
+							children: [/* @__PURE__ */ m("h3", {
 								className: "font-title-small flexrow",
-								style: { gap: "0.4rem" },
 								children: [/* @__PURE__ */ p("i", { className: "fa-solid fa-address-card flexshrink" }), /* @__PURE__ */ p("span", {
 									className: "flex1",
 									children: "Características Físicas"
 								})]
-							})
+							}), /* @__PURE__ */ p(bo, {})]
 						}), /* @__PURE__ */ p("ul", {
-							className: "biography-entries unlist",
-							children: bo.map(({ field: e, label: r }) => /* @__PURE__ */ m("li", {
-								className: "form-group flexrow",
-								style: {
-									gap: "0.5rem",
-									marginBottom: "0.35rem"
-								},
+							className: "biography-entries",
+							children: xo.filter(({ field: e }) => r || t[e] !== "").map(({ field: e, label: r }) => /* @__PURE__ */ m("li", {
+								className: "form-group",
 								children: [/* @__PURE__ */ p("label", {
 									className: "biography-entry-label",
 									htmlFor: `${c}-${e}`,
-									style: { width: "6.5rem" },
 									children: r
 								}), /* @__PURE__ */ p("div", {
-									className: "form-fields flex1",
+									className: "form-fields",
 									children: /* @__PURE__ */ p("input", {
 										id: `${c}-${e}`,
 										maxLength: ho(e),
 										type: "text",
 										className: "biography-entry-value",
-										style: { width: "100%" },
 										disabled: !l,
 										value: t[e],
 										onChange: (t) => {
@@ -9349,16 +9376,17 @@ function Co({ ctx: e }) {
 				}),
 				a && !r && /* @__PURE__ */ p("div", {
 					className: "sheet-footer flexrow biography-footer",
-					style: { marginTop: "0.75rem" },
 					children: /* @__PURE__ */ p("div", {
 						className: "footer-content-right flexrow",
-						children: /* @__PURE__ */ m("button", {
+						children: /* @__PURE__ */ p("button", {
 							type: "button",
-							className: "button button-primary button-small",
+							className: "button button-icon-only button-primary flexshrink",
+							"aria-label": "Editar biografia",
+							title: "Editar biografia",
 							onClick: () => {
 								i(!0);
 							},
-							children: [/* @__PURE__ */ p("i", { className: "fas fa-feather" }), " Modo Edição"]
+							children: /* @__PURE__ */ p("i", { className: "fas fa-feather" })
 						})
 					})
 				})
@@ -9368,7 +9396,7 @@ function Co({ ctx: e }) {
 }
 //#endregion
 //#region src/projeto-rpg/components/AdjustmentPanel.tsx
-var wo = [
+var To = [
 	["ac", "CA"],
 	["hp_max", "PV máximos"],
 	["initiative", "Iniciativa"],
@@ -9378,7 +9406,7 @@ var wo = [
 	["damage.weapon", "Dano com arma"],
 	["spell_save_dc", "CD de magia"]
 ];
-function To({ ctx: e }) {
+function Eo({ ctx: e }) {
 	let { adapter: t, character: n, isGm: r } = e, [i, a] = u(""), [o, s] = u("ac"), [c, d] = u("1"), [f, h] = u(null), [g, _] = u(!1), v = l(!1);
 	async function y(e, t) {
 		if (r && !v.current) {
@@ -9429,7 +9457,7 @@ function To({ ctx: e }) {
 				onSubmit: (e) => {
 					e.preventDefault();
 					let r = /^[+-]?\d+$/.test(c.trim()) ? Number(c) : NaN;
-					!Number.isSafeInteger(r) || r === 0 || Math.abs(r) > 1e5 || !wo.some(([e]) => e === o) ? h("Informe um modificador inteiro diferente de zero.") : y(() => t.addAdjustment(n.id, i, [{
+					!Number.isSafeInteger(r) || r === 0 || Math.abs(r) > 1e5 || !To.some(([e]) => e === o) ? h("Informe um modificador inteiro diferente de zero.") : y(() => t.addAdjustment(n.id, i, [{
 						type: "flat_bonus",
 						target: o,
 						value: r
@@ -9450,7 +9478,7 @@ function To({ ctx: e }) {
 						/* @__PURE__ */ m("label", { children: ["Modificar", /* @__PURE__ */ p("select", {
 							value: o,
 							onChange: (e) => s(e.target.value),
-							children: wo.map(([e, t]) => /* @__PURE__ */ p("option", {
+							children: To.map(([e, t]) => /* @__PURE__ */ p("option", {
 								value: e,
 								children: t
 							}, e))
@@ -9481,7 +9509,7 @@ function To({ ctx: e }) {
 }
 //#endregion
 //#region src/projeto-rpg/tabs/EffectsTab.tsx
-function Eo({ ctx: e }) {
+function Do({ ctx: e }) {
 	let { character: t, view: n, canEdit: r, actions: i, slots: a } = e, o = new Set(t.conditions.active.map((e) => e.condition)), s = Ii(n.state);
 	return /* @__PURE__ */ p("div", {
 		className: "tidy-tab active",
@@ -9587,7 +9615,7 @@ function Eo({ ctx: e }) {
 					}),
 					/* @__PURE__ */ p("div", {
 						className: "tidy5e-embedded-panel",
-						children: a.adjustments ? a.adjustments({ ctx: e }) : /* @__PURE__ */ p(To, { ctx: e })
+						children: a.adjustments ? a.adjustments({ ctx: e }) : /* @__PURE__ */ p(Eo, { ctx: e })
 					})
 				]
 			})
@@ -9596,7 +9624,7 @@ function Eo({ ctx: e }) {
 }
 //#endregion
 //#region src/projeto-rpg/tabs/FeaturesTab.tsx
-function Do({ ctx: e }) {
+function Oo({ ctx: e }) {
 	let { sheet: t, canEdit: n, setDetail: r, slots: i } = e, [a, o] = u(""), [s, c] = u(/* @__PURE__ */ new Set()), l = a.trim().toLowerCase(), d = t.pending ?? [], h = t.issues ?? [], g = /* @__PURE__ */ new Map();
 	for (let e of t.features) {
 		if (l !== "" && !e.feature.name.toLowerCase().includes(l) && !e.source.name.toLowerCase().includes(l)) continue;
@@ -9734,8 +9762,8 @@ function Do({ ctx: e }) {
 }
 //#endregion
 //#region src/projeto-rpg/components/EncumbranceBar.tsx
-var Oo = (e) => e.toLocaleString("pt-BR", { maximumFractionDigits: 3 });
-function ko({ load: e }) {
+var ko = (e) => e.toLocaleString("pt-BR", { maximumFractionDigits: 3 });
+function Ao({ load: e }) {
 	let { capacity: t, weight: n, unknownItems: r, status: i } = e, a = t !== void 0 && t > 0 ? Math.min(100, n / t * 100) : void 0;
 	return /* @__PURE__ */ m("section", {
 		className: "tidy5e-embedded-panel flexcol",
@@ -9754,10 +9782,10 @@ function ko({ load: e }) {
 				}), /* @__PURE__ */ m("span", {
 					className: i === "overloaded" ? "font-data-medium color-text-warning" : "font-data-medium",
 					children: [
-						Oo(n),
+						ko(n),
 						r > 0 ? "+" : "",
 						" / ",
-						t === void 0 ? "—" : Oo(t),
+						t === void 0 ? "—" : ko(t),
 						" lb"
 					]
 				})]
@@ -9768,7 +9796,7 @@ function ko({ load: e }) {
 				"aria-valuemin": 0,
 				"aria-valuemax": 100,
 				"aria-valuenow": a,
-				"aria-valuetext": `${Oo(n)} libras de ${Oo(t ?? 0)}${r ? ", total parcial" : ""}`,
+				"aria-valuetext": `${ko(n)} libras de ${ko(t ?? 0)}${r ? ", total parcial" : ""}`,
 				style: {
 					background: "rgba(128,128,128,0.2)",
 					height: "0.65rem",
@@ -9785,11 +9813,11 @@ function ko({ load: e }) {
 				className: "font-default-small color-text-lighter",
 				children: [
 					"Itens: ",
-					Oo(e.itemWeight),
+					ko(e.itemWeight),
 					" lb · Moedas: ",
-					Oo(e.coinWeight),
+					ko(e.coinWeight),
 					" lb",
-					e.pushDragLift !== void 0 && ` · Empurrar/arrastar/erguer: ${Oo(e.pushDragLift)} lb`
+					e.pushDragLift !== void 0 && ` · Empurrar/arrastar/erguer: ${ko(e.pushDragLift)} lb`
 				]
 			}),
 			e.movementPenalty !== void 0 && /* @__PURE__ */ m("span", {
@@ -9822,7 +9850,7 @@ function ko({ load: e }) {
 }
 //#endregion
 //#region src/projeto-rpg/components/CompendiumBrowser.tsx
-function Ao({ label: e, values: t, value: n, onChange: r }) {
+function jo({ label: e, values: t, value: n, onChange: r }) {
 	return /* @__PURE__ */ m("label", { children: [e, /* @__PURE__ */ p("select", {
 		value: n,
 		onChange: (e) => r(e.target.value),
@@ -9832,7 +9860,7 @@ function Ao({ label: e, values: t, value: n, onChange: r }) {
 		}, e.id))
 	})] });
 }
-function jo({ ctx: e }) {
+function Mo({ ctx: e }) {
 	let { adapter: t, character: n, canEdit: r } = e, [i, o] = u(""), [s, c] = u(null), [d, h] = u(null), [g, _] = u(""), [v, y] = u(""), [b, x] = u(""), [S, C] = u("1"), [w, T] = u(!1), E = l(!1), [D, O] = u(null), k = i.trim(), A = d?.variants.find((e) => e.id === g)?.spells ?? [], j = A.find((e) => e.id === b) ?? A[0], M = s?.query === k ? s : null;
 	if (a(() => {
 		if (!k || d || !r) return;
@@ -9914,7 +9942,7 @@ function jo({ ctx: e }) {
 						disabled: w,
 						className: "flexcol",
 						children: [
-							!d.service && d.variants.length > 0 && /* @__PURE__ */ p(Ao, {
+							!d.service && d.variants.length > 0 && /* @__PURE__ */ p(jo, {
 								label: "Variante",
 								values: d.variants,
 								value: g,
@@ -9922,13 +9950,13 @@ function jo({ ctx: e }) {
 									_(e), x("");
 								}
 							}),
-							!d.service && d.bases.length > 1 && /* @__PURE__ */ p(Ao, {
+							!d.service && d.bases.length > 1 && /* @__PURE__ */ p(jo, {
 								label: "Item base",
 								values: d.bases,
 								value: v,
 								onChange: y
 							}),
-							!d.service && j && /* @__PURE__ */ p(Ao, {
+							!d.service && j && /* @__PURE__ */ p(jo, {
 								label: "Magia",
 								values: A,
 								value: j.id,
@@ -10004,13 +10032,13 @@ function jo({ ctx: e }) {
 }
 //#endregion
 //#region src/projeto-rpg/features/drag-and-drop.ts
-var Mo = "application/x-tidy5e-drag";
-function No(e) {
+var No = "application/x-tidy5e-drag";
+function Po(e) {
 	return JSON.stringify(e);
 }
-var Po = 16384;
-function Fo(e) {
-	if (!e || e.length > Po) return null;
+var Fo = 16384;
+function Io(e) {
+	if (!e || e.length > Fo) return null;
 	try {
 		let t = JSON.parse(e);
 		if (!t || typeof t != "object" || Array.isArray(t)) return null;
@@ -10053,15 +10081,15 @@ function Fo(e) {
 		return null;
 	}
 }
-function Io(e) {
+function Lo(e) {
 	return {
 		draggable: !0,
 		onDragStart: (t) => {
-			t.dataTransfer.effectAllowed = "move", t.dataTransfer.setData(Mo, No(e)), t.dataTransfer.setData("text/plain", No(e));
+			t.dataTransfer.effectAllowed = "move", t.dataTransfer.setData(No, Po(e)), t.dataTransfer.setData("text/plain", Po(e));
 		}
 	};
 }
-function Lo(e) {
+function Ro(e) {
 	return {
 		onDragOver: (t) => {
 			Array.from(t.dataTransfer.types).some((e) => e === "application/x-tidy5e-drag" || e === "text/plain") && (t.preventDefault(), t.dataTransfer.dropEffect = "move", e.onDragStateChange?.(!0));
@@ -10071,19 +10099,19 @@ function Lo(e) {
 		},
 		onDrop: (t) => {
 			e.onDragStateChange?.(!1);
-			let n = Fo(t.dataTransfer.getData("application/x-tidy5e-drag") || t.dataTransfer.getData("text/plain"));
+			let n = Io(t.dataTransfer.getData("application/x-tidy5e-drag") || t.dataTransfer.getData("text/plain"));
 			n && (!e.accept || e.accept.includes(n.kind)) && (t.preventDefault(), t.stopPropagation(), e.onDrop(n, t));
 		}
 	};
 }
-function Ro(e, t, n) {
+function zo(e, t, n) {
 	if (!Number.isInteger(t) || !Number.isInteger(n) || t < 0 || n < 0 || t >= e.length || n >= e.length || t === n) return [...e];
 	let r = [...e], i = r.splice(t, 1);
 	return r.splice(n, 0, ...i), r;
 }
 //#endregion
 //#region src/projeto-rpg/tooltips/QuadroneTooltips.tsx
-function zo({ attunedItems: e, max: t }) {
+function Bo({ attunedItems: e, max: t }) {
 	return /* @__PURE__ */ m("div", {
 		className: "document-list-summary-tooltip",
 		children: [
@@ -10114,7 +10142,7 @@ function zo({ attunedItems: e, max: t }) {
 		]
 	});
 }
-function Bo({ value: e, max: t, units: n, itemCount: r }) {
+function Vo({ value: e, max: t, units: n, itemCount: r }) {
 	let i = t > 0 ? Math.round(e / t * 100) : 0;
 	return /* @__PURE__ */ m("div", {
 		className: "container-capacity-tooltip",
@@ -10153,7 +10181,7 @@ function Bo({ value: e, max: t, units: n, itemCount: r }) {
 		]
 	});
 }
-function Vo({ abilityLabel: e, members: t }) {
+function Ho({ abilityLabel: e, members: t }) {
 	return /* @__PURE__ */ m("div", {
 		className: "document-list-summary-tooltip group-tooltip",
 		children: [
@@ -10184,7 +10212,7 @@ function Vo({ abilityLabel: e, members: t }) {
 		]
 	});
 }
-function Ho({ members: e }) {
+function Uo({ members: e }) {
 	return /* @__PURE__ */ m("div", {
 		className: "document-list-summary-tooltip group-tooltip",
 		children: [
@@ -10214,7 +10242,7 @@ function Ho({ members: e }) {
 		]
 	});
 }
-function Uo({ skillLabel: e, members: t }) {
+function Wo({ skillLabel: e, members: t }) {
 	return /* @__PURE__ */ m("div", {
 		className: "document-list-summary-tooltip group-tooltip",
 		children: [
@@ -10244,7 +10272,7 @@ function Uo({ skillLabel: e, members: t }) {
 		]
 	});
 }
-function Wo({ toolLabel: e, members: t }) {
+function Go({ toolLabel: e, members: t }) {
 	return /* @__PURE__ */ m("div", {
 		className: "document-list-summary-tooltip group-tooltip",
 		children: [
@@ -10269,7 +10297,7 @@ function Wo({ toolLabel: e, members: t }) {
 		]
 	});
 }
-function Go({ traitLabel: e, members: t }) {
+function Ko({ traitLabel: e, members: t }) {
 	return /* @__PURE__ */ m("div", {
 		className: "document-list-summary-tooltip group-tooltip",
 		children: [
@@ -10294,7 +10322,7 @@ function Go({ traitLabel: e, members: t }) {
 		]
 	});
 }
-function Ko({ title: e, items: t }) {
+function qo({ title: e, items: t }) {
 	return /* @__PURE__ */ m("div", {
 		className: "document-list-summary-tooltip",
 		children: [
@@ -10324,7 +10352,7 @@ function Ko({ title: e, items: t }) {
 		]
 	});
 }
-function qo({ title: e, occupants: t, capacity: n }) {
+function Jo({ title: e, occupants: t, capacity: n }) {
 	return /* @__PURE__ */ m("div", {
 		className: "document-list-summary-tooltip occupant-summary-tooltip",
 		children: [
@@ -10358,7 +10386,7 @@ function qo({ title: e, occupants: t, capacity: n }) {
 		]
 	});
 }
-function Jo({ entries: e, units: t = "lb" }) {
+function Yo({ entries: e, units: t = "lb" }) {
 	let n = e.reduce((e, t) => e + t.weight, 0);
 	return /* @__PURE__ */ m("div", {
 		className: "document-list-summary-tooltip weight-distribution-tooltip",
@@ -10397,14 +10425,14 @@ function Jo({ entries: e, units: t = "lb" }) {
 }
 //#endregion
 //#region src/projeto-rpg/tooltips/TooltipPortal.tsx
-function Yo(e, t, n, r) {
+function Xo(e, t, n, r) {
 	let i = Math.max(8, Math.min(e.left + (e.width - t.width) / 2, n - t.width - 8)), a = e.top - t.height - 8, o = e.bottom + 8;
 	return {
 		left: i,
 		top: Math.max(8, Math.min(a >= 8 ? a : o, r - t.height - 8))
 	};
 }
-function Xo({ content: e, theme: t = "theme-dark", delayMs: n = 220, disabled: i = !1, children: c }) {
+function Zo({ content: e, theme: t = "theme-dark", delayMs: n = 220, disabled: i = !1, children: c }) {
 	let d = o(), f = l(!1), g = l(!1), [_, v] = u(!1), [y, b] = u({
 		left: 0,
 		top: 0
@@ -10428,7 +10456,7 @@ function Xo({ content: e, theme: t = "theme-dark", delayMs: n = 220, disabled: i
 		let e = x.current, t = S.current;
 		if (!e || !t) return;
 		let n = () => {
-			let n = Yo(e.getBoundingClientRect(), t.getBoundingClientRect(), window.innerWidth, window.innerHeight);
+			let n = Xo(e.getBoundingClientRect(), t.getBoundingClientRect(), window.innerWidth, window.innerHeight);
 			b((e) => e.left === n.left && e.top === n.top ? e : n);
 		};
 		n(), window.addEventListener("resize", n), window.addEventListener("scroll", n, !0);
@@ -10486,7 +10514,7 @@ function Xo({ content: e, theme: t = "theme-dark", delayMs: n = 220, disabled: i
 }
 //#endregion
 //#region src/projeto-rpg/sheets/SheetWindow.tsx
-function Zo({ sheetClass: e, itemLayout: t = !1, sheetId: n, floating: r = !1, title: i, subtitle: a, iconClass: o = "fas fa-scroll", theme: s, onToggleTheme: c, canEdit: u = !1, unlocked: d = !1, onToggleUnlocked: h, headerControls: g = [], controlContext: _, extraHeaderActions: v, errorBanner: y, onDismissError: x, onClose: C, children: w }) {
+function Qo({ sheetClass: e, itemLayout: t = !1, sheetId: n, floating: r = !1, title: i, subtitle: a, iconClass: o = "fas fa-scroll", theme: s, onToggleTheme: c, canEdit: u = !1, unlocked: d = !1, onToggleUnlocked: h, headerControls: g = [], controlContext: _, extraHeaderActions: v, errorBanner: y, onDismissError: x, onClose: C, children: w }) {
 	let { scope: T } = z(), E = l(null);
 	b(E, r, C);
 	let D = /* @__PURE__ */ m("div", {
@@ -10605,7 +10633,7 @@ function Zo({ sheetClass: e, itemLayout: t = !1, sheetId: n, floating: r = !1, t
 }
 //#endregion
 //#region src/projeto-rpg/sheets/item/ItemArtwork.tsx
-function Qo({ image: e, name: t, icon: n, rarity: r }) {
+function $o({ image: e, name: t, icon: n, rarity: r }) {
 	let i = r ? ` rarity ${r.toLowerCase().replace(/[^a-z0-9]+/g, "-")}` : "";
 	return /* @__PURE__ */ m("div", { children: [/* @__PURE__ */ m("div", {
 		className: `item-image-container${i}`,
@@ -10655,7 +10683,7 @@ function Qo({ image: e, name: t, icon: n, rarity: r }) {
 }
 //#endregion
 //#region src/projeto-rpg/sheets/container-currency.ts
-function $o(e, t) {
+function es(e, t) {
 	if (e[t.key] !== t.original || !/^\d*$/.test(t.text)) return null;
 	let n = t.text === "" ? 0 : Number(t.text);
 	return !Number.isSafeInteger(n) || n < 0 || n === e[t.key] ? null : {
@@ -10665,7 +10693,7 @@ function $o(e, t) {
 }
 //#endregion
 //#region src/projeto-rpg/sheets/TidyContainerSheet.tsx
-var es = [
+var ts = [
 	{
 		key: "pp",
 		abbr: "PL",
@@ -10692,23 +10720,23 @@ var es = [
 		label: "Cobre"
 	}
 ];
-function ts(e) {
+function ns(e) {
 	let { scope: t } = z(), n = JSON.stringify([
 		t?.campaignId,
 		t?.playerId,
 		e.container.id,
 		e.canEdit ?? !1
 	]);
-	return /* @__PURE__ */ p(Gi, { children: /* @__PURE__ */ p(ns, { ...e }) }, n);
+	return /* @__PURE__ */ p(Gi, { children: /* @__PURE__ */ p(rs, { ...e }) }, n);
 }
-function ns({ container: e, canEdit: t = !1, onRemoveItem: n, onOpenItem: r, onDropItem: i, onUpdateCurrency: a, floating: o = !1, onClose: s, api: c = mi }) {
+function rs({ container: e, canEdit: t = !1, onRemoveItem: n, onOpenItem: r, onDropItem: i, onUpdateCurrency: a, floating: o = !1, onClose: s, api: c = mi }) {
 	let [l, d] = u("contents"), [f, h] = u(c.config.defaultTheme), [g, _] = u(""), [v, y] = u(null), [b, S] = u(!1), { openMenu: C } = Ki();
 	fi({
 		id: e.id,
 		documentName: "Item",
 		type: "container"
 	});
-	let w = t && i ? Lo({
+	let w = t && i ? Ro({
 		accept: ["item", "compendium-item"],
 		onDrop: (e) => {
 			i(e);
@@ -10719,7 +10747,7 @@ function ns({ container: e, canEdit: t = !1, onRemoveItem: n, onOpenItem: r, onD
 		container: e,
 		canEdit: t
 	}, j = c.getRegisteredHeaderControls().filter((e) => x(e.id, e.visible, A)), M = c.getRegisteredContainerTabs().filter((e) => x(e.id, e.enabled, A)), N = M.find((e) => e.id === l);
-	return /* @__PURE__ */ m(Zo, {
+	return /* @__PURE__ */ m(Qo, {
 		floating: o,
 		itemLayout: !0,
 		sheetClass: "container item",
@@ -10737,7 +10765,7 @@ function ns({ container: e, canEdit: t = !1, onRemoveItem: n, onOpenItem: r, onD
 		children: [/* @__PURE__ */ m("aside", {
 			className: "sidebar theme-dark",
 			children: [
-				/* @__PURE__ */ p(Qo, {
+				/* @__PURE__ */ p($o, {
 					image: e.image,
 					name: e.name,
 					icon: "fas fa-backpack"
@@ -10757,7 +10785,7 @@ function ns({ container: e, canEdit: t = !1, onRemoveItem: n, onOpenItem: r, onD
 					children: "Moedas"
 				}), /* @__PURE__ */ p("div", {
 					className: "currencies",
-					children: es.map(({ key: n, abbr: r, label: i }) => /* @__PURE__ */ m("label", {
+					children: ts.map(({ key: n, abbr: r, label: i }) => /* @__PURE__ */ m("label", {
 						className: "input-group",
 						title: i,
 						children: [
@@ -10781,7 +10809,7 @@ function ns({ container: e, canEdit: t = !1, onRemoveItem: n, onOpenItem: r, onD
 								},
 								onBlur: () => {
 									if (y(null), !t || !a || v?.key !== n) return;
-									let r = $o(e.currency, v);
+									let r = es(e.currency, v);
 									r && a(r);
 								}
 							}),
@@ -10806,9 +10834,9 @@ function ns({ container: e, canEdit: t = !1, onRemoveItem: n, onOpenItem: r, onD
 				}),
 				O && /* @__PURE__ */ p("div", {
 					className: "item-header-summary",
-					children: /* @__PURE__ */ p(Xo, {
+					children: /* @__PURE__ */ p(Zo, {
 						theme: f,
-						content: /* @__PURE__ */ p(Bo, {
+						content: /* @__PURE__ */ p(Vo, {
 							value: O.value,
 							max: O.max,
 							units: O.units ?? (O.type === "weight" ? "lb" : "itens"),
@@ -11092,7 +11120,7 @@ function ns({ container: e, canEdit: t = !1, onRemoveItem: n, onOpenItem: r, onD
 }
 //#endregion
 //#region src/projeto-rpg/components/ContainerSummary.tsx
-function rs({ ctx: e }) {
+function is({ ctx: e }) {
 	let [t, n] = u(null), r = e.sheet.containers ?? [], i = r.find((e) => e.id === t);
 	return r.length ? /* @__PURE__ */ m("section", {
 		className: "tidy5e-embedded-panel flexcol",
@@ -11118,7 +11146,7 @@ function rs({ ctx: e }) {
 					" lb"
 				]
 			}, e.id)),
-			i && /* @__PURE__ */ p(ts, {
+			i && /* @__PURE__ */ p(ns, {
 				canEdit: !1,
 				onClose: () => n(null),
 				container: {
@@ -11146,7 +11174,7 @@ function rs({ ctx: e }) {
 }
 //#endregion
 //#region src/projeto-rpg/tabs/InventoryTab.tsx
-var is = [
+var as = [
 	{
 		kind: "weapon",
 		label: "Armas",
@@ -11177,7 +11205,7 @@ var is = [
 		label: "Outros itens",
 		icon: "fas fa-box"
 	}
-], as = [
+], os = [
 	{
 		key: "pp",
 		abbr: "PL",
@@ -11203,8 +11231,8 @@ var is = [
 		abbr: "PC",
 		label: "Cobre"
 	}
-], os = (e) => e.kind === "weapon" || e.kind === "armor" || e.kind === "magic_item";
-function ss({ ctx: e }) {
+], ss = (e) => e.kind === "weapon" || e.kind === "armor" || e.kind === "magic_item";
+function cs({ ctx: e }) {
 	let { character: t, sheet: n, canEdit: r, actions: i, slots: a } = e, o = r && a.inventoryContainers !== void 0 && e.view.state.combat === null && !t.form, [s, c] = u(""), [l, d] = u(null), f = e.sheet.inventory.find((e) => e.instanceId === l), [h, g] = u(!1), [_, v] = u(null), [y, b] = u(/* @__PURE__ */ new Set()), x = t.inventory.currency, [S, C] = u(null), w = s.trim().toLowerCase(), T = n.inventory.filter((e) => w === "" || e.name.toLowerCase().includes(w)), E = n.attunement.used, D = n.attunement.limit, O = (e) => {
 		b((t) => {
 			let n = new Set(t);
@@ -11249,10 +11277,10 @@ function ss({ ctx: e }) {
 				children: [
 					h && r && /* @__PURE__ */ p("div", {
 						className: "tidy5e-embedded-panel",
-						children: a.inventoryDrawer ? a.inventoryDrawer({ ctx: e }) : /* @__PURE__ */ p(jo, { ctx: e })
+						children: a.inventoryDrawer ? a.inventoryDrawer({ ctx: e }) : /* @__PURE__ */ p(Mo, { ctx: e })
 					}),
-					n.inventoryLoad && /* @__PURE__ */ p(ko, { load: n.inventoryLoad }),
-					!(h && r && a.inventoryDrawer) && (a.inventoryContainers ? a.inventoryContainers({ ctx: e }) : /* @__PURE__ */ p(rs, { ctx: e })),
+					n.inventoryLoad && /* @__PURE__ */ p(Ao, { load: n.inventoryLoad }),
+					!(h && r && a.inventoryDrawer) && (a.inventoryContainers ? a.inventoryContainers({ ctx: e }) : /* @__PURE__ */ p(is, { ctx: e })),
 					/* @__PURE__ */ p("div", {
 						className: "tidy-table-container",
 						children: T.length === 0 ? /* @__PURE__ */ p("div", {
@@ -11262,8 +11290,8 @@ function ss({ ctx: e }) {
 								className: "color-text-lighter font-default-medium",
 								children: n.inventory.length === 0 ? "O inventário está vazio. Use \"Adicionar item\" para buscar no compêndio." : "Nenhum item corresponde à busca."
 							})
-						}) : is.map(({ kind: s, label: c, icon: l }) => {
-							let u = T.filter((e) => s === "other" ? !is.some((t) => t.kind !== "other" && t.kind === e.kind) : e.kind === s);
+						}) : as.map(({ kind: s, label: c, icon: l }) => {
+							let u = T.filter((e) => s === "other" ? !as.some((t) => t.kind !== "other" && t.kind === e.kind) : e.kind === s);
 							if (u.length === 0) return null;
 							let f = !y.has(s);
 							return /* @__PURE__ */ m("section", {
@@ -11398,8 +11426,8 @@ function ss({ ctx: e }) {
 													}),
 													n.inventoryLoad && /* @__PURE__ */ p("div", {
 														className: "tidy-table-cell font-data-small inventory-value-column",
-														title: s.unitWeight === void 0 ? "Peso não informado" : `${Oo(s.unitWeight)} lb por unidade`,
-														children: s.totalWeight === void 0 ? "—" : Oo(s.totalWeight)
+														title: s.unitWeight === void 0 ? "Peso não informado" : `${ko(s.unitWeight)} lb por unidade`,
+														children: s.totalWeight === void 0 ? "—" : ko(s.totalWeight)
 													}),
 													/* @__PURE__ */ m("div", {
 														className: "tidy-table-cell tidy-table-actions inventory-controls-column",
@@ -11424,7 +11452,7 @@ function ss({ ctx: e }) {
 																},
 																children: /* @__PURE__ */ p("i", { className: `fas fa-bolt ${_ === s.instanceId ? "color-text-gold" : "color-text-lightest"}` })
 															}),
-															r && os(s) && /* @__PURE__ */ p("button", {
+															r && ss(s) && /* @__PURE__ */ p("button", {
 																type: "button",
 																role: "checkbox",
 																"aria-checked": s.equipped,
@@ -11513,7 +11541,7 @@ function ss({ ctx: e }) {
 					}),
 					/* @__PURE__ */ p("div", {
 						className: "currency-container flexrow flex1",
-						children: as.map(({ key: e, abbr: t, label: n }) => /* @__PURE__ */ m("label", {
+						children: os.map(({ key: e, abbr: t, label: n }) => /* @__PURE__ */ m("label", {
 							className: "input-group",
 							title: n,
 							children: [
@@ -11537,7 +11565,7 @@ function ss({ ctx: e }) {
 									},
 									onBlur: () => {
 										if (C(null), !r || S?.key !== e) return;
-										let t = $o(x, S);
+										let t = es(x, S);
 										t && i.updateCurrency(t);
 									},
 									onKeyDown: (e) => {
@@ -11577,18 +11605,18 @@ function ss({ ctx: e }) {
 }
 //#endregion
 //#region src/projeto-rpg/tabs/SyncedJournalTab.tsx
-var cs = 20, ls = 120, us = 4e3;
-function ds(e) {
+var ls = 20, us = 120, ds = 4e3;
+function fs(e) {
 	if (typeof e != "object" || !e) return !1;
 	let t = e;
-	return typeof t.title == "string" && typeof t.content == "string" && (t.visibility === "private" || t.visibility === "shared") && t.title.length <= ls && t.content.length <= us;
+	return typeof t.title == "string" && typeof t.content == "string" && (t.visibility === "private" || t.visibility === "shared") && t.title.length <= us && t.content.length <= ds;
 }
-function fs(e) {
+function ps(e) {
 	try {
 		let t = JSON.parse(globalThis.localStorage?.getItem(e) ?? "null");
 		if (typeof t != "object" || !t) return null;
 		let n = t;
-		return ds(n.entry) ? n.id === null && n.revision === null ? {
+		return fs(n.entry) ? n.id === null && n.revision === null ? {
 			id: null,
 			revision: null,
 			entry: n.entry
@@ -11601,7 +11629,7 @@ function fs(e) {
 		return null;
 	}
 }
-function ps(e) {
+function ms(e) {
 	try {
 		let t = JSON.parse(globalThis.localStorage?.getItem(e) ?? "[]");
 		return Array.isArray(t) ? t.flatMap((e) => {
@@ -11617,14 +11645,14 @@ function ps(e) {
 		return [];
 	}
 }
-function ms(e) {
+function hs(e) {
 	return {
 		title: e.title,
 		content: e.content,
 		visibility: e.visibility
 	};
 }
-function hs() {
+function gs() {
 	return {
 		id: null,
 		revision: null,
@@ -11635,11 +11663,11 @@ function hs() {
 		}
 	};
 }
-function gs({ ctx: e }) {
+function _s({ ctx: e }) {
 	let { character: t, adapter: n, canEdit: r } = e, i = {
 		campaignId: e.view.state.campaign.id,
 		playerId: e.view.info.playerId
-	}, o = se("vtt:tidy5e:journal-draft", i, t.id), s = se("vtt:tidy5e:journal", i, t.id), c = t.journal ?? [], [d, h] = u(null), [g, _] = u(""), [v, y] = u(() => r ? fs(o) : null), [b, x] = u(() => r ? ps(s) : []), [S, C] = u(""), [w, T] = u(null), [E, D] = u(!1), O = l(!1), k = c.filter((e) => (e.title + "\n" + e.content).toLocaleLowerCase().includes(g.trim().toLocaleLowerCase())), A = c.find((e) => e.id === d) ?? k[0], j = v?.id ? c.find((e) => e.id === v.id) : void 0, M = v !== null && v.id !== null && j?.revision !== v.revision;
+	}, o = se("vtt:tidy5e:journal-draft", i, t.id), s = se("vtt:tidy5e:journal", i, t.id), c = t.journal ?? [], [d, h] = u(null), [g, _] = u(""), [v, y] = u(() => r ? ps(o) : null), [b, x] = u(() => r ? ms(s) : []), [S, C] = u(""), [w, T] = u(null), [E, D] = u(!1), O = l(!1), k = c.filter((e) => (e.title + "\n" + e.content).toLocaleLowerCase().includes(g.trim().toLocaleLowerCase())), A = c.find((e) => e.id === d) ?? k[0], j = v?.id ? c.find((e) => e.id === v.id) : void 0, M = v !== null && v.id !== null && j?.revision !== v.revision;
 	a(() => {
 		if (r) try {
 			v ? globalThis.localStorage?.setItem(o, JSON.stringify(v)) : globalThis.localStorage?.removeItem(o);
@@ -11677,11 +11705,11 @@ function gs({ ctx: e }) {
 			...v.entry,
 			title: v.entry.title.trim()
 		};
-		if (!e.title || !ds(e)) {
+		if (!e.title || !fs(e)) {
 			T("Informe um título válido e respeite os limites de texto.");
 			return;
 		}
-		if (v.id === null && c.length >= cs) {
+		if (v.id === null && c.length >= ls) {
 			T("Limite de anotações atingido.");
 			return;
 		}
@@ -11692,10 +11720,10 @@ function gs({ ctx: e }) {
 		});
 	}
 	function te() {
-		if (!r || v || O.current || c.length >= cs) return;
+		if (!r || v || O.current || c.length >= ls) return;
 		let e = b.find((e) => e.id === S);
-		e && (e.title.length > ls || e.content.length > us ? T("Anotação local excede os limites. O original permanece intacto; reduza o texto antes de importar.") : (y({
-			...hs(),
+		e && (e.title.length > us || e.content.length > ds ? T("Anotação local excede os limites. O original permanece intacto; reduza o texto antes de importar.") : (y({
+			...gs(),
 			entry: {
 				title: e.title,
 				content: e.content,
@@ -11713,9 +11741,9 @@ function gs({ ctx: e }) {
 			trailing: r ? /* @__PURE__ */ p("button", {
 				type: "button",
 				className: "button button-primary button-small",
-				disabled: E || v !== null || c.length >= cs,
+				disabled: E || v !== null || c.length >= ls,
 				onClick: () => {
-					y(hs()), T(null);
+					y(gs()), T(null);
 				},
 				children: "Nova anotação"
 			}) : null
@@ -11728,7 +11756,7 @@ function gs({ ctx: e }) {
 			children: [
 				/* @__PURE__ */ m("p", {
 					className: "color-text-lighter",
-					children: ["Privada: dono e mestre. Compartilhada: leitura por todos na mesa. ", r && `${c.length}/${cs} entradas.`]
+					children: ["Privada: dono e mestre. Compartilhada: leitura por todos na mesa. ", r && `${c.length}/${ls} entradas.`]
 				}),
 				r && b.length > 0 && /* @__PURE__ */ m("div", {
 					className: "flexrow",
@@ -11749,14 +11777,14 @@ function gs({ ctx: e }) {
 						}),
 						/* @__PURE__ */ p("button", {
 							type: "button",
-							disabled: !S || E || v !== null || c.length >= cs,
+							disabled: !S || E || v !== null || c.length >= ls,
 							onClick: te,
 							children: "Importar como rascunho"
 						}),
 						/* @__PURE__ */ p("button", {
 							type: "button",
 							disabled: E || v !== null,
-							onClick: () => x(ps(s)),
+							onClick: () => x(ms(s)),
 							children: "Atualizar lista local"
 						})
 					]
@@ -11833,14 +11861,14 @@ function gs({ ctx: e }) {
 										y({
 											id: j.id,
 											revision: j.revision,
-											entry: ms(j)
+											entry: hs(j)
 										}), T(null);
 									},
 									children: "Carregar versão atual"
 								}),
 								/* @__PURE__ */ p("button", {
 									type: "button",
-									disabled: E || c.length >= cs,
+									disabled: E || c.length >= ls,
 									onClick: () => {
 										y({
 											id: null,
@@ -11863,7 +11891,7 @@ function gs({ ctx: e }) {
 							children: [
 								/* @__PURE__ */ m("label", { children: ["Título", /* @__PURE__ */ p("input", {
 									required: !0,
-									maxLength: ls,
+									maxLength: us,
 									disabled: E,
 									value: v.entry.title,
 									onChange: (e) => P({ title: e.target.value })
@@ -11882,7 +11910,7 @@ function gs({ ctx: e }) {
 								})] }),
 								/* @__PURE__ */ m("label", { children: ["Texto", /* @__PURE__ */ p("textarea", {
 									rows: 14,
-									maxLength: us,
+									maxLength: ds,
 									disabled: E,
 									value: v.entry.content,
 									onChange: (e) => P({ content: e.target.value }),
@@ -11896,7 +11924,7 @@ function gs({ ctx: e }) {
 									children: [
 										v.entry.content.length,
 										"/",
-										us
+										ds
 									]
 								}),
 								/* @__PURE__ */ m("div", {
@@ -11942,7 +11970,7 @@ function gs({ ctx: e }) {
 										y({
 											id: A.id,
 											revision: A.revision,
-											entry: ms(A)
+											entry: hs(A)
 										}), T(null);
 									},
 									children: "Editar"
@@ -11964,7 +11992,7 @@ function gs({ ctx: e }) {
 }
 //#endregion
 //#region src/projeto-rpg/tabs/JournalTab.tsx
-function _s(e) {
+function vs(e) {
 	try {
 		let t = globalThis.localStorage?.getItem(e);
 		if (!t) return [];
@@ -11978,17 +12006,17 @@ function _s(e) {
 		return [];
 	}
 }
-function vs({ ctx: e }) {
-	return e.character.journal === void 0 ? e.canEdit ? /* @__PURE__ */ p(ys, { ctx: e }) : /* @__PURE__ */ p("p", {
+function ys({ ctx: e }) {
+	return e.character.journal === void 0 ? e.canEdit ? /* @__PURE__ */ p(bs, { ctx: e }) : /* @__PURE__ */ p("p", {
 		className: "color-text-lighter",
 		children: "Diário indisponível."
-	}) : /* @__PURE__ */ p(gs, { ctx: e });
+	}) : /* @__PURE__ */ p(_s, { ctx: e });
 }
-function ys({ ctx: e }) {
+function bs({ ctx: e }) {
 	let { character: t, canEdit: n, theme: i } = e, a = se("vtt:tidy5e:journal", {
 		campaignId: e.view.state.campaign.id,
 		playerId: e.view.info.playerId
-	}, t.id), [o, s] = u(() => _s(a)), [c, l] = u(() => o[0]?.id ?? null), [d, h] = u(""), { openMenu: g } = Ki(), _ = r((e) => {
+	}, t.id), [o, s] = u(() => vs(a)), [c, l] = u(() => o[0]?.id ?? null), [d, h] = u(""), { openMenu: g } = Ki(), _ = r((e) => {
 		s((t) => {
 			let n = e(t);
 			try {
@@ -12170,7 +12198,7 @@ function ys({ ctx: e }) {
 }
 //#endregion
 //#region src/projeto-rpg/spellbook.ts
-function bs(e, t, n, r, i, a = {}) {
+function xs(e, t, n, r, i, a = {}) {
 	let o = new Map((e.castable ?? []).map((e) => [e.spellId, e])), s = n.trim().toLocaleLowerCase("pt-BR"), c = (n, r = !1, i) => {
 		let s = o.get(n), c = a[n];
 		return {
@@ -12202,7 +12230,7 @@ function bs(e, t, n, r, i, a = {}) {
 }
 //#endregion
 //#region src/projeto-rpg/tabs/SpellbookTab.tsx
-var xs = [
+var Ss = [
 	{
 		key: "components",
 		label: "Componentes"
@@ -12227,7 +12255,7 @@ var xs = [
 		key: "roll",
 		label: "Rolagem"
 	}
-], Ss = {
+], Cs = {
 	abjuration: "fa-shield-halved",
 	conjuration: "fa-circle-nodes",
 	divination: "fa-eye",
@@ -12237,9 +12265,9 @@ var xs = [
 	necromancy: "fa-skull",
 	transmutation: "fa-arrows-rotate"
 };
-function Cs({ column: e, value: t, concentration: n, ritual: r }) {
+function ws({ column: e, value: t, concentration: n, ritual: r }) {
 	if (e === "school") {
-		let e = Ss[t.trim().toLowerCase()];
+		let e = Cs[t.trim().toLowerCase()];
 		return e ? /* @__PURE__ */ p("span", {
 			className: "spell-school-icon",
 			role: "img",
@@ -12279,8 +12307,8 @@ function Cs({ column: e, value: t, concentration: n, ritual: r }) {
 	}
 	return t;
 }
-function ws({ ctx: e }) {
-	let { sheet: t, sheetView: n, canEdit: r, setDetail: i, slots: a } = e, { names: o } = n, [s, c] = u(""), [l, d] = u("all"), [h, g] = u("level"), [_, v] = u(!1), [y, b] = u(!1), [x, S] = u(), [C, w] = u(/* @__PURE__ */ new Set()), [T, E] = u(/* @__PURE__ */ new Set()), D = t.spellcasting, { classes: O, granted: k } = D, A = O.length > 0 || k.length > 0 || !!D.castable?.length, j = r && A && (a.concentrationControl !== void 0 || a.spellSlotsControl !== void 0 || a.castSpellForm !== void 0), M = bs(D, o, s, l, h, n.spellDetails).flatMap((e) => {
+function Ts({ ctx: e }) {
+	let { sheet: t, sheetView: n, canEdit: r, setDetail: i, slots: a } = e, { names: o } = n, [s, c] = u(""), [l, d] = u("all"), [h, g] = u("level"), [_, v] = u(!1), [y, b] = u(!1), [x, S] = u(), [C, w] = u(/* @__PURE__ */ new Set()), [T, E] = u(/* @__PURE__ */ new Set()), D = t.spellcasting, { classes: O, granted: k } = D, A = O.length > 0 || k.length > 0 || !!D.castable?.length, j = r && A && (a.concentrationControl !== void 0 || a.spellSlotsControl !== void 0 || a.castSpellForm !== void 0), M = xs(D, o, s, l, h, n.spellDetails).flatMap((e) => {
 		if (!e.key.startsWith("class:") || h !== "level") return [e];
 		let t = /* @__PURE__ */ new Map();
 		for (let n of e.rows) {
@@ -12434,7 +12462,7 @@ function ws({ ctx: e }) {
 										})
 									]
 								}),
-								xs.map(({ key: e, label: t }) => /* @__PURE__ */ p("div", {
+								Ss.map(({ key: e, label: t }) => /* @__PURE__ */ p("div", {
 									className: `tidy-table-header-cell spell-column spell-column-${e}`,
 									title: t,
 									"aria-label": t,
@@ -12491,10 +12519,10 @@ function ws({ ctx: e }) {
 													})]
 												})]
 											}),
-											xs.map(({ key: e, label: n }) => /* @__PURE__ */ p("div", {
+											Ss.map(({ key: e, label: n }) => /* @__PURE__ */ p("div", {
 												className: `tidy-table-cell spell-column spell-column-${e}`,
 												title: c?.[e] ?? `${n}: não informado`,
-												children: /* @__PURE__ */ p(Cs, {
+												children: /* @__PURE__ */ p(ws, {
 													column: e,
 													value: c?.[e] ?? "—",
 													concentration: t.concentration,
@@ -12638,8 +12666,8 @@ function ws({ ctx: e }) {
 }
 //#endregion
 //#region src/projeto-rpg/TidyCharacterSheet.tsx
-var Ts = {};
-function Es(e, t, n) {
+var Es = {};
+function Ds(e, t, n) {
 	let [r, i] = u(null);
 	return a(() => {
 		let r = !0, a = (a) => {
@@ -12676,7 +12704,7 @@ function Es(e, t, n) {
 		refreshing: !0
 	} : { status: "loading" };
 }
-function Ds(e) {
+function Os(e) {
 	try {
 		let t = window.localStorage.getItem(e);
 		if (!t) return /* @__PURE__ */ new Set();
@@ -12686,7 +12714,7 @@ function Ds(e) {
 		return /* @__PURE__ */ new Set();
 	}
 }
-function Os(e) {
+function ks(e) {
 	try {
 		let t = window.localStorage.getItem(e);
 		if (!t) return ua;
@@ -12696,25 +12724,25 @@ function Os(e) {
 		return ua;
 	}
 }
-function ks(e) {
+function As(e) {
 	let t = {
 		campaignId: e.view.state.campaign.id,
 		playerId: e.view.info.playerId
 	};
 	return /* @__PURE__ */ p(ge, {
 		scope: t,
-		children: /* @__PURE__ */ p(As, { ...e }, se("character-sheet", t, e.characterId, e.view.info.role, e.view.state.characters[e.characterId]?.ownerId ?? ""))
+		children: /* @__PURE__ */ p(js, { ...e }, se("character-sheet", t, e.characterId, e.view.info.role, e.view.state.characters[e.characterId]?.ownerId ?? ""))
 	});
 }
-function As({ view: e, characterId: t, onClose: n, floating: i = !1, api: s = mi, slots: d = Ts, rollState: h }) {
-	let g = e.state.characters[t], _ = e.info.role === "gm", v = g !== void 0 && (_ || g.ownerId === e.info.playerId), y = Es(s, t, c(() => JSON.stringify(g ?? null), [g])), [C, w] = u("actions"), [E, D] = u(!0), [O, k] = u(!1), [A, j] = u(s.config.defaultTheme), M = fi({
+function js({ view: e, characterId: t, onClose: n, floating: i = !1, api: s = mi, slots: d = Es, rollState: h }) {
+	let g = e.state.characters[t], _ = e.info.role === "gm", v = g !== void 0 && (_ || g.ownerId === e.info.playerId), y = Ds(s, t, c(() => JSON.stringify(g ?? null), [g])), [C, w] = u("actions"), [E, D] = u(!0), [O, k] = u(!1), [A, j] = u(s.config.defaultTheme), M = fi({
 		id: t,
 		documentName: "Actor",
 		type: "character"
 	}), [N, P] = u(M.portraitShape ?? s.config.defaultPortraitShape), [ee, te] = u(!1), [ne, re] = u(!1), [ie, ae] = u(null), [oe, le] = u(null), F = {
 		campaignId: e.state.campaign.id,
 		playerId: e.info.playerId
-	}, ue = se("vtt:tidy5e:favorites", F, t), de = se("vtt:tidy5e:bio", F, t), [I, L] = u(() => Ds(ue)), [R, fe] = u(() => Os(de)), pe = yo(se("vtt:tidy5e:biography-draft", F, t), t, g?.biography, R, v, s.adapter);
+	}, ue = se("vtt:tidy5e:favorites", F, t), de = se("vtt:tidy5e:bio", F, t), [I, L] = u(() => Os(ue)), [R, fe] = u(() => ks(de)), pe = yo(se("vtt:tidy5e:biography-draft", F, t), t, g?.biography, R, v, s.adapter);
 	a(() => {
 		s.adapter.setUserIsGm(_);
 	}, [s, _]);
@@ -13002,12 +13030,12 @@ function As({ view: e, characterId: t, onClose: n, floating: i = !1, api: s = mi
 								children: [
 									C === "actions" && /* @__PURE__ */ p(Ca, { ctx: V }),
 									C === "attributes" && /* @__PURE__ */ p(Xa, { ctx: V }),
-									C === "inventory" && /* @__PURE__ */ p(ss, { ctx: V }),
-									C === "spellbook" && /* @__PURE__ */ p(ws, { ctx: V }),
-									C === "features" && /* @__PURE__ */ p(Do, { ctx: V }),
-									C === "effects" && /* @__PURE__ */ p(Eo, { ctx: V }),
-									C === "biography" && /* @__PURE__ */ p(Co, { ctx: V }),
-									C === "journal" && /* @__PURE__ */ p(vs, { ctx: V }),
+									C === "inventory" && /* @__PURE__ */ p(cs, { ctx: V }),
+									C === "spellbook" && /* @__PURE__ */ p(Ts, { ctx: V }),
+									C === "features" && /* @__PURE__ */ p(Oo, { ctx: V }),
+									C === "effects" && /* @__PURE__ */ p(Do, { ctx: V }),
+									C === "biography" && /* @__PURE__ */ p(wo, { ctx: V }),
+									C === "journal" && /* @__PURE__ */ p(ys, { ctx: V }),
 									C === "bastion" && /* @__PURE__ */ p(mo, { ctx: V }),
 									Ce && /* @__PURE__ */ p("div", {
 										className: "tidy-tab active",
@@ -13077,7 +13105,7 @@ function As({ view: e, characterId: t, onClose: n, floating: i = !1, api: s = mi
 }
 //#endregion
 //#region src/projeto-rpg/sheets/npc-gear.ts
-function js(e, t, n) {
+function Ms(e, t, n) {
 	let r = t.trim().toLocaleLowerCase("pt-BR"), i = (e, t) => e.name.localeCompare(t.name, "pt-BR");
 	return e.map((e, t) => ({
 		item: e,
@@ -13086,7 +13114,7 @@ function js(e, t, n) {
 }
 //#endregion
 //#region src/projeto-rpg/sheets/npc-hit-points.ts
-function Ms(e, t) {
+function Ns(e, t) {
 	let n = e?.max ?? t, r = e?.damage === void 0 ? e?.current ?? n : n - e.damage;
 	return {
 		max: n,
@@ -13094,7 +13122,7 @@ function Ms(e, t) {
 		temp: e?.temp ?? 0
 	};
 }
-function Ns(e, t) {
+function Ps(e, t) {
 	let n = e.trim();
 	if (!/^\d+$/.test(n)) return null;
 	let r = Number(n);
@@ -13102,7 +13130,7 @@ function Ns(e, t) {
 }
 //#endregion
 //#region src/projeto-rpg/components/NpcJournalEditor.tsx
-function Ps(e) {
+function Fs(e) {
 	try {
 		let t = JSON.parse(globalThis.localStorage?.getItem(e) ?? "null");
 		if (!t || typeof t != "object") return null;
@@ -13115,8 +13143,8 @@ function Ps(e) {
 		return null;
 	}
 }
-function Fs({ tokenId: e, journal: t, canEdit: n, legacy: r, storageKey: i, save: o }) {
-	let [s, c] = u(() => n ? Ps(i) : null), [d, f] = u(!1), [h, g] = u(null), _ = l(!1), v = s !== null && s.revision !== t.revision && s.text !== t.text, y = s !== null && s.text !== t.text;
+function Is({ tokenId: e, journal: t, canEdit: n, legacy: r, storageKey: i, save: o }) {
+	let [s, c] = u(() => n ? Fs(i) : null), [d, f] = u(!1), [h, g] = u(null), _ = l(!1), v = s !== null && s.revision !== t.revision && s.text !== t.text, y = s !== null && s.text !== t.text;
 	a(() => {
 		if (n) try {
 			s ? globalThis.localStorage?.setItem(i, JSON.stringify(s)) : globalThis.localStorage?.removeItem(i);
@@ -13218,7 +13246,7 @@ function Fs({ tokenId: e, journal: t, canEdit: n, legacy: r, storageKey: i, save
 }
 //#endregion
 //#region src/projeto-rpg/sheets/TidyNpcSheet.tsx
-var Is = [
+var Ls = [
 	{
 		activation: "action",
 		title: "Ações",
@@ -13239,20 +13267,20 @@ var Is = [
 		title: "Ações Lendárias",
 		icon: "fas fa-crown"
 	}
-], Ls = {
+], Rs = {
 	day: "por dia",
 	short_rest: "por descanso curto/longo",
 	long_rest: "por descanso longo",
 	turn: "por turno",
 	round: "por rodada"
 };
-function Rs(e) {
+function zs(e) {
 	return e === .125 ? "1/8" : e === .25 ? "1/4" : e === .5 ? "1/2" : String(e);
 }
-function zs(e) {
+function Bs(e) {
 	return Math.floor((e - 10) / 2);
 }
-function Bs(e, t, n) {
+function Vs(e, t, n) {
 	if ("recharge" in e) {
 		let n = t > 0 ? 0 : 1;
 		return {
@@ -13262,17 +13290,17 @@ function Bs(e, t, n) {
 	}
 	let r = n && e.lairCount !== void 0 ? e.lairCount : e.count, i = Math.max(0, r - t);
 	return {
-		text: `${i}/${r} ${Ls[e.per] ?? e.per}`,
+		text: `${i}/${r} ${Rs[e.per] ?? e.per}`,
 		available: i
 	};
 }
-function Vs(e) {
+function Hs(e) {
 	return e.persistenceScope ? /* @__PURE__ */ p(ge, {
 		scope: e.persistenceScope,
-		children: /* @__PURE__ */ p(Hs, { ...e })
-	}) : /* @__PURE__ */ p(Hs, { ...e });
+		children: /* @__PURE__ */ p(Us, { ...e })
+	}) : /* @__PURE__ */ p(Us, { ...e });
 }
-function Hs(e) {
+function Us(e) {
 	let { scope: t } = z(), n = JSON.stringify([
 		t?.campaignId,
 		t?.playerId,
@@ -13282,9 +13310,9 @@ function Hs(e) {
 		e.isGm ?? !1,
 		e.canControlToken ?? e.isGm ?? !1
 	]);
-	return /* @__PURE__ */ p(Gi, { children: /* @__PURE__ */ p(Us, { ...e }) }, n);
+	return /* @__PURE__ */ p(Gi, { children: /* @__PURE__ */ p(Ws, { ...e }) }, n);
 }
-function Us({ token: e, block: t, isGm: n = !1, canControlToken: r = n, floating: i = !1, onClose: o, api: s = mi }) {
+function Ws({ token: e, block: t, isGm: n = !1, canControlToken: r = n, floating: i = !1, onClose: o, api: s = mi }) {
 	let [c, d] = u(null), { scope: h } = z(), [g, _] = u(null), [v, y] = u("statblock"), [b, S] = u(s.config.defaultTheme), [C, w] = u(""), [E, D] = u(""), [O, k] = u("name"), A = l(null), [j, M] = u(null), [N, P] = u(null), { openMenu: ee } = Ki(), te = e?.id ?? t?.creature.id ?? "npc";
 	fi({
 		id: te,
@@ -13315,13 +13343,13 @@ function Us({ token: e, block: t, isGm: n = !1, canControlToken: r = n, floating
 		ae,
 		t
 	]);
-	let F = ce?.creature ?? null, ue = js(F?.gear ?? [], E, O), de = Ri(A, hi.length, F !== null), I = ce?.spells ?? [], L = ce?.defenses, R = e?.id, fe = e?.uses ?? {
+	let F = ce?.creature ?? null, ue = Ms(F?.gear ?? [], E, O), de = Ri(A, hi.length, F !== null), I = ce?.spells ?? [], L = ce?.defenses, R = e?.id, fe = e?.uses ?? {
 		spent: {},
 		lair: !1
 	}, pe = e?.conditions ?? {
 		active: [],
 		exhaustion: 0
-	}, me = new Set(pe.active.map((e) => e.condition)), { max: he, current: ge, temp: _e } = Ms(e?.hp, F?.hp.average ?? 0), ve = he > 0 ? Math.max(0, Math.min(100, Math.round(ge / he * 100))) : 0, ye = r && R !== void 0, be = ye && e?.hp != null, B = e?.image ? `vtt-asset://${e.image}` : null, V = e?.name ?? F?.name ?? "PdM / Monstro", xe = {
+	}, me = new Set(pe.active.map((e) => e.condition)), { max: he, current: ge, temp: _e } = Ns(e?.hp, F?.hp.average ?? 0), ve = he > 0 ? Math.max(0, Math.min(100, Math.round(ge / he * 100))) : 0, ye = r && R !== void 0, be = ye && e?.hp != null, B = e?.image ? `vtt-asset://${e.image}` : null, V = e?.name ?? F?.name ?? "PdM / Monstro", xe = {
 		sheetKind: "npc",
 		token: e,
 		block: ce,
@@ -13342,10 +13370,10 @@ function Us({ token: e, block: t, isGm: n = !1, canControlToken: r = n, floating
 		});
 	}, Te = () => {
 		if (!be || !R || !N) return;
-		let e = Ns(N.text, N.kind);
+		let e = Ps(N.text, N.kind);
 		e === null ? _("Informe um número inteiro válido de pontos de vida.") : (P(null), e !== (N.kind === "max" ? he : _e) && W(s.adapter.changeTokenHitPoints(R, N.kind, e)));
 	}, Ee = C.trim().toLowerCase(), De = (e, t) => Ee === "" || e.toLowerCase().includes(Ee) || (t?.toLowerCase().includes(Ee) ?? !1), Oe = (e) => {
-		let t = fe.spent[e.id] ?? 0, n = e.limit ? Bs(e.limit, t, fe.lair) : null, r = "activation" in e && e.activation === "legendary";
+		let t = fe.spent[e.id] ?? 0, n = e.limit ? Vs(e.limit, t, fe.lair) : null, r = "activation" in e && e.activation === "legendary";
 		return /* @__PURE__ */ m("div", {
 			className: "tidy-table-row flexcol",
 			style: {
@@ -13398,12 +13426,12 @@ function Us({ token: e, block: t, isGm: n = !1, canControlToken: r = n, floating
 			})]
 		}, e.id);
 	}, ke = [];
-	return F && (ke.push(`${F.speed.walk} ft`), F.speed.fly && ke.push(`Voo ${F.speed.fly} ft${F.speed.hover ? " (pairar)" : ""}`), F.speed.swim && ke.push(`Natação ${F.speed.swim} ft`), F.speed.climb && ke.push(`Escalada ${F.speed.climb} ft`), F.speed.burrow && ke.push(`Escavação ${F.speed.burrow} ft`)), /* @__PURE__ */ m(Zo, {
+	return F && (ke.push(`${F.speed.walk} ft`), F.speed.fly && ke.push(`Voo ${F.speed.fly} ft${F.speed.hover ? " (pairar)" : ""}`), F.speed.swim && ke.push(`Natação ${F.speed.swim} ft`), F.speed.climb && ke.push(`Escalada ${F.speed.climb} ft`), F.speed.burrow && ke.push(`Escavação ${F.speed.burrow} ft`)), /* @__PURE__ */ m(Qo, {
 		sheetClass: "actor npc",
 		sheetId: te,
 		floating: i,
 		title: V,
-		subtitle: F ? `ND ${Rs(F.cr)} · ${F.xp} XP` : void 0,
+		subtitle: F ? `ND ${zs(F.cr)} · ${F.xp} XP` : void 0,
 		iconClass: "fas fa-skull",
 		theme: b,
 		onToggleTheme: () => {
@@ -13520,7 +13548,7 @@ function Us({ token: e, block: t, isGm: n = !1, canControlToken: r = n, floating
 									children: "ND"
 								}), /* @__PURE__ */ p("span", {
 									className: "value font-data-xlarge color-text-default",
-									children: Rs(F.cr)
+									children: zs(F.cr)
 								})]
 							})]
 						}), /* @__PURE__ */ p("div", {
@@ -13556,7 +13584,7 @@ function Us({ token: e, block: t, isGm: n = !1, canControlToken: r = n, floating
 										})]
 									}),
 									hi.map((e) => {
-										let t = F.abilities[e], n = zs(t), r = F.saves?.[e] ?? n, i = la(n), a = la(r), o = F.saves?.[e] !== void 0;
+										let t = F.abilities[e], n = Bs(t), r = F.saves?.[e] ?? n, i = la(n), a = la(r), o = F.saves?.[e] !== void 0;
 										return /* @__PURE__ */ m("div", {
 											className: `ability ${e}${o ? " has-proficiency" : ""}`,
 											children: [
@@ -13986,7 +14014,7 @@ function Us({ token: e, block: t, isGm: n = !1, canControlToken: r = n, floating
 												className: "item-table-body",
 												children: F.traits.filter((e) => De(e.name, e.description)).map(Oe)
 											})]
-										}), Is.map(({ activation: e, title: t, icon: n }) => {
+										}), Ls.map(({ activation: e, title: t, icon: n }) => {
 											let r = (F.actions ?? []).filter((t) => (t.activation ?? "action") === e && De(t.name, t.description));
 											return r.length === 0 ? null : /* @__PURE__ */ m("section", {
 												className: "tidy-table",
@@ -14255,7 +14283,7 @@ function Us({ token: e, block: t, isGm: n = !1, canControlToken: r = n, floating
 								"data-tab": "journal",
 								children: /* @__PURE__ */ p("div", {
 									className: "tab-content",
-									children: R && e?.npcJournal !== void 0 ? /* @__PURE__ */ p(Fs, {
+									children: R && e?.npcJournal !== void 0 ? /* @__PURE__ */ p(Is, {
 										tokenId: R,
 										journal: e.npcJournal,
 										canEdit: ye,
@@ -14308,7 +14336,7 @@ function Us({ token: e, block: t, isGm: n = !1, canControlToken: r = n, floating
 }
 //#endregion
 //#region src/projeto-rpg/sheets/item/definition-editing.ts
-function Ws(e) {
+function Gs(e) {
 	return {
 		name: e?.name ?? "",
 		type: e?.type ?? "",
@@ -14318,7 +14346,7 @@ function Ws(e) {
 		description: e?.description ?? ""
 	};
 }
-function Gs(e) {
+function Ks(e) {
 	return {
 		title: e?.title ?? "",
 		type: e?.type ?? "",
@@ -14326,7 +14354,7 @@ function Gs(e) {
 		summary: e?.summary ?? ""
 	};
 }
-function Ks(e, t) {
+function qs(e, t) {
 	let n = t.name.trim(), r = t.type.trim();
 	if (!n || !r) return;
 	let i = (e) => t[e].trim() ? { [e]: t[e].trim() } : {};
@@ -14340,7 +14368,7 @@ function Ks(e, t) {
 		...i("description")
 	};
 }
-function qs(e, t) {
+function Js(e, t) {
 	let n = t.title.trim(), r = t.type.trim(), i = Number(t.level);
 	if (!(!n || !r || !t.level.trim() || !Number.isInteger(i) || i < 0 || i > 20)) return {
 		id: e,
@@ -14350,16 +14378,16 @@ function qs(e, t) {
 		...t.summary.trim() ? { summary: t.summary.trim() } : {}
 	};
 }
-function Js(e, t, n) {
+function Ys(e, t, n) {
 	let r = e.find((e) => e.id === n.id);
 	if (t === void 0) return r === void 0 ? [...e, n] : void 0;
 	if (t.id === n.id && r !== void 0 && JSON.stringify(r) === JSON.stringify(t)) return e.map((e) => e.id === n.id ? n : e);
 }
 //#endregion
 //#region src/projeto-rpg/sheets/item/DefinitionEditors.tsx
-var Ys = "A entrada mudou no Host. Cancele e abra novamente.";
-function Xs({ entries: e, entry: t, onSave: n, onCancel: r }) {
-	let [i] = u(t), [a, o] = u(() => Ws(t)), [s, c] = u(""), l = (e, t) => /* @__PURE__ */ m("label", {
+var Xs = "A entrada mudou no Host. Cancele e abra novamente.";
+function Zs({ entries: e, entry: t, onSave: n, onCancel: r }) {
+	let [i] = u(t), [a, o] = u(() => Gs(t)), [s, c] = u(""), l = (e, t) => /* @__PURE__ */ m("label", {
 		className: "flexcol",
 		children: [t, /* @__PURE__ */ p("input", {
 			value: a[e],
@@ -14402,13 +14430,13 @@ function Xs({ entries: e, entry: t, onSave: n, onCancel: r }) {
 					type: "button",
 					className: "button button-primary",
 					onClick: () => {
-						let t = Ks(i?.id ?? crypto.randomUUID(), a);
+						let t = qs(i?.id ?? crypto.randomUUID(), a);
 						if (!t) {
 							c("Informe o nome e o tipo da atividade.");
 							return;
 						}
-						let r = Js(e, i, t);
-						r ? n(r) : c(Ys);
+						let r = Ys(e, i, t);
+						r ? n(r) : c(Xs);
 					},
 					children: "Salvar atividade"
 				}), /* @__PURE__ */ p("button", {
@@ -14421,8 +14449,8 @@ function Xs({ entries: e, entry: t, onSave: n, onCancel: r }) {
 		]
 	});
 }
-function Zs({ entries: e, entry: t, onSave: n, onCancel: r }) {
-	let [i] = u(t), [a, o] = u(() => Gs(t)), [s, c] = u(""), l = (e, t) => /* @__PURE__ */ m("label", {
+function Qs({ entries: e, entry: t, onSave: n, onCancel: r }) {
+	let [i] = u(t), [a, o] = u(() => Ks(t)), [s, c] = u(""), l = (e, t) => /* @__PURE__ */ m("label", {
 		className: "flexcol",
 		children: [t, /* @__PURE__ */ p("input", {
 			value: a[e],
@@ -14476,13 +14504,13 @@ function Zs({ entries: e, entry: t, onSave: n, onCancel: r }) {
 					type: "button",
 					className: "button button-primary",
 					onClick: () => {
-						let t = qs(i?.id ?? crypto.randomUUID(), a);
+						let t = Js(i?.id ?? crypto.randomUUID(), a);
 						if (!t) {
 							c("Informe o título, o tipo e um nível inteiro de 0 a 20.");
 							return;
 						}
-						let r = Js(e, i, t);
-						r ? n(r) : c(Ys);
+						let r = Ys(e, i, t);
+						r ? n(r) : c(Xs);
 					},
 					children: "Salvar progressão"
 				}), /* @__PURE__ */ p("button", {
@@ -14497,7 +14525,7 @@ function Zs({ entries: e, entry: t, onSave: n, onCancel: r }) {
 }
 //#endregion
 //#region src/projeto-rpg/sheets/item/ItemSubtypeDetails.tsx
-var Qs = {
+var $s = {
 	weapon: [
 		{
 			key: "weaponType",
@@ -15164,8 +15192,8 @@ var Qs = {
 		}
 	]
 };
-function $s({ subtype: e, details: t, editable: n, onChangeDetail: r }) {
-	let i = Qs[e], a = new Set(i.map((e) => e.key)), o = Object.entries(t).filter(([e, t]) => !a.has(e) && t !== void 0 && t !== ""), s = {
+function ec({ subtype: e, details: t, editable: n, onChangeDetail: r }) {
+	let i = $s[e], a = new Set(i.map((e) => e.key)), o = Object.entries(t).filter(([e, t]) => !a.has(e) && t !== void 0 && t !== ""), s = {
 		background: "rgba(0, 0, 0, 0.22)",
 		color: "var(--t5e-color-text-default)",
 		border: "1px solid rgba(159, 146, 117, 0.35)",
@@ -15250,7 +15278,7 @@ function $s({ subtype: e, details: t, editable: n, onChangeDetail: r }) {
 }
 //#endregion
 //#region src/projeto-rpg/sheets/TidyItemSheet.tsx
-var ec = {
+var tc = {
 	background: {
 		label: "Antecedente",
 		icon: "fas fa-scroll",
@@ -15308,7 +15336,7 @@ var ec = {
 		icon: "fas fa-sword"
 	}
 };
-function tc(e) {
+function nc(e) {
 	let { scope: t } = z(), n = JSON.stringify([
 		t?.campaignId,
 		t?.playerId,
@@ -15316,22 +15344,22 @@ function tc(e) {
 		e.item.subtype,
 		e.canEdit ?? !1
 	]);
-	return /* @__PURE__ */ p(Gi, { children: /* @__PURE__ */ p(nc, { ...e }) }, n);
+	return /* @__PURE__ */ p(Gi, { children: /* @__PURE__ */ p(rc, { ...e }) }, n);
 }
-function nc({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, advancementPanel: i, initialTab: a = "description", onUseActivity: o, renderActivityControls: s, floating: c = !1, onClose: l, api: d = mi }) {
-	let [h, g] = u(a === "advancement" && (ec[e.subtype].hasAdvancement || e.advancements?.length || i != null) ? "advancement" : "description"), [_, v] = u(d.config.defaultTheme), [y, b] = u(!1), [S, C] = u(null), [w, E] = u(null), D = t && n !== void 0 && y, { openMenu: O } = Ki();
+function rc({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, advancementPanel: i, initialTab: a = "description", onUseActivity: o, renderActivityControls: s, floating: c = !1, onClose: l, api: d = mi }) {
+	let [h, g] = u(a === "advancement" && (tc[e.subtype].hasAdvancement || e.advancements?.length || i != null) ? "advancement" : "description"), [_, v] = u(d.config.defaultTheme), [y, b] = u(!1), [S, C] = u(null), [w, E] = u(null), D = t && n !== void 0 && y, { openMenu: O } = Ki();
 	fi({
 		id: e.id,
 		documentName: "Item",
 		type: e.subtype
 	});
-	let k = ec[e.subtype], A = !!(k.hasAdvancement || e.advancements && e.advancements.length > 0 || i != null), j = {
+	let k = tc[e.subtype], A = !!(k.hasAdvancement || e.advancements && e.advancements.length > 0 || i != null), j = {
 		sheetKind: "item",
 		item: e,
 		canEdit: t,
 		unlocked: D
 	}, M = d.getRegisteredHeaderControls().filter((e) => x(e.id, e.visible, j)), N = d.getRegisteredItemTabs().filter((e) => x(e.id, e.enabled, j)), P = N.find((e) => e.id === h);
-	return /* @__PURE__ */ m(Zo, {
+	return /* @__PURE__ */ m(Qo, {
 		floating: c,
 		itemLayout: !0,
 		sheetClass: `item ${e.subtype}`,
@@ -15354,7 +15382,7 @@ function nc({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, advanceme
 		children: [/* @__PURE__ */ m("aside", {
 			className: "sidebar theme-dark",
 			children: [
-				/* @__PURE__ */ p(Qo, {
+				/* @__PURE__ */ p($o, {
 					image: e.image,
 					name: e.name,
 					icon: k.icon,
@@ -15613,7 +15641,7 @@ function nc({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, advanceme
 											className: "tidy-table-header-cell header-label-cell primary",
 											children: /* @__PURE__ */ m("h3", { children: ["Detalhes — ", k.label] })
 										})
-									}), /* @__PURE__ */ p($s, {
+									}), /* @__PURE__ */ p(ec, {
 										subtype: e.subtype,
 										details: e.details ?? {},
 										editable: D && t && n !== void 0,
@@ -15650,7 +15678,7 @@ function nc({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, advanceme
 										})]
 									}), /* @__PURE__ */ m("div", {
 										className: "item-table-body",
-										children: [D && S && /* @__PURE__ */ p(Xs, {
+										children: [D && S && /* @__PURE__ */ p(Zs, {
 											entries: e.activities ?? [],
 											entry: S.entry,
 											onSave: (e) => {
@@ -15787,7 +15815,7 @@ function nc({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, advanceme
 										})]
 									}), /* @__PURE__ */ m("div", {
 										className: "item-table-body",
-										children: [D && w && /* @__PURE__ */ p(Zs, {
+										children: [D && w && /* @__PURE__ */ p(Qs, {
 											entries: e.advancements ?? [],
 											entry: w.entry,
 											onSave: (e) => {
@@ -15951,7 +15979,7 @@ function nc({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, advanceme
 }
 //#endregion
 //#region src/projeto-rpg/sheets/SecondaryActorPortrait.tsx
-function rc({ image: e, name: t, icon: n }) {
+function ic({ image: e, name: t, icon: n }) {
 	return /* @__PURE__ */ p("div", {
 		className: "actor-image round secondary-actor-image",
 		children: e ? /* @__PURE__ */ p("img", {
@@ -15970,16 +15998,16 @@ function rc({ image: e, name: t, icon: n }) {
 }
 //#endregion
 //#region src/projeto-rpg/sheets/TidyGroupSheet.tsx
-function ic(e) {
+function ac(e) {
 	let { scope: t } = z(), n = JSON.stringify([
 		t?.campaignId,
 		t?.playerId,
 		e.group.id,
 		e.isGm ?? !1
 	]);
-	return /* @__PURE__ */ p(Gi, { children: /* @__PURE__ */ p(ac, { ...e }) }, n);
+	return /* @__PURE__ */ p(Gi, { children: /* @__PURE__ */ p(oc, { ...e }) }, n);
 }
-function ac({ group: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, onGroupRest: i, restDisabled: a = !1, supportsBastions: o = !0, memberPanel: s, inventoryPanel: c, floating: d = !1, onClose: h, api: g = mi }) {
+function oc({ group: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, onGroupRest: i, restDisabled: a = !1, supportsBastions: o = !0, memberPanel: s, inventoryPanel: c, floating: d = !1, onClose: h, api: g = mi }) {
 	let [_, v] = u("members"), [y, b] = u(g.config.defaultTheme), [S, C] = u(null), [w, E] = u(!1), D = l(!1), O = _ === "bastions" && !o ? "members" : _, { openMenu: k } = Ki();
 	fi({
 		id: e.id,
@@ -16002,7 +16030,7 @@ function ac({ group: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, onGrou
 			}
 		}
 	};
-	return /* @__PURE__ */ m(Zo, {
+	return /* @__PURE__ */ m(Qo, {
 		floating: d,
 		sheetClass: "actor group",
 		sheetId: e.id,
@@ -16072,7 +16100,7 @@ function ac({ group: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, onGrou
 					})]
 				}), /* @__PURE__ */ p("div", {
 					className: "actor-vitals-container secondary-actor-portrait",
-					children: /* @__PURE__ */ p(rc, {
+					children: /* @__PURE__ */ p(ic, {
 						image: e.image,
 						name: e.name,
 						icon: "fas fa-users"
@@ -16156,9 +16184,9 @@ function ac({ group: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, onGrou
 											/* @__PURE__ */ p("div", {
 												className: "tidy-table-header-cell group-hp-column",
 												"data-tidy-column-key": "hp",
-												children: /* @__PURE__ */ p(Xo, {
+												children: /* @__PURE__ */ p(Zo, {
 													theme: y,
-													content: /* @__PURE__ */ p(Ho, { members: e.members.filter((e) => e.hpKnown !== !1).map((e) => ({
+													content: /* @__PURE__ */ p(Uo, { members: e.members.filter((e) => e.hpKnown !== !1).map((e) => ({
 														id: e.id,
 														name: e.name,
 														value: e.hp.value,
@@ -16202,7 +16230,7 @@ function ac({ group: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, onGrou
 												children: [
 													/* @__PURE__ */ m("div", {
 														className: "tidy-table-cell primary item-label secondary-member-name-cell",
-														children: [/* @__PURE__ */ p(rc, {
+														children: [/* @__PURE__ */ p(ic, {
 															image: e.image,
 															name: e.name,
 															icon: "fas fa-user"
@@ -16448,19 +16476,19 @@ function ac({ group: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, onGrou
 }
 //#endregion
 //#region src/projeto-rpg/sheets/TidyEncounterSheet.tsx
-function oc(e) {
+function sc(e) {
 	return e === .125 ? "1/8" : e === .25 ? "1/4" : e === .5 ? "1/2" : String(e);
 }
-function sc(e) {
+function cc(e) {
 	let { scope: t } = z(), n = JSON.stringify([
 		t?.campaignId,
 		t?.playerId,
 		e.encounter.id,
 		e.isGm ?? !1
 	]);
-	return /* @__PURE__ */ p(Gi, { children: /* @__PURE__ */ p(cc, { ...e }) }, n);
+	return /* @__PURE__ */ p(Gi, { children: /* @__PURE__ */ p(lc, { ...e }) }, n);
 }
-function cc({ encounter: e, isGm: t = !1, onStartCombat: n, combatPanel: r, managementPanel: i, lootPanel: a, onOpenMember: o, onRollMemberInitiative: s, onRemoveMember: c, floating: l = !1, onClose: d, api: f = mi }) {
+function lc({ encounter: e, isGm: t = !1, onStartCombat: n, combatPanel: r, managementPanel: i, lootPanel: a, onOpenMember: o, onRollMemberInitiative: s, onRemoveMember: c, floating: l = !1, onClose: d, api: f = mi }) {
 	let [h, g] = u("members"), [_, v] = u(f.config.defaultTheme), { openMenu: y } = Ki();
 	fi({
 		id: e.id,
@@ -16472,7 +16500,7 @@ function cc({ encounter: e, isGm: t = !1, onStartCombat: n, combatPanel: r, mana
 		encounter: e,
 		isGm: t
 	}, D = f.getRegisteredHeaderControls().filter((e) => x(e.id, e.visible, E)), O = f.getRegisteredEncounterTabs().filter((e) => x(e.id, e.enabled, E)), k = O.find((e) => e.id === h);
-	return /* @__PURE__ */ m(Zo, {
+	return /* @__PURE__ */ m(Qo, {
 		floating: l,
 		sheetClass: "actor encounter",
 		sheetId: e.id,
@@ -16535,7 +16563,7 @@ function cc({ encounter: e, isGm: t = !1, onStartCombat: n, combatPanel: r, mana
 					}),
 					/* @__PURE__ */ p("div", {
 						className: "actor-vitals-container secondary-actor-portrait",
-						children: /* @__PURE__ */ p(rc, {
+						children: /* @__PURE__ */ p(ic, {
 							image: e.image,
 							name: e.name,
 							icon: "fas fa-skull"
@@ -16663,7 +16691,7 @@ function cc({ encounter: e, isGm: t = !1, onStartCombat: n, combatPanel: r, mana
 											children: [
 												/* @__PURE__ */ m("div", {
 													className: "tidy-table-cell primary item-label secondary-member-name-cell",
-													children: [/* @__PURE__ */ p(rc, {
+													children: [/* @__PURE__ */ p(ic, {
 														image: e.image,
 														name: e.name,
 														icon: "fas fa-user"
@@ -16690,7 +16718,7 @@ function cc({ encounter: e, isGm: t = !1, onStartCombat: n, combatPanel: r, mana
 												/* @__PURE__ */ p("span", {
 													className: "tidy-table-cell encounter-cr-column font-data-medium color-text-gold",
 													"data-tidy-column-key": "cr",
-													children: e.crKnown === !1 ? "—" : oc(e.cr)
+													children: e.crKnown === !1 ? "—" : sc(e.cr)
 												}),
 												/* @__PURE__ */ m("span", {
 													className: "tidy-table-cell encounter-vitals-column font-default-small color-text-lighter",
@@ -16735,7 +16763,7 @@ function cc({ encounter: e, isGm: t = !1, onStartCombat: n, combatPanel: r, mana
 											className: `tidy-table-row secondary-member-row${e.current ? " current-turn" : ""}`,
 											children: [/* @__PURE__ */ m("div", {
 												className: "tidy-table-cell primary item-label secondary-member-name-cell",
-												children: [/* @__PURE__ */ p(rc, {
+												children: [/* @__PURE__ */ p(ic, {
 													image: e.image,
 													name: e.name,
 													icon: "fas fa-user"
@@ -16871,16 +16899,16 @@ function cc({ encounter: e, isGm: t = !1, onStartCombat: n, combatPanel: r, mana
 }
 //#endregion
 //#region src/projeto-rpg/sheets/TidyVehicleSheet.tsx
-function lc(e) {
+function uc(e) {
 	let { scope: t } = z(), n = JSON.stringify([
 		t?.campaignId,
 		t?.playerId,
 		e.vehicle.id,
 		e.isGm ?? !1
 	]);
-	return /* @__PURE__ */ p(Gi, { children: /* @__PURE__ */ p(uc, { ...e }) }, n);
+	return /* @__PURE__ */ p(Gi, { children: /* @__PURE__ */ p(dc, { ...e }) }, n);
 }
-function uc({ vehicle: e, isGm: t = !1, onSwitchMemberRole: n, onRemoveMember: r, hiredCrew: i = 0, supportsEffects: a = !0, statusPanel: o, crewPanel: s, cargoPanel: c, floating: d = !1, onClose: h, api: g = mi }) {
+function dc({ vehicle: e, isGm: t = !1, onSwitchMemberRole: n, onRemoveMember: r, hiredCrew: i = 0, supportsEffects: a = !0, statusPanel: o, crewPanel: s, cargoPanel: c, floating: d = !1, onClose: h, api: g = mi }) {
 	let [_, v] = u("statblock"), y = l(null), b = Ri(y, hi.length, e.abilities !== void 0), S = _ === "effects" && !a ? "statblock" : _, [C, w] = u(g.config.defaultTheme), { openMenu: E } = Ki();
 	fi({
 		id: e.id,
@@ -16892,7 +16920,7 @@ function uc({ vehicle: e, isGm: t = !1, onSwitchMemberRole: n, onRemoveMember: r
 		vehicle: e,
 		isGm: t
 	}, j = g.getRegisteredHeaderControls().filter((e) => x(e.id, e.visible, A)), M = g.getRegisteredVehicleTabs().filter((e) => x(e.id, e.enabled, A)), N = M.find((e) => e.id === _);
-	return /* @__PURE__ */ m(Zo, {
+	return /* @__PURE__ */ m(Qo, {
 		floating: d,
 		sheetClass: "actor vehicle",
 		sheetId: e.id,
@@ -17307,9 +17335,9 @@ function uc({ vehicle: e, isGm: t = !1, onSwitchMemberRole: n, onRemoveMember: r
 												className: "tidy-table-header-row theme-dark",
 												children: /* @__PURE__ */ m("div", {
 													className: "tidy-table-header-cell header-label-cell primary",
-													children: [/* @__PURE__ */ p(Xo, {
+													children: [/* @__PURE__ */ p(Zo, {
 														theme: C,
-														content: /* @__PURE__ */ p(qo, {
+														content: /* @__PURE__ */ p(Jo, {
 															title: "Tripulação",
 															occupants: O.map((e) => ({
 																id: e.id,
@@ -17349,7 +17377,7 @@ function uc({ vehicle: e, isGm: t = !1, onSwitchMemberRole: n, onRemoveMember: r
 													},
 													children: [/* @__PURE__ */ m("div", {
 														className: "tidy-table-cell primary item-label secondary-member-name-cell",
-														children: [/* @__PURE__ */ p(rc, {
+														children: [/* @__PURE__ */ p(ic, {
 															image: e.image,
 															name: e.name,
 															icon: "fas fa-user"
@@ -17389,7 +17417,7 @@ function uc({ vehicle: e, isGm: t = !1, onSwitchMemberRole: n, onRemoveMember: r
 													style: { padding: "0.4rem 0.65rem" },
 													children: /* @__PURE__ */ m("div", {
 														className: "tidy-table-cell primary item-label secondary-member-name-cell",
-														children: [/* @__PURE__ */ p(rc, {
+														children: [/* @__PURE__ */ p(ic, {
 															image: e.image,
 															name: e.name,
 															icon: "fas fa-user"
@@ -17512,16 +17540,16 @@ function uc({ vehicle: e, isGm: t = !1, onSwitchMemberRole: n, onRemoveMember: r
 }
 //#endregion
 //#region src/projeto-rpg/sheets/TidyFactionSheet.tsx
-function dc(e) {
+function fc(e) {
 	let { scope: t } = z(), n = JSON.stringify([
 		t?.campaignId,
 		t?.playerId,
 		e.faction.id,
 		e.isGm ?? !1
 	]);
-	return /* @__PURE__ */ p(Gi, { children: /* @__PURE__ */ p(fc, { ...e }) }, n);
+	return /* @__PURE__ */ p(Gi, { children: /* @__PURE__ */ p(pc, { ...e }) }, n);
 }
-function fc({ faction: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, managementPanel: i, relationshipsPanel: a, floating: o = !1, onClose: s, api: c = mi }) {
+function pc({ faction: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, managementPanel: i, relationshipsPanel: a, floating: o = !1, onClose: s, api: c = mi }) {
 	let [l, d] = u("members"), f = l === "relationships" && a == null ? "members" : l, [h, g] = u(c.config.defaultTheme), { openMenu: _ } = Ki();
 	fi({
 		id: e.id,
@@ -17533,7 +17561,7 @@ function fc({ faction: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, mana
 		faction: e,
 		isGm: t
 	}, y = c.getRegisteredHeaderControls().filter((e) => x(e.id, e.visible, v)), b = c.getRegisteredFactionTabs().filter((e) => x(e.id, e.enabled, v)), S = b.find((e) => e.id === l);
-	return /* @__PURE__ */ m(Zo, {
+	return /* @__PURE__ */ m(Qo, {
 		floating: o,
 		sheetClass: "actor group faction",
 		sheetId: e.id,
@@ -17572,7 +17600,7 @@ function fc({ faction: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, mana
 					})]
 				}), /* @__PURE__ */ p("div", {
 					className: "actor-vitals-container secondary-actor-portrait",
-					children: /* @__PURE__ */ p(rc, {
+					children: /* @__PURE__ */ p(ic, {
 						image: e.image,
 						name: e.name,
 						icon: "fas fa-flag"
@@ -17695,7 +17723,7 @@ function fc({ faction: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, mana
 											children: [
 												/* @__PURE__ */ m("div", {
 													className: "tidy-table-cell primary item-label secondary-member-name-cell",
-													children: [/* @__PURE__ */ p(rc, {
+													children: [/* @__PURE__ */ p(ic, {
 														image: e.image,
 														name: e.name,
 														icon: "fas fa-user"
@@ -17773,17 +17801,17 @@ function fc({ faction: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, mana
 }
 //#endregion
 //#region src/projeto-rpg/sheets/TidyActorLimitedSheet.tsx
-function pc(e) {
+function mc(e) {
 	let { scope: t } = z(), n = JSON.stringify([
 		t?.campaignId,
 		t?.playerId,
 		e.actor.id
 	]);
-	return /* @__PURE__ */ p(mc, { ...e }, n);
+	return /* @__PURE__ */ p(hc, { ...e }, n);
 }
-function mc({ actor: e, floating: t = !1, onClose: n, api: r = mi }) {
+function hc({ actor: e, floating: t = !1, onClose: n, api: r = mi }) {
 	let [i, a] = u(r.config.defaultTheme);
-	return /* @__PURE__ */ p(Zo, {
+	return /* @__PURE__ */ p(Qo, {
 		floating: t,
 		sheetClass: "actor limited",
 		sheetId: e.id,
@@ -17895,9 +17923,9 @@ function mc({ actor: e, floating: t = !1, onClose: n, api: r = mi }) {
 }
 //#endregion
 //#region src/projeto-rpg/applications/Dialogs.tsx
-function hc({ title: e, subtitle: t, dialogClass: n = "", iconClass: r = "fas fa-window-maximize", confirmLabel: i, cancelLabel: a = "Fechar", onConfirm: o, onClose: s, api: c = mi, children: l }) {
+function gc({ title: e, subtitle: t, dialogClass: n = "", iconClass: r = "fas fa-window-maximize", confirmLabel: i, cancelLabel: a = "Fechar", onConfirm: o, onClose: s, api: c = mi, children: l }) {
 	let [d, f] = u(c.config.defaultTheme);
-	return /* @__PURE__ */ m(Zo, {
+	return /* @__PURE__ */ m(Qo, {
 		sheetClass: `dialog ${n}`,
 		title: e,
 		subtitle: t,
@@ -17926,9 +17954,9 @@ function hc({ title: e, subtitle: t, dialogClass: n = "", iconClass: r = "fas fa
 		})]
 	});
 }
-function gc({ entry: e, canEdit: t = !0, onSave: n, onDelete: r, onClose: i }) {
+function _c({ entry: e, canEdit: t = !0, onSave: n, onDelete: r, onClose: i }) {
 	let [a, o] = u(e.title), [s, c] = u(e.content);
-	return /* @__PURE__ */ p(hc, {
+	return /* @__PURE__ */ p(gc, {
 		title: a || "Anotação",
 		subtitle: "Diário",
 		iconClass: "fas fa-book-open",
@@ -17990,9 +18018,9 @@ function gc({ entry: e, canEdit: t = !0, onSave: n, onDelete: r, onClose: i }) {
 		})
 	});
 }
-function _c({ itemName: e, currentSection: t, availableSections: n, onSelectSection: r, onClose: i }) {
+function vc({ itemName: e, currentSection: t, availableSections: n, onSelectSection: r, onClose: i }) {
 	let [a, o] = u(t ?? "");
-	return /* @__PURE__ */ p(hc, {
+	return /* @__PURE__ */ p(gc, {
 		dialogClass: "tidy-section-selector-application",
 		title: "Escolher Seção",
 		subtitle: e,
@@ -18048,9 +18076,9 @@ function _c({ itemName: e, currentSection: t, availableSections: n, onSelectSect
 		})
 	});
 }
-function vc({ className: e, currentFormula: t, derivedValue: n, onSave: r, onClose: i }) {
+function yc({ className: e, currentFormula: t, derivedValue: n, onSave: r, onClose: i }) {
 	let [a, o] = u(t);
-	return /* @__PURE__ */ p(hc, {
+	return /* @__PURE__ */ p(gc, {
 		title: "Máximo de Magias Preparadas",
 		subtitle: e,
 		iconClass: "fas fa-wand-sparkles",
@@ -18084,10 +18112,10 @@ function vc({ className: e, currentFormula: t, derivedValue: n, onSave: r, onClo
 }
 //#endregion
 //#region src/projeto-rpg/theme/import-service.ts
-function yc() {
+function bc() {
 	return typeof globalThis.crypto?.randomUUID == "function" ? globalThis.crypto.randomUUID().replaceAll("-", "").slice(0, 16) : Math.random().toString(36).slice(2, 18);
 }
-var bc = class e {
+var xc = class e {
 	static MIN_SUPPORTED_THEME_VERSION = 1;
 	static CURRENT_THEME_VERSION = 3;
 	static parseThemeJson(t, n = "Imported Theme") {
@@ -18118,7 +18146,7 @@ var bc = class e {
 			documentNames: void 0,
 			filter: void 0,
 			filterMode: "basic",
-			id: yc(),
+			id: bc(),
 			name: t,
 			isWorldDefault: !1,
 			settings: {},
@@ -18138,7 +18166,7 @@ var bc = class e {
 	static serializeTheme(t) {
 		let n = "settings" in t ? t : {
 			filterMode: "basic",
-			id: yc(),
+			id: bc(),
 			name: "",
 			isWorldDefault: !1,
 			settings: t,
@@ -18168,26 +18196,26 @@ var bc = class e {
 	}
 	static downloadTheme(t, n = "theme") {
 		let r = e.serializeTheme(t);
-		xc(`${n}${D.THEME_EXTENSION_WITH_DOT}`, r);
+		Sc(`${n}${D.THEME_EXTENSION_WITH_DOT}`, r);
 	}
 	static downloadBundle(t, n = "themes") {
 		let r = e.serializeBundle(t);
-		xc(`${n}${D.THEME_BUNDLE_EXTENSION_WITH_DOT}`, r);
+		Sc(`${n}${D.THEME_BUNDLE_EXTENSION_WITH_DOT}`, r);
 	}
 };
-function xc(e, t) {
+function Sc(e, t) {
 	if (typeof document > "u") return;
 	let n = new Blob([t], { type: "application/json;charset=utf-8" }), r = URL.createObjectURL(n), i = document.createElement("a");
 	i.href = r, i.download = e, document.body.appendChild(i), i.click(), document.body.removeChild(i), URL.revokeObjectURL(r);
 }
 //#endregion
 //#region src/projeto-rpg/applications/SettingsDialogs.tsx
-function Sc(e) {
+function Cc(e) {
 	let { scope: t } = z(), n = {
 		...e.doc,
 		scope: e.doc.scope ?? t
 	};
-	return /* @__PURE__ */ p(Cc, {
+	return /* @__PURE__ */ p(wc, {
 		...e,
 		doc: n
 	}, JSON.stringify([
@@ -18196,14 +18224,14 @@ function Sc(e) {
 		n.id
 	]));
 }
-function Cc({ doc: e, sheetTitle: t, onClose: n }) {
+function wc({ doc: e, sheetTitle: t, onClose: n }) {
 	let r = Q.getSheetThemeSettings({ doc: e }), [i, a] = u(r), o = Kr(i.accentColor), s = (e, t) => {
 		a((n) => ({
 			...n,
 			[e]: t
 		}));
 	};
-	return /* @__PURE__ */ p(hc, {
+	return /* @__PURE__ */ p(gc, {
 		dialogClass: "tidy-sheet-settings",
 		title: "Configurações da Ficha",
 		subtitle: t,
@@ -18324,24 +18352,24 @@ function Cc({ doc: e, sheetTitle: t, onClose: n }) {
 		})
 	});
 }
-function wc(e) {
+function Tc(e) {
 	return e.persistenceScope ? /* @__PURE__ */ p(ge, {
 		scope: e.persistenceScope,
-		children: /* @__PURE__ */ p(Tc, { ...e })
-	}) : /* @__PURE__ */ p(Tc, { ...e });
+		children: /* @__PURE__ */ p(Ec, { ...e })
+	}) : /* @__PURE__ */ p(Ec, { ...e });
 }
-function Tc({ onClose: e, preferenceSync: t }) {
+function Ec({ onClose: e, preferenceSync: t }) {
 	let { scope: n } = z();
-	return /* @__PURE__ */ p(Gi, { children: /* @__PURE__ */ p(Ec, {
+	return /* @__PURE__ */ p(Gi, { children: /* @__PURE__ */ p(Dc, {
 		onClose: e,
 		preferenceSync: t
 	}) }, JSON.stringify([n?.campaignId, n?.playerId]));
 }
-function Ec({ onClose: e, preferenceSync: t }) {
+function Dc({ onClose: e, preferenceSync: t }) {
 	let n = z(), { scope: r } = n, i = _e(), [a, o] = u("general"), [s, c] = u(() => Object.values(Q.getWorldThemes(r)).sort((e, t) => e.sort - t.sort)), [l, d] = u(""), [f, h] = u("#741b2b"), { openMenu: g } = Ki(), _ = () => {
 		c(Object.values(Q.getWorldThemes(r)).sort((e, t) => e.sort - t.sort));
 	};
-	return /* @__PURE__ */ p(hc, {
+	return /* @__PURE__ */ p(gc, {
 		dialogClass: "tidy-sheet-settings",
 		title: "Configurações Globais Tidy 5e",
 		subtitle: "Mesa & Preferências",
@@ -18388,7 +18416,7 @@ function Ec({ onClose: e, preferenceSync: t }) {
 					className: "settings-form-section flexcol",
 					style: { gap: "0.6rem" },
 					children: [
-						t && /* @__PURE__ */ p(Dc, { sync: t }),
+						t && /* @__PURE__ */ p(Oc, { sync: t }),
 						/* @__PURE__ */ p(Ea, {
 							checked: i.useContextMenu,
 							label: "Ativar menus de contexto com botão direito",
@@ -18495,7 +18523,7 @@ function Ec({ onClose: e, preferenceSync: t }) {
 										style: { display: "none" },
 										onChange: (e) => {
 											let t = e.target.files?.[0];
-											t && bc.importFromFile(t).then((e) => {
+											t && xc.importFromFile(t).then((e) => {
 												e && (Q.upsertWorldTheme(e, r), _());
 											});
 										}
@@ -18531,7 +18559,7 @@ function Ec({ onClose: e, preferenceSync: t }) {
 										isWorldDefault: e.isWorldDefault,
 										onEdit: () => {},
 										onExport: () => {
-											bc.downloadTheme(e, e.name || "theme");
+											xc.downloadTheme(e, e.name || "theme");
 										},
 										onSetDefault: () => {
 											let t = Q.getWorldThemes(r);
@@ -18564,7 +18592,7 @@ function Ec({ onClose: e, preferenceSync: t }) {
 										className: "button button-borderless button-icon-only",
 										title: "Exportar tema",
 										onClick: () => {
-											bc.downloadTheme(e, e.name || "theme");
+											xc.downloadTheme(e, e.name || "theme");
 										},
 										children: /* @__PURE__ */ p("i", { className: "fas fa-file-export color-text-lighter" })
 									}),
@@ -18586,7 +18614,7 @@ function Ec({ onClose: e, preferenceSync: t }) {
 		})
 	});
 }
-function Dc({ sync: e }) {
+function Oc({ sync: e }) {
 	let t = z(), [n, r] = u(!1), [i, a] = u(null), o = l(!1), s = () => {
 		let e = t.getSnapshot();
 		return {
@@ -18650,10 +18678,10 @@ function Dc({ sync: e }) {
 }
 //#endregion
 //#region src/projeto-rpg/features/filtering.ts
-function Oc(e) {
+function kc(e) {
 	return e === null || e !== !0 && null;
 }
-function kc(e) {
+function Ac(e) {
 	let t = e.search.trim().toLowerCase(), n = e.items.filter((n) => {
 		if (t !== "" && !e.getSearchText(n).toLowerCase().includes(t)) return !1;
 		for (let t of e.filters) {
@@ -18674,7 +18702,7 @@ function kc(e) {
 	let r = e.sortOptions.find((t) => t.id === e.sortMode);
 	return r ? [...n].sort(r.compare) : n;
 }
-function Ac(e) {
+function jc(e) {
 	let [t, n] = u(""), [i, a] = u({}), [o, s] = u(e.initialSort ?? "manual");
 	return {
 		search: t,
@@ -18683,7 +18711,7 @@ function Ac(e) {
 		toggleFilter: r((e) => {
 			a((t) => ({
 				...t,
-				[e]: Oc(t[e] ?? null)
+				[e]: kc(t[e] ?? null)
 			}));
 		}, []),
 		clearFilters: r(() => {
@@ -18692,7 +18720,7 @@ function Ac(e) {
 		activeFilterCount: c(() => Object.values(i).filter((e) => e !== null).length, [i]),
 		sortMode: o,
 		setSortMode: s,
-		visibleItems: c(() => kc({
+		visibleItems: c(() => Ac({
 			items: e.items,
 			search: t,
 			getSearchText: e.getSearchText,
@@ -18716,6 +18744,6 @@ function Ac(e) {
 	};
 }
 //#endregion
-export { hi as ABILITIES, yi as ABILITY_LABEL, Ca as ActionsTab, To as AdjustmentPanel, Xa as AttributesTab, zo as AttunementSummaryTooltip, Fr as BASE_CARD_COLOR, Pr as BASE_THEME_FOREGROUNDS, mo as BastionTab, Co as BiographyTab, Si as CONDITION_LABEL, Da as CollapsibleSection, jo as CompendiumBrowser, Bo as ContainerCapacityTooltip, xi as DAMAGE_LABEL, F as DEFAULT_TIDY_SETTINGS, hc as DocumentSheetDialog, ua as EMPTY_BIO_STUB, Eo as EffectsTab, Do as FeaturesTab, ja as FiligreeDivider, ae as FoundryBridgeAdapter, Vo as GroupAbilityTooltip, Ho as GroupMemberHpTooltip, Uo as GroupSkillTooltip, Wo as GroupToolTooltip, Go as GroupTraitTooltip, Qs as ITEM_SUBTYPE_FIELDS, Oa as InlineDrawer, ss as InventoryTab, $s as ItemSubtypeDetails, gc as JournalEntryDialog, vs as JournalTab, Ko as ListItemsTooltip, vi as MAX_EXHAUSTION_LEVEL, vc as MaxPreparedSpellsDialog, wa as MeterBar, qo as OccupantSummaryTooltip, ka as PillList, Aa as PinCard, Ta as PipTracker, pi as ProjetoRpgTidyApi, Ci as SENSE_LABEL, wi as SIZE_LABEL, gi as SKILLS, bi as SKILL_LABEL, Ma as SearchActionBar, _c as SectionSelectorDialog, Zo as SheetWindow, ws as SpellbookTab, _i as TABLE_CONDITIONS, jr as TEXT_COLOR_DARK, Ar as TEXT_COLOR_LIGHT, Nr as THEME_CLASS_DARK, Mr as THEME_CLASS_LIGHT, Mo as TIDY_DRAG_MIME, bc as ThemeImportService, Qr as ThemeStylesProvider, pc as TidyActorLimitedSheet, ks as TidyCharacterSheet, ts as TidyContainerSheet, Gi as TidyContextMenuProvider, sc as TidyEncounterSheet, dc as TidyFactionSheet, ic as TidyGroupSheet, Vi as TidyHeader, tc as TidyItemSheet, Vs as TidyNpcSheet, ge as TidySettingsScope, fe as TidySettingsStore, Sc as TidySheetSettingsDialog, ca as TidySidebar, ui as TidyThemeEngine, Ea as TidyToggle, Xo as TidyTooltip, lc as TidyVehicleSheet, wc as TidyWorldSettingsDialog, Jo as WeightDistributionTooltip, kc as applyTableFiltersAndSort, Pi as availableHitDice, fa as buildAbilities, Xi as buildActivityContextMenu, Yi as buildEffectContextMenu, ra as buildEncounterMemberContextMenu, ta as buildFacilityContextMenu, Qi as buildFavoriteContextMenu, na as buildGroupMemberContextMenu, Ji as buildItemContextMenu, ea as buildJournalContextMenu, $i as buildSectionContextMenu, ha as buildSenses, Zi as buildSkillRollContextMenu, pa as buildSkills, ma as buildSpeeds, ga as buildSubtitleClasses, ia as buildVehicleMemberContextMenu, aa as buildWorldThemeContextMenu, Jr as checkContrastBoth, Ii as combatantOptions, _a as computeHitDiceSummary, va as computeHpSummary, Ai as conditionLabel, ba as createDefaultRoller, Io as createDragHandlers, Lo as createDropZoneHandlers, Sa as createTidyActions, N as createWindowVttBridge, Ni as currentHitPoints, Oc as cycleTriState, ki as damageLabel, Ir as deriveDarkerAccent, Fi as formatVisionSummary, Kr as getColorWithContrast, qr as getForegroundAtContrast, Di as humanizeId, Ei as isTableCondition, Va as loadCustomSections, qa as loadSheetPins, $ as nameOf, Fo as parseDragPayload, Ro as reorderArray, da as resolveCharacterPortrait, ya as resolveHeaderMetadata, Pa as resolveVisibleColumns, Ha as saveCustomSections, se as scopedStorageKey, ji as senseLabel, No as serializeDragPayload, Oi as signed, Mi as sizeLabel, la as splitModifier, mi as tidy5eProjetoRpgApi, pe as tidySettingsStore, Q as tidyThemeEngine, Ua as useCustomSections, Ya as useExpansionTracker, Na as useResizeWidth, Ja as useSheetPins, Ac as useTableFilterSort, Ki as useTidyContextMenu, ve as useTidySetting, _e as useTidySettings, z as useTidySettingsStore, fi as useTidyTheme };
+export { hi as ABILITIES, yi as ABILITY_LABEL, Ca as ActionsTab, Eo as AdjustmentPanel, Xa as AttributesTab, Bo as AttunementSummaryTooltip, Fr as BASE_CARD_COLOR, Pr as BASE_THEME_FOREGROUNDS, mo as BastionTab, wo as BiographyTab, Si as CONDITION_LABEL, Da as CollapsibleSection, Mo as CompendiumBrowser, Vo as ContainerCapacityTooltip, xi as DAMAGE_LABEL, F as DEFAULT_TIDY_SETTINGS, gc as DocumentSheetDialog, ua as EMPTY_BIO_STUB, Do as EffectsTab, Oo as FeaturesTab, ja as FiligreeDivider, ae as FoundryBridgeAdapter, Ho as GroupAbilityTooltip, Uo as GroupMemberHpTooltip, Wo as GroupSkillTooltip, Go as GroupToolTooltip, Ko as GroupTraitTooltip, $s as ITEM_SUBTYPE_FIELDS, Oa as InlineDrawer, cs as InventoryTab, ec as ItemSubtypeDetails, _c as JournalEntryDialog, ys as JournalTab, qo as ListItemsTooltip, vi as MAX_EXHAUSTION_LEVEL, yc as MaxPreparedSpellsDialog, wa as MeterBar, Jo as OccupantSummaryTooltip, ka as PillList, Aa as PinCard, Ta as PipTracker, pi as ProjetoRpgTidyApi, Ci as SENSE_LABEL, wi as SIZE_LABEL, gi as SKILLS, bi as SKILL_LABEL, Ma as SearchActionBar, vc as SectionSelectorDialog, Qo as SheetWindow, Ts as SpellbookTab, _i as TABLE_CONDITIONS, jr as TEXT_COLOR_DARK, Ar as TEXT_COLOR_LIGHT, Nr as THEME_CLASS_DARK, Mr as THEME_CLASS_LIGHT, No as TIDY_DRAG_MIME, xc as ThemeImportService, Qr as ThemeStylesProvider, mc as TidyActorLimitedSheet, As as TidyCharacterSheet, ns as TidyContainerSheet, Gi as TidyContextMenuProvider, cc as TidyEncounterSheet, fc as TidyFactionSheet, ac as TidyGroupSheet, Vi as TidyHeader, nc as TidyItemSheet, Hs as TidyNpcSheet, ge as TidySettingsScope, fe as TidySettingsStore, Cc as TidySheetSettingsDialog, ca as TidySidebar, ui as TidyThemeEngine, Ea as TidyToggle, Zo as TidyTooltip, uc as TidyVehicleSheet, Tc as TidyWorldSettingsDialog, Yo as WeightDistributionTooltip, Ac as applyTableFiltersAndSort, Pi as availableHitDice, fa as buildAbilities, Xi as buildActivityContextMenu, Yi as buildEffectContextMenu, ra as buildEncounterMemberContextMenu, ta as buildFacilityContextMenu, Qi as buildFavoriteContextMenu, na as buildGroupMemberContextMenu, Ji as buildItemContextMenu, ea as buildJournalContextMenu, $i as buildSectionContextMenu, ha as buildSenses, Zi as buildSkillRollContextMenu, pa as buildSkills, ma as buildSpeeds, ga as buildSubtitleClasses, ia as buildVehicleMemberContextMenu, aa as buildWorldThemeContextMenu, Jr as checkContrastBoth, Ii as combatantOptions, _a as computeHitDiceSummary, va as computeHpSummary, Ai as conditionLabel, ba as createDefaultRoller, Lo as createDragHandlers, Ro as createDropZoneHandlers, Sa as createTidyActions, N as createWindowVttBridge, Ni as currentHitPoints, kc as cycleTriState, ki as damageLabel, Ir as deriveDarkerAccent, Fi as formatVisionSummary, Kr as getColorWithContrast, qr as getForegroundAtContrast, Di as humanizeId, Ei as isTableCondition, Va as loadCustomSections, qa as loadSheetPins, $ as nameOf, Io as parseDragPayload, zo as reorderArray, da as resolveCharacterPortrait, ya as resolveHeaderMetadata, Pa as resolveVisibleColumns, Ha as saveCustomSections, se as scopedStorageKey, ji as senseLabel, Po as serializeDragPayload, Oi as signed, Mi as sizeLabel, la as splitModifier, mi as tidy5eProjetoRpgApi, pe as tidySettingsStore, Q as tidyThemeEngine, Ua as useCustomSections, Ya as useExpansionTracker, Na as useResizeWidth, Ja as useSheetPins, jc as useTableFilterSort, Ki as useTidyContextMenu, ve as useTidySetting, _e as useTidySettings, z as useTidySettingsStore, fi as useTidyTheme };
 
 //# sourceMappingURL=tidy-5e-projeto-rpg.js.map
