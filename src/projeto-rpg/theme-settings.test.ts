@@ -34,7 +34,7 @@ describe('Theme 3.0 engine (1-to-1 port)', () => {
       doc: { id: 'pc-1', documentName: 'Actor', type: 'character' },
     });
 
-    expect(decls.some((d) => d.selector === '[data-tidy-sheet-id="pc-1"]:not([data-tidy-theme-scope])')).toBe(true);
+    expect(decls.some((d) => d.selector === '.tidy5e-sheet[data-tidy-sheet-id="pc-1"]:not([data-tidy-theme-scope])')).toBe(true);
     const props = decls.flatMap((d) => d.ruleset.map((r) => r.property));
     expect(props).toContain('--t5e-theme-color-default');
     expect(props).toContain('--t5e-theme-color-foreground');
