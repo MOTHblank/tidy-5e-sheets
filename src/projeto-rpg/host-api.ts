@@ -388,10 +388,21 @@ export interface ProjetoRpgDerivedSheet {
   weaponMasteries: readonly string[];
 }
 
+/** Optional compendium presentation metadata; no inferred rules values. */
+export interface TidySpellPresentation {
+  image?: string | null;
+  components?: string;
+  school?: string;
+  castingTime?: string;
+  target?: string;
+  range?: string;
+  roll?: string;
+}
 export interface CharacterSheetView {
   sheet: ProjetoRpgDerivedSheet | null;
   names: Record<string, string>;
   details?: Record<string, string>;
+  spellDetails?: Readonly<Record<string, TidySpellPresentation>>;
 }
 
 // --- NPC / Monster Sheet Types (aligned with projeto_rpg CreatureSchema & MonsterBlockView) ---

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTidyContextMenu } from './context-menu/FloatingContextMenu';
 import { buildFavoriteContextMenu, buildSkillRollContextMenu } from './context-menu/builders';
 import {
@@ -31,6 +31,22 @@ function proficiencyIcon(level: 'none' | 'half' | 'proficient' | 'expertise'): {
     default:
       return { icon: 'far fa-circle', label: 'Sem proficiência', value: 0 };
   }
+}
+
+const FILIGREE_PATHS = {
+  corner: "M 3 21.7 C 5.383 14.227 9.646 7.066 18.1 3.2 L 12.2 3.2 L 3 12.8 Z M 6.9 15.7 C 5.088 19.235 3.776 23.004 3 26.9 L 2.999 30 L 0 30 L 0 11.5 L 11 0 L 25 0 L 25 3.1 L 22.4 3.1 C 16.737 4.586 11.822 8.112 8.6 13 L 8.6 30 L 6.9 30 Z",
+  block: "M 0 0 L 10 0 L 10 3.1 L 0 3.1 L 0 0 Z",
+  inline: "M 0 10 L 0 0 L 2.99 0 L 2.989 10 L 0 10 Z M 6.9 10 L 6.9 0 L 8.6 0 L 8.6 10 L 6.9 10 Z",
+};
+
+function SidebarCard({ className, children }: { className: string; children: ReactNode }) {
+  return <div className={`filigree-card ${className}`}>
+    <div className="backdrop" />
+    {['top left', 'top right', 'bottom left', 'bottom right'].map((side) => <svg key={side} className={`filigree corner ${side}`} viewBox="0 0 25 30" preserveAspectRatio="none" aria-hidden="true"><path d={FILIGREE_PATHS.corner} /></svg>)}
+    {['top', 'bottom'].map((side) => <svg key={side} className={`filigree block ${side}`} viewBox="0 0 10 30" preserveAspectRatio="none" aria-hidden="true"><path d={FILIGREE_PATHS.block} /></svg>)}
+    {['left', 'right'].map((side) => <svg key={side} className={`filigree inline ${side}`} viewBox="0 0 25 10" preserveAspectRatio="none" aria-hidden="true"><path d={FILIGREE_PATHS.inline} /></svg>)}
+    {children}
+  </div>;
 }
 
 function TraitPillList({
@@ -126,12 +142,15 @@ export function TidySidebar({ ctx, expanded }: TidySidebarProps) {
               type="button"
               role="tab"
               aria-selected={sidebarTab === 'favorites'}
+              aria-label="Favoritos"
+              title="Favoritos"
               className={`button button-secondary button-toggle${sidebarTab === 'favorites' ? ' active' : ''}`}
               onClick={() => {
                 setSidebarTab('favorites');
               }}
             >
-              Favoritos
+              <i className="fas fa-star" aria-hidden="true" />
+              <span className="sidebar-favorites-label">Favoritos</span>
             </button>
           </div>
         </div>
@@ -140,7 +159,7 @@ export function TidySidebar({ ctx, expanded }: TidySidebarProps) {
       <div className="sidebar-tab-contents flexcol">
         {(sidebarTab === 'skills' || sidebarTab === 'skills-and-traits') && (
           <>
-            <div className="skills card">
+            <SidebarCard className="skills card">
               <div className="use-ability-header flexrow">
                 <button
                   type="button"
@@ -206,7 +225,7 @@ export function TidySidebar({ ctx, expanded }: TidySidebarProps) {
                       </button>
                       <button
                         type="button"
-                        className="modifier button-borderless"
+                        className="modifier button button-borderless"
                         title="Ver a conta"
                         onClick={() => {
                           setDetail({ title: skill.label, stat: skill.stat, signedTotal: true });
@@ -222,10 +241,10 @@ export function TidySidebar({ ctx, expanded }: TidySidebarProps) {
                   );
                 })}
               </ul>
-            </div>
+            </SidebarCard>
 
             {proficiencies.tools.length > 0 && (
-              <div className="tools card">
+              <SidebarCard className="tools card">
                 <div className="use-ability-header flexrow">
                   <h3 className="font-label-medium flexrow">
                     <i className="fas fa-hammer" /> Ferramentas
@@ -245,7 +264,7 @@ export function TidySidebar({ ctx, expanded }: TidySidebarProps) {
                     </li>
                   ))}
                 </ul>
-              </div>
+              </SidebarCard>
             )}
           </>
         )}
