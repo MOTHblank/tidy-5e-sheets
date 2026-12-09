@@ -67,8 +67,10 @@ export class TidySettingsStore {
   private readonly listeners = new Set<Listener>();
 
   private readonly storageKey: string;
+  readonly scope: PersistenceScope | undefined;
 
   constructor(storage?: TidySettingsStorage, scope?: PersistenceScope) {
+    this.scope = scope ? { ...scope } : undefined;
     this.storageKey = scope ? scopedStorageKey(SETTINGS_STORAGE_KEY, scope) : SETTINGS_STORAGE_KEY;
     try {
       this.storage = storage ?? globalThis.localStorage;
