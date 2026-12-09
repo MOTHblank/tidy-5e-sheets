@@ -3,6 +3,7 @@ import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyAp
 import type { TidyActorLimitedData } from '../host-api';
 import type { TidyTheme } from '../types';
 import { SheetWindow } from './SheetWindow';
+import { useTidySettingsStore } from '../settings/store';
 
 export interface TidyActorLimitedSheetProps {
   actor: TidyActorLimitedData;
@@ -14,7 +15,13 @@ export interface TidyActorLimitedSheetProps {
  * React port of `ActorLimitedSheet.svelte` — read-only public summary shown to
  * players who have limited permission to inspect another character or NPC.
  */
-export function TidyActorLimitedSheet({
+export function TidyActorLimitedSheet(props: TidyActorLimitedSheetProps) {
+  const { scope } = useTidySettingsStore();
+  const key = JSON.stringify([scope?.campaignId, scope?.playerId, props.actor.id]);
+  return <ActorLimitedSheetInstance key={key} {...props} />;
+}
+
+function ActorLimitedSheetInstance({
   actor,
   onClose,
   api = tidy5eProjetoRpgApi,
@@ -24,6 +31,7 @@ export function TidyActorLimitedSheet({
   return (
     <SheetWindow
       sheetClass="actor limited"
+      sheetId={actor.id}
       title={actor.name}
       subtitle={actor.subtitle ?? 'Visualização Limitada'}
       iconClass="fas fa-user"
