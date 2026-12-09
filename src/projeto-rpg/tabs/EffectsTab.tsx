@@ -1,3 +1,4 @@
+import { GameIcon } from '../components/GameIcon';
 import {
   CONDITION_LABEL,
   MAX_EXHAUSTION_LEVEL,
@@ -40,6 +41,7 @@ export function EffectsTab({ ctx }: { ctx: TidyCharacterContext }) {
                     data-condition-id={condition}
                   >
                     <div className="condition-toggle-label effect-toggle" data-tidy-sheet-part="condition-toggle">
+                      <GameIcon name={condition} />
                       <span className="flex1 truncate">{CONDITION_LABEL[condition]}</span>
                       <FieldToggle checked={isActive} disabled={!canEdit} label={CONDITION_LABEL[condition]}
                         onChange={() => { void actions.toggleCondition(condition, isActive); }} />
@@ -51,6 +53,7 @@ export function EffectsTab({ ctx }: { ctx: TidyCharacterContext }) {
               {/* Exhaustion tile */}
               <li className={`condition exhaustion${ctx.exhaustion > 0 ? ' active' : ''}`} data-condition-id="exhaustion">
                 <div className="condition-toggle-label effect-toggle" data-tidy-sheet-part="condition-toggle">
+                  <GameIcon name="exhaustion" />
                   <span className="flex1 truncate">{CONDITION_LABEL.exhaustion}</span>
                   <article className={`tidy-inline-quantity-tracker${!canEdit ? ' disabled' : ''}`}>
                     <button type="button" className="unbutton command decrementer" disabled={!canEdit || ctx.exhaustion <= 0} aria-label="Diminuir exaustão"

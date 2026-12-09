@@ -1,3 +1,4 @@
+import { GameIcon } from '../components/GameIcon';
 import { useState } from 'react';
 import { ABILITY_LABEL, nameOf, signed } from '../labels';
 import { spellbookSections, type SpellFilter, type SpellSort } from '../spellbook';
@@ -11,18 +12,13 @@ const SPELL_COLUMNS = [
   { key: 'roll', label: 'Rolagem' },
 ] as const;
 
-/* Standalone equivalents of the Foundry system's school glyphs. Only render
- * a school glyph when the host supplies a recognized school. */
-const SCHOOL_ICONS: Readonly<Record<string, string>> = {
-  abjuration: 'fa-shield-halved',
-  conjuration: 'fa-circle-nodes',
-  divination: 'fa-eye',
-  enchantment: 'fa-wand-sparkles',
-  evocation: 'fa-burst',
-  illusion: 'fa-masks-theater',
-  necromancy: 'fa-skull',
-  transmutation: 'fa-arrows-rotate',
-};
+const SCHOOL_ICONS = ['abjuration', 'conjuration', 'divination', 'enchantment', 'evocation', 'illusion', 'necromancy', 'transmutation'] as const;
+type SchoolIcon = typeof SCHOOL_ICONS[number];
+const SCHOOL_ALIASES: Readonly<Record<string, SchoolIcon>> = { abj: 'abjuration', con: 'conjuration', div: 'divination', enc: 'enchantment', evo: 'evocation', ill: 'illusion', nec: 'necromancy', trs: 'transmutation' };
+function schoolIcon(value: string): SchoolIcon | undefined {
+  const key = value.trim().toLowerCase();
+  return SCHOOL_ICONS.find(school => school === key) ?? (Object.hasOwn(SCHOOL_ALIASES, key) ? SCHOOL_ALIASES[key] : undefined);
+}
 
 function SpellCellValue({ column, value, concentration, ritual }: {
   column: typeof SPELL_COLUMNS[number]['key'];
@@ -31,8 +27,8 @@ function SpellCellValue({ column, value, concentration, ritual }: {
   ritual: boolean;
 }) {
   if (column === 'school') {
-    const icon = SCHOOL_ICONS[value.trim().toLowerCase()];
-    return icon ? <span className="spell-school-icon" role="img" aria-label={value}><i className={`fas ${icon}`} aria-hidden="true" /></span> : value;
+    const icon = schoolIcon(value);
+    return icon ? <span className="spell-school-icon" role="img" aria-label={value}><GameIcon name={icon} /></span> : value;
   }
   if (column === 'components') {
     // Preserve unknown or free-form host strings. Only split canonical V/S/M.

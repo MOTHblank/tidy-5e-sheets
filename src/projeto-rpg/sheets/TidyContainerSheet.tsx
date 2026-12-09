@@ -1,3 +1,4 @@
+import { GameIcon } from '../components/GameIcon';
 import { type CSSProperties, type ReactNode, useState } from 'react';
 import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
 import { TidyContextMenuProvider, useTidyContextMenu } from '../context-menu/FloatingContextMenu';
@@ -125,7 +126,7 @@ function ContainerSheetInstance({
           <div className="currencies">
             {CURRENCIES.map(({ key, abbr, label }) => (
                       <label key={key} className="input-group" title={label}>
-                        <i className={`currency ${key}`} aria-label={label} />
+                        <GameIcon name="coin" className={`currency ${key}`} />
                         <input
                           type="text"
                           inputMode="numeric"

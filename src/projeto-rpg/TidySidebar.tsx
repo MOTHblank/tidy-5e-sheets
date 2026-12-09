@@ -1,3 +1,4 @@
+import { GameIcon } from './components/GameIcon';
 import { useState } from 'react';
 import { FiligreeCard } from './components/FiligreeCard';
 import { useTidyContextMenu } from './context-menu/FloatingContextMenu';
@@ -217,6 +218,7 @@ export function CharacterTraitPills({ ctx, includeIdentity = false }: { ctx: Tid
                     <div className="class-item">
                       <div className="flexrow">
                         <div className="list-values trait-class trait-item">
+                          <span className="item-image-link"><GameIcon name="class" className="item-image flex0" /></span>
                           <span className="trait-name font-label-medium">{nameOf(entry.classId, names)}</span>
                           <div className="divider-dot" />
                           <span className="trait-class-level color-text-lighter font-label-medium">Nível</span>
@@ -229,11 +231,11 @@ export function CharacterTraitPills({ ctx, includeIdentity = false }: { ctx: Tid
               ))}
               {sheet.speciesId && <div className="list-entry">
                 <div className="list-label"><h4 className="font-weight-label">Espécie</h4></div>
-                <div className="list-content"><div className="list-values trait-item"><span className="font-weight-label trait-name">{nameOf(sheet.speciesId, names)}</span></div></div>
+                <div className="list-content"><div className="list-values trait-item"><span className="item-image-link"><GameIcon name="species" className="item-image flex0" /></span><span className="font-weight-label trait-name">{nameOf(sheet.speciesId, names)}</span></div></div>
               </div>}
               {sheet.backgroundId && <div className="list-entry">
                 <div className="list-label"><h4 className="font-weight-label">Antecedente</h4></div>
-                <div className="list-content"><div className="list-values trait-item"><span className="font-weight-label">{nameOf(sheet.backgroundId, names)}</span></div></div>
+                <div className="list-content"><div className="list-values trait-item"><span className="item-image-link"><GameIcon name="background" className="item-image flex0" /></span><span className="font-weight-label">{nameOf(sheet.backgroundId, names)}</span></div></div>
               </div>}
             </>}
             <TraitPillList icon="fas fa-ruler-combined" label="Tamanho" items={sheet.size ? [sheet.size] : []} />
