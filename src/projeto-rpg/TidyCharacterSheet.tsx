@@ -125,7 +125,7 @@ export function TidyCharacterSheet(props: TidyCharacterSheetProps) {
   const scope = { campaignId: props.view.state.campaign.id, playerId: props.view.info.playerId };
   return (
     <TidySettingsScope scope={scope}>
-      <CharacterSheetInstance key={scopedStorageKey('character-sheet', scope, props.characterId, props.view.info.role)} {...props} />
+      <CharacterSheetInstance key={scopedStorageKey('character-sheet', scope, props.characterId, props.view.info.role, props.view.state.characters[props.characterId]?.ownerId ?? '')} {...props} />
     </TidySettingsScope>
   );
 }
