@@ -26,8 +26,13 @@ describe('Quadrone item and container layout', () => {
 
 it('renders host activity controls separately from definition editing', () => {
   const sheet = source('./sheets/TidyItemSheet.tsx');
-  expect(sheet).toContain('renderActivityControls?.(act)');
-  expect(sheet).toContain('!renderActivityControls && onUseActivity');
+  const activities = source('./sheets/item/ItemActivitiesTab.tsx');
+  expect(sheet).toContain('<ItemActivitiesTab');
+  expect(activities).toContain('renderActivityControls?.(entry)');
+  expect(activities).toContain('!renderActivityControls && onUseActivity');
+  expect(activities).toContain('data-tidy-sheet-part="activity-table-row"');
+  expect(activities).toContain('data-activity-id={entry.id}');
+  expect(activities).toContain('active === entry.id && hasControls');
   expect(sheet).toContain('const unlocked = canEdit && onChange !== undefined && editMode');
 });
 
