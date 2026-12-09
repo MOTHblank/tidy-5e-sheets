@@ -1,0 +1,62 @@
+import type { ProjetoRpgDerivedSheet } from './host-api';
+import { nameOf } from './labels';
+
+type Spellcasting = ProjetoRpgDerivedSheet['spellcasting'];
+export type SpellFilter = 'all' | 'ritual' | 'concentration';
+export type SpellSort = 'name' | 'level';
+export interface SpellbookRow {
+  id: string;
+  name: string;
+  level: number | undefined;
+  ritual: boolean;
+  concentration: boolean;
+  castable: boolean;
+}
+export interface SpellbookSection {
+  key: string;
+  title: string;
+  rows: SpellbookRow[];
+}
+
+/** Preserve the host's sources and choices; never infer prepared spells or slot costs. */
+export function spellbookSections(
+  casting: Spellcasting, names: Record<string, string>, search: string,
+  filter: SpellFilter, sort: SpellSort,
+): SpellbookSection[] {
+  const metadata = new Map((casting.castable ?? []).map(spell => [spell.spellId, spell]));
+  const query = search.trim().toLocaleLowerCase('pt-BR');
+  const makeRow = (id: string, cantrip = false): SpellbookRow => {
+    const data = metadata.get(id);
+    return {
+      id, name: nameOf(id, names), level: data?.level ?? (cantrip ? 0 : undefined),
+      ritual: data?.ritual === true, concentration: data?.concentration ?? casting.concentration.includes(id),
+      castable: data !== undefined,
+    };
+  };
+  const sections: SpellbookSection[] = [];
+  const seen = new Set<string>();
+  const add = (key: string, title: string, rows: SpellbookRow[]) => {
+    for (const row of rows) seen.add(row.id);
+    const unique = [...new Map(rows.map(row => [row.id, row])).values()];
+    const visible = unique.filter(row =>
+      (!query || row.name.toLocaleLowerCase('pt-BR').includes(query) || title.toLocaleLowerCase('pt-BR').includes(query)) &&
+      (filter === 'all' || row[filter]));
+    const byName = (a: SpellbookRow, b: SpellbookRow) => a.name.localeCompare(b.name, 'pt-BR') || a.id.localeCompare(b.id);
+    visible.sort((a, b) => sort === 'level' ? ((a.level ?? Infinity) - (b.level ?? Infinity) || byName(a, b)) : byName(a, b));
+    if (visible.length) sections.push({ key, title, rows: visible });
+  };
+  for (const sc of casting.classes) {
+    add('class:' + sc.classId, nameOf(sc.classId, names), [
+      ...sc.cantrips.map(id => makeRow(id, true)), ...sc.spells.map(id => makeRow(id)),
+    ]);
+  }
+  const grants = new Map<string, string[]>();
+  for (const grant of casting.granted) {
+    const ids = grants.get(grant.source.name) ?? [];
+    ids.push(grant.spellId);
+    grants.set(grant.source.name, ids);
+  }
+  for (const [source, ids] of grants) add('grant:' + source, 'Concedidas — ' + source, ids.map(id => makeRow(id)));
+  add('other', 'Outras magias', [...metadata.keys()].filter(id => !seen.has(id)).map(id => makeRow(id)));
+  return sections;
+}

@@ -170,7 +170,8 @@ export interface TidyHostSlots {
   }) => ReactNode;
   concentrationControl?: (props: { ctx: TidyCharacterContext }) => ReactNode;
   spellSlotsControl?: (props: { ctx: TidyCharacterContext }) => ReactNode;
-  castSpellForm?: (props: { ctx: TidyCharacterContext }) => ReactNode;
+  /** Optional spell selection opens the existing host casting workflow. */
+  castSpellForm?: (props: { ctx: TidyCharacterContext; spellId?: string }) => ReactNode;
   buildPanel?: (props: { ctx: TidyCharacterContext }) => ReactNode;
   conditionsControl?: (props: {
     ctx: TidyCharacterContext;

@@ -1,161 +1,124 @@
 import { useState } from 'react';
 import { ABILITY_LABEL, nameOf, signed } from '../labels';
+import { spellbookSections, type SpellFilter, type SpellSort } from '../spellbook';
 import type { TidyCharacterContext } from '../types';
 
 export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
   const { sheet, sheetView, canEdit, setDetail, slots } = ctx;
   const { names } = sheetView;
   const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<SpellFilter>('all');
+  const [sort, setSort] = useState<SpellSort>('level');
   const [showSlotDrawer, setShowSlotDrawer] = useState(false);
-  const query = search.trim().toLowerCase();
-
-  const { classes, granted } = sheet.spellcasting;
-  const hasAnyMagic = classes.length > 0 || granted.length > 0;
+  const [selectedSpellId, setSelectedSpellId] = useState<string | undefined>();
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
+  const casting = sheet.spellcasting;
+  const { classes, granted } = casting;
+  const hasAnyMagic = classes.length > 0 || granted.length > 0 || !!casting.castable?.length;
   const hasSlotControls = canEdit && hasAnyMagic && (
-    slots.concentrationControl !== undefined ||
-    slots.spellSlotsControl !== undefined ||
-    slots.castSpellForm !== undefined
+    slots.concentrationControl !== undefined || slots.spellSlotsControl !== undefined || slots.castSpellForm !== undefined
   );
+  const sections = spellbookSections(casting, names, search, filter, sort);
+  const toggle = (key: string) => setExpanded(previous => {
+    const next = new Set(previous);
+    if (next.has(key)) next.delete(key); else next.add(key);
+    return next;
+  });
 
   return (
     <div className="tidy-tab spellbook active" data-tab="spellbook">
-      {/* Spellbook Action Bar */}
-      <div className="action-bar flexrow" style={{ gap: '0.5rem' }}>
+      <div className="action-bar flexrow" style={{ gap: '0.5rem', flexWrap: 'wrap' }}>
         <div className="search-container flex1">
           <i className="fas fa-search" />
-          <input
-            type="search"
-            className="search uninput"
-            placeholder="Filtrar magias…"
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-            }}
-          />
+          <input type="search" className="search uninput" aria-label="Buscar magias" placeholder="Filtrar magias…"
+            value={search} onChange={e => setSearch(e.target.value)} />
         </div>
+        <select aria-label="Filtrar tipo de magia" value={filter} onChange={e => {
+          const value = e.target.value;
+          if (value === 'all' || value === 'ritual' || value === 'concentration') setFilter(value);
+        }}>
+          <option value="all">Todas</option>
+          {casting.castable !== undefined && <option value="ritual">Ritual</option>}
+          <option value="concentration">Concentração</option>
+        </select>
+        <select aria-label="Ordenar magias" value={sort} onChange={e => setSort(e.target.value === 'name' ? 'name' : 'level')}>
+          <option value="level">Círculo</option><option value="name">Nome</option>
+        </select>
         {hasSlotControls && (
-          <button
-            type="button"
-            className={`button button-small ${showSlotDrawer ? 'button-primary' : 'button-secondary'}`}
-            onClick={() => {
-              setShowSlotDrawer((v) => !v);
-            }}
-          >
+          <button type="button" className={`button button-small ${showSlotDrawer ? 'button-primary' : 'button-secondary'}`}
+            onClick={() => { setShowSlotDrawer(v => !v); setSelectedSpellId(undefined); }}>
             <i className={`fas fa-${showSlotDrawer ? 'times' : 'wand-sparkles'}`} />{' '}
             {showSlotDrawer ? 'Fechar espaços' : 'Espaços & Conjurar'}
           </button>
         )}
       </div>
-
       <div className="tab-content">
-        {!hasAnyMagic ? (
+        {showSlotDrawer && hasSlotControls && (
+          <>
+            {(slots.concentrationControl || slots.spellSlotsControl) && (
+              <div className="tidy5e-embedded-panel">
+                {slots.concentrationControl?.({ ctx })}
+                {slots.spellSlotsControl?.({ ctx })}
+              </div>
+            )}
+            {slots.castSpellForm && (
+              <div key={selectedSpellId ?? 'all'} className="tidy5e-embedded-panel">
+                {slots.castSpellForm({ ctx, ...(selectedSpellId === undefined ? {} : { spellId: selectedSpellId }) })}
+              </div>
+            )}
+          </>
+        )}
+        {sections.length === 0 ? (
           <div className="empty-state-container" style={{ padding: '1.5rem' }}>
             <span className="color-text-lighter font-default-medium">
-              Este personagem ainda não possui conjuração ou magias concedidas.
+              {hasAnyMagic ? 'Nenhuma magia encontrada.' : 'Este personagem ainda não possui conjuração ou magias concedidas.'}
             </span>
           </div>
         ) : (
           <div className="tidy-table-container">
-            {/* Collapsible Concentration, Spell Slots & Cast Form */}
-            {showSlotDrawer && hasSlotControls && (
-              <>
-                {(slots.concentrationControl || slots.spellSlotsControl) && (
-                  <div className="tidy5e-embedded-panel">
-                    {slots.concentrationControl?.({ ctx })}
-                    {slots.spellSlotsControl?.({ ctx })}
-                  </div>
-                )}
-                {canEdit && slots.castSpellForm && (
-                  <div className="tidy5e-embedded-panel">
-                    {slots.castSpellForm({ ctx })}
-                  </div>
-                )}
-              </>
-            )}
-
-            {/* Spell Tables per Class */}
-            {classes.map((sc) => {
-              const cantrips = sc.cantrips
-                .map((id) => ({ id, name: nameOf(id, names) }))
-                .filter((s) => query === '' || s.name.toLowerCase().includes(query));
-              const spells = sc.spells
-                .map((id) => ({ id, name: nameOf(id, names) }))
-                .filter((s) => query === '' || s.name.toLowerCase().includes(query));
-
-              return (
-                <div key={sc.classId} style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                  {cantrips.length > 0 && (
-                    <section className="tidy-table">
-                      <header className="tidy-table-header-row theme-dark">
-                        <div className="tidy-table-header-cell header-label-cell primary">
-                          <h3>Truques — {nameOf(sc.classId, names)}</h3>
-                          <span className="table-header-count">{cantrips.length}</span>
-                        </div>
-                      </header>
-                      <div className="item-table-body">
-                        {cantrips.map((spell) => (
-                          <div key={spell.id} className="tidy-table-row spellbook-entry">
-                            <span className="tidy-table-cell primary item-label font-label-medium color-text-default">
-                              <i className="fas fa-sparkles color-text-gold" style={{ marginRight: '0.4rem' }} />
-                              {spell.name}
-                            </span>
-                            <span className="tidy-table-cell spellbook-info-column font-default-small color-text-lighter">Truque</span>
-                          </div>
-                        ))}
-                      </div>
-                    </section>
-                  )}
-
-                  {spells.length > 0 && (
-                    <section className="tidy-table">
-                      <header className="tidy-table-header-row theme-dark">
-                        <div className="tidy-table-header-cell header-label-cell primary">
-                          <h3>Magias — {nameOf(sc.classId, names)}</h3>
-                          <span className="table-header-count">{spells.length}</span>
-                        </div>
-                      </header>
-                      <div className="item-table-body">
-                        {spells.map((spell) => (
-                          <div key={spell.id} className="tidy-table-row spellbook-entry">
-                            <span className="tidy-table-cell primary item-label font-label-medium color-text-default">
-                              <i className="fas fa-hat-wizard color-text-gold" style={{ marginRight: '0.4rem' }} />
-                              {spell.name}
-                            </span>
-                            {sheet.spellcasting.concentration.includes(spell.id) && (
-                              <span className="tidy-table-cell spellbook-info-column"><span className="pill pill-small color-text-gold">Concentração</span></span>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    </section>
-                  )}
-                </div>
-              );
-            })}
-
-            {/* Granted Spells */}
-            {granted.length > 0 && (
-              <section className="tidy-table">
+            {sections.map(section => (
+              <section key={section.key} className="tidy-table">
                 <header className="tidy-table-header-row theme-dark">
                   <div className="tidy-table-header-cell header-label-cell primary">
-                    <h3>Magias Concedidas</h3>
-                    <span className="table-header-count">{granted.length}</span>
+                    <h3>{section.title}</h3><span className="table-header-count">{section.rows.length}</span>
                   </div>
                 </header>
                 <div className="item-table-body">
-                  {granted
-                    .filter((g) => query === '' || nameOf(g.spellId, names).toLowerCase().includes(query))
-                    .map((g, i) => (
-                      <div key={`${g.spellId}-${i}`} className="tidy-table-row spellbook-entry">
-                        <span className="tidy-table-cell primary item-label font-label-medium color-text-default">
-                          {nameOf(g.spellId, names)}
-                        </span>
-                        <span className="tidy-table-cell spellbook-info-column font-default-small color-text-lighter" title={g.source.name}><span className="cell-context">{g.source.name}</span></span>
+                  {section.rows.map(spell => {
+                    const key = section.key + ':' + spell.id;
+                    const open = expanded.has(key);
+                    const description = sheetView.details?.[spell.id];
+                    return (
+                      <div key={key} className="tidy-table-row-container">
+                        <div className={`tidy-table-row expandable spellbook-entry${open ? ' expanded' : ''}`}>
+                          <button type="button" className="tidy-table-cell primary item-label button-borderless"
+                            aria-expanded={open} onClick={() => toggle(key)}>
+                            <i className={`fas fa-chevron-${open ? 'down' : 'right'} color-text-lighter`} />{' '}
+                            <span className="cell-name font-label-medium">{spell.name}</span>
+                          </button>
+                          <span className="tidy-table-cell spellbook-info-column font-default-small">
+                            {spell.level === 0 ? 'Truque' : spell.level === undefined ? '—' : `${spell.level}º círculo`}
+                          </span>
+                          {spell.ritual && <span className="pill pill-small">Ritual</span>}
+                          {spell.concentration && <span className="pill pill-small color-text-gold">Concentração</span>}
+                          {canEdit && slots.castSpellForm && spell.castable && (
+                            <button type="button" className="button button-small button-secondary"
+                              disabled={casting.canCast === false}
+                              aria-label={`Opções de conjuração: ${spell.name}`}
+                              onClick={() => { setSelectedSpellId(spell.id); setShowSlotDrawer(true); }}>
+                              <i className="fas fa-wand-sparkles" /> Conjurar
+                            </button>
+                          )}
+                        </div>
+                        {open && <div className="inline-content-view font-default-longform color-text-lighter" style={{ whiteSpace: 'pre-wrap' }}>
+                          {description ?? 'Descrição não disponibilizada pelo Host.'}
+                        </div>}
                       </div>
-                    ))}
+                    );
+                  })}
                 </div>
               </section>
-            )}
+            ))}
           </div>
         )}
       </div>
