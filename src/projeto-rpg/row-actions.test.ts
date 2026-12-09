@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveRowActions, getRowActionWidthRems, calculateRowActionWidthRems, INVENTORY_ROW_ACTIONS } from './features/row-actions';
+import { resolveRowActions, getRowActionWidthRems, calculateRowActionWidthRems, INVENTORY_ROW_ACTIONS, SPELL_ROW_ACTIONS } from './features/row-actions';
 const data = { editable: true, inspect: true, read: false, use: true, equip: false, attune: false };
 describe('native row action runtime', () => {
   it('applies eligibility, partition order, and ignores unknown/duplicate keys', () => {
@@ -13,4 +13,10 @@ describe('native row action runtime', () => {
     expect(getRowActionWidthRems([], () => [])).toBe(1.6875);
     expect(getRowActionWidthRems([], () => [], ['a','b','c'])).toBe(4.6875);
   });
+});
+
+it('keeps preparation independent of casting eligibility', () => {
+  expect(resolveRowActions(SPELL_ROW_ACTIONS, { cast: false, prepare: true })).toEqual(['prepare', 'favorite', 'section']);
+  expect(resolveRowActions(SPELL_ROW_ACTIONS, { cast: true, prepare: false })).toEqual(['favorite', 'cast', 'section']);
+  expect(resolveRowActions(SPELL_ROW_ACTIONS, { cast: false, prepare: false })).toEqual(['favorite','section']);
 });

@@ -7,7 +7,7 @@ import { GameIcon } from '../components/GameIcon';
 import { FavoriteAction, ItemsActionBar, TidyItemRow, TidyItemTable, matchesItem, useItemTableControls, type ItemTableControls, type ItemColumn } from '../components/TidyItemTable';
 import { useState } from 'react';
 import { ABILITY_LABEL, nameOf, signed } from '../labels';
-import { spellbookSections, type SpellFilter, type SpellSort, type SpellbookSection } from '../spellbook';
+import { spellbookSections, isWizardPreparationRow, toggleWizardPreparation, wizardPreparationLimit, wizardPreparationSelection, type SpellFilter, type SpellSort, type SpellbookSection } from '../spellbook';
 import type { TidyCharacterContext } from '../types';
 const SPELL_COLUMNS = [
   { key: 'components', label: 'Componentes', widthRems: 5.625, priority: 2 },
@@ -108,17 +108,14 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
             )}
           </>
         )}
-        {sections.length === 0 ? (
+        {sections.length === 0 && (
           <div className="empty-state-container" style={{ padding: '1.5rem' }}>
             <span className="color-text-lighter font-default-medium">
               {hasAnyMagic ? 'Nenhuma magia encontrada.' : 'Este personagem ainda não possui conjuração ou magias concedidas.'}
             </span>
           </div>
-        ) : (
-          <div className="tidy-table-container">
-            <SpellTables ctx={ctx} controls={controls} sections={sections} onCast={spellId => { setSelectedSpellId(spellId); setShowSlotDrawer(true); }} />
-          </div>
         )}
+        <WizardPreparationTables ctx={ctx} controls={controls} sections={sections} onCast={spellId => { setSelectedSpellId(spellId); setShowSlotDrawer(true); }} />
 
         {/* Port of ActorSpellbookFooter.svelte / SpellcastingClassSummaryCard.svelte.
             Native container queries select the expanded or compact card. */}
@@ -184,16 +181,86 @@ export function characterSpellSections(ctx: TidyCharacterContext, controls: Item
       title: level === 0 ? 'Truques — ' + section.title : level === undefined ? 'Magias — ' + section.title : level + 'º Círculo — ' + section.title,
       rows,
     }));
-  }).map(section => ({ ...section, key: 'spell:' + section.key, rows: section.rows.map(row=>({...row,sourceLabel:section.title,sourceKey:section.key})) }));
+  }).map(section => ({ ...section, key: 'spell:' + section.key, rows: section.rows.map(row=>({...row,sourceLabel:section.title,sourceKey:'spell:'+section.key})) }));
   return applyCustomSections(grouped,'spell',controls.customSections.assignments,row=>'spell:'+row.id).map(section=>({...section,rows:section.rows.filter(row=>matchesItem(controls.search,row.name,row.sourceLabel,section.title)).sort((a,b)=> (sort==='level'? (a.level??Infinity)-(b.level??Infinity):0)||a.name.localeCompare(b.name,'pt-BR'))})).filter(section=>section.rows.length);
 
 }
-export function SpellTables({ ctx, controls, sections, onCast }: { ctx: TidyCharacterContext; controls: ItemTableControls; sections: SpellbookSection[]; onCast: (spellId: string) => void }) {
+interface SpellTablesProps {
+  ctx: TidyCharacterContext;
+  controls: ItemTableControls;
+  sections: SpellbookSection[];
+  onCast: (spellId: string) => void;
+}
+
+interface PreparationControls {
+  selected: ReadonlySet<string>;
+  disabled: (id: string) => boolean;
+  toggle: (id: string) => void;
+}
+
+function WizardPreparationTables(props: SpellTablesProps) {
+  const { ctx } = props;
+  const wizard = ctx.sheet.spellcasting.classes.find(sc => sc.classId === 'wizard');
+  const previous = ctx.character.wizardPreparation;
+  // Older hosts and uninitialized legacy characters keep their existing host preparation panel.
+  if (!wizard || !previous || wizard.preparedSpellIds === undefined || !ctx.canEdit) {
+    return props.sections.length ? <div className="tidy-table-container"><SpellTables {...props} /></div> : null;
+  }
+  const allowed = ctx.view.state.combat === null && (previous.canChange || ctx.isGm);
+  const key = JSON.stringify([ctx.character.id, previous.revision, wizard.spells, wizard.preparedSpells, wizard.preparedSpellIds, allowed]);
+  return <WizardPreparationEditor key={key} {...props} wizard={wizard} revision={previous.revision} allowed={allowed} />;
+}
+
+/** Upstream SpellButton toggles individual documents; this host requires one
+ * revisioned, full-list transaction. Drafts never change authoritative casting. */
+function WizardPreparationEditor({ wizard, revision, allowed, ...props }: SpellTablesProps & {
+  wizard: TidyCharacterContext['sheet']['spellcasting']['classes'][number];
+  revision: number;
+  allowed: boolean;
+}) {
+  const { ctx } = props;
+  const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set((wizard.preparedSpellIds ?? []).filter(id => wizard.spells.includes(id))));
+  const [busy, setBusy] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const limit = wizardPreparationLimit(wizard.spells, wizard.preparedSpells);
+  const selection = wizardPreparationSelection(wizard.spells, wizard.preparedSpells, selected);
+  const preparation: PreparationControls = {
+    selected,
+    disabled: id => !allowed || busy || submitted || (!selected.has(id) && selected.size >= limit),
+    toggle: id => {
+      if (!allowed || busy || submitted) return;
+      setSelected(current => toggleWizardPreparation(wizard.spells, wizard.preparedSpells, current, id));
+    },
+  };
+  const save = async () => {
+    if (!allowed || busy || submitted || selection === undefined) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await ctx.adapter.dispatch({ kind: 'spell.prepare_wizard', data: { characterId: ctx.character.id, expectedRevision: revision, spellIds: selection } });
+      if (result) setError(result); else setSubmitted(true);
+    } finally { setBusy(false); }
+  };
+  return <>
+    <div className="items-action-bar flexrow" role="group" aria-label="Preparação do Mago">
+      <span className="font-label-medium">Preparação do Mago ({selected.size}/{limit})</span>
+      {!allowed && <span className="color-text-lighter">{ctx.view.state.combat !== null ? 'Preparação indisponível em combate.' : 'Aguarde o próximo descanso longo.'}</span>}
+      {allowed && <button type="button" className="button button-secondary" disabled={busy || submitted || selection === undefined} onClick={() => { void save(); }}>Salvar preparação</button>}
+      {allowed && <button type="button" className="button button-secondary" disabled={busy || submitted} onClick={() => { setSelected(new Set((wizard.preparedSpellIds ?? []).filter(id => wizard.spells.includes(id)))); setError(null); }}>Cancelar alterações</button>}
+      {submitted && <span role="status">Preparação enviada ao Host.</span>}
+    </div>
+    {error && <div role="alert">{error}</div>}
+    {props.sections.length > 0 && <div className="tidy-table-container"><SpellTables {...props} preparation={preparation} /></div>}
+  </>;
+}
+
+export function SpellTables({ ctx, controls, sections, onCast, preparation }: SpellTablesProps & { preparation?: PreparationControls }) {
   const { sheetView, canEdit, slots } = ctx;
   const casting = ctx.sheet.spellcasting;
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
-  const rowKeys = (spell: SpellbookSection['rows'][number]) => controls.actionKeys('spell', resolveRowActions(SPELL_ROW_ACTIONS, Boolean(spell.castable && canEdit && slots.castSpellForm)));
-  return <>{controls.orderSections(sections).map(section => { const actionWidth = getRowActionWidthRems(section.rows, rowKeys); return <TidyItemTable key={section.key} sectionKey={section.key} title={section.title} rows={section.rows}
+  const rowKeys = (section: SpellbookSection, spell: SpellbookSection['rows'][number]) => controls.actionKeys('spell', resolveRowActions(SPELL_ROW_ACTIONS, { cast: Boolean(spell.castable && canEdit && slots.castSpellForm && casting.canCast !== false), prepare: Boolean(preparation && isWizardPreparationRow(section.key, spell)) }));
+  return <>{controls.orderSections(sections).map(section => { const actionWidth = getRowActionWidthRems(section.rows, spell => rowKeys(section, spell)); return <TidyItemTable key={section.key} sectionKey={section.key} title={section.title} rows={section.rows}
     className={`spell-section${section.key.startsWith('spell:grant:') ? ' granted-spells' : ''}`} columns={SPELL_COLUMNS} controls={controls} actionWidthRems={actionWidth}
     renderRow={(spell, visible) => {
       const key = JSON.stringify([section.key,spell.sourceKey,spell.id]);
@@ -211,7 +278,13 @@ export function SpellTables({ ctx, controls, sections, onCast }: { ctx: TidyChar
           return <SpellCellValue column={key} value={metadata?.[key] ?? '—'} concentration={spell.concentration} ritual={spell.ritual} />;
         }}
         summary={description ?? 'Descrição não disponibilizada pelo Host.'}
-        actions={<RowActionsColumn keys={rowKeys(spell)} renderers={{
+        actions={<RowActionsColumn keys={rowKeys(section, spell)} renderers={{
+          prepare: () => preparation && <button type="button" className="tidy-table-button button button-borderless button-icon-only"
+            aria-label={`Preparar magia: ${spell.name}`} aria-pressed={preparation.selected.has(spell.id)}
+            title={preparation.selected.has(spell.id) ? 'Preparada (seleção)' : 'Não preparada (seleção)'}
+            disabled={preparation.disabled(spell.id)} onClick={() => preparation.toggle(spell.id)}>
+            <i aria-hidden="true" className={`spell-row-icon method-spell can-prepare fa-solid fa-book ${preparation.selected.has(spell.id) ? 'prepared' : 'unprepared'}`} />
+          </button>,
           section: () => <SectionAssignmentAction controls={controls} id={'spell:'+spell.id} name={spell.name} />,
           favorite: () => <FavoriteAction active={ctx.favorites.has('spell:' + spell.id)} toggle={() => ctx.toggleFavorite('spell:' + spell.id)} />,
           cast: () => <button type="button" className="button button-borderless button-icon-only" disabled={!cast} aria-label={`Opções de conjuração: ${spell.name}`} onClick={cast}><i className="fas fa-wand-sparkles" /></button>,
