@@ -1,3 +1,4 @@
+import { type ReactNode } from 'react';
 import { type ProjetoRpgTidyApi } from '../ProjetoRpgTidyApi';
 import type { TidyGroupSheetData } from '../host-api';
 export interface TidyGroupSheetProps {
@@ -5,6 +6,12 @@ export interface TidyGroupSheetProps {
     isGm?: boolean;
     onOpenMember?: (memberId: string) => void;
     onRemoveMember?: (memberId: string) => void;
+    onGroupRest?: (kind: 'short' | 'long') => Promise<string | null>;
+    restDisabled?: boolean;
+    supportsBastions?: boolean;
+    memberPanel?: ReactNode;
+    inventoryPanel?: ReactNode;
+    floating?: boolean;
     onClose: () => void;
     api?: ProjetoRpgTidyApi;
 }

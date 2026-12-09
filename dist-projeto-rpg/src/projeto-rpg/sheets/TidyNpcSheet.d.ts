@@ -9,6 +9,7 @@ export interface TidyNpcSheetProps {
     /** Pre-loaded `MonsterBlockView` (if omitted, loads via `api.loadMonsterBlock(token.monsterId)`). */
     block?: MonsterBlockView | null;
     isGm?: boolean;
+    canControlToken?: boolean;
     floating?: boolean;
     onClose: () => void;
     api?: ProjetoRpgTidyApi;

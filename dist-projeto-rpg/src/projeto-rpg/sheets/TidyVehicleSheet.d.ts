@@ -1,3 +1,4 @@
+import { type ReactNode } from 'react';
 import { type ProjetoRpgTidyApi } from '../ProjetoRpgTidyApi';
 import type { TidyVehicleSheetData } from '../host-api';
 export interface TidyVehicleSheetProps {
@@ -5,6 +6,12 @@ export interface TidyVehicleSheetProps {
     isGm?: boolean;
     onSwitchMemberRole?: (memberId: string) => void;
     onRemoveMember?: (memberId: string) => void;
+    hiredCrew?: number;
+    supportsEffects?: boolean;
+    statusPanel?: ReactNode;
+    crewPanel?: ReactNode;
+    cargoPanel?: ReactNode;
+    floating?: boolean;
     onClose: () => void;
     api?: ProjetoRpgTidyApi;
 }

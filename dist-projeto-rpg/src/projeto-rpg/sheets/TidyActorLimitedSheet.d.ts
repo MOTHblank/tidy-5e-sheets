@@ -2,6 +2,7 @@ import { type ProjetoRpgTidyApi } from '../ProjetoRpgTidyApi';
 import type { TidyActorLimitedData } from '../host-api';
 export interface TidyActorLimitedSheetProps {
     actor: TidyActorLimitedData;
+    floating?: boolean;
     onClose: () => void;
     api?: ProjetoRpgTidyApi;
 }

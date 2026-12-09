@@ -4,6 +4,8 @@ import type { JournalEntry } from '../tabs/JournalTab';
 export interface DocumentSheetDialogProps {
     title: string;
     subtitle?: string;
+    /** Additional native dialog selectors, e.g. tidy-sheet-settings. */
+    dialogClass?: string;
     iconClass?: string;
     confirmLabel?: string;
     cancelLabel?: string;
@@ -15,7 +17,7 @@ export interface DocumentSheetDialogProps {
 /**
  * 1-to-1 React port of `DocumentSheetDialog.svelte.ts`.
  */
-export declare function DocumentSheetDialog({ title, subtitle, iconClass, confirmLabel, cancelLabel, onConfirm, onClose, api, children, }: DocumentSheetDialogProps): import("react").JSX.Element;
+export declare function DocumentSheetDialog({ title, subtitle, dialogClass, iconClass, confirmLabel, cancelLabel, onConfirm, onClose, api, children, }: DocumentSheetDialogProps): import("react").JSX.Element;
 /**
  * 1-to-1 React port of `JournalEntryApplication.svelte.ts`.
  */

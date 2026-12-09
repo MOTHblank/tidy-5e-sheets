@@ -8,6 +8,7 @@ export interface TidyContainerSheetProps {
     onOpenItem?: (itemId: string) => void;
     onDropItem?: (payload: TidyDragPayload) => void;
     onUpdateCurrency?: (currency: Currency) => void;
+    floating?: boolean;
     onClose: () => void;
     api?: ProjetoRpgTidyApi;
 }

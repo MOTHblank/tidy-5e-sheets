@@ -1,4 +1,4 @@
-import { type Ability, type Currency, type DeathSaves, type ImportedAsset, type ProjetoRpgHostBridge, type ProjetoRpgIntent, type Skill } from './host-api';
+import { type Ability, type BiographyEdit, type JournalDraft, type InventoryLocation, type Currency, type DeathSaves, type ImportedAsset, type ProjetoRpgHostBridge, type ProjetoRpgIntent, type Skill } from './host-api';
 import { type CompendiumItem, type CompendiumSelection } from './compendium';
 import type { IpcResult } from './host-api';
 /**
@@ -28,6 +28,35 @@ export declare class FoundryBridgeAdapter {
     setTidySetting(key: string, value: unknown): void;
     dispatch(intent: ProjetoRpgIntent): Promise<string | null>;
     renameCharacter(characterId: string, name: string): Promise<string | null>;
+    updateBiography(characterId: string, edits: readonly BiographyEdit[]): Promise<string | null>;
+    updateNpcJournal(tokenId: string, expectedRevision: number, text: string): Promise<string | null>;
+    createJournalEntry(characterId: string, entry: JournalDraft): Promise<string | null>;
+    updateJournalEntry(characterId: string, entryId: string, expectedRevision: number, entry: JournalDraft): Promise<string | null>;
+    removeJournalEntry(characterId: string, entryId: string, expectedRevision: number): Promise<string | null>;
+    /** Host-owned faction management; the Host validates revisions and permissions. */
+    mutateBastion(intent: Extract<ProjetoRpgIntent, {
+        kind: 'bastion.template.create' | 'bastion.template.update' | 'bastion.template.remove' | 'bastion.build.template' | 'bastion.create' | 'bastion.update' | 'bastion.remove' | 'bastion.build' | 'bastion.facility.update' | 'bastion.facility.remove' | 'bastion.order' | 'bastion.turn';
+    }>): Promise<string | null>;
+    mutateFaction(intent: Extract<ProjetoRpgIntent, {
+        kind: 'faction.create' | 'faction.update' | 'faction.remove' | 'faction.relation';
+    }>): Promise<string | null>;
+    /** Host-owned vessel management. */
+    mutateVehicle(intent: Extract<ProjetoRpgIntent, {
+        kind: 'vehicle.create' | 'vehicle.update' | 'vehicle.remove' | 'vehicle.hp' | 'vehicle.transfer' | 'vehicle.coins';
+    }>): Promise<string | null>;
+    /** Host-owned party management. The Host enforces permissions and revisions. */
+    mutateGroup(intent: Extract<ProjetoRpgIntent, {
+        kind: 'group.create' | 'group.update' | 'group.remove' | 'group.transfer' | 'group.coins' | 'group.rest';
+    }>): Promise<string | null>;
+    openContainer(characterId: string, instanceId: string): Promise<string | null>;
+    closeContainer(characterId: string, containerId: string): Promise<string | null>;
+    moveContainer(characterId: string, containerId: string, destinationId: InventoryLocation): Promise<string | null>;
+    transferContainerItem(data: Extract<ProjetoRpgIntent, {
+        kind: 'container.transfer';
+    }>['data']): Promise<string | null>;
+    transferContainerCoins(data: Extract<ProjetoRpgIntent, {
+        kind: 'container.coins';
+    }>['data']): Promise<string | null>;
     setCharacterPortrait(characterId: string, portrait: string | null): Promise<string | null>;
     importAsset(): Promise<{
         ok: true;
@@ -61,10 +90,9 @@ export declare class FoundryBridgeAdapter {
     rollSkill(characterId: string, skill: Skill, visibility?: 'public' | 'gm'): Promise<string | null>;
     rollInitiative(characterId: string, visibility?: 'public' | 'gm'): Promise<string | null>;
     rollDeathSave(characterId: string, visibility?: 'public' | 'gm'): Promise<string | null>;
-    /**
-     * TODO(projeto_rpg): Add `kind: 'ability'` to `SheetRollTarget` so raw ability checks
-     * receive native advantage/disadvantage/exhaustion rules from the Host rules-engine.
-     */
+    /** Native character ability check. The Host derives the modifier and rolls the dice. */
+    rollCharacterAbility(characterId: string, ability: Ability, visibility?: 'public' | 'gm'): Promise<string | null>;
+    /** @deprecated For generic dice rolls only; use rollCharacterAbility for character checks. */
     rollAbilityCheck(characterName: string, abilityLabel: string, modifier: number, visibility?: 'public' | 'gm'): Promise<string | null>;
     rollAttack(characterId: string, instanceId: string, visibility?: 'public' | 'gm'): Promise<string | null>;
     rollDamage(characterId: string, instanceId: string, critical: boolean, visibility?: 'public' | 'gm'): Promise<string | null>;

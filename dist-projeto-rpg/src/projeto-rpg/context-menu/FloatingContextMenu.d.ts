@@ -13,6 +13,10 @@ interface ContextMenuController {
     openMenu: (event: Pick<MouseEvent, 'clientX' | 'clientY' | 'preventDefault' | 'stopPropagation'> | ReactMouseEvent, items: readonly ContextMenuItem[], theme?: 'theme-dark' | 'theme-light') => void;
     closeMenu: () => void;
 }
+export declare function getContextMenuPosition(x: number, y: number, width: number, height: number, viewportWidth: number, viewportHeight: number): {
+    left: number;
+    top: number;
+};
 /**
  * Floating Context Menu portal matching Tidy 5e Quadrone's `.floating-context-menu`.
  */

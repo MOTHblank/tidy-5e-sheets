@@ -5,6 +5,8 @@ import type { TidyTheme } from '../types';
 export interface SheetWindowProps {
     /** Extra Quadrone sheet classes, e.g. `"actor npc"` or `"item weapon"`. */
     sheetClass: string;
+    /** Use the upstream two-column item/container window structure. */
+    itemLayout?: boolean;
     /** Optional document ID for per-sheet Theme 3.0 CSS custom properties. */
     sheetId?: string;
     /** When true, omits the full-screen modal backdrop so the sheet fits inside a floating window manager. */
@@ -30,4 +32,4 @@ export interface SheetWindowProps {
  * (`TidyNpcSheet`, `TidyItemSheet`, `TidyContainerSheet`, `TidyGroupSheet`,
  * `TidyEncounterSheet`, `TidyVehicleSheet`, `TidyFactionSheet`, `TidyActorLimitedSheet`).
  */
-export declare function SheetWindow({ sheetClass, sheetId, floating, title, subtitle, iconClass, theme, onToggleTheme, canEdit, unlocked, onToggleUnlocked, headerControls, controlContext, extraHeaderActions, errorBanner, onDismissError, onClose, children, }: SheetWindowProps): import("react").JSX.Element;
+export declare function SheetWindow({ sheetClass, itemLayout, sheetId, floating, title, subtitle, iconClass, theme, onToggleTheme, canEdit, unlocked, onToggleUnlocked, headerControls, controlContext, extraHeaderActions, errorBanner, onDismissError, onClose, children, }: SheetWindowProps): import("react").JSX.Element;

@@ -1,3 +1,4 @@
+import type { SyncedSheetPreferences, SyncedSheetPreferenceRecord } from '../host-api';
 import { type PersistenceScope } from '../persistence-scope';
 import type { ThemeDocumentTarget } from '../theme/types';
 /**
@@ -14,7 +15,14 @@ export declare function TidySheetSettingsDialog(props: {
  * 1-to-1 React port of `TidyWorldSettingsQuadroneApplication.svelte.ts` —
  * global user/world settings + Theme 3.0 library management with `.tidy5e-theme` import/export.
  */
-export declare function TidyWorldSettingsDialog(props: {
+interface PreferenceSync {
+    record: SyncedSheetPreferenceRecord | null;
+    save: (expectedRevision: number, settings: SyncedSheetPreferences) => Promise<string | null>;
+}
+interface WorldSettingsProps {
     onClose: () => void;
     persistenceScope?: PersistenceScope;
-}): import("react").JSX.Element;
+    preferenceSync?: PreferenceSync;
+}
+export declare function TidyWorldSettingsDialog(props: WorldSettingsProps): import("react").JSX.Element;
+export {};
