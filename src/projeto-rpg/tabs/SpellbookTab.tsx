@@ -11,10 +11,11 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
 
   const { classes, granted } = sheet.spellcasting;
   const hasAnyMagic = classes.length > 0 || granted.length > 0;
-  const hasSlotControls =
+  const hasSlotControls = canEdit && hasAnyMagic && (
     slots.concentrationControl !== undefined ||
     slots.spellSlotsControl !== undefined ||
-    (canEdit && slots.castSpellForm !== undefined);
+    slots.castSpellForm !== undefined
+  );
 
   return (
     <div className="tidy-tab active" data-tab="spellbook">
