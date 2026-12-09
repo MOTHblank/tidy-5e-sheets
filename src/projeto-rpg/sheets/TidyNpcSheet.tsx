@@ -1,6 +1,8 @@
 import { type CSSProperties, type ReactNode, useEffect, useState } from 'react';
 import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
 import { splitModifier } from '../adapter';
+import { scopedStorageKey, type PersistenceScope } from '../persistence-scope';
+import { TidySettingsScope, useTidySettingsStore } from '../settings/store';
 import { useTidyContextMenu } from '../context-menu/FloatingContextMenu';
 import { buildSkillRollContextMenu } from '../context-menu/builders';
 import type {
@@ -28,6 +30,8 @@ import { SheetWindow } from './SheetWindow';
 export interface TidyNpcSheetProps {
   /** Linked map token (optional for compendium-only previews). */
   token?: SessionToken;
+  /** Campaign and viewer identity for local journal and settings persistence. */
+  persistenceScope?: PersistenceScope;
   /** Pre-loaded `MonsterBlockView` (if omitted, loads via `api.loadMonsterBlock(token.monsterId)`). */
   block?: MonsterBlockView | null;
   isGm?: boolean;
@@ -79,7 +83,19 @@ function formatUses(limit: MonsterUseLimit, spent: number, lair: boolean): { tex
  * React port of `Tidy5eNpcSheetQuadrone` (`NpcSheet.svelte`), aligned with
  * `projeto_rpg`'s `MonsterBlockView`, `CreatureData`, and `monster.*` intents.
  */
-export function TidyNpcSheet({
+export function TidyNpcSheet(props: TidyNpcSheetProps) {
+  return props.persistenceScope
+    ? <TidySettingsScope scope={props.persistenceScope}><ScopedNpcSheet {...props} /></TidySettingsScope>
+    : <ScopedNpcSheet {...props} />;
+}
+
+function ScopedNpcSheet(props: TidyNpcSheetProps) {
+  const { scope } = useTidySettingsStore();
+  const identity = JSON.stringify([scope?.campaignId, scope?.playerId, props.token?.id, props.token?.monsterId, props.block?.creature.id]);
+  return <NpcSheetInstance key={identity} {...props} />;
+}
+
+function NpcSheetInstance({
   token,
   block: providedBlock,
   isGm = false,
@@ -87,8 +103,8 @@ export function TidyNpcSheet({
   onClose,
   api = tidy5eProjetoRpgApi,
 }: TidyNpcSheetProps) {
-  const [loadedBlock, setLoadedBlock] = useState<MonsterBlockView | null>(providedBlock ?? null);
-  const [loading, setLoading] = useState(providedBlock === undefined && token?.monsterId != null);
+  const [loaded, setLoaded] = useState<{ api: ProjetoRpgTidyApi; monsterId: string; block: MonsterBlockView | null } | null>(null);
+  const { scope } = useTidySettingsStore();
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<NpcTabId>('statblock');
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
@@ -97,7 +113,9 @@ export function TidyNpcSheet({
   const { openMenu } = useTidyContextMenu();
   const sheetId = token?.id ?? providedBlock?.creature.id ?? 'npc';
   useTidyTheme({ id: sheetId, documentName: 'Actor', type: 'npc' });
-  const journalKey = `vtt:tidy5e:npc-journal:${sheetId}`;
+  const journalKey = scope
+    ? scopedStorageKey('vtt:tidy5e:npc-journal', scope, sheetId)
+    : `vtt:tidy5e:npc-journal:${sheetId}`;
   const [journalDraft, setJournalDraft] = useState<string>(() => {
     try {
       return globalThis.localStorage?.getItem(journalKey) ?? '';
@@ -107,29 +125,25 @@ export function TidyNpcSheet({
   });
 
   const monsterId = token?.monsterId ?? null;
+  const current = loaded?.api === api && loaded.monsterId === monsterId ? loaded : null;
+  const loadedBlock = providedBlock !== undefined ? providedBlock : current?.block ?? null;
+  const loading = providedBlock === undefined && monsterId !== null && current === null;
 
   useEffect(() => {
-    if (providedBlock !== undefined) {
-      setLoadedBlock(providedBlock);
-      setLoading(false);
-      return;
-    }
-    if (!monsterId) {
-      setLoading(false);
-      return;
-    }
+    if (providedBlock !== undefined || !monsterId) return;
     let alive = true;
-    setLoading(true);
-    void api.loadMonsterBlock(monsterId).then((res) => {
+    const finish = (block: MonsterBlockView | null, error: string | null) => {
       if (!alive) return;
-      setLoading(false);
-      if (!res.ok) setErrorBanner(res.error.message);
-      else if (res.value === null) setErrorBanner('Este monstro não está no compêndio.');
-      else setLoadedBlock(res.value);
-    });
-    return () => {
-      alive = false;
+      setLoaded({ api, monsterId, block });
+      setErrorBanner(error);
     };
+    void api.loadMonsterBlock(monsterId).then(
+      (res) => res.ok
+        ? finish(res.value, res.value === null ? 'Este monstro não está no compêndio.' : null)
+        : finish(null, res.error.message),
+      (error: unknown) => finish(null, error instanceof Error ? error.message : String(error)),
+    );
+    return () => { alive = false; };
   }, [api, monsterId, providedBlock]);
 
   const creature = loadedBlock?.creature ?? null;
@@ -168,14 +182,13 @@ export function TidyNpcSheet({
     const raw = hpInput?.trim() ?? '';
     setHpInput(null);
     if (!tokenId || raw === '') return;
-    let delta: number;
-    if (raw.startsWith('+') || raw.startsWith('-')) {
-      delta = Number.parseInt(raw, 10);
-    } else {
-      const target = Number.parseInt(raw, 10);
-      delta = Number.isFinite(target) ? target - hpCurrent : Number.NaN;
+    const parsed = /^[+-]?\d+$/.test(raw) ? Number(raw) : NaN;
+    const delta = /^[+-]/.test(raw) ? parsed : parsed - hpCurrent;
+    if (!Number.isSafeInteger(parsed) || !Number.isSafeInteger(delta)) {
+      setErrorBanner('Informe um número inteiro válido de pontos de vida.');
+      return;
     }
-    if (!Number.isFinite(delta) || delta === 0) return;
+    if (delta === 0) return;
     runAction(
       api.adapter.changeTokenHitPoints(
         tokenId,

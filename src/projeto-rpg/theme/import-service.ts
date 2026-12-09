@@ -1,5 +1,6 @@
 import { CONSTANTS } from '../../constants';
-import type { ThemeBundle, ThemeData, ThemeSettings, WorldThemeSetting } from './types';
+import type { ThemeSettings, WorldThemeSetting } from './types';
+import { isThemeRecord, validateThemeSettings, validateWorldTheme } from './validation';
 
 function createRandomId(): string {
   if (typeof globalThis.crypto?.randomUUID === 'function') {
@@ -18,7 +19,7 @@ export class ThemeImportService {
 
   static parseThemeJson(jsonText: string, fallbackName = 'Imported Theme'): WorldThemeSetting | undefined {
     try {
-      const parsed = JSON.parse(jsonText) as ThemeData;
+      const parsed = JSON.parse(jsonText) as unknown;
       return ThemeImportService.mapThemeData(parsed, fallbackName);
     } catch {
       return undefined;
@@ -27,7 +28,7 @@ export class ThemeImportService {
 
   static parseBundleJson(jsonText: string): WorldThemeSetting[] {
     try {
-      const parsed = JSON.parse(jsonText) as ThemeBundle;
+      const parsed = JSON.parse(jsonText) as unknown;
       if (!Array.isArray(parsed)) return [];
       const results: WorldThemeSetting[] = [];
       for (const entry of parsed) {
@@ -40,7 +41,8 @@ export class ThemeImportService {
     }
   }
 
-  static mapThemeData(data: ThemeData, fallbackName = ''): WorldThemeSetting | undefined {
+  static mapThemeData(data: unknown, fallbackName = ''): WorldThemeSetting | undefined {
+    if (!isThemeRecord(data)) return undefined;
     const base: WorldThemeSetting = {
       documentNames: undefined,
       filter: undefined,
@@ -53,32 +55,18 @@ export class ThemeImportService {
       types: undefined,
     };
 
-    if (data.version === 1 && 'variables' in data && data.variables) {
-      const accent = data.variables['--t5e-primary-accent-color'] ?? '';
-      return {
-        ...base,
-        settings: {
-          ...(accent ? { accentColor: accent } : {}),
-        },
-      };
+    if (data.version === 1 && isThemeRecord(data.variables)) {
+      return { ...base, settings: validateThemeSettings({
+        accentColor: data.variables['--t5e-primary-accent-color'],
+      }) };
     }
 
     if (data.version === 2) {
-      const { version: _v, ...settings } = data;
-      return {
-        ...base,
-        settings: { ...settings },
-      };
+      return { ...base, settings: validateThemeSettings(data) };
     }
 
     if (data.version === 3) {
-      const { version: _v, ...theme } = data;
-      return {
-        ...base,
-        ...theme,
-        id: theme.id || base.id,
-        settings: { ...(theme.settings ?? {}) },
-      };
+      return validateWorldTheme(data, base);
     }
 
     return undefined;

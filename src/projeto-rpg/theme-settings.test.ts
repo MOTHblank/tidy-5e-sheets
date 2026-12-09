@@ -96,3 +96,45 @@ describe('TidySettingsStore (1-to-1 port)', () => {
     unsub();
   });
 });
+
+describe('persisted data validation', () => {
+  it('ignores invalid settings and unknown keys while preserving valid fields', () => {
+    const storage = {
+      getItem: () => JSON.stringify({
+        useContextMenu: 'false',
+        swapAbilityScoreAndBonus: true,
+        colorScheme: 'invalid',
+        defaultCharacterSheetTabs: [null],
+        sectionExpansionState: { pc: { attacks: 'false' } },
+        extra: 'unexpected',
+      }),
+      setItem: () => {},
+    };
+    const store = new TidySettingsStore(storage);
+    expect(store.get('useContextMenu')).toBe(DEFAULT_TIDY_SETTINGS.useContextMenu);
+    expect(store.get('swapAbilityScoreAndBonus')).toBe(true);
+    expect(store.get('colorScheme')).toBe(DEFAULT_TIDY_SETTINGS.colorScheme);
+    expect(store.get('defaultCharacterSheetTabs')).toEqual(DEFAULT_TIDY_SETTINGS.defaultCharacterSheetTabs);
+    expect(store.get('sectionExpansionState')).toEqual({});
+    expect(store.getSnapshot()).not.toHaveProperty('extra');
+  });
+
+  it('filters invalid theme fields and skips malformed bundle entries', () => {
+    const themes = ThemeImportService.parseBundleJson(JSON.stringify([
+      null,
+      { version: 99 },
+      { version: 3, id: 'valid', settings: {
+        accentColor: '#123456',
+        useBasicTheme: 'yes',
+        headerColor: 'red; } body { color: blue',
+        portraitShape: 'invalid',
+        rarityColors: { common: '#abcdef', 'bad;key': '#fff', rare: 2 },
+      } },
+    ]));
+    expect(themes).toHaveLength(1);
+    expect(themes[0]?.settings).toEqual({
+      accentColor: '#123456',
+      rarityColors: { common: '#abcdef' },
+    });
+  });
+});

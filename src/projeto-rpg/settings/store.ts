@@ -55,6 +55,50 @@ export const DEFAULT_TIDY_SETTINGS: TidySettingsState = {
 
 type Listener = () => void;
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+function isStringList(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((entry) => typeof entry === 'string');
+}
+function isMapOf(value: unknown, validate: (entry: unknown) => boolean): boolean {
+  return isRecord(value) && Object.values(value).every(validate);
+}
+function validSetting(key: TidySettingKey, value: unknown): boolean {
+  switch (key) {
+    case 'colorScheme': return value === 'theme-light' || value === 'theme-dark';
+    case 'defaultDeathSaveRoll': return value === 'normal' || value === 'advantage' || value === 'disadvantage';
+    case 'itemIdentificationPermission': return value === 'gm' || value === 'owner' || value === 'all';
+    case 'inlineActivitiesPosition': return value === 'top' || value === 'bottom';
+    case 'characterSheetTabOrganization': return value === 'default' || value === 'compact';
+    case 'performanceMode': return typeof value === 'number' && Number.isSafeInteger(value);
+    case 'sectionExpansionState':
+      return isMapOf(value, (scope) => isMapOf(scope, (entry) => typeof entry === 'boolean'));
+    case 'headerControlConfiguration':
+      return isMapOf(value, (doc) => isMapOf(doc, (entry) =>
+        isRecord(entry) && isStringList(entry.header) && isStringList(entry.menu)));
+    case 'tabConfiguration':
+      return isMapOf(value, (doc) => isMapOf(doc, (entry) =>
+        isRecord(entry) && isMapOf(entry.tabs, (tab) =>
+          isRecord(tab) && typeof tab.key === 'string' && typeof tab.order === 'number' && Number.isFinite(tab.order) &&
+          typeof tab.show === 'boolean' && typeof tab.visibilityLevel === 'number' && Number.isFinite(tab.visibilityLevel))));
+    case 'globalCustomSections':
+      return Array.isArray(value) && value.every((entry) =>
+        isRecord(entry) && typeof entry.section === 'string' &&
+        typeof entry.showWhenEmpty === 'boolean' && isMapOf(entry.showWhenEmptyFilters, isStringList));
+    default:
+      return Array.isArray(DEFAULT_TIDY_SETTINGS[key]) ? isStringList(value) : typeof value === 'boolean';
+  }
+}
+
+function validatedSettings(value: unknown): Partial<TidySettingsState> {
+  if (!isRecord(value)) return {};
+  const entries = (Object.keys(DEFAULT_TIDY_SETTINGS) as TidySettingKey[])
+    .filter((key) => Object.hasOwn(value, key) && validSetting(key, value[key]))
+    .map((key) => [key, value[key]]);
+  return Object.fromEntries(entries) as Partial<TidySettingsState>;
+}
+
 /**
  * Reactive, Foundry-free 1-to-1 port of Tidy 5e's SettingsProvider (`settings.svelte.ts`).
  * Uses `useSyncExternalStore` for zero-overhead React subscriptions and supports
@@ -67,8 +111,10 @@ export class TidySettingsStore {
   private readonly listeners = new Set<Listener>();
 
   private readonly storageKey: string;
+  readonly scope: PersistenceScope | undefined;
 
   constructor(storage?: TidySettingsStorage, scope?: PersistenceScope) {
+    this.scope = scope ? { ...scope } : undefined;
     this.storageKey = scope ? scopedStorageKey(SETTINGS_STORAGE_KEY, scope) : SETTINGS_STORAGE_KEY;
     try {
       this.storage = storage ?? globalThis.localStorage;
@@ -133,7 +179,7 @@ export class TidySettingsStore {
       }
       return {
         ...DEFAULT_TIDY_SETTINGS,
-        ...(parsed as Partial<TidySettingsState>),
+        ...validatedSettings(parsed),
       };
     } catch {
       return { ...DEFAULT_TIDY_SETTINGS };

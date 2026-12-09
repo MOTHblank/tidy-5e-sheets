@@ -1,5 +1,6 @@
-import { useCallback, useState } from 'react';
-import { tidySettingsStore } from '../settings/store';
+import { useCallback, useEffect, useState } from 'react';
+import { useTidySetting, useTidySettingsStore } from '../settings/store';
+import { scopedStorageKey, type PersistenceScope } from '../persistence-scope';
 
 // --- Configurable Responsive Column Loadouts ---
 
@@ -41,81 +42,95 @@ export function resolveVisibleColumns(
   return columns.filter((c) => visibleKeys.has(c.key));
 }
 
-// --- Custom Sections Assignment & Ordering ---
+// --- Document-scoped preferences ---
 
-const CUSTOM_SECTION_PREFIX = 'tidy5e:projeto-rpg:custom-sections:';
+function documentKey(namespace: string, docId: string, scope?: PersistenceScope): string {
+  return scope ? scopedStorageKey(namespace, scope, docId) : `${namespace}:${docId}`;
+}
+
+function readJson(key: string): unknown {
+  try {
+    const raw = globalThis.localStorage?.getItem(key);
+    return raw ? JSON.parse(raw) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function writeJson(key: string, value: unknown): void {
+  try {
+    globalThis.localStorage?.setItem(key, JSON.stringify(value));
+  } catch {
+    // Storage is optional.
+  }
+}
+
+/** Never publish a previous document's state under the current key. */
+function useDocumentState<T>(key: string, load: (key: string) => T) {
+  const [stored, setStored] = useState(() => ({ key, value: load(key), dirty: false }));
+  const current = stored.key === key ? stored : { key, value: load(key), dirty: false };
+  if (current !== stored) setStored(current);
+
+  useEffect(() => {
+    if (stored.key === key && stored.dirty) writeJson(key, stored.value);
+  }, [key, stored]);
+
+  const update = useCallback((transform: (value: T) => T) => {
+    setStored((prev) => prev.key === key
+      ? { key, value: transform(prev.value), dirty: true }
+      : prev);
+  }, [key]);
+  return [current.value, update] as const;
+}
+
+const CUSTOM_SECTION_PREFIX = 'tidy5e:projeto-rpg:custom-sections';
 
 export interface CustomSectionMap {
-  /** Maps item/feature/spell ID → custom section name. */
   assignments: Record<string, string>;
-  /** Custom ordering of section keys. */
   sectionOrder: string[];
 }
 
-export function loadCustomSections(docId: string): CustomSectionMap {
-  try {
-    const raw = globalThis.localStorage?.getItem(`${CUSTOM_SECTION_PREFIX}${docId}`);
-    if (!raw) return { assignments: {}, sectionOrder: [] };
-    const parsed = JSON.parse(raw) as Partial<CustomSectionMap>;
-    return {
-      assignments: parsed.assignments ?? {},
-      sectionOrder: Array.isArray(parsed.sectionOrder) ? parsed.sectionOrder : [],
-    };
-  } catch {
+function readSections(key: string): CustomSectionMap {
+  const value = readJson(key);
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
     return { assignments: {}, sectionOrder: [] };
   }
-}
-
-export function saveCustomSections(docId: string, data: CustomSectionMap): void {
-  try {
-    globalThis.localStorage?.setItem(`${CUSTOM_SECTION_PREFIX}${docId}`, JSON.stringify(data));
-  } catch {
-    // Ignore quota errors
-  }
-}
-
-export function useCustomSections(docId: string) {
-  const [data, setData] = useState<CustomSectionMap>(() => loadCustomSections(docId));
-
-  const assignSection = useCallback(
-    (entryId: string, sectionName: string | null) => {
-      setData((prev) => {
-        const nextAssignments = { ...prev.assignments };
-        if (sectionName === null || sectionName.trim() === '') {
-          delete nextAssignments[entryId];
-        } else {
-          nextAssignments[entryId] = sectionName.trim();
-        }
-        const next = { ...prev, assignments: nextAssignments };
-        saveCustomSections(docId, next);
-        return next;
-      });
-    },
-    [docId],
-  );
-
-  const setSectionOrder = useCallback(
-    (order: string[]) => {
-      setData((prev) => {
-        const next = { ...prev, sectionOrder: order };
-        saveCustomSections(docId, next);
-        return next;
-      });
-    },
-    [docId],
-  );
-
+  const parsed = value as Partial<CustomSectionMap>;
+  const assignments = parsed.assignments && typeof parsed.assignments === 'object' && !Array.isArray(parsed.assignments)
+    ? Object.fromEntries(Object.entries(parsed.assignments).filter(([, v]) => typeof v === 'string'))
+    : {};
   return {
-    assignments: data.assignments,
-    sectionOrder: data.sectionOrder,
-    assignSection,
-    setSectionOrder,
+    assignments,
+    sectionOrder: Array.isArray(parsed.sectionOrder) ? parsed.sectionOrder.filter((v) => typeof v === 'string') : [],
   };
 }
 
-// --- Sheet Pins (Pinned Cards on Sheet Tab) ---
+export function loadCustomSections(docId: string, scope?: PersistenceScope): CustomSectionMap {
+  return readSections(documentKey(CUSTOM_SECTION_PREFIX, docId, scope));
+}
 
-const PINS_STORAGE_PREFIX = 'tidy5e:projeto-rpg:pins:';
+export function saveCustomSections(docId: string, data: CustomSectionMap, scope?: PersistenceScope): void {
+  writeJson(documentKey(CUSTOM_SECTION_PREFIX, docId, scope), data);
+}
+
+export function useCustomSections(docId: string) {
+  const { scope } = useTidySettingsStore();
+  const [data, update] = useDocumentState(documentKey(CUSTOM_SECTION_PREFIX, docId, scope), readSections);
+  const assignSection = useCallback((entryId: string, sectionName: string | null) => {
+    update((prev) => {
+      const assignments = { ...prev.assignments };
+      if (sectionName === null || sectionName.trim() === '') delete assignments[entryId];
+      else Object.defineProperty(assignments, entryId, { value: sectionName.trim(), enumerable: true, configurable: true, writable: true });
+      return { ...prev, assignments };
+    });
+  }, [update]);
+  const setSectionOrder = useCallback((order: string[]) => {
+    update((prev) => ({ ...prev, sectionOrder: [...order] }));
+  }, [update]);
+  return { assignments: data.assignments, sectionOrder: data.sectionOrder, assignSection, setSectionOrder };
+}
+
+const PINS_STORAGE_PREFIX = 'tidy5e:projeto-rpg:pins';
 
 export interface SheetPin {
   id: string;
@@ -125,106 +140,56 @@ export interface SheetPin {
   badge?: string;
 }
 
-export function loadSheetPins(docId: string): SheetPin[] {
-  try {
-    const raw = globalThis.localStorage?.getItem(`${PINS_STORAGE_PREFIX}${docId}`);
-    if (!raw) return [];
-    const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as SheetPin[]) : [];
-  } catch {
-    return [];
-  }
+function isPin(value: unknown): value is SheetPin {
+  if (!value || typeof value !== 'object') return false;
+  const pin = value as Partial<SheetPin>;
+  return typeof pin.id === 'string' && typeof pin.label === 'string' &&
+    ['attack', 'item', 'spell', 'feature', 'custom'].includes(pin.kind ?? '') &&
+    (pin.subtitle === undefined || typeof pin.subtitle === 'string') &&
+    (pin.badge === undefined || typeof pin.badge === 'string');
+}
+
+function readPins(key: string): SheetPin[] {
+  const value = readJson(key);
+  return Array.isArray(value) ? value.filter(isPin) : [];
+}
+
+export function loadSheetPins(docId: string, scope?: PersistenceScope): SheetPin[] {
+  return readPins(documentKey(PINS_STORAGE_PREFIX, docId, scope));
 }
 
 export function useSheetPins(docId: string) {
-  const [pins, setPins] = useState<SheetPin[]>(() => loadSheetPins(docId));
-
-  const persist = useCallback(
-    (next: SheetPin[]) => {
-      try {
-        globalThis.localStorage?.setItem(`${PINS_STORAGE_PREFIX}${docId}`, JSON.stringify(next));
-      } catch {
-        // Ignore quota errors
-      }
-    },
-    [docId],
-  );
-
-  const togglePin = useCallback(
-    (pin: SheetPin) => {
-      setPins((prev) => {
-        const exists = prev.some((p) => p.id === pin.id);
-        const next = exists ? prev.filter((p) => p.id !== pin.id) : [...prev, pin];
-        persist(next);
-        return next;
-      });
-    },
-    [persist],
-  );
-
-  const reorderPins = useCallback(
-    (nextOrder: SheetPin[]) => {
-      setPins(nextOrder);
-      persist(nextOrder);
-    },
-    [persist],
-  );
-
+  const { scope } = useTidySettingsStore();
+  const [pins, update] = useDocumentState(documentKey(PINS_STORAGE_PREFIX, docId, scope), readPins);
+  const togglePin = useCallback((pin: SheetPin) => {
+    update((prev) => prev.some((p) => p.id === pin.id) ? prev.filter((p) => p.id !== pin.id) : [...prev, pin]);
+  }, [update]);
+  const reorderPins = useCallback((order: SheetPin[]) => {
+    update(() => [...order]);
+  }, [update]);
   const isPinned = useCallback((id: string) => pins.some((p) => p.id === id), [pins]);
-
   return { pins, togglePin, reorderPins, isPinned };
 }
 
-// --- Expansion Tracker (Section Collapse + Inline Item Drawers) ---
-
 export function useExpansionTracker(scopeKey: string) {
-  const [expanded, setExpanded] = useState<Record<string, boolean>>(
-    () => tidySettingsStore.get('sectionExpansionState')[scopeKey] ?? {},
-  );
-
-  const isExpanded = useCallback(
-    (key: string, defaultOpen = true): boolean => expanded[key] ?? defaultOpen,
-    [expanded],
-  );
-
-  const toggle = useCallback(
-    (key: string, defaultOpen = true): void => {
-      setExpanded((prev) => {
-        const current = prev[key] ?? defaultOpen;
-        const next = { ...prev, [key]: !current };
-        const all = tidySettingsStore.get('sectionExpansionState');
-        tidySettingsStore.set('sectionExpansionState', { ...all, [scopeKey]: next });
-        return next;
-      });
-    },
-    [scopeKey],
-  );
-
-  const expandAll = useCallback(
-    (keys: readonly string[]) => {
-      setExpanded((prev) => {
-        const next = { ...prev };
-        for (const k of keys) next[k] = true;
-        const all = tidySettingsStore.get('sectionExpansionState');
-        tidySettingsStore.set('sectionExpansionState', { ...all, [scopeKey]: next });
-        return next;
-      });
-    },
-    [scopeKey],
-  );
-
-  const collapseAll = useCallback(
-    (keys: readonly string[]) => {
-      setExpanded((prev) => {
-        const next = { ...prev };
-        for (const k of keys) next[k] = false;
-        const all = tidySettingsStore.get('sectionExpansionState');
-        tidySettingsStore.set('sectionExpansionState', { ...all, [scopeKey]: next });
-        return next;
-      });
-    },
-    [scopeKey],
-  );
-
+  const store = useTidySettingsStore();
+  const [all] = useTidySetting('sectionExpansionState');
+  const expanded = Object.hasOwn(all, scopeKey) ? all[scopeKey] ?? {} : {};
+  const isExpanded = useCallback((key: string, defaultOpen = true) =>
+    Object.hasOwn(expanded, key) ? expanded[key] ?? defaultOpen : defaultOpen, [expanded]);
+  const update = useCallback((transform: (prev: Record<string, boolean>) => Record<string, boolean>) => {
+    const current = store.get('sectionExpansionState');
+    const prev = Object.hasOwn(current, scopeKey) ? current[scopeKey] ?? {} : {};
+    store.set('sectionExpansionState', { ...current, [scopeKey]: transform(prev) });
+  }, [store, scopeKey]);
+  const toggle = useCallback((key: string, defaultOpen = true) => {
+    update((prev) => ({ ...prev, [key]: !(Object.hasOwn(prev, key) ? prev[key] ?? defaultOpen : defaultOpen) }));
+  }, [update]);
+  const expandAll = useCallback((keys: readonly string[]) => {
+    update((prev) => ({ ...prev, ...Object.fromEntries(keys.map((key) => [key, true])) }));
+  }, [update]);
+  const collapseAll = useCallback((keys: readonly string[]) => {
+    update((prev) => ({ ...prev, ...Object.fromEntries(keys.map((key) => [key, false])) }));
+  }, [update]);
   return { isExpanded, toggle, expandAll, collapseAll };
 }
