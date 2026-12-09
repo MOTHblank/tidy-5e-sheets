@@ -52,7 +52,7 @@ export function TidyContextMenuProvider({ children }: { children: ReactNode }) {
   const [pos, setPos] = useState<{ left: number; top: number }>({ left: 0, top: 0 });
   const menuRef = useRef<HTMLDivElement | null>(null);
 
-  const closeMenu = useCallback(() => {
+  const closeMenu: () => void = useCallback(() => {
     if (activeMenuCloser === closeMenu) activeMenuCloser = undefined;
     setMenu(null);
   }, []);
