@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import type { InventoryLine } from '../host-api';
 import type { TidyCharacterContext } from '../types';
+import { resolveContainerCurrencyEdit, type ContainerCurrencyDraft } from '../sheets/container-currency';
 
-const KIND_GROUPS: readonly { kind: NonNullable<InventoryLine['kind']>; label: string; icon: string }[] = [
+const KIND_GROUPS: readonly { kind: NonNullable<InventoryLine['kind']> | 'other'; label: string; icon: string }[] = [
   { kind: 'weapon', label: 'Armas', icon: 'fas fa-gavel' },
   { kind: 'armor', label: 'Armaduras & Escudos', icon: 'fas fa-shield-halved' },
   { kind: 'magic_item', label: 'Itens Mágicos', icon: 'fas fa-wand-sparkles' },
   { kind: 'tool', label: 'Ferramentas', icon: 'fas fa-hammer' },
   { kind: 'gear', label: 'Equipamentos', icon: 'fas fa-backpack' },
+  { kind: 'other', label: 'Outros itens', icon: 'fas fa-box' },
 ];
 
 const CURRENCIES = [
@@ -29,12 +31,7 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
 
   const savedCurrency = character.inventory.currency;
-  const [currencyDraft, setCurrencyDraft] = useState(savedCurrency);
-  const [seenCurrency, setSeenCurrency] = useState(savedCurrency);
-  if (seenCurrency !== savedCurrency) {
-    setSeenCurrency(savedCurrency);
-    setCurrencyDraft(savedCurrency);
-  }
+  const [currencyDraft, setCurrencyDraft] = useState<ContainerCurrencyDraft | null>(null);
 
   const query = search.trim().toLowerCase();
   const filtered = sheet.inventory.filter(
@@ -104,7 +101,9 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
             </div>
           ) : (
             KIND_GROUPS.map(({ kind, label, icon }) => {
-              const items = filtered.filter((i) => i.kind === kind);
+              const items = filtered.filter((i) => kind === 'other'
+                ? !KIND_GROUPS.some((group) => group.kind !== 'other' && group.kind === i.kind)
+                : i.kind === kind);
               if (items.length === 0) return null;
               const isOpen = !collapsed.has(kind);
 
@@ -328,16 +327,18 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
                 type="text"
                 inputMode="numeric"
                 className={`currency-item uninput currency-${key}`}
-                value={currencyDraft[key]}
+                value={currencyDraft?.key === key ? currencyDraft.text : savedCurrency[key]}
                 disabled={!canEdit}
                 onChange={(e) => {
-                  const val = Math.max(0, Math.floor(Number(e.target.value) || 0));
-                  setCurrencyDraft((prev) => ({ ...prev, [key]: val }));
+                  const text = e.target.value;
+                  if (!/^\d*$/.test(text)) return;
+                  setCurrencyDraft((prev) => ({ key, text, original: prev?.key === key ? prev.original : savedCurrency[key] }));
                 }}
                 onBlur={() => {
-                  if (currencyDraft[key] !== savedCurrency[key]) {
-                    void actions.updateCurrency(currencyDraft);
-                  }
+                  setCurrencyDraft(null);
+                  if (!canEdit || currencyDraft?.key !== key) return;
+                  const updated = resolveContainerCurrencyEdit(savedCurrency, currencyDraft);
+                  if (updated) void actions.updateCurrency(updated);
                 }}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
