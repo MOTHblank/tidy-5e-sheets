@@ -19,17 +19,17 @@ interface TidySidebarProps {
 function proficiencyIcon(level: 'none' | 'half' | 'proficient' | 'expertise'): {
   icon: string;
   label: string;
-  cls: string;
+  value: number;
 } {
   switch (level) {
     case 'expertise':
-      return { icon: 'fas fa-angles-up', label: 'Especialização', cls: 'expert' };
+      return { icon: 'fas fa-angles-up', label: 'Especialização', value: 2 };
     case 'proficient':
-      return { icon: 'fas fa-circle', label: 'Proficiente', cls: 'proficient' };
+      return { icon: 'fas fa-circle', label: 'Proficiente', value: 1 };
     case 'half':
-      return { icon: 'fas fa-circle-half-stroke', label: 'Meia proficiência', cls: 'half' };
+      return { icon: 'fas fa-circle-half-stroke', label: 'Meia proficiência', value: 0.5 };
     default:
-      return { icon: 'far fa-circle', label: 'Sem proficiência', cls: 'none' };
+      return { icon: 'far fa-circle', label: 'Sem proficiência', value: 0 };
   }
 }
 
@@ -84,7 +84,7 @@ export function TidySidebar({ ctx, expanded }: TidySidebarProps) {
   const favoriteFeatures = sheet.features.filter((f) => ctx.favorites.has(`feature:${f.source.id}:${f.feature.id}`));
 
   return (
-    <div className={`sidebar flexcol${expanded ? ' expanded' : ''}`} data-tidy-sheet-part="sidebar-container">
+    <div className={`sidebar flexcol${expanded ? ' expanded' : ''}`} data-tidy-sheet-part="sidebar-container" inert={!expanded}>
       <div className="sidebar-header" data-tidy-sheet-part="sidebar-header">
         <div className="flexrow">
           <div className="sidebar-tab-strip button-group wrap flexrow flex1" role="tablist" aria-label="Barra lateral">
@@ -131,32 +131,33 @@ export function TidySidebar({ ctx, expanded }: TidySidebarProps) {
                 setSidebarTab('favorites');
               }}
             >
-              <i className="fas fa-star" />
+              Favoritos
             </button>
           </div>
         </div>
       </div>
 
-      <div className="sidebar-tab-contents flexcol" style={{ overflowY: 'auto', flex: '1 1 0%' }}>
+      <div className="sidebar-tab-contents flexcol">
         {(sidebarTab === 'skills' || sidebarTab === 'skills-and-traits') && (
           <>
             <div className="skills card">
-              <div className="card-header flexrow">
+              <div className="use-ability-header flexrow">
                 <button
                   type="button"
-                  className="unbutton flexrow flex1"
-                  style={{ gap: '0.35rem', alignItems: 'center' }}
+                  className="button button-borderless skill-expand-button flex1"
+                  aria-expanded={!onlyProficient}
                   title={onlyProficient ? 'Mostrar todas as perícias' : 'Mostrar só perícias proficientes'}
                   onClick={() => {
                     setOnlyProficient((v) => !v);
                   }}
                 >
-                  <h3>
-                    <i className="fas fa-briefcase" /> Perícias
+                  <i className="fa-solid fa-briefcase" />
+                  <h3 className="font-label-medium">
+                    Perícias
+                    <i className={`fa-solid fa-angle-right${onlyProficient ? '' : ' expanded'}`} />
                   </h3>
-                  <i className={`fas fa-chevron-${onlyProficient ? 'right' : 'down'} font-default-small color-text-lighter`} />
+                  <span className="modifier-label color-text-lightest font-default-medium">Mod / Pass.</span>
                 </button>
-                <span className="legend font-label-small color-text-lighter">Mod / Pass.</span>
               </div>
 
               <ul className="skill-list unlist use-ability-list" data-tidy-sheet-part="skills-list">
@@ -165,17 +166,10 @@ export function TidySidebar({ ctx, expanded }: TidySidebarProps) {
                   return (
                     <li key={skill.key} className="skill-list-item aux-config" data-key={skill.key}>
                       <span
-                        className={`proficiency-icon ${prof.cls}`}
+                        className="proficiency"
+                        data-proficiency={prof.value}
                         title={prof.label}
-                        style={{
-                          width: '1rem',
-                          textAlign: 'center',
-                          fontSize: '0.7rem',
-                          color:
-                            skill.proficiency === 'none'
-                              ? 'var(--t5e-color-text-lightest)'
-                              : 'var(--t5e-color-gold)',
-                        }}
+                        aria-label={prof.label}
                       >
                         <i className={prof.icon} />
                       </span>
@@ -212,7 +206,7 @@ export function TidySidebar({ ctx, expanded }: TidySidebarProps) {
                       </button>
                       <button
                         type="button"
-                        className="modifier unbutton"
+                        className="modifier button-borderless"
                         title="Ver a conta"
                         onClick={() => {
                           setDetail({ title: skill.label, stat: skill.stat, signedTotal: true });
@@ -231,22 +225,18 @@ export function TidySidebar({ ctx, expanded }: TidySidebarProps) {
             </div>
 
             {proficiencies.tools.length > 0 && (
-              <div className="tools card" style={{ marginTop: '0.5rem' }}>
-                <div className="card-header flexrow">
-                  <h3>
+              <div className="tools card">
+                <div className="use-ability-header flexrow">
+                  <h3 className="font-label-medium flexrow">
                     <i className="fas fa-hammer" /> Ferramentas
                   </h3>
                 </div>
-                <ul className="unlist use-ability-list">
+                <ul className="tool-list unlist use-ability-list">
                   {proficiencies.tools.map((tool) => (
                     <li key={tool.id} className="skill-list-item">
                       <span
-                        style={{
-                          width: '1rem',
-                          textAlign: 'center',
-                          fontSize: '0.7rem',
-                          color: 'var(--t5e-color-gold)',
-                        }}
+                        className="proficiency"
+                        data-proficiency={tool.level === 'expertise' ? 2 : 1}
                         title={tool.level === 'expertise' ? 'Especialização' : 'Proficiente'}
                       >
                         <i className={tool.level === 'expertise' ? 'fas fa-angles-up' : 'fas fa-circle'} />

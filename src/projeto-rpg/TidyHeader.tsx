@@ -1,6 +1,8 @@
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import type { ProjetoRpgTabDefinition } from './ProjetoRpgTidyApi';
 import { MAX_EXHAUSTION_LEVEL } from './labels';
+import { useTidySetting } from './settings/store';
+import { useCharacterAbilityLayout } from './components/character-ability-layout';
 import type { PortraitShape, TidyCharacterContext, TidyTabId } from './types';
 
 interface TidyHeaderProps {
@@ -42,6 +44,9 @@ export function TidyHeader({
   onOpenScoreEditor,
 }: TidyHeaderProps) {
   const { character, sheet, canEdit, unlocked, actions, setDetail } = ctx;
+  const [swapAbilityScoreAndBonus] = useTidySetting('swapAbilityScoreAndBonus');
+  const headerRef = useRef<HTMLElement>(null);
+  const abilityLayout = useCharacterAbilityLayout(headerRef, ctx.abilities.length);
 
   // Name inline editing (when unlocked)
   const [nameDraft, setNameDraft] = useState(character.name);
@@ -112,7 +117,7 @@ export function TidyHeader({
   const hasHeroicInspiration = character.heroicInspiration === true;
 
   return (
-    <header className="sheet-header flexcol theme-dark">
+    <header ref={headerRef} className="sheet-header flexcol theme-dark">
       <div className="sheet-header-content flexrow">
         <div className="actor-details-container flexcol">
           {/* Context Row: Name + Rest buttons + Subtitle + Inspiration + Level/PB */}
@@ -122,7 +127,7 @@ export function TidyHeader({
                 {unlocked && canEdit ? (
                   <input
                     type="text"
-                    className="actor-name flex1 h1 uninput"
+                    className="actor-name flex1 h1"
                     data-tidy-sheet-part="actor-name"
                     aria-label="Nome do personagem"
                     maxLength={100}
@@ -310,7 +315,7 @@ export function TidyHeader({
           </div>
 
           {/* Abilities Row: AC Shield + 6 Ability Badges + Initiative & Concentration */}
-          <div className="abilities-container">
+          <div className={`abilities-container${abilityLayout ? ` ${abilityLayout}` : ''}${ctx.abilities.length > 6 ? ' abilities-overflow' : ''}`}>
             <div className="abilities-container-inner">
             <div className="ac-container flexcol aux-config">
               <div
@@ -332,7 +337,7 @@ export function TidyHeader({
                 <span className="ac-label font-label-medium color-text-gold">CA</span>
               </div>
               <div className="ability-labels flexcol">
-                <span className="label font-label-medium color-text-gold">Valor</span>
+                <span className="label font-label-medium color-text-gold">{swapAbilityScoreAndBonus ? 'Mod.' : 'Valor'}</span>
                 <span className="divider" />
                 <span className="label font-label-medium color-text-gold">Salv.</span>
               </div>
@@ -348,51 +353,90 @@ export function TidyHeader({
                   className={`ability-bonus-container${ability.saveProficient ? ' proficient' : ''}`}
                   data-tidy-sheet-part="ability-mod-container"
                 >
-                  <button
-                    type="button"
-                    className="button-borderless ability-roll-button"
-                    data-tidy-sheet-part="ability-roller"
-                    title={`Rolar teste de ${ability.label} (clique direito para ver a conta)`}
-                    disabled={!canEdit}
-                    onClick={() => {
-                      actions.rollAbility(ability.key);
-                    }}
-                    onContextMenu={(e) => {
-                      e.preventDefault();
-                      setDetail({ title: ability.label, stat: ability.stat, signedTotal: false });
-                    }}
-                  >
-                    <span className="ability-abbr color-text-gold">{ability.abbr}</span>
-                    <span className="ability-label-container">
-                      <span className="modifier font-label-xlarge color-text-lightest" data-tidy-sheet-part="ability-mod">
-                        {ability.mod.sign}
+                  {swapAbilityScoreAndBonus ? (
+                    <button
+                      type="button"
+                      className="button-borderless ability-roll-button modifier-swapped"
+                      data-tidy-sheet-part="ability-score"
+                      title={unlocked && canEdit ? `Editar atributos (${ability.label})` : `${ability.label}: ${ability.score} — clique para ver a conta`}
+                      onClick={() => {
+                        if (unlocked && canEdit) onOpenScoreEditor();
+                        else setDetail({ title: ability.label, stat: ability.stat, signedTotal: false });
+                      }}
+                    >
+                      <span className="ability-abbr color-text-gold">{ability.abbr}</span>
+                      <span className="ability-label-container">
+                        <span className="value bonus font-data-xlarge color-text-default" data-tidy-sheet-part="ability-value">{ability.score}</span>
                       </span>
-                      <span className="value bonus font-data-xlarge color-text-default" data-tidy-sheet-part="ability-value">
-                        {ability.mod.value}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="button-borderless ability-roll-button"
+                      data-tidy-sheet-part="ability-roller"
+                      title={`Rolar teste de ${ability.label} (clique direito para ver a conta)`}
+                      disabled={!canEdit}
+                      onClick={() => {
+                        actions.rollAbility(ability.key);
+                      }}
+                      onContextMenu={(e) => {
+                        e.preventDefault();
+                        setDetail({ title: ability.label, stat: ability.stat, signedTotal: false });
+                      }}
+                    >
+                      <span className="ability-abbr color-text-gold">{ability.abbr}</span>
+                      <span className="ability-label-container">
+                        <span className="modifier font-label-xlarge color-text-lightest" data-tidy-sheet-part="ability-mod">
+                          {ability.mod.sign}
+                        </span>
+                        <span className="value bonus font-data-xlarge color-text-default" data-tidy-sheet-part="ability-value">
+                          {ability.mod.value}
+                        </span>
                       </span>
-                    </span>
-                  </button>
+                    </button>
+                  )}
                 </div>
 
-                <div className="ability-score-container">
-                  <button
-                    type="button"
-                    className="ability-score unbutton"
-                    title={unlocked ? `Editar atributos (${ability.label}: ${ability.score})` : `${ability.label}: ${ability.score} — clique para ver a conta`}
-                    data-tidy-sheet-part="ability-score"
-                    onClick={() => {
-                      if (unlocked && canEdit) {
-                        onOpenScoreEditor();
-                      } else {
+                <div className={`ability-score-container${swapAbilityScoreAndBonus ? ' modifier-swapped' : ''}`}>
+                  {swapAbilityScoreAndBonus ? (
+                    <button
+                      type="button"
+                      className="button-borderless ability-score modifier-swapped"
+                      data-tidy-sheet-part="ability-roller"
+                      title={`Rolar teste de ${ability.label} (clique direito para ver a conta)`}
+                      disabled={!canEdit}
+                      onClick={() => actions.rollAbility(ability.key)}
+                      onContextMenu={(e) => {
+                        e.preventDefault();
                         setDetail({ title: ability.label, stat: ability.stat, signedTotal: false });
-                      }
-                    }}
-                  >
-                    <span className="font-title-small color-text-default">{ability.score}</span>
-                    {ability.saveProficient && (
-                      <span className={`ability-proficiency-indicator${unlocked ? ' config-button-visible' : ''}`} />
-                    )}
-                  </button>
+                      }}
+                    >
+                      <span className="modifier font-default-large color-text-lightest" data-tidy-sheet-part="ability-mod">{ability.mod.sign}</span>
+                      <span className="font-label-large color-text-default" data-tidy-sheet-part="ability-value">{ability.mod.value}</span>
+                      {ability.saveProficient && (
+                        <span className={`ability-proficiency-indicator${unlocked ? ' config-button-visible' : ''}`} />
+                      )}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="ability-score unbutton"
+                      title={unlocked ? `Editar atributos (${ability.label}: ${ability.score})` : `${ability.label}: ${ability.score} — clique para ver a conta`}
+                      data-tidy-sheet-part="ability-score"
+                      onClick={() => {
+                        if (unlocked && canEdit) {
+                          onOpenScoreEditor();
+                        } else {
+                          setDetail({ title: ability.label, stat: ability.stat, signedTotal: false });
+                        }
+                      }}
+                    >
+                      <span className="font-title-small color-text-default">{ability.score}</span>
+                      {ability.saveProficient && (
+                        <span className={`ability-proficiency-indicator${unlocked ? ' config-button-visible' : ''}`} />
+                      )}
+                    </button>
+                  )}
                   {canEdit && (
                     <button
                       type="button"
@@ -434,7 +478,7 @@ export function TidyHeader({
 
             {/* Initiative & Concentration Column */}
             <div className="ability initiative flexcol aux-config">
-              <div className="initiative-score-container" title="Iniciativa — clique para rolar, clique direito para ver a conta">
+              <div className={`initiative-score-container${Number(ctx.initiative.value) >= 10 ? ' double-digit' : ''}`} title="Iniciativa — clique para rolar, clique direito para ver a conta">
                 <button
                   type="button"
                   className="ability-roll-button button-borderless"
