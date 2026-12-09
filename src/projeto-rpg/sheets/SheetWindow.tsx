@@ -11,6 +11,8 @@ import { useTidySettingsStore } from '../settings/store';
 export interface SheetWindowProps {
   /** Extra Quadrone sheet classes, e.g. `"actor npc"` or `"item weapon"`. */
   sheetClass: string;
+  /** Use the upstream two-column item/container window structure. */
+  itemLayout?: boolean;
   /** Optional document ID for per-sheet Theme 3.0 CSS custom properties. */
   sheetId?: string;
   /** When true, omits the full-screen modal backdrop so the sheet fits inside a floating window manager. */
@@ -39,6 +41,7 @@ export interface SheetWindowProps {
  */
 export function SheetWindow({
   sheetClass,
+  itemLayout = false,
   sheetId,
   floating = false,
   title,
@@ -63,7 +66,7 @@ export function SheetWindow({
 
   const windowElement = (
     <div
-      className={`tidy5e-sheet application quadrone ${sheetClass} themed ${theme}${floating ? ' floating' : ''}`}
+      className={`tidy5e-sheet application quadrone ${sheetClass}${itemLayout ? ' item-layout' : ''} themed ${theme}${floating ? ' floating' : ''}`}
       {...(sheetId ? { 'data-tidy-sheet-id': sheetId } : {})}
       data-tidy-theme-scope={scope ? themeScopeAttribute(scope) : undefined}
       ref={root}
@@ -74,10 +77,19 @@ export function SheetWindow({
     >
         <div className="window-header">
           <div className="window-header-left">
-            <i className={`${iconClass} color-text-gold`} />
-            <h2 className="window-title">{title}</h2>
-            {subtitle && (
-              <span className="font-default-small color-text-lighter">({subtitle})</span>
+            {itemLayout ? (
+              <div className="header-over-sidebar theme-dark">
+                <i className={`${iconClass} color-text-gold`} aria-hidden="true" />
+                <span className="header-item-type-label truncate" title={subtitle}>{subtitle}</span>
+              </div>
+            ) : (
+              <>
+                <i className={`${iconClass} color-text-gold`} />
+                <h2 className="window-title">{title}</h2>
+                {subtitle && (
+                  <span className="font-default-small color-text-lighter">({subtitle})</span>
+                )}
+              </>
             )}
           </div>
 

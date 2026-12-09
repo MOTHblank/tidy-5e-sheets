@@ -7,6 +7,7 @@ import { humanizeId } from '../labels';
 import { useTidyTheme } from '../theme/engine';
 import type { TidyTheme } from '../types';
 import { SheetWindow } from './SheetWindow';
+import { ItemArtwork } from './item/ItemArtwork';
 import { extensionEnabled, SafeExtension } from '../components/ExtensionBoundary';
 import { useTidySettingsStore } from '../settings/store';
 import { ItemSubtypeDetails } from './item/ItemSubtypeDetails';
@@ -84,6 +85,7 @@ function ItemSheetInstance({
   return (
     <SheetWindow
       floating={floating}
+      itemLayout
       sheetClass={`item ${item.subtype}`}
       sheetId={item.id}
       title={item.name}
@@ -102,39 +104,60 @@ function ItemSheetInstance({
       controlContext={sheetCtx}
       onClose={onClose}
     >
-      <header className="sheet-header flexcol theme-dark">
-        <div className="sheet-header-content flexrow" style={{ padding: '0.5rem 1rem', gap: '0.75rem' }}>
-          <div className="flexcol flex1" style={{ gap: '0.25rem' }}>
-            {unlocked && onChange ? (
-              <input
-                type="text"
-                className="actor-name h1 uninput"
-                aria-label="Nome do item"
-                value={item.name}
-                onChange={(e) => {
-                  onChange({ name: e.target.value });
-                }}
-              />
-            ) : (
-              <h1 className="actor-name" style={{ margin: 0 }}>
-                <span>{item.name}</span>
-              </h1>
-            )}
-            <div className="actor-subtitle flexrow" style={{ gap: '0.4rem', flexWrap: 'wrap' }}>
-              <span className="pill pill-small color-text-gold">{meta.label}</span>
-              {item.subtitle && <span className="font-label-medium color-text-lighter">{item.subtitle}</span>}
-              {item.rarity && <span className="pill pill-small">{humanizeId(item.rarity)}</span>}
-              {item.attunement && item.attunement !== 'none' && (
-                <span className="pill pill-small color-text-gold">
-                  {item.attunement === 'attuned' ? 'Sintonizado' : 'Requer Sintonia'}
-                </span>
-              )}
-              {item.equipped && <span className="pill pill-small color-text-gold">Equipado</span>}
-            </div>
+      <aside className="sidebar theme-dark">
+        <ItemArtwork image={item.image} name={item.name} icon={meta.icon} rarity={item.rarity} />
+        <ul className="pills stacked">
+          {item.equipped !== undefined && (
+            <li className="pill centered"><i className={item.equipped ? 'fas fa-hand-fist' : 'far fa-hand'} /> {item.equipped ? 'Equipado' : 'Desequipado'}</li>
+          )}
+          {item.attunement && item.attunement !== 'none' && (
+            <li className="pill centered"><i className="fas fa-sun" /> {item.attunement === 'attuned' ? 'Sintonizado' : 'Requer Sintonia'}</li>
+          )}
+        </ul>
+        {item.properties && item.properties.length > 0 && (
+          <div>
+            <h4>Propriedades</h4>
+            <ul className="pills stacked">
+              {item.properties.map((prop) => (
+                <li key={prop} className="pill centered">{humanizeId(prop)}</li>
+              ))}
+            </ul>
           </div>
-        </div>
+        )}
+      </aside>
 
-        <div className="tabs-row">
+      <main className="item-content">
+        <div className="item-name-wrapper flexrow">
+          {unlocked && onChange ? (
+            <input type="text" className="document-name" aria-label="Nome do item"
+              value={item.name} onChange={(e) => onChange({ name: e.target.value })} />
+          ) : (
+            <h1 className="document-name" title={item.name}>{item.name}</h1>
+          )}
+        </div>
+        <div className="subtitle">{item.subtitle || meta.label}</div>
+        <div className="item-header-summary">
+          {item.price && (
+            <div className="item-price" title="Valor">
+              <i className="fas fa-coins color-text-gold" />
+              <span className="font-data-medium">{item.price.value}</span>
+              <span className="item-price-denomination font-label-medium color-text-lighter">{item.price.denomination}</span>
+            </div>
+          )}
+          {item.weight !== undefined && (
+            <div className="item-weight" title="Peso">
+              <i className="fas fa-weight-hanging color-text-gold" />
+              <span className="font-data-medium">{item.weight}</span>
+              <span className="font-label-medium color-text-lighter">lb</span>
+            </div>
+          )}
+          {item.quantity !== undefined && (
+            <div className="item-quantity" title="Quantidade">
+              <i className="fas fa-boxes-stacked color-text-gold" />
+              <span className="font-data-medium">{item.quantity}</span>
+            </div>
+          )}
+        </div>
           <nav className="tidy-tabs item-tabs" role="tablist" aria-label="Seções do item">
             <button
               type="button"
@@ -214,67 +237,11 @@ function ItemSheetInstance({
               </button>
             ))}
           </nav>
-        </div>
-      </header>
-
-      <div className="sheet-body">
-        <div className="main-content">
-          {/* Item Sidebar */}
-          <aside className="sidebar flexcol expanded" style={{ padding: '0.75rem', gap: '0.75rem' }}>
-            <div className="actor-image square" style={{ minHeight: '7rem', overflow: 'hidden', borderRadius: '6px' }}>
-              {item.image ? (
-                <img src={item.image} alt={item.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-              ) : (
-                <div className="portrait-placeholder">
-                  <i className={meta.icon} />
-                </div>
-              )}
-            </div>
-
-            <div className="flexcol" style={{ gap: '0.4rem' }}>
-              {item.quantity !== undefined && (
-                <div className="flexrow" style={{ justifyContent: 'space-between' }}>
-                  <span className="font-label-medium color-text-lighter">Quantidade</span>
-                  <strong className="font-data-medium">{item.quantity}</strong>
-                </div>
-              )}
-              {item.weight !== undefined && (
-                <div className="flexrow" style={{ justifyContent: 'space-between' }}>
-                  <span className="font-label-medium color-text-lighter">Peso</span>
-                  <strong className="font-data-medium">{item.weight} lb</strong>
-                </div>
-              )}
-              {item.price && (
-                <div className="flexrow" style={{ justifyContent: 'space-between' }}>
-                  <span className="font-label-medium color-text-lighter">Valor</span>
-                  <strong className="font-data-medium">
-                    {item.price.value} {item.price.denomination.toUpperCase()}
-                  </strong>
-                </div>
-              )}
-            </div>
-
-            {item.properties && item.properties.length > 0 && (
-              <div className="list-entry">
-                <h4 className="font-weight-label color-text-gold" style={{ marginBottom: '0.3rem' }}>
-                  Propriedades
-                </h4>
-                <ul className="pills">
-                  {item.properties.map((prop) => (
-                    <li key={prop} className="pill pill-small">
-                      {humanizeId(prop)}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </aside>
-
-          {/* Item Tab Contents */}
-          <div className="tidy-tab-contents">
+        <hr className="golden-fade" />
+        <div className="tidy-tab-contents">
             {activeTab === 'description' && (
-              <div className="tidy-tab active" data-tab="description">
-                <div className="tab-content" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+              <div className="tidy-tab description active" data-tab="description">
+                <div className="tab-content item-descriptions">
                   {instancePanel != null && <div className="tidy5e-embedded-panel">{instancePanel}</div>}
                   <div>
                     <h4 className="font-title-small color-text-gold" style={{ marginBottom: '0.3rem' }}>
@@ -283,16 +250,7 @@ function ItemSheetInstance({
                     {unlocked && onChange ? (
                       <textarea
                         rows={8}
-                        style={{
-                          width: '100%',
-                          resize: 'vertical',
-                          background: 'rgba(0,0,0,0.2)',
-                          color: 'var(--t5e-color-text-default)',
-                          border: '1px solid rgba(159, 146, 117, 0.35)',
-                          borderRadius: '4px',
-                          padding: '0.5rem',
-                          fontFamily: 'var(--t5e-font-family-longform)',
-                        }}
+                        className="item-description-editor"
                         value={item.description ?? ''}
                         onChange={(e) => {
                           onChange({ description: e.target.value });
@@ -315,16 +273,7 @@ function ItemSheetInstance({
                       {unlocked && onChange ? (
                         <textarea
                           rows={3}
-                          style={{
-                            width: '100%',
-                            resize: 'vertical',
-                            background: 'rgba(0,0,0,0.2)',
-                            color: 'var(--t5e-color-text-default)',
-                            border: '1px solid rgba(159, 146, 117, 0.35)',
-                            borderRadius: '4px',
-                            padding: '0.5rem',
-                            fontFamily: 'var(--t5e-font-family-longform)',
-                          }}
+                          className="item-description-editor"
                           value={item.unidentifiedDescription ?? ''}
                           onChange={(e) => {
                             onChange({ unidentifiedDescription: e.target.value });
@@ -346,16 +295,7 @@ function ItemSheetInstance({
                       {unlocked && onChange ? (
                         <textarea
                           rows={2}
-                          style={{
-                            width: '100%',
-                            resize: 'vertical',
-                            background: 'rgba(0,0,0,0.2)',
-                            color: 'var(--t5e-color-text-default)',
-                            border: '1px solid rgba(159, 146, 117, 0.35)',
-                            borderRadius: '4px',
-                            padding: '0.5rem',
-                            fontFamily: 'var(--t5e-font-family-longform)',
-                          }}
+                          className="item-description-editor"
                           value={item.chatDescription ?? ''}
                           onChange={(e) => {
                             onChange({ chatDescription: e.target.value });
@@ -373,7 +313,7 @@ function ItemSheetInstance({
             )}
 
             {activeTab === 'details' && (
-              <div className="tidy-tab active" data-tab="details">
+              <div className="tidy-tab details active" data-tab="details">
                 <div className="tab-content">
                   <section className="tidy-table">
                     <header className="tidy-table-header-row theme-dark">
@@ -399,7 +339,7 @@ function ItemSheetInstance({
             )}
 
             {activeTab === 'activities' && (
-              <div className="tidy-tab active" data-tab="activities">
+              <div className="tidy-tab activities active" data-tab="activities">
                 <div className="tab-content">
                   <section className="tidy-table">
                     <header className="tidy-table-header-row theme-dark">
@@ -465,7 +405,7 @@ function ItemSheetInstance({
             )}
 
             {activeTab === 'advancement' && showAdvancement && (
-              <div className="tidy-tab active" data-tab="advancement">
+              <div className="tidy-tab advancement active" data-tab="advancement">
                 <div className="tab-content">
                   <section className="tidy-table">
                     <header className="tidy-table-header-row theme-dark">
@@ -504,7 +444,7 @@ function ItemSheetInstance({
             )}
 
             {activeTab === 'effects' && (
-              <div className="tidy-tab active" data-tab="effects">
+              <div className="tidy-tab effects active" data-tab="effects">
                 <div className="tab-content">
                   <section className="tidy-table">
                     <header className="tidy-table-header-row theme-dark">
@@ -577,9 +517,8 @@ function ItemSheetInstance({
                 </div>
               </div>
             )}
-          </div>
         </div>
-      </div>
+      </main>
     </SheetWindow>
   );
 }
