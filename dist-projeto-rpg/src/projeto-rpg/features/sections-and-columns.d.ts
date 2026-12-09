@@ -13,6 +13,8 @@ export interface ColumnSpec {
  * (matching Tidy 5e Quadrone's responsive column loadout algorithm).
  */
 export declare function resolveVisibleColumns(columns: readonly ColumnSpec[], containerWidthPx: number, minPrimaryWidthPx?: number): ColumnSpec[];
+/** Never publish a previous document's state under the current key. */
+export declare function useDocumentState<T>(key: string, load: (key: string) => T): readonly [T, (transform: (value: T) => T) => void];
 export interface CustomSectionMap {
     assignments: Record<string, string>;
     sectionOrder: string[];

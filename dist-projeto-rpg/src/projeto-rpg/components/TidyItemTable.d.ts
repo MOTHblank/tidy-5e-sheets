@@ -1,3 +1,4 @@
+import { type LayoutEntry, type TableDomain } from '../features/table-layout';
 import { type ReactNode, type DragEventHandler } from 'react';
 /** Port of TidyItemTable, TidyTable, TidyItemTableRow, TidyTableRow and
  * ItemsActionBar at kgar/foundry-vtt-tidy-5e-sheets@f4e01c7.
@@ -10,7 +11,7 @@ export interface ItemColumn {
 }
 export declare function visibleItemColumns(columns: readonly ItemColumn[], widthPx: number, rootFontPx: number, actionsWidthRems: number): ItemColumn[];
 export type ItemSort = 'original' | 'name';
-export declare function useItemTableControls(): {
+export declare function useItemTableControls(documentId: string, tab: string): {
     search: string;
     setSearch: import("react").Dispatch<import("react").SetStateAction<string>>;
     sort: ItemSort;
@@ -19,13 +20,21 @@ export declare function useItemTableControls(): {
     toggle: (key: string) => void;
     allCollapsed: (keys: readonly string[]) => boolean;
     toggleAll: (keys: readonly string[]) => void;
+    tab: string;
+    layout: import("../features/table-layout").TableLayout;
+    updateLayout: (transform: (value: import("../features/table-layout").TableLayout) => import("../features/table-layout").TableLayout) => void;
+    orderSections: <T extends {
+        key: string;
+    }>(entries: readonly T[]) => T[];
+    actionKeys: (domain: TableDomain, keys: readonly string[]) => string[];
 };
 export type ItemTableControls = ReturnType<typeof useItemTableControls>;
 export declare function sortItems<T>(items: readonly T[], sort: ItemSort, name: (item: T) => string): T[];
 export declare function matchesItem(search: string, ...values: string[]): boolean;
-export declare function ItemsActionBar({ controls, sectionKeys, children, placeholder }: {
+export declare function ItemsActionBar({ controls, sectionKeys, configSections, children, placeholder }: {
     controls: ItemTableControls;
     sectionKeys: readonly string[];
+    configSections?: readonly LayoutEntry[];
     children?: ReactNode;
     placeholder?: string;
 }): import("react").JSX.Element;
@@ -39,7 +48,7 @@ export declare function TidyItemTable<T>({ sectionKey, title, rows, columns, act
     renderRow: (row: T, columns: readonly ItemColumn[], index: number) => ReactNode;
     className?: string;
     empty?: ReactNode;
-}): import("react").JSX.Element;
+}): import("react").JSX.Element | null;
 export declare function TidyItemRow({ id, kind, name, icon, image, subtitle, equipped, expanded, onExpand, onUse, onOpen, onDragStart, state, columns, cell, actions, actionWidthRems, summary, afterRow, className }: {
     id: string;
     kind: string;
