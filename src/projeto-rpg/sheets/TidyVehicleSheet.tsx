@@ -10,6 +10,7 @@ import { OccupantSummaryTooltip } from '../tooltips/QuadroneTooltips';
 import { TidyTooltip } from '../tooltips/TooltipPortal';
 import type { TidyTheme } from '../types';
 import { SheetWindow } from './SheetWindow';
+import { useTidySettingsStore } from '../settings/store';
 
 export interface TidyVehicleSheetProps {
   vehicle: TidyVehicleSheetData;
@@ -25,7 +26,13 @@ type VehicleTabId = 'statblock' | 'crew' | 'cargo' | 'effects' | 'description' |
 /**
  * React port of `Tidy5eVehicleSheetQuadrone` (`VehicleSheet.svelte`).
  */
-export function TidyVehicleSheet({
+export function TidyVehicleSheet(props: TidyVehicleSheetProps) {
+  const { scope } = useTidySettingsStore();
+  const key = JSON.stringify([scope?.campaignId, scope?.playerId, props.vehicle.id, props.isGm ?? false]);
+  return <VehicleSheetInstance key={key} {...props} />;
+}
+
+function VehicleSheetInstance({
   vehicle,
   isGm = false,
   onSwitchMemberRole,

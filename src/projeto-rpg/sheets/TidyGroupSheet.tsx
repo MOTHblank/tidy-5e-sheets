@@ -8,6 +8,7 @@ import { GroupMemberHpTooltip } from '../tooltips/QuadroneTooltips';
 import { TidyTooltip } from '../tooltips/TooltipPortal';
 import type { TidyTheme } from '../types';
 import { SheetWindow } from './SheetWindow';
+import { useTidySettingsStore } from '../settings/store';
 
 export interface TidyGroupSheetProps {
   group: TidyGroupSheetData;
@@ -24,7 +25,13 @@ type GroupTabId = 'members' | 'inventory' | 'bastions' | 'description' | (string
  * React port of `Tidy5eGroupSheetQuadrone` (`GroupSheet.svelte`).
  * Supports party-wide Short/Long Rest via `api.adapter.startGroupRest(...)`.
  */
-export function TidyGroupSheet({
+export function TidyGroupSheet(props: TidyGroupSheetProps) {
+  const { scope } = useTidySettingsStore();
+  const key = JSON.stringify([scope?.campaignId, scope?.playerId, props.group.id, props.isGm ?? false]);
+  return <GroupSheetInstance key={key} {...props} />;
+}
+
+function GroupSheetInstance({
   group,
   isGm = false,
   onOpenMember,
@@ -49,8 +56,8 @@ export function TidyGroupSheet({
   const activeCustomTab = customTabs.find((t) => t.id === activeTab);
 
   const triggerPartyRest = (kind: 'short' | 'long'): void => {
-    if (characterIds.length === 0) return;
-    void api.adapter.startGroupRest(characterIds, kind).then(setErrorBanner);
+    if (!isGm || characterIds.length === 0) return;
+    void api.adapter.startGroupRest(characterIds, kind).then(setErrorBanner, (error: unknown) => setErrorBanner(error instanceof Error ? error.message : String(error)));
   };
 
   return (

@@ -6,6 +6,7 @@ import type { TidyFactionSheetData } from '../host-api';
 import { useTidyTheme } from '../theme/engine';
 import type { TidyTheme } from '../types';
 import { SheetWindow } from './SheetWindow';
+import { useTidySettingsStore } from '../settings/store';
 
 export interface TidyFactionSheetProps {
   faction: TidyFactionSheetData;
@@ -21,7 +22,13 @@ type FactionTabId = 'members' | 'description' | (string & {});
 /**
  * React port of `Tidy5eFactionSheetQuadrone` (`FactionSheet.svelte`).
  */
-export function TidyFactionSheet({
+export function TidyFactionSheet(props: TidyFactionSheetProps) {
+  const { scope } = useTidySettingsStore();
+  const key = JSON.stringify([scope?.campaignId, scope?.playerId, props.faction.id, props.isGm ?? false]);
+  return <FactionSheetInstance key={key} {...props} />;
+}
+
+function FactionSheetInstance({
   faction,
   isGm = false,
   onOpenMember,
