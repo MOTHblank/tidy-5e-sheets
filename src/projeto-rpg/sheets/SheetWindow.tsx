@@ -1,6 +1,7 @@
 import { type ReactNode, useRef } from 'react';
 import '../../css/foundry-bridge.css';
 import { useSheetEscape } from './window-escape';
+import { invokeExtension } from '../components/ExtensionBoundary';
 import type { ProjetoRpgHeaderControl } from '../ProjetoRpgTidyApi';
 import { TidyContextMenuBoundary } from '../context-menu/FloatingContextMenu';
 import type { TidyTheme } from '../types';
@@ -89,7 +90,7 @@ export function SheetWindow({
                 title={control.label}
                 aria-label={control.label}
                 onClick={() => {
-                  control.onClick(controlContext);
+                  invokeExtension(control.id, control.onClick, controlContext);
                 }}
               >
                 <i className={control.icon} />
