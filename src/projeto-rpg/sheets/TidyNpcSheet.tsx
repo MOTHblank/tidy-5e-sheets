@@ -43,6 +43,17 @@ export interface TidyNpcSheetProps {
   canControlToken?: boolean;
   /** Host-owned persistent inventory; statblock gear remains a separate reference. */
   inventoryPanel?: ReactNode;
+  /** Current token defenses, derived by the host from visible state; never used to mutate the statblock. */
+  effectiveDefenses?: {
+    baseAc: number;
+    ac: number;
+    resistances: readonly string[];
+    immunities: readonly string[];
+    conditionImmunities: readonly string[];
+    vulnerabilities: readonly string[];
+    reminders: readonly string[];
+  };
+  effectiveDefensesStatus?: 'loading' | 'unavailable';
   floating?: boolean;
   onClose: () => void;
   api?: ProjetoRpgTidyApi;
@@ -109,6 +120,8 @@ function NpcSheetInstance({
   isGm = false,
   canControlToken = isGm,
   inventoryPanel,
+  effectiveDefenses,
+  effectiveDefensesStatus,
   floating = false,
   onClose,
   api = tidy5eProjetoRpgApi,
@@ -164,7 +177,8 @@ function NpcSheetInstance({
   const gearRows = npcGearRows(creature?.gear ?? [], gearSearch, gearSort);
   const abilityLayout = useCharacterAbilityLayout(headerRef, ABILITIES.length, creature !== null);
   const spells = loadedBlock?.spells ?? [];
-  const defenses = loadedBlock?.defenses;
+  const defenses = effectiveDefenses ? { ...loadedBlock?.defenses, ...effectiveDefenses } : loadedBlock?.defenses;
+  const armorClass = effectiveDefenses?.ac ?? creature?.ac;
   const tokenId = token?.id;
   const uses = token?.uses ?? { spent: {}, lair: false };
   const conditions = token?.conditions ?? { active: [], exhaustion: 0 };
@@ -410,9 +424,9 @@ function NpcSheetInstance({
                 <div className={`abilities-container${abilityLayout ? ` ${abilityLayout}` : ''}`}>
                   <div className="abilities-container-inner">
                     <div className="ac-container flexcol">
-                      <div className="shield" title="Classe de Armadura">
-                        <span className="ac-value color-text-default">{creature.ac}</span>
-                        <span className="ac-label font-label-medium color-text-gold">CA</span>
+                      <div className="shield" title={effectiveDefenses ? `CA efetiva: ${effectiveDefenses.ac} · CA do bloco: ${effectiveDefenses.baseAc}` : "Classe de Armadura do bloco"}>
+                        <span className="ac-value color-text-default">{armorClass}</span>
+                        <span className="ac-label font-label-medium color-text-gold">{effectiveDefenses ? "CA efetiva" : "CA"}</span>
                       </div>
                       <div className="ability-labels flexcol">
                         <span className="label font-label-medium color-text-gold">Valor</span>
@@ -708,6 +722,20 @@ function NpcSheetInstance({
                     </div>
                   )}
 
+                  {effectiveDefensesStatus && <p className="font-default-small color-text-lighter" role="status">{effectiveDefensesStatus === 'loading' ? 'Atualizando defesas do token…' : 'Defesas efetivas indisponíveis; valores do bloco.'}</p>}
+                  {effectiveDefenses && <div className="list-entry">
+                    <h4 className="font-weight-label">Defesas efetivas</h4>
+                    <p className="font-default-small color-text-lighter">CA do bloco: {effectiveDefenses.baseAc} · CA efetiva: {effectiveDefenses.ac}. Modificadores situacionais dependem do ataque.</p>
+                    {effectiveDefenses.reminders.length > 0 && <ul>{effectiveDefenses.reminders.map((note, index) => <li key={index}>{note}</li>)}</ul>}
+                  </div>}
+                  {defenses?.vulnerabilities && defenses.vulnerabilities.length > 0 && (
+                    <div className="list-entry">
+                      <h4 className="font-weight-label">Vulnerabilidades</h4>
+                      <ul className="pills">
+                        {defenses.vulnerabilities.map((value, index) => <li key={index} className="pill pill-medium trait-pill"><span className="label font-label-medium">{value}</span></li>)}
+                      </ul>
+                    </div>
+                  )}
                   {defenses?.resistances && defenses.resistances.length > 0 && (
                     <div className="list-entry">
                       <h4 className="font-weight-label">Resistências</h4>
