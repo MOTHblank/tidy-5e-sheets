@@ -41,6 +41,8 @@ export interface TidyNpcSheetProps {
   block?: MonsterBlockView | null;
   isGm?: boolean;
   canControlToken?: boolean;
+  /** Host-owned persistent inventory; statblock gear remains a separate reference. */
+  inventoryPanel?: ReactNode;
   floating?: boolean;
   onClose: () => void;
   api?: ProjetoRpgTidyApi;
@@ -106,6 +108,7 @@ function NpcSheetInstance({
   block: providedBlock,
   isGm = false,
   canControlToken = isGm,
+  inventoryPanel,
   floating = false,
   onClose,
   api = tidy5eProjetoRpgApi,
@@ -819,10 +822,11 @@ function NpcSheetInstance({
                       </select>
                     </div>
                     <div className="tab-content">
+                      {inventoryPanel != null && <div className="tidy5e-embedded-panel">{inventoryPanel}</div>}
                       <section className="tidy-table">
                         <header className="tidy-table-header-row theme-dark">
                           <div className="tidy-table-header-cell header-label-cell primary">
-                            <h3>Equipamento</h3>
+                            <h3>{inventoryPanel != null ? 'Equipamento do bloco (referência)' : 'Equipamento'}</h3>
                             <span className="table-header-count">{gearRows.length}/{creature.gear?.length ?? 0}</span>
                           </div>
                         </header>
