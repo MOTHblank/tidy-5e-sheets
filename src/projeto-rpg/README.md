@@ -53,3 +53,5 @@ This directory adapts **Tidy 5e Sheets (Quadrone)** for [projeto_rpg](https://gi
 - Protocol 117: world settings optionally accepts `preferenceSync` for explicit, revision-aware save/load of an allowlist of visual preferences per campaign/player. No automatic publishing or rules/authority settings.
 
 - Protocols 118–119: optional host-calculated movement-only encumbrance penalty (displayed in the load bar); GM-only saved encounter management and loot via `managementPanel` and `lootPanel`. Secondary sheets support floating mode. Private factions are filtered by the host, not the UI. Encounter combat remains live and authoritative.
+
+- **Item definition editors**: editable hosts can opt in using `canEdit` and `onChange`. The unlocked item sheet supports creating, editing, duplicating and removing activity and advancement display records, including basic validation and stale-entry detection. These records are not executable rules definitions; host validation, persistence and rule translation remain the host's responsibility. Inventory instance inspection in `projeto_rpg` remains read-only for definitions.
