@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from 'react';
 import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
-import { useTidyContextMenu } from '../context-menu/FloatingContextMenu';
+import { TidyContextMenuProvider, useTidyContextMenu } from '../context-menu/FloatingContextMenu';
 import { buildGroupMemberContextMenu } from '../context-menu/builders';
 import type { TidyFactionSheetData } from '../host-api';
 import { useTidyTheme } from '../theme/engine';
@@ -25,7 +25,7 @@ type FactionTabId = 'members' | 'description' | (string & {});
 export function TidyFactionSheet(props: TidyFactionSheetProps) {
   const { scope } = useTidySettingsStore();
   const key = JSON.stringify([scope?.campaignId, scope?.playerId, props.faction.id, props.isGm ?? false]);
-  return <FactionSheetInstance key={key} {...props} />;
+  return <TidyContextMenuProvider key={key}><FactionSheetInstance {...props} /></TidyContextMenuProvider>;
 }
 
 function FactionSheetInstance({
