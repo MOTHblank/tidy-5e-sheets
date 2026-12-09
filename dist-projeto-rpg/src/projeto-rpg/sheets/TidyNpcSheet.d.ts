@@ -1,3 +1,4 @@
+import { type ReactNode } from 'react';
 import { type ProjetoRpgTidyApi } from '../ProjetoRpgTidyApi';
 import { type PersistenceScope } from '../persistence-scope';
 import type { MonsterBlockView, SessionToken } from '../host-api';
@@ -10,6 +11,8 @@ export interface TidyNpcSheetProps {
     block?: MonsterBlockView | null;
     isGm?: boolean;
     canControlToken?: boolean;
+    /** Host-owned persistent inventory; statblock gear remains a separate reference. */
+    inventoryPanel?: ReactNode;
     floating?: boolean;
     onClose: () => void;
     api?: ProjetoRpgTidyApi;
