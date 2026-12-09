@@ -1,4 +1,5 @@
 import { GameIcon } from '../components/GameIcon';
+import { FavoriteAction, ItemsActionBar, TidyItemRow, TidyItemTable, matchesItem, sortItems, useItemTableControls, type ItemTableControls, type ItemColumn } from '../components/TidyItemTable';
 import { useState } from 'react';
 import { EncumbranceBar, formatWeight } from '../components/EncumbranceBar';
 import { CompendiumBrowser } from '../components/CompendiumBrowser';
@@ -29,63 +30,28 @@ const canEquip = (line: InventoryLine): boolean =>
 
 export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
   const { character, sheet, canEdit, actions, slots } = ctx;
-  const canDrag = canEdit && slots.inventoryContainers !== undefined && ctx.view.state.combat === null && !character.form;
-  const [search, setSearch] = useState('');
-  const [inspectingId, setInspectingId] = useState<string | null>(null);
-  const inspectedItem = ctx.sheet.inventory.find((line) => line.instanceId === inspectingId);
+  const controls = useItemTableControls();
   const [showAddDrawer, setShowAddDrawer] = useState(false);
-  const [usingId, setUsingId] = useState<string | null>(null);
-  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
+  const [filter, setFilter] = useState<'all' | 'equipped' | 'attuned'>('all');
 
   const savedCurrency = character.inventory.currency;
   const [currencyDraft, setCurrencyDraft] = useState<ContainerCurrencyDraft | null>(null);
 
-  const query = search.trim().toLowerCase();
-  const filtered = sheet.inventory.filter(
-    (line) => query === '' || line.name.toLowerCase().includes(query),
-  );
+  const sections = inventorySections(ctx, controls, sheet.inventory.filter(line => filter === 'all' || line[filter]));
 
   const attunedCount = sheet.attunement.used;
   const attunementMax = sheet.attunement.limit;
 
-  const toggleGroup = (kind: string): void => {
-    setCollapsed((prev) => {
-      const next = new Set(prev);
-      if (next.has(kind)) next.delete(kind);
-      else next.add(kind);
-      return next;
-    });
-  };
 
   return (
     <div className="tidy-tab inventory active" role="region" aria-label="Inventário" data-tab="inventory">
-      {/* Inventory Action Bar */}
-      <div className="action-bar flexrow" style={{ gap: '0.5rem' }}>
-        <div className="search-container flex1">
-          <i className="fas fa-search" />
-          <input
-            type="search"
-            className="search uninput"
-            placeholder="Filtrar inventário…"
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-            }}
-          />
+      <ItemsActionBar controls={controls} sectionKeys={sections.map(section => section.key)} placeholder="Filtrar inventário…">
+        <div className="button-group hide-under-400" role="group" aria-label="Filtros de inventário">
+          <button type="button" className={`button button-secondary button-toggle${filter === 'equipped' ? ' active' : ''}`} aria-pressed={filter === 'equipped'} onClick={() => setFilter(value => value === 'equipped' ? 'all' : 'equipped')}>Equipados</button>
+          <button type="button" className={`button button-secondary button-toggle${filter === 'attuned' ? ' active' : ''}`} aria-pressed={filter === 'attuned'} onClick={() => setFilter(value => value === 'attuned' ? 'all' : 'attuned')}>Sintonizados</button>
         </div>
-        {canEdit && (
-          <button
-            type="button"
-            className={`button button-small ${showAddDrawer ? 'button-primary' : 'button-secondary'}`}
-            onClick={() => {
-              setShowAddDrawer((v) => !v);
-            }}
-          >
-            <i className={`fas fa-${showAddDrawer ? 'times' : 'plus'}`} />{' '}
-            {showAddDrawer ? 'Fechar compêndio' : 'Adicionar item'}
-          </button>
-        )}
-      </div>
+        {canEdit && <button type="button" className="button button-icon-only button-secondary" aria-label="Adicionar item do compêndio" aria-expanded={showAddDrawer} onClick={() => setShowAddDrawer(value => !value)}><i className="fas fa-book-atlas" /></button>}
+      </ItemsActionBar>
 
       <div className="tab-content">
         {/* Full projeto_rpg Compendium Add-Item Drawer */}
@@ -99,96 +65,118 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
         {!(showAddDrawer && canEdit && slots.inventoryDrawer) && (slots.inventoryContainers ? slots.inventoryContainers({ ctx }) : <ContainerSummary ctx={ctx} />)}
 
         <div className="tidy-table-container">
-          {filtered.length === 0 ? (
-            <div className="empty-state-container" style={{ padding: '1rem' }}>
-              <span className="color-text-lighter font-default-medium">
-                {sheet.inventory.length === 0
-                  ? 'O inventário está vazio. Use "Adicionar item" para buscar no compêndio.'
-                  : 'Nenhum item corresponde à busca.'}
+          {sections.length ? <InventoryTables ctx={ctx} controls={controls} sections={sections} /> : <div className="empty-state-container">{sheet.inventory.length === 0 ? 'O inventário está vazio. Use Adicionar item para buscar no compêndio.' : 'Nenhum item corresponde à busca.'}</div>}
+        </div>
+      </div>
+
+      {/* Pinned Inventory Footer: Attunement Tracker + Currency Bar */}
+      <div className="sheet-footer flexrow inventory-footer footer-pinned">
+        <div className="footer-content-left flexrow flexshrink">
+          <div
+            className={`attunement-tracker flexshrink pill pill-medium${attunedCount > 0 ? ' attuned' : ''}${attunedCount > attunementMax ? ' overattuned' : ''}`}
+            title="Itens sintonizados"
+          >
+            <i className={`fa-sun ${attunedCount > 0 ? 'fas highlighted color-icon-theme-highlight' : 'far color-text-lighter'}`} />
+            <span className="value font-data-medium">{attunedCount}</span>
+            <span className="separator">/</span>
+            <span className="max font-label-medium">{attunementMax}</span>
+            <span className="font-label-medium color-text-lighter">Sinton.</span>
+          </div>
+        </div>
+
+        <div className="currency-container flexrow flex1">
+          {CURRENCIES.map(({ key, abbr, label }) => (
+            <label key={key} className="input-group" title={label}>
+              <GameIcon name="coin" className={`currency ${key}`} />
+              <input
+                type="text"
+                inputMode="numeric"
+                className={`currency-item uninput currency-${key}`}
+                value={currencyDraft?.key === key ? currencyDraft.text : savedCurrency[key]}
+                disabled={!canEdit}
+                onChange={(e) => {
+                  const text = e.target.value;
+                  if (!/^\d*$/.test(text)) return;
+                  setCurrencyDraft((prev) => ({ key, text, original: prev?.key === key ? prev.original : savedCurrency[key] }));
+                }}
+                onBlur={() => {
+                  setCurrencyDraft(null);
+                  if (!canEdit || currencyDraft?.key !== key) return;
+                  const updated = resolveContainerCurrencyEdit(savedCurrency, currencyDraft);
+                  if (updated) void actions.updateCurrency(updated);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.currentTarget.blur();
+                  }
+                }}
+              />
+              <span className={`denomination ${key}`} data-denom={key}>
+                {abbr}
               </span>
-            </div>
-          ) : (
-            KIND_GROUPS.map(({ kind, label, icon }) => {
-              const items = filtered.filter((i) => kind === 'other'
-                ? !KIND_GROUPS.some((group) => group.kind !== 'other' && group.kind === i.kind)
-                : i.kind === kind);
-              if (items.length === 0) return null;
-              const isOpen = !collapsed.has(kind);
+            </label>
+          ))}
+        </div>
 
-              return (
-                <section key={kind} className="tidy-table" data-tidy-section-key={kind}>
-                  <header className="tidy-table-header-row toggleable theme-dark">
-                    <div className="tidy-table-header-cell header-label-cell primary">
-                      <button
-                        type="button"
-                        className={`button button-borderless button-icon-only expand-button${isOpen ? ' expanded' : ''}`}
-                        aria-expanded={isOpen}
-                        aria-label={`${isOpen ? 'Recolher' : 'Expandir'} ${label}`}
-                        onClick={() => toggleGroup(kind)}
-                      >
-                        <i className="fas fa-angle-right" />
-                      </button>
-                      <i className={icon} aria-hidden="true" />
-                      <h3>{label}</h3>
-                      <span className="table-header-count">{items.length}</span>
-                    </div>
-                    <div className="tidy-table-header-cell inventory-value-column">
-                      Qtd
-                    </div>
-                    {sheet.inventoryLoad && <div className="tidy-table-header-cell inventory-value-column">Peso (lb)</div>}
-                    <div className="tidy-table-header-cell header-cell-actions inventory-controls-column">
-                      Controles
-                    </div>
-                  </header>
+        {canEdit && (
+          <div className="footer-content-right flexrow flexshrink">
+            <button
+              type="button"
+              aria-label="Adicionar item"
+              title="Adicionar item do compêndio"
+              className="button button-icon-only button-primary item-create flexshrink"
+              onClick={() => {
+                setShowAddDrawer((v) => !v);
+              }}
+            >
+              <i className="fas fa-plus" />
+            </button>
+          </div>
+        )}
+      </div>
 
-                  {isOpen && (
-                    <div className="item-table-body" role="list">
-                      {items.map((line) => {
-                        const favKey = `item:${line.instanceId}`;
-                        const isFav = ctx.favorites.has(favKey);
+    </div>
+  );
+}
 
-                        return (
-                          <div key={line.instanceId} role="listitem" className="inventory-entry">
-                            <div className={`tidy-table-row inventory-row${line.equipped ? ' equipped' : ''}`}>
-                              <div className="tidy-table-cell primary item-label inventory-name-cell">
-                                <button
-                                  type="button"
-                                  className="button button-borderless button-icon-only"
-                                  title={isFav ? 'Remover dos favoritos' : 'Fixar nos favoritos'}
-                                  onClick={() => {
-                                    ctx.toggleFavorite(favKey);
-                                  }}
-                                >
-                                  <i className={`${isFav ? 'fas color-text-gold' : 'far color-text-lightest'} fa-star`} />
-                                </button>
-                                {slots.inventoryItemSheet ? (
-                                  <button type="button" className="button button-borderless font-label-medium cell-name inventory-name" title="Abrir ficha do item; arraste para um recipiente" draggable={canDrag && !line.equipped && !line.attuned && sheet.pactWeapon?.instanceId !== line.instanceId} onDragStart={(event) => {
-                                    if (!canDrag || line.equipped || line.attuned || sheet.pactWeapon?.instanceId === line.instanceId) { event.preventDefault(); return; }
-                                    event.dataTransfer.effectAllowed = 'move';
-                                    event.dataTransfer.setData('application/x-projeto-rpg-inventory', JSON.stringify({ characterId: character.id, instanceId: line.instanceId, sourceId: null, quantity: line.quantity, kind: 'item' }));
-                                  }} onClick={() => setInspectingId(line.instanceId)}>
-                                    {line.name}{line.scroll?.spell != null && `: ${line.scroll.spell}`}
-                                  </button>
-                                ) : (
-                                  <span className="font-label-medium color-text-default cell-name inventory-name">
-                                    {line.name}{line.scroll?.spell != null && `: ${line.scroll.spell}`}
-                                  </span>
-                                )}
-                                {line.scroll?.problem !== undefined && (
-                                  <span className="pill pill-small">{line.scroll.problem}</span>
-                                )}
-                                {line.scroll?.checkDc !== undefined && (
-                                  <span className="font-default-small color-text-lighter">teste CD {line.scroll.checkDc}</span>
-                                )}
-                                {line.equipped && (
-                                  <span className="pill pill-small color-text-gold">Equipado</span>
-                                )}
-                                {line.attuned && (
-                                  <span className="pill pill-small color-text-gold">Sintonizado</span>
-                                )}
-                              </div>
+/** Native InventoryTable sections; keep host-specific item types and unknowns. */
+export function inventorySections(ctx: TidyCharacterContext, controls: ItemTableControls, source: readonly InventoryLine[] = ctx.sheet.inventory) {
+  const filtered = source.filter(line => matchesItem(controls.search, line.name));
+  return KIND_GROUPS.map(({kind,label}) => ({
+    key: 'inventory:' + kind, title: label,
+    rows: sortItems(filtered.filter(line => kind === 'other' ? !KIND_GROUPS.some(group => group.kind !== 'other' && group.kind === line.kind) : line.kind === kind), controls.sort, line => line.name),
+  })).filter(section => section.rows.length);
+}
 
-                              <div className="tidy-table-cell inventory-value-column inventory-quantity">
+export function InventoryTables({ ctx, controls, sections }: { ctx: TidyCharacterContext; controls: ItemTableControls; sections: ReturnType<typeof inventorySections> }) {
+  const { character, sheet, canEdit, actions, slots } = ctx;
+  const canDrag = canEdit && slots.inventoryContainers !== undefined && ctx.view.state.combat === null && !character.form;
+  const [inspectingId, setInspectingId] = useState<string | null>(null);
+  const inspectedItem = sheet.inventory.find(line => line.instanceId === inspectingId);
+  const [usingId, setUsingId] = useState<string | null>(null);
+  const columns: ItemColumn[] = [{ key: 'quantity', label: 'Qtd', widthRems: 5, priority: 2 }];
+  if (sheet.inventoryLoad) columns.push({ key: 'weight', label: 'Peso (lb)', widthRems: 5, priority: 1 });
+  return <>
+    {sections.map(section => {
+      // Reserve space for the actual maximum number of visible row actions.
+      const actionWidth = Math.max(...section.rows.map(line => 1 + Number(canEdit) * (1 + Number(line.scroll?.spell != null) + Number(line.use !== undefined && slots.itemUseForm !== undefined) + Number(canEquip(line)) + Number(line.requiresAttunement)))) * 1.75;
+      return <TidyItemTable key={section.key} sectionKey={section.key} title={section.title} rows={section.rows} columns={columns} actionWidthRems={actionWidth} controls={controls}
+        renderRow={(line, visible) => {
+          const favKey = 'item:' + line.instanceId;
+          const draggable = canDrag && !line.equipped && !line.attuned && sheet.pactWeapon?.instanceId !== line.instanceId;
+          const inspect = slots.inventoryItemSheet ? () => setInspectingId(line.instanceId) : undefined;
+          const use = canEdit && line.scroll?.spell != null ? () => { void actions.readItem(line.instanceId); } :
+            canEdit && line.use !== undefined && slots.itemUseForm ? () => setUsingId(value => value === line.instanceId ? null : line.instanceId) : undefined;
+          const name = line.name + (line.scroll?.spell != null ? ': ' + line.scroll.spell : '');
+          const subtitle = [line.scroll?.problem, line.scroll?.checkDc === undefined ? undefined : 'teste CD ' + line.scroll.checkDc].filter(Boolean).join(' · ');
+          return <TidyItemRow key={line.instanceId} id={line.instanceId} kind={line.kind ?? 'other'} name={name} icon={line.kind ?? 'other'}
+            subtitle={subtitle} equipped={line.equipped} onUse={use} onExpand={inspect} expanded={usingId === line.instanceId}
+            onDragStart={draggable && inspect ? event => {
+              event.dataTransfer.effectAllowed = 'move';
+              event.dataTransfer.setData('application/x-projeto-rpg-inventory', JSON.stringify({ characterId: character.id, instanceId: line.instanceId, sourceId: null, quantity: line.quantity, kind: 'item' }));
+            } : undefined}
+            state={line.requiresAttunement ? <i title={line.attuned ? 'Sintonizado' : 'Não sintonizado'} className={`item-state-indicator ${line.attuned ? 'fas fa-sun color-icon-theme-highlight highlighted' : 'far fa-sun color-text-lightest'}`} /> : line.equipped ? <i className="fa-solid fa-hand-fist equip-icon color-text-lightest item-state-indicator" title="Equipado" /> : undefined}
+            columns={visible} actionWidthRems={actionWidth} cell={key => key === 'quantity' ? <>
                                 {canEdit && (
                                   <button
                                     type="button"
@@ -215,10 +203,8 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
                                     <i className="fas fa-plus" />
                                   </button>
                                 )}
-                              </div>
-
-                              {sheet.inventoryLoad && <div className="tidy-table-cell font-data-small inventory-value-column" title={line.unitWeight === undefined ? 'Peso não informado' : `${formatWeight(line.unitWeight)} lb por unidade`}>{line.totalWeight === undefined ? '—' : formatWeight(line.totalWeight)}</div>}
-                              <div className="tidy-table-cell tidy-table-actions inventory-controls-column">
+            </> : <span className="font-data-small" title={line.unitWeight === undefined ? 'Peso não informado' : `${formatWeight(line.unitWeight)} lb por unidade`}>{line.totalWeight === undefined ? '—' : formatWeight(line.totalWeight)}</span>}
+            actions={<><FavoriteAction active={ctx.favorites.has(favKey)} toggle={() => ctx.toggleFavorite(favKey)} />
                                 {canEdit && line.scroll?.spell != null && (
                                   <button
                                     type="button"
@@ -288,9 +274,8 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
                                     <i className="fas fa-trash color-text-lighter" />
                                   </button>
                                 )}
-                              </div>
-                            </div>
-
+            </>}
+            afterRow={<>
                             {/* Charges, Item Spells & Item Use controls when applicable */}
                             {canEdit &&
                               (((line.charges !== undefined || line.spells !== undefined) &&
@@ -312,84 +297,9 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
                                     })}
                                 </div>
                               )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </section>
-              );
-            })
-          )}
-        </div>
-      </div>
-
-      {/* Pinned Inventory Footer: Attunement Tracker + Currency Bar */}
-      <div className="sheet-footer flexrow inventory-footer footer-pinned">
-        <div className="footer-content-left flexrow flexshrink">
-          <div
-            className={`attunement-tracker flexshrink pill pill-medium${attunedCount > 0 ? ' attuned' : ''}${attunedCount > attunementMax ? ' overattuned' : ''}`}
-            title="Itens sintonizados"
-          >
-            <i className={`fa-sun ${attunedCount > 0 ? 'fas highlighted color-icon-theme-highlight' : 'far color-text-lighter'}`} />
-            <span className="value font-data-medium">{attunedCount}</span>
-            <span className="separator">/</span>
-            <span className="max font-label-medium">{attunementMax}</span>
-            <span className="font-label-medium color-text-lighter">Sinton.</span>
-          </div>
-        </div>
-
-        <div className="currency-container flexrow flex1">
-          {CURRENCIES.map(({ key, abbr, label }) => (
-            <label key={key} className="input-group" title={label}>
-              <GameIcon name="coin" className={`currency ${key}`} />
-              <input
-                type="text"
-                inputMode="numeric"
-                className={`currency-item uninput currency-${key}`}
-                value={currencyDraft?.key === key ? currencyDraft.text : savedCurrency[key]}
-                disabled={!canEdit}
-                onChange={(e) => {
-                  const text = e.target.value;
-                  if (!/^\d*$/.test(text)) return;
-                  setCurrencyDraft((prev) => ({ key, text, original: prev?.key === key ? prev.original : savedCurrency[key] }));
-                }}
-                onBlur={() => {
-                  setCurrencyDraft(null);
-                  if (!canEdit || currencyDraft?.key !== key) return;
-                  const updated = resolveContainerCurrencyEdit(savedCurrency, currencyDraft);
-                  if (updated) void actions.updateCurrency(updated);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.currentTarget.blur();
-                  }
-                }}
-              />
-              <span className={`denomination ${key}`} data-denom={key}>
-                {abbr}
-              </span>
-            </label>
-          ))}
-        </div>
-
-        {canEdit && (
-          <div className="footer-content-right flexrow flexshrink">
-            <button
-              type="button"
-              aria-label="Adicionar item"
-              title="Adicionar item do compêndio"
-              className="button button-icon-only button-primary item-create flexshrink"
-              onClick={() => {
-                setShowAddDrawer((v) => !v);
-              }}
-            >
-              <i className="fas fa-plus" />
-            </button>
-          </div>
-        )}
-      </div>
+            </>} />;
+        }} />;
+    })}
       {inspectedItem && slots.inventoryItemSheet?.({ ctx, line: inspectedItem, onClose: () => setInspectingId(null) })}
-    </div>
-  );
+  </>;
 }

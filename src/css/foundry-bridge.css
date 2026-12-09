@@ -1480,3 +1480,13 @@
   width: 100%;
   height: 100%;
 }
+
+/* Native table artwork uses an image/custom element; the standalone glyph
+ * is inline SVG to satisfy Electron CSP. Apply the same hover transition. */
+.tidy5e-sheet .tidy-table-row-use-button > svg.tidy-game-icon {
+  width: var(--t5e-icon-size-7x);
+  height: var(--t5e-icon-size-7x);
+  padding: var(--t5e-size-1x);
+  transition: opacity var(--t5e-transition-default);
+}
+.tidy5e-sheet .tidy-table-row-use-button:not(:disabled):is(:hover, :focus-visible) > svg.tidy-game-icon { opacity: 0; }

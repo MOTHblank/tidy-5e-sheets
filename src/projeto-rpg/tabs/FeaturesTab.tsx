@@ -1,58 +1,50 @@
 import { useState } from 'react';
 import { humanizeId } from '../labels';
+import { FavoriteAction, ItemsActionBar, TidyItemRow, TidyItemTable, matchesItem, sortItems, useItemTableControls, type ItemTableControls } from '../components/TidyItemTable';
 import type { TidyCharacterContext } from '../types';
-
+type Feature = TidyCharacterContext['sheet']['features'][number];
+export function featureSections(ctx: TidyCharacterContext, controls: ItemTableControls) {
+  const grouped = new Map<string, { key: string; title: string; rows: Feature[] }>();
+  for (const entry of ctx.sheet.features) {
+    if (!matchesItem(controls.search, entry.feature.name, entry.source.name)) continue;
+    const key = 'feature:' + entry.source.id;
+    const section = grouped.get(key) ?? { key, title: entry.source.name, rows: [] };
+    section.rows.push(entry);
+    grouped.set(key, section);
+  }
+  const priority = ctx.sheet.classes.flatMap(entry => entry.subclassId ? [entry.classId, entry.subclassId] : [entry.classId]);
+  if (ctx.sheet.backgroundId) priority.push(ctx.sheet.backgroundId);
+  if (ctx.sheet.speciesId) priority.push(ctx.sheet.speciesId);
+  const rank = (key: string) => { const index = priority.indexOf(key.slice('feature:'.length)); return index < 0 ? Infinity : index; };
+  return [...grouped.values()].sort((a,b) => rank(a.key) - rank(b.key)).map(section => ({
+    ...section, rows: sortItems(section.rows, controls.sort, entry => entry.feature.name),
+  }));
+}
+export function FeatureTables({ ctx, controls, sections }: { ctx: TidyCharacterContext; controls: ItemTableControls; sections: ReturnType<typeof featureSections> }) {
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
+  return <>{sections.map(section => <TidyItemTable key={section.key} sectionKey={section.key} title={section.title} rows={section.rows}
+    controls={controls} actionWidthRems={3.5} renderRow={(entry) => {
+      const key = entry.source.id + ':' + entry.feature.id;
+      const favKey = 'feature:' + key;
+      const open = expanded.has(key);
+      const toggle = () => setExpanded(previous => { const next = new Set(previous); if (next.has(key)) next.delete(key); else next.add(key); return next; });
+      return <TidyItemRow key={key} id={key} kind="feat" name={entry.feature.name} icon="feature" subtitle={entry.source.name}
+        expanded={open} onExpand={toggle} actionWidthRems={3.5} summary={entry.feature.description}
+        actions={<>
+          <FavoriteAction active={ctx.favorites.has(favKey)} toggle={() => ctx.toggleFavorite(favKey)} />
+          <button type="button" className="button button-borderless button-icon-only" aria-label="Abrir descrição no painel de detalhes" onClick={() => ctx.setDetail({ title: entry.feature.name, text: entry.feature.description })}><i className="fas fa-circle-info" /></button>
+        </>} />;
+    }} />)}</>;
+}
 export function FeaturesTab({ ctx }: { ctx: TidyCharacterContext }) {
-  const { sheet, canEdit, setDetail, slots } = ctx;
-  const [search, setSearch] = useState('');
-  const [expandedKeys, setExpandedKeys] = useState<ReadonlySet<string>>(new Set());
-
-  const query = search.trim().toLowerCase();
+  const { sheet, canEdit, slots } = ctx;
+  const controls = useItemTableControls();
+  const sections = featureSections(ctx, controls);
   const pending = sheet.pending ?? [];
   const issues = sheet.issues ?? [];
-
-  // Group features by source name
-  const grouped = new Map<string, (typeof sheet.features)[number][]>();
-  for (const entry of sheet.features) {
-    if (
-      query !== '' &&
-      !entry.feature.name.toLowerCase().includes(query) &&
-      !entry.source.name.toLowerCase().includes(query)
-    ) {
-      continue;
-    }
-    const list = grouped.get(entry.source.name) ?? [];
-    list.push(entry);
-    grouped.set(entry.source.name, list);
-  }
-
-  const toggleExpand = (key: string): void => {
-    setExpandedKeys((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
-  };
-
-  return (
-    <div className="tidy-tab features active" data-tab="features">
-      <div className="action-bar">
-        <div className="search-container flex1">
-          <i className="fas fa-search" />
-          <input
-            type="search"
-            className="search uninput"
-            placeholder="Filtrar características e talentos…"
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-            }}
-          />
-        </div>
-      </div>
-
-      <div className="tab-content">
+  return <div className="tidy-tab features active" data-tab="features">
+    <ItemsActionBar controls={controls} sectionKeys={sections.map(section => section.key)} placeholder="Filtrar características e talentos…" />
+    <div className="tab-content">
         {/* Pending Choices & Issues */}
         {!canEdit && (pending.length > 0 || issues.length > 0) && (
           <div className="tidy5e-embedded-panel">
@@ -83,81 +75,10 @@ export function FeaturesTab({ ctx }: { ctx: TidyCharacterContext }) {
           </div>
         )}
 
-        {/* Features grouped by Source */}
-        <div className="tidy-table-container">
-          {grouped.size === 0 ? (
-            <div className="empty-state-container" style={{ padding: '1rem' }}>
-              <span className="color-text-lighter font-default-medium">
-                Nenhuma característica encontrada.
-              </span>
-            </div>
-          ) : (
-            [...grouped.entries()].map(([sourceName, items]) => (
-              <section key={sourceName} className="tidy-table">
-                <header className="tidy-table-header-row theme-dark">
-                  <div className="tidy-table-header-cell header-label-cell primary">
-                    <h3>{sourceName}</h3>
-                    <span className="table-header-count">{items.length}</span>
-                  </div>
-                </header>
-                <div className="item-table-body">
-                  {items.map((entry, idx) => {
-                    const key = `${entry.source.id}:${entry.feature.id}:${idx}`;
-                    const favKey = `feature:${entry.source.id}:${entry.feature.id}`;
-                    const isFav = ctx.favorites.has(favKey);
-                    const isOpen = expandedKeys.has(key);
 
-                    return (
-                      <div key={key} className="tidy-table-row-container">
-                        <div className={`tidy-table-row expandable feature-row${isOpen ? ' expanded' : ''}`}>
-                          <button
-                            type="button"
-                            className="button button-borderless button-icon-only"
-                            title={isFav ? 'Remover dos favoritos' : 'Fixar nos favoritos'}
-                            onClick={() => {
-                              ctx.toggleFavorite(favKey);
-                            }}
-                          >
-                            <i className={`${isFav ? 'fas color-text-gold' : 'far color-text-lightest'} fa-star`} />
-                          </button>
-                          <button
-                            type="button"
-                            className="tidy-table-cell primary item-label button-borderless feature-name"
-                            aria-expanded={isOpen}
-                            onClick={() => {
-                              toggleExpand(key);
-                            }}
-                          >
-                            <i className={`fas fa-chevron-${isOpen ? 'down' : 'right'} font-default-small color-text-lighter`} />
-                            <span className="cell-name font-label-medium color-text-default">{entry.feature.name}</span>
-                          </button>
-                          <button
-                            type="button"
-                            className="button button-borderless button-icon-only"
-                            title="Abrir descrição no painel de detalhes"
-                            onClick={() => {
-                              setDetail({ title: entry.feature.name, text: entry.feature.description });
-                            }}
-                          >
-                            <i className="fas fa-circle-info color-text-lighter" />
-                          </button>
-                        </div>
-                        {isOpen && (
-                          <p
-                            className="inline-content-view feature-description font-default-longform color-text-lighter"
-                          >
-                            {entry.feature.description}
-                          </p>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
-            ))
-          )}
-        </div>
+      <div className="tidy-table-container">
+        {sections.length ? <FeatureTables ctx={ctx} controls={controls} sections={sections} /> : <div className="features-empty empty-state-container">Nenhuma característica encontrada.</div>}
       </div>
     </div>
-  );
+  </div>;
 }
