@@ -136,6 +136,11 @@ export class FoundryBridgeAdapter {
     return this.dispatch({ kind: 'journal.remove', data: { characterId, entryId, expectedRevision } });
   }
 
+  /** Host-owned party management. The Host enforces permissions and revisions. */
+  mutateGroup(intent: Extract<ProjetoRpgIntent, { kind: 'group.create' | 'group.update' | 'group.remove' | 'group.transfer' | 'group.coins' | 'group.rest' }>): Promise<string | null> {
+    return this.dispatch(intent);
+  }
+
   openContainer(characterId: string, instanceId: string): Promise<string | null> {
     return this.dispatch({ kind: 'container.open', data: { characterId, instanceId } });
   }

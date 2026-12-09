@@ -1,4 +1,4 @@
-import { type CSSProperties, type ReactNode, useState } from 'react';
+import { type CSSProperties, type ReactNode, useRef, useState } from 'react';
 import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
 import { TidyContextMenuProvider, useTidyContextMenu } from '../context-menu/FloatingContextMenu';
 import { buildGroupMemberContextMenu } from '../context-menu/builders';
@@ -16,6 +16,11 @@ export interface TidyGroupSheetProps {
   isGm?: boolean;
   onOpenMember?: (memberId: string) => void;
   onRemoveMember?: (memberId: string) => void;
+  onGroupRest?: (kind: 'short' | 'long') => Promise<string | null>;
+  restDisabled?: boolean;
+  supportsBastions?: boolean;
+  memberPanel?: ReactNode;
+  inventoryPanel?: ReactNode;
   onClose: () => void;
   api?: ProjetoRpgTidyApi;
 }
@@ -37,12 +42,20 @@ function GroupSheetInstance({
   isGm = false,
   onOpenMember,
   onRemoveMember,
+  onGroupRest,
+  restDisabled = false,
+  supportsBastions = true,
+  memberPanel,
+  inventoryPanel,
   onClose,
   api = tidy5eProjetoRpgApi,
 }: TidyGroupSheetProps) {
   const [activeTab, setActiveTab] = useState<GroupTabId>('members');
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
+  const [restPending, setRestPending] = useState(false);
+  const restLock = useRef(false);
+  const visibleTab = activeTab === 'bastions' && !supportsBastions ? 'members' : activeTab;
   const { openMenu } = useTidyContextMenu();
   useTidyTheme({ id: group.id, documentName: 'Actor', type: 'group' });
 
@@ -56,9 +69,17 @@ function GroupSheetInstance({
     .filter((t) => extensionEnabled(t.id, t.enabled, sheetCtx));
   const activeCustomTab = customTabs.find((t) => t.id === activeTab);
 
-  const triggerPartyRest = (kind: 'short' | 'long'): void => {
-    if (!isGm || characterIds.length === 0) return;
-    void api.adapter.startGroupRest(characterIds, kind).then(setErrorBanner, (error: unknown) => setErrorBanner(error instanceof Error ? error.message : String(error)));
+  const triggerPartyRest = async (kind: 'short' | 'long'): Promise<void> => {
+    if (!isGm || characterIds.length === 0 || restDisabled || restLock.current) return;
+    if (!window.confirm(kind === 'short' ? 'Iniciar descanso curto do grupo?' : 'Iniciar descanso longo do grupo?')) return;
+    restLock.current = true;
+    setRestPending(true);
+    setErrorBanner(null);
+    try {
+      setErrorBanner(await (onGroupRest ? onGroupRest(kind) : api.adapter.startGroupRest(characterIds, kind)));
+    } catch (error) {
+      setErrorBanner(error instanceof Error ? error.message : String(error));
+    } finally { restLock.current = false; setRestPending(false); }
   };
 
   return (
@@ -94,8 +115,9 @@ function GroupSheetInstance({
                     className="button button-icon-only button-gold"
                     title="Descanso curto para todo o grupo"
                     aria-label="Descanso curto do grupo"
+                    disabled={restDisabled || restPending}
                     onClick={() => {
-                      triggerPartyRest('short');
+                      void triggerPartyRest('short');
                     }}
                   >
                     <i className="fas fa-utensils" />
@@ -105,8 +127,9 @@ function GroupSheetInstance({
                     className="button button-icon-only button-gold"
                     title="Descanso longo para todo o grupo"
                     aria-label="Descanso longo do grupo"
+                    disabled={restDisabled || restPending}
                     onClick={() => {
-                      triggerPartyRest('long');
+                      void triggerPartyRest('long');
                     }}
                   >
                     <i className="fas fa-campground" />
@@ -135,13 +158,13 @@ function GroupSheetInstance({
               { id: 'inventory', label: 'Inventário', icon: 'fas fa-box-open' },
               { id: 'bastions', label: 'Bastiões', icon: 'fas fa-chess-rook' },
               { id: 'description', label: 'Descrição', icon: 'fas fa-book-open' },
-            ].map((tab) => (
+            ].filter((tab) => tab.id !== 'bastions' || supportsBastions).map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 role="tab"
-                aria-selected={activeTab === tab.id}
-                className={`item${activeTab === tab.id ? ' active' : ''}`}
+                aria-selected={visibleTab === tab.id}
+                className={`item${visibleTab === tab.id ? ' active' : ''}`}
                 onClick={() => {
                   setActiveTab(tab.id);
                 }}
@@ -155,8 +178,8 @@ function GroupSheetInstance({
                 key={tab.id}
                 type="button"
                 role="tab"
-                aria-selected={activeTab === tab.id}
-                className={`item${activeTab === tab.id ? ' active' : ''}`}
+                aria-selected={visibleTab === tab.id}
+                className={`item${visibleTab === tab.id ? ' active' : ''}`}
                 onClick={() => {
                   setActiveTab(tab.id);
                 }}
@@ -172,7 +195,7 @@ function GroupSheetInstance({
       <div className="sheet-body">
         <div className="main-content">
           <div className="tidy-tab-contents">
-            {activeTab === 'members' && (
+            {visibleTab === 'members' && (
               <div className="tidy-tab active" data-tab="members">
                 <div className="tab-content">
                   <section className="tidy-table">
@@ -185,7 +208,7 @@ function GroupSheetInstance({
                           theme={theme}
                           content={
                             <GroupMemberHpTooltip
-                              members={group.members.map((m) => ({
+                              members={group.members.filter((m) => m.hpKnown !== false).map((m) => ({
                                 id: m.id,
                                 name: m.name,
                                 value: m.hp.value,
@@ -258,7 +281,7 @@ function GroupSheetInstance({
                                   style={{ '--bar-percentage': `${pct}%` } as CSSProperties}
                                 >
                                   <span className="label font-data-small">
-                                    {m.hp.value}/{m.hp.max}
+                                    {m.hpKnown === false ? '—' : `${m.hp.value}/${m.hp.max}`}
                                     {m.hp.temp ? ` (+${m.hp.temp})` : ''}
                                   </span>
                                 </div>
@@ -275,11 +298,12 @@ function GroupSheetInstance({
                       )}
                     </div>
                   </section>
+                  {memberPanel && <div className="tidy5e-embedded-panel">{memberPanel}</div>}
                 </div>
               </div>
             )}
 
-            {activeTab === 'inventory' && (
+            {visibleTab === 'inventory' && (
               <div className="tidy-tab active" data-tab="inventory">
                 <div className="tab-content">
                   <section className="tidy-table">
@@ -304,6 +328,7 @@ function GroupSheetInstance({
                       )}
                     </div>
                   </section>
+                  {inventoryPanel && <div className="tidy5e-embedded-panel">{inventoryPanel}</div>}
                 </div>
                 <div className="sheet-footer flexrow inventory-footer footer-pinned" style={{ padding: '0.4rem 1rem', gap: '0.75rem' }}>
                   <span className="font-label-medium color-text-gold">Tesouro:</span>
@@ -316,7 +341,7 @@ function GroupSheetInstance({
               </div>
             )}
 
-            {activeTab === 'bastions' && (
+            {visibleTab === 'bastions' && (
               <div className="tidy-tab active" data-tab="bastions">
                 <div className="tab-content">
                   {!group.bastions || group.bastions.length === 0 ? (
@@ -351,7 +376,7 @@ function GroupSheetInstance({
               </div>
             )}
 
-            {activeTab === 'description' && (
+            {visibleTab === 'description' && (
               <div className="tidy-tab active" data-tab="description">
                 <div className="tab-content">
                   <p className="font-default-longform color-text-default" style={{ whiteSpace: 'pre-wrap' }}>

@@ -523,6 +523,7 @@ export interface TidyGroupMember {
   image?: string | null;
   subtitle?: string;
   hp: { value: number; max: number; temp?: number };
+  hpKnown?: boolean;
   ac?: number;
   passivePerception?: number;
   passiveInvestigation?: number;
@@ -683,6 +684,12 @@ export type ProjetoRpgIntent =
   | { kind: 'container.move'; data: { characterId: string; containerId: string; destinationId: InventoryLocation } }
   | { kind: 'container.transfer'; data: { characterId: string; instanceId: string; sourceId: InventoryLocation; destinationId: InventoryLocation; quantity: number; expectedQuantity: number } }
   | { kind: 'container.coins'; data: { characterId: string; sourceId: InventoryLocation; destinationId: InventoryLocation; coin: keyof Currency; quantity: number; expectedQuantity: number } }
+  | { kind: 'group.create'; data: { name: string; description: string; memberIds: readonly string[] } }
+  | { kind: 'group.update'; data: { groupId: string; expectedRevision: number; name: string; description: string; memberIds: readonly string[] } }
+  | { kind: 'group.remove'; data: { groupId: string; expectedRevision: number } }
+  | { kind: 'group.transfer'; data: { groupId: string; characterId: string; direction: 'deposit' | 'withdraw'; expectedRevision: number; instanceId: string; quantity: number; expectedQuantity: number } }
+  | { kind: 'group.coins'; data: { groupId: string; characterId: string; direction: 'deposit' | 'withdraw'; expectedRevision: number; coin: keyof Currency; quantity: number; expectedQuantity: number } }
+  | { kind: 'group.rest'; data: { groupId: string; expectedRevision: number; kind: 'short' | 'long' } }
   | { kind: 'character.remove'; data: { characterId: string } }
   | {
       kind: 'hp.change';
