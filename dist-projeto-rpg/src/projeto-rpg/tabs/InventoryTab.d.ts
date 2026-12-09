@@ -6,9 +6,9 @@ export declare function InventoryTab({ ctx }: {
 }): import("react").JSX.Element;
 /** Native InventoryTable sections; keep host-specific item types and unknowns. */
 export declare function inventorySections(ctx: TidyCharacterContext, controls: ItemTableControls, source?: readonly InventoryLine[]): {
+    rows: InventoryLine[];
     key: string;
     title: string;
-    rows: InventoryLine[];
 }[];
 export declare function InventoryTables({ ctx, controls, sections }: {
     ctx: TidyCharacterContext;
