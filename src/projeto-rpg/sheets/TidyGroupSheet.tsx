@@ -359,7 +359,7 @@ function GroupSheetInstance({
                         {group.bastions.map((b) => (
                           <div key={b.id} className="tidy-table-row flexcol" style={{ padding: '0.45rem 0.65rem' }}>
                             <div className="flexrow" style={{ justifyContent: 'space-between' }}>
-                              <strong className="font-label-medium">{b.name}</strong>
+                              {onOpenMember && b.ownerId ? <button type="button" className="unbutton font-label-medium" onClick={() => onOpenMember(b.ownerId!)}>{b.name}</button> : <strong className="font-label-medium">{b.name}</strong>}
                               {b.ownerName && (
                                 <span className="font-default-small color-text-lighter">{b.ownerName}</span>
                               )}

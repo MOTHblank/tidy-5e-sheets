@@ -1,300 +1,171 @@
-import { useCallback, useState } from 'react';
-import { useTidyContextMenu } from '../context-menu/FloatingContextMenu';
-import { buildFacilityContextMenu } from '../context-menu/builders';
+import { useRef, useState } from 'react';
+import { BASTION_ORDERS, type BastionFacilityDetails, type BastionFacilityRecord, type BastionOrder, type BastionRecord, type ProjetoRpgIntent } from '../host-api';
 import type { TidyCharacterContext } from '../types';
 
-export interface BastionFacility {
-  id: string;
-  name: string;
-  kind: 'basic' | 'special';
-  size: 'cramped' | 'roomy' | 'vast';
-  order: string;
-  hirelings: number;
-  defenders: number;
-  disabled: boolean;
-  notes: string;
-}
+/** Compatibility type for extensions that imported the former local-only model. */
+export interface BastionFacility extends BastionFacilityDetails { id: string; order: string }
+type Mutation = Extract<ProjetoRpgIntent, { kind: 'bastion.create' | 'bastion.update' | 'bastion.remove' | 'bastion.build' | 'bastion.facility.update' | 'bastion.facility.remove' | 'bastion.order' | 'bastion.turn' }>;
+type Run = (intent: Mutation) => Promise<boolean>;
+const SIZE = { cramped: 'Apertada', roomy: 'Espaçosa', vast: 'Vasta' };
+const ORDER: Record<BastionOrder, string> = { Craft: 'Fabricar', Empower: 'Fortalecer', Harvest: 'Colher', Maintain: 'Manter', Recruit: 'Recrutar', Research: 'Pesquisar', Trade: 'Comerciar' };
+const fresh = (): BastionFacilityDetails => ({ name: '', kind: 'special', size: 'roomy', hirelings: 0, defenders: 0, disabled: false, notes: '' });
+const integer = (n: number, max: number) => Number.isSafeInteger(n) && n >= 0 && n <= max;
+const valid = (d: BastionFacilityDetails) => !!d.name.trim() && integer(d.hirelings, 100) && integer(d.defenders, 100);
+const baseOf = (b: BastionRecord) => ({ bastionId: b.id, expectedRevision: b.revision });
+const fieldsOf = (f: BastionFacilityRecord): BastionFacilityDetails => ({ name: f.name, kind: f.kind, size: f.size, hirelings: f.hirelings, defenders: f.defenders, disabled: f.disabled, notes: f.notes });
 
-const SIZE_LABELS: Record<BastionFacility['size'], string> = {
-  cramped: 'Apertada (4 q.)',
-  roomy: 'Espaçosa (16 q.)',
-  vast: 'Vasta (36 q.)',
-};
-
-const ORDERS = ['Craft', 'Empower', 'Harvest', 'Maintain', 'Recruit', 'Research', 'Trade'] as const;
-
-function loadFacilities(key: string): BastionFacility[] {
-  try {
-    const raw = globalThis.localStorage?.getItem(key);
-    if (!raw) return [];
-    const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as BastionFacility[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-/**
- * 1-to-1 React port of `CharacterBastionTab.svelte` (2024 D&D 5e Bastion facilities,
- * orders, defenders, and hirelings).
- */
-export function BastionTab({ ctx }: { ctx: TidyCharacterContext }) {
-  const { character, canEdit, theme } = ctx;
-  const storageKey = `vtt:tidy5e:bastion:${character.id}`;
-  const [facilities, setFacilities] = useState<BastionFacility[]>(() => loadFacilities(storageKey));
-  const [draftName, setDraftName] = useState('');
-  const [draftKind, setDraftKind] = useState<'basic' | 'special'>('special');
-  const [draftSize, setDraftSize] = useState<BastionFacility['size']>('roomy');
-  const { openMenu } = useTidyContextMenu();
-
-  const updateFacilities = useCallback(
-    (updater: (prev: BastionFacility[]) => BastionFacility[]) => {
-      setFacilities((prev) => {
-        const next = updater(prev);
-        try {
-          globalThis.localStorage?.setItem(storageKey, JSON.stringify(next));
-        } catch {
-          // Ignore quota errors
-        }
-        return next;
-      });
-    },
-    [storageKey],
-  );
-
-  const addFacility = (): void => {
-    const trimmed = draftName.trim();
-    if (!trimmed) return;
-    updateFacilities((prev) => [
-      ...prev,
-      {
-        id: `fac-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        name: trimmed,
-        kind: draftKind,
-        size: draftSize,
-        order: 'Maintain',
-        hirelings: draftKind === 'special' ? 1 : 0,
-        defenders: 0,
-        disabled: false,
-        notes: '',
-      },
-    ]);
-    setDraftName('');
-  };
-
-  const totalDefenders = facilities.reduce((s, f) => s + f.defenders, 0);
-  const totalHirelings = facilities.reduce((s, f) => s + f.hirelings, 0);
-  const specialFacilities = facilities.filter((f) => f.kind === 'special');
-  const basicFacilities = facilities.filter((f) => f.kind === 'basic');
-
-  const renderGroup = (title: string, items: readonly BastionFacility[]) => (
-    <section className="tidy-table">
-      <header className="tidy-table-header-row theme-dark">
-        <div className="tidy-table-header-cell header-label-cell primary">
-          <h3>{title}</h3>
-          <span className="table-header-count">{items.length}</span>
-        </div>
-        <div className="tidy-table-header-cell" style={{ width: '7.5rem', justifyContent: 'center' }}>
-          Tamanho
-        </div>
-        <div className="tidy-table-header-cell" style={{ width: '7rem', justifyContent: 'center' }}>
-          Ordem
-        </div>
-        <div className="tidy-table-header-cell" style={{ width: '6rem', justifyContent: 'flex-end' }}>
-          Ações
-        </div>
-      </header>
-      <div className="item-table-body">
-        {items.length === 0 ? (
-          <div className="empty-state-container" style={{ padding: '0.75rem' }}>
-            <span className="color-text-lighter font-default-small">Nenhuma instalação cadastrada.</span>
-          </div>
-        ) : (
-          items.map((fac) => (
-            <div
-              key={fac.id}
-              className="tidy-table-row flexrow"
-              style={{
-                padding: '0.4rem 0.6rem',
-                gap: '0.45rem',
-                opacity: fac.disabled ? 0.55 : 1,
-              }}
-              onContextMenu={(e) => {
-                openMenu(
-                  e,
-                  buildFacilityContextMenu({
-                    canEdit,
-                    disabled: fac.disabled,
-                    onToggleDisabled: () => {
-                      updateFacilities((prev) =>
-                        prev.map((x) => (x.id === fac.id ? { ...x, disabled: !x.disabled } : x)),
-                      );
-                    },
-                    onDelete: () => {
-                      updateFacilities((prev) => prev.filter((x) => x.id !== fac.id));
-                    },
-                  }),
-                  theme,
-                );
-              }}
-            >
-              <div className="flexcol flex1" style={{ minWidth: 0 }}>
-                <strong className="font-label-medium color-text-default">{fac.name}</strong>
-                <span className="font-default-small color-text-lighter">
-                  Defensores: {fac.defenders} · Ajudantes: {fac.hirelings}
-                  {fac.disabled ? ' · Desativada' : ''}
-                </span>
-              </div>
-              <span className="font-default-small color-text-lighter" style={{ width: '7.5rem', textAlign: 'center' }}>
-                {SIZE_LABELS[fac.size]}
-              </span>
-              <div style={{ width: '7rem', textAlign: 'center' }}>
-                {canEdit ? (
-                  <select
-                    aria-label={`Ordem de ${fac.name}`}
-                    value={fac.order}
-                    onChange={(e) => {
-                      const nextOrder = e.target.value;
-                      updateFacilities((prev) =>
-                        prev.map((x) => (x.id === fac.id ? { ...x, order: nextOrder } : x)),
-                      );
-                    }}
-                    style={{
-                      background: 'rgba(0,0,0,0.25)',
-                      border: '1px solid rgba(159, 146, 117, 0.35)',
-                      borderRadius: '4px',
-                      padding: '0.15rem 0.3rem',
-                      fontSize: '0.75rem',
-                    }}
-                  >
-                    {ORDERS.map((ord) => (
-                      <option key={ord} value={ord}>
-                        {ord}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <span className="pill pill-small">{fac.order}</span>
-                )}
-              </div>
-              <div className="flexrow" style={{ width: '6rem', justifyContent: 'flex-end', gap: '0.2rem' }}>
-                {canEdit && (
-                  <>
-                    <button
-                      type="button"
-                      className="button button-borderless button-icon-only"
-                      title="Adicionar defensor"
-                      onClick={() => {
-                        updateFacilities((prev) =>
-                          prev.map((x) => (x.id === fac.id ? { ...x, defenders: x.defenders + 1 } : x)),
-                        );
-                      }}
-                    >
-                      <i className="fas fa-shield-halved color-text-gold" />
-                    </button>
-                    <button
-                      type="button"
-                      className="button button-borderless button-icon-only"
-                      title="Remover instalação"
-                      onClick={() => {
-                        updateFacilities((prev) => prev.filter((x) => x.id !== fac.id));
-                      }}
-                    >
-                      <i className="fas fa-trash color-text-lighter" />
-                    </button>
-                  </>
-                )}
-              </div>
-            </div>
-          ))
-        )}
-      </div>
-    </section>
-  );
-
-  return (
-    <div className="tidy-tab active" data-tab="bastion">
-      <div className="tab-content">
-        <div className="tidy5e-embedded-panel flexrow" style={{ gap: '1rem', flexWrap: 'wrap', justifyContent: 'space-between' }}>
-          <div className="flexrow" style={{ gap: '0.75rem' }}>
-            <span className="pill pill-medium color-text-gold">
-              <i className="fas fa-chess-rook" /> Instalações: {facilities.length}
-            </span>
-            <span className="pill pill-medium">
-              <i className="fas fa-shield-halved" /> Defensores: {totalDefenders}
-            </span>
-            <span className="pill pill-medium">
-              <i className="fas fa-users" /> Ajudantes: {totalHirelings}
-            </span>
-          </div>
-
-          {canEdit && (
-            <div className="flexrow" style={{ gap: '0.4rem' }}>
-              <input
-                type="text"
-                placeholder="Nova instalação (ex.: Biblioteca Arcana)…"
-                value={draftName}
-                onChange={(e) => {
-                  setDraftName(e.target.value);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') addFacility();
-                }}
-                style={{
-                  minWidth: '13rem',
-                  background: 'rgba(0,0,0,0.25)',
-                  border: '1px solid rgba(159, 146, 117, 0.35)',
-                  borderRadius: '4px',
-                  padding: '0.25rem 0.5rem',
-                }}
-              />
-              <select
-                value={draftKind}
-                onChange={(e) => {
-                  setDraftKind(e.target.value === 'basic' ? 'basic' : 'special');
-                }}
-                style={{
-                  background: 'rgba(0,0,0,0.25)',
-                  border: '1px solid rgba(159, 146, 117, 0.35)',
-                  borderRadius: '4px',
-                  padding: '0.25rem 0.4rem',
-                }}
-              >
-                <option value="special">Especial</option>
-                <option value="basic">Básica</option>
-              </select>
-              <select
-                value={draftSize}
-                onChange={(e) => {
-                  setDraftSize(e.target.value as BastionFacility['size']);
-                }}
-                style={{
-                  background: 'rgba(0,0,0,0.25)',
-                  border: '1px solid rgba(159, 146, 117, 0.35)',
-                  borderRadius: '4px',
-                  padding: '0.25rem 0.4rem',
-                }}
-              >
-                <option value="cramped">Apertada</option>
-                <option value="roomy">Espaçosa</option>
-                <option value="vast">Vasta</option>
-              </select>
-              <button
-                type="button"
-                className="button button-primary button-small"
-                onClick={addFacility}
-              >
-                <i className="fas fa-plus" /> Adicionar
-              </button>
-            </div>
-          )}
-        </div>
-
-        <div className="tidy-table-container">
-          {renderGroup('Instalações Especiais', specialFacilities)}
-          {renderGroup('Instalações Básicas', basicFacilities)}
-        </div>
-      </div>
+function FacilityFields({ value, change, fixedType = false, underConstruction = false }: { value: BastionFacilityDetails; change: (value: BastionFacilityDetails) => void; fixedType?: boolean; underConstruction?: boolean }) {
+  const update = (patch: Partial<BastionFacilityDetails>) => change({ ...value, ...patch });
+  return <div className="flexcol" style={{ gap: '0.4rem' }}>
+    <label>Nome<input required maxLength={100} value={value.name} onChange={(e) => update({ name: e.target.value })} /></label>
+    <div className="flexrow">
+      <label>Tipo<select disabled={fixedType} value={value.kind} onChange={(e) => update({ kind: e.target.value === 'basic' ? 'basic' : 'special' })}><option value="basic">Básica</option><option value="special">Especial</option></select></label>
+      <label>Tamanho<select disabled={fixedType} value={value.size} onChange={(e) => { const size = e.target.value; if (size === 'cramped' || size === 'roomy' || size === 'vast') update({ size }); }}><option value="cramped">Apertada</option><option value="roomy">Espaçosa</option><option value="vast">Vasta</option></select></label>
     </div>
-  );
+    <div className="flexrow">
+      <label>Ajudantes<input type="number" min={0} max={100} step={1} disabled={underConstruction} value={value.hirelings} onChange={(e) => update({ hirelings: Number(e.target.value) })} /></label>
+      <label>Defensores<input type="number" min={0} max={100} step={1} disabled={underConstruction} value={value.defenders} onChange={(e) => update({ defenders: Number(e.target.value) })} /></label>
+      <label><input type="checkbox" checked={value.disabled} onChange={(e) => update({ disabled: e.target.checked })} /> Desativada</label>
+    </div>
+    <label>Notas<textarea rows={3} maxLength={2000} value={value.notes} onChange={(e) => update({ notes: e.target.value })} /></label>
+  </div>;
+}
+
+function FacilityRow({ bastion, facility, gm, canOrder, busy, run }: { bastion: BastionRecord; facility: BastionFacilityRecord; gm: boolean; canOrder: boolean; busy: boolean; run: Run }) {
+  const [draft, setDraft] = useState<{ revision: number; details: BastionFacilityDetails } | null>(null);
+  const conflict = draft !== null && draft.revision !== bastion.revision;
+  const operational = !facility.disabled && facility.daysRemaining === 0 && facility.kind === 'special' && facility.hirelings > 0;
+  return <section className="tidy5e-embedded-panel flexcol" style={{ gap: '0.4rem' }}>
+    <strong>{facility.name} · {facility.kind === 'basic' ? 'Básica' : 'Especial'} · {SIZE[facility.size]}</strong>
+    <span className="color-text-lighter">{facility.daysRemaining > 0 ? `Em construção: ${facility.daysRemaining} dia(s)` : facility.disabled ? 'Desativada' : 'Concluída'} · Custo: {facility.costGp} PO · Ajudantes: {facility.hirelings} · Defensores: {facility.defenders}</span>
+    {facility.notes && <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{facility.notes}</p>}
+    {facility.kind === 'special' && <label>Ordem<select aria-label={`Ordem de ${facility.name}`} disabled={!canOrder || busy || (!operational && facility.order === null)} value={facility.order ?? ''} onChange={(e) => {
+      const order = BASTION_ORDERS.find((entry) => entry === e.target.value) ?? null;
+      if (order !== null && !operational) return;
+      void run({ kind: 'bastion.order', data: { ...baseOf(bastion), facilityId: facility.id, order } });
+    }}><option value="">Sem ordem</option>{BASTION_ORDERS.map((order) => <option key={order} value={order}>{ORDER[order]}</option>)}</select></label>}
+    {gm && <div className="flexrow">
+      <button type="button" disabled={busy || draft !== null} onClick={() => setDraft({ revision: bastion.revision, details: fieldsOf(facility) })}>Editar pessoal e notas</button>
+      <button type="button" disabled={busy || facility.order !== null || draft !== null} onClick={() => {
+        if (window.confirm('Remover a instalação sem reembolso?')) void run({ kind: 'bastion.facility.remove', data: { ...baseOf(bastion), facilityId: facility.id } });
+      }}>Remover</button>
+    </div>}
+    {gm && draft && <form onSubmit={(e) => {
+      e.preventDefault();
+      if (busy || conflict || !valid(draft.details)) return;
+      void run({ kind: 'bastion.facility.update', data: { bastionId: bastion.id, expectedRevision: draft.revision, facilityId: facility.id, ...draft.details } }).then((ok) => { if (ok) setDraft(null); });
+    }}>
+      {conflict && <p role="alert">Bastião alterado. Descarte o rascunho para editar a versão atual.</p>}
+      <fieldset disabled={busy || conflict}><FacilityFields value={draft.details} change={(details) => setDraft({ ...draft, details })} fixedType underConstruction={facility.daysRemaining > 0} /></fieldset>
+      <button type="submit" disabled={busy || conflict || !valid(draft.details)}>Salvar</button>
+      <button type="button" disabled={busy} onClick={() => setDraft(null)}>Descartar</button>
+    </form>}
+  </section>;
+}
+
+function BastionManagement({ bastion, ctx, busy, run }: { bastion: BastionRecord; ctx: TidyCharacterContext; busy: boolean; run: Run }) {
+  const [details, setDetails] = useState<{ revision: number; name: string; description: string } | null>(null);
+  const [build, setBuild] = useState(fresh);
+  const [cost, setCost] = useState(0);
+  const [days, setDays] = useState(0);
+  const [turn, setTurn] = useState<{ revision: number; notes: string; results: Record<string, string> } | null>(null);
+  const combat = ctx.view.state.combat !== null;
+  const pendingOrders = bastion.facilities.filter((f) => f.order !== null && !f.disabled && f.daysRemaining === 0);
+  const draft = details ?? { revision: bastion.revision, name: bastion.name, description: bastion.description };
+  const conflict = draft.revision !== bastion.revision;
+  const turnConflict = turn !== null && turn.revision !== bastion.revision;
+  const canBuild = valid(build) && integer(cost, 1000000) && integer(days, 3650) && (days === 0 || (build.hirelings === 0 && build.defenders === 0));
+  return <div className="flexcol" style={{ gap: '0.8rem' }}>
+    <details className="tidy5e-embedded-panel"><summary>Cadastro do bastião</summary>
+      <form className="flexcol" onSubmit={(e) => {
+        e.preventDefault();
+        if (!details || conflict || busy || !draft.name.trim()) return;
+        void run({ kind: 'bastion.update', data: { bastionId: bastion.id, expectedRevision: draft.revision, name: draft.name.trim(), description: draft.description } }).then((ok) => { if (ok) setDetails(null); });
+      }}>
+        {conflict && <p role="alert">Bastião alterado. Descarte o rascunho.</p>}
+        <fieldset disabled={busy || conflict}>
+          <label>Nome<input required maxLength={100} value={draft.name} onChange={(e) => setDetails({ ...draft, name: e.target.value })} /></label>
+          <label>Descrição<textarea maxLength={4000} rows={4} value={draft.description} onChange={(e) => setDetails({ ...draft, description: e.target.value })} /></label>
+        </fieldset>
+        <div className="flexrow"><button type="submit" disabled={busy || conflict || details === null || !draft.name.trim()}>Salvar</button><button type="button" disabled={busy || details === null} onClick={() => setDetails(null)}>Descartar</button>
+        <button type="button" disabled={busy || bastion.facilities.length > 0 || details !== null} onClick={() => { if (window.confirm('Excluir o bastião e seu histórico?')) void run({ kind: 'bastion.remove', data: baseOf(bastion) }); }}>Excluir bastião</button></div>
+      </form>
+    </details>
+    <details className="tidy5e-embedded-panel"><summary>Construção / cadastro de instalação</summary>
+      <p className="color-text-lighter">O mestre define custo, duração e requisitos. O custo será debitado da bolsa principal do personagem. Use zero para uma instalação já existente.</p>
+      <form className="flexcol" onSubmit={(e) => {
+        e.preventDefault();
+        if (!canBuild || busy || combat || bastion.facilities.length >= 24) return;
+        if (!window.confirm(`Cadastrar instalação por ${cost} PO e ${days} dia(s)?`)) return;
+        void run({ kind: 'bastion.build', data: { ...baseOf(bastion), ...build, costGp: cost, days } }).then((ok) => { if (ok) { setBuild(fresh()); setCost(0); setDays(0); } });
+      }}>
+        <fieldset disabled={busy || combat || bastion.facilities.length >= 24}>
+          <div className="flexrow"><label>Custo (PO)<input type="number" min={0} max={1000000} step={1} value={cost} onChange={(e) => setCost(Number(e.target.value))} /></label>
+            <label>Dias de obra<input type="number" min={0} max={3650} step={1} value={days} onChange={(e) => { const n = Number(e.target.value); setDays(n); if (n > 0) setBuild((p) => ({ ...p, hirelings: 0, defenders: 0 })); }} /></label></div>
+          <FacilityFields value={build} change={setBuild} underConstruction={days > 0} />
+          <button type="submit" disabled={!canBuild}>Cadastrar instalação</button>
+        </fieldset>
+      </form>
+    </details>
+    <section className="tidy5e-embedded-panel flexcol">
+      <h3>Turno do bastião</h3>
+      <p>{pendingOrders.length} ordem(ns) aguardando resolução. Cada turno avança sete dias de construção; o mestre registra os resultados e aplica benefícios manualmente.</p>
+      {!turn ? <button type="button" disabled={busy || combat} onClick={() => setTurn({ revision: bastion.revision, notes: '', results: {} })}>Preparar próximo turno</button> : <form className="flexcol" onSubmit={(e) => {
+        e.preventDefault();
+        if (turnConflict || busy || combat || pendingOrders.some((f) => !turn.results[f.id]?.trim())) return;
+        if (!window.confirm('Resolver ordens e avançar sete dias?')) return;
+        void run({ kind: 'bastion.turn', data: { bastionId: bastion.id, expectedRevision: turn.revision, notes: turn.notes, results: pendingOrders.map((f) => ({ facilityId: f.id, outcome: turn.results[f.id].trim() })) } }).then((ok) => { if (ok) setTurn(null); });
+      }}>
+        {turnConflict && <p role="alert">Bastião alterado durante a preparação. Cancele e revise as ordens.</p>}
+        <fieldset disabled={busy || combat || turnConflict}>
+          {pendingOrders.map((f) => <label key={f.id}>{f.name} — {f.order === null ? '' : ORDER[f.order]}<textarea required maxLength={500} value={turn.results[f.id] ?? ''} onChange={(e) => setTurn({ ...turn, results: { ...turn.results, [f.id]: e.target.value } })} /></label>)}
+          <label>Eventos e observações<textarea maxLength={1000} rows={3} value={turn.notes} onChange={(e) => setTurn({ ...turn, notes: e.target.value })} /></label>
+          <button type="submit" disabled={pendingOrders.some((f) => !turn.results[f.id]?.trim())}>Resolver turno</button>
+        </fieldset>
+        <button type="button" disabled={busy} onClick={() => setTurn(null)}>Cancelar</button>
+      </form>}
+    </section>
+  </div>;
+}
+
+export function BastionTab({ ctx }: { ctx: TidyCharacterContext }) {
+  const { view, character, adapter, isGm, canEdit } = ctx;
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const pending = useRef(false);
+  const records = view.state.bastions;
+  const bastion = Object.values(records ?? {}).find((entry) => entry.characterId === character.id);
+  async function run(intent: Mutation): Promise<boolean> {
+    if (pending.current || (!isGm && !(canEdit && intent.kind === 'bastion.order'))) return false;
+    pending.current = true; setBusy(true); setError(null);
+    try {
+      const result = await adapter.mutateBastion(intent);
+      setError(result);
+      return result === null;
+    } catch (failure) { setError(failure instanceof Error ? failure.message : String(failure)); return false; }
+    finally { pending.current = false; setBusy(false); }
+  }
+  return <div className="tidy-tab active" data-tab="bastion"><div className="tab-content flexcol" style={{ gap: '0.6rem' }}>
+    {error && <p role="alert" className="color-text-warning">{error}</p>}
+    {records === undefined ? <p>Este Host ainda não oferece bastiões sincronizados. As anotações locais antigas não foram apagadas.</p> : !bastion ? <>
+      <p>Nenhum bastião cadastrado para este personagem.</p>
+      {isGm && <form className="flexrow" onSubmit={(e) => { e.preventDefault(); if (name.trim()) void run({ kind: 'bastion.create', data: { characterId: character.id, name: name.trim() } }); }}>
+        <label>Nome<input required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} /></label><button type="submit" disabled={busy || !name.trim()}>Cadastrar bastião</button>
+      </form>}
+    </> : <>
+      <h3>{bastion.name}</h3><p style={{ whiteSpace: 'pre-wrap' }}>{bastion.description}</p>
+      <p>Turno {bastion.turn} · {bastion.days} dias · {bastion.facilities.length}/24 instalações · {bastion.facilities.filter((f) => f.daysRemaining === 0 && !f.disabled).reduce((sum, f) => sum + f.hirelings, 0)} ajudantes ativos · {bastion.facilities.filter((f) => f.daysRemaining === 0 && !f.disabled).reduce((sum, f) => sum + f.defenders, 0)} defensores ativos</p>
+      <p className="color-text-lighter">Dados compartilhados com a mesa. O mestre arbitra requisitos e benefícios das instalações.</p>
+      {bastion.facilities.map((facility) => <FacilityRow key={facility.id} bastion={bastion} facility={facility} gm={isGm} canOrder={canEdit || isGm} busy={busy} run={run} />)}
+      {isGm && <BastionManagement key={bastion.id} bastion={bastion} ctx={ctx} busy={busy} run={run} />}
+      <details className="tidy5e-embedded-panel"><summary>Histórico dos últimos 12 turnos</summary>
+        {[...bastion.history].reverse().map((entry) => <article key={entry.turn}><h4>Turno {entry.turn}</h4>
+          {entry.completed.length > 0 && <p>Obras concluídas: {entry.completed.join(', ')}</p>}
+          {entry.results.map((result) => <p key={result.facilityId}><strong>{result.facilityName} — {ORDER[result.order]}:</strong> {result.outcome}</p>)}
+          <p style={{ whiteSpace: 'pre-wrap' }}>{entry.notes}</p></article>)}
+        {bastion.history.length === 0 && <p>Nenhum turno resolvido.</p>}
+      </details>
+    </>}
+  </div></div>;
 }

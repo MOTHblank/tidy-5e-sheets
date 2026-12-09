@@ -171,10 +171,26 @@ export interface SessionToken {
   uses?: { spent: Readonly<Record<string, number>>; lair: boolean };
 }
 
+export const BASTION_ORDERS = ['Craft', 'Empower', 'Harvest', 'Maintain', 'Recruit', 'Research', 'Trade'] as const;
+export type BastionOrder = typeof BASTION_ORDERS[number];
+export interface BastionFacilityDetails {
+  name: string; kind: 'basic' | 'special'; size: 'cramped' | 'roomy' | 'vast';
+  hirelings: number; defenders: number; disabled: boolean; notes: string;
+}
+export interface BastionFacilityRecord extends BastionFacilityDetails {
+  id: string; costGp: number; daysRemaining: number; order: BastionOrder | null;
+}
+export interface BastionRecord {
+  id: string; characterId: string; revision: number; name: string; description: string; turn: number; days: number;
+  facilities: readonly BastionFacilityRecord[];
+  history: readonly { turn: number; at: number; notes: string; results: readonly { facilityId: string; facilityName: string; order: BastionOrder; outcome: string }[]; completed: readonly string[] }[];
+}
+
 export interface SessionState {
   campaign: { id: string; name: string };
   players: Readonly<Record<string, { displayName: string; role: Role; connected: boolean }>>;
   characters: Readonly<Record<string, SessionCharacter>>;
+  bastions?: Readonly<Record<string, BastionRecord>>;
   tokens: Readonly<Record<string, SessionToken>>;
   activeMapId: string | null;
   combat: { combatants: readonly { tokenId: string }[] } | null;
@@ -540,7 +556,7 @@ export interface TidyGroupSheetData {
   members: readonly TidyGroupMember[];
   inventory: readonly TidyContainerItem[];
   currency: Currency;
-  bastions?: readonly { id: string; name: string; ownerName?: string; summary?: string }[];
+  bastions?: readonly { id: string; name: string; ownerName?: string; ownerId?: string; summary?: string }[];
 }
 
 // --- Encounter Sheet Types ---
@@ -684,6 +700,14 @@ export type ProjetoRpgIntent =
   | { kind: 'container.move'; data: { characterId: string; containerId: string; destinationId: InventoryLocation } }
   | { kind: 'container.transfer'; data: { characterId: string; instanceId: string; sourceId: InventoryLocation; destinationId: InventoryLocation; quantity: number; expectedQuantity: number } }
   | { kind: 'container.coins'; data: { characterId: string; sourceId: InventoryLocation; destinationId: InventoryLocation; coin: keyof Currency; quantity: number; expectedQuantity: number } }
+  | { kind: 'bastion.create'; data: { characterId: string; name: string } }
+  | { kind: 'bastion.update'; data: { bastionId: string; expectedRevision: number; name: string; description: string } }
+  | { kind: 'bastion.remove'; data: { bastionId: string; expectedRevision: number } }
+  | { kind: 'bastion.build'; data: BastionFacilityDetails & { bastionId: string; expectedRevision: number; costGp: number; days: number } }
+  | { kind: 'bastion.facility.update'; data: BastionFacilityDetails & { bastionId: string; expectedRevision: number; facilityId: string } }
+  | { kind: 'bastion.facility.remove'; data: { bastionId: string; expectedRevision: number; facilityId: string } }
+  | { kind: 'bastion.order'; data: { bastionId: string; expectedRevision: number; facilityId: string; order: BastionOrder | null } }
+  | { kind: 'bastion.turn'; data: { bastionId: string; expectedRevision: number; notes: string; results: readonly { facilityId: string; outcome: string }[] } }
   | { kind: 'faction.create'; data: { name: string; motto: string; description: string; members: readonly { characterId: string; rank: string; renown: number }[] } }
   | { kind: 'faction.update'; data: { factionId: string; expectedRevision: number; name: string; motto: string; description: string; members: readonly { characterId: string; rank: string; renown: number }[] } }
   | { kind: 'faction.remove'; data: { factionId: string; expectedRevision: number } }
