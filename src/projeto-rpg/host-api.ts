@@ -158,6 +158,7 @@ export interface SessionCharacter {
 }
 
 export interface SessionToken {
+  npcJournal?: { text: string; revision: number };
   id: string;
   mapId: string;
   name: string;
@@ -701,6 +702,7 @@ export interface ImportedAsset {
 export type ProjetoRpgIntent =
   | { kind: 'character.update'; data: { characterId: string; name?: string; portrait?: string | null } }
   | { kind: 'character.biography'; data: { characterId: string; edits: readonly BiographyEdit[] } }
+  | { kind: 'token.journal'; data: { tokenId: string; expectedRevision: number; text: string } }
   | { kind: 'journal.create'; data: { characterId: string; entry: JournalDraft } }
   | { kind: 'journal.update'; data: { characterId: string; entryId: string; expectedRevision: number; entry: JournalDraft } }
   | { kind: 'journal.remove'; data: { characterId: string; entryId: string; expectedRevision: number } }

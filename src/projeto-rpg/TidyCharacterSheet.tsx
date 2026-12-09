@@ -65,7 +65,7 @@ export interface TidyCharacterSheetProps {
 
 type Load =
   | { status: 'loading' }
-  | { status: 'ready'; view: CharacterSheetView }
+  | { status: 'ready'; view: CharacterSheetView; refreshing?: boolean; refreshError?: string }
   | { status: 'error'; message: string };
 
 const EMPTY_SLOTS: TidyHostSlots = {};
@@ -80,7 +80,13 @@ function useSheet(api: ProjetoRpgTidyApi, characterId: string, revision: string)
   useEffect(() => {
     let alive = true;
     const publish = (load: Load) => {
-      if (alive) setLoaded({ api, characterId, revision, load });
+      if (!alive) return;
+      setLoaded((previous) => ({
+        api, characterId, revision,
+        load: load.status === 'error' && previous?.api === api && previous.characterId === characterId && previous.load.status === 'ready'
+          ? { status: 'ready', view: previous.load.view, refreshError: load.message }
+          : load,
+      }));
     };
     void api.loadCharacterSheet(characterId).then(
       (result) => publish(result.ok
@@ -93,8 +99,10 @@ function useSheet(api: ProjetoRpgTidyApi, characterId: string, revision: string)
     );
     return () => { alive = false; };
   }, [api, characterId, revision]);
-  return loaded?.api === api && loaded.characterId === characterId && loaded.revision === revision
-    ? loaded.load
+  if (loaded?.api !== api || loaded.characterId !== characterId) return { status: 'loading' };
+  if (loaded.revision === revision) return loaded.load;
+  return loaded.load.status === 'ready' && loaded.load.view.sheet !== null
+    ? { status: 'ready', view: loaded.load.view, refreshing: true }
     : { status: 'loading' };
 }
 
@@ -470,6 +478,7 @@ function CharacterSheetInstance({
             </div>
           )}
 
+          {load.status === 'ready' && (load.refreshing || load.refreshError) && <p role="status" className="color-text-lighter">{load.refreshError ? `Falha ao atualizar: ${load.refreshError}` : 'Atualizando ficha…'}</p>}
           {load.status === 'loading' && (
             <div style={{ padding: '1.5rem' }}>
               <p className="color-text-lighter">Calculando a ficha…</p>
