@@ -116,7 +116,6 @@ function NpcSheetInstance({
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
   const [search, setSearch] = useState('');
   const headerRef = useRef<HTMLElement>(null);
-  const abilityLayout = useCharacterAbilityLayout(headerRef, ABILITIES.length);
   const [hpInput, setHpInput] = useState<string | null>(null);
   const [hpEdit, setHpEdit] = useState<{ kind: 'max' | 'temp'; text: string } | null>(null);
   const { openMenu } = useTidyContextMenu();
@@ -156,6 +155,7 @@ function NpcSheetInstance({
   }, [api, monsterId, providedBlock]);
 
   const creature = loadedBlock?.creature ?? null;
+  const abilityLayout = useCharacterAbilityLayout(headerRef, ABILITIES.length, creature !== null);
   const spells = loadedBlock?.spells ?? [];
   const defenses = loadedBlock?.defenses;
   const tokenId = token?.id;

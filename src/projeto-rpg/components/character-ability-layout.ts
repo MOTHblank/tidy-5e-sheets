@@ -13,9 +13,10 @@ export function characterAbilityLayout(widthRems: number, abilityCount: number):
 }
 
 /** Observe the actual sheet, not the viewport (floating windows resize independently). */
-export function useCharacterAbilityLayout(headerRef: RefObject<HTMLElement | null>, abilityCount: number) {
+export function useCharacterAbilityLayout(headerRef: RefObject<HTMLElement | null>, abilityCount: number, enabled = true) {
   const [layout, setLayout] = useState<ReturnType<typeof characterAbilityLayout>>('');
   useEffect(() => {
+    if (!enabled) return;
     const sheet = headerRef.current?.closest('.tidy5e-sheet');
     if (!sheet) return;
     const update = () => {
@@ -30,6 +31,6 @@ export function useCharacterAbilityLayout(headerRef: RefObject<HTMLElement | nul
     const observer = new ResizeObserver(update);
     observer.observe(sheet);
     return () => observer.disconnect();
-  }, [headerRef, abilityCount]);
+  }, [headerRef, abilityCount, enabled]);
   return layout;
 }

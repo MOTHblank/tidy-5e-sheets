@@ -24,7 +24,7 @@ describe('Quadrone actions, features and NPC parity', () => {
   it('uses NPC challenge rating and responsive badge selectors', () => {
     const npc = source('./sheets/TidyNpcSheet.tsx');
     expect(npc).toContain('level-container challenge-rating');
-    expect(npc).toContain('useCharacterAbilityLayout(headerRef, ABILITIES.length)');
+    expect(npc).toContain('useCharacterAbilityLayout(headerRef, ABILITIES.length, creature !== null)');
     expect(npc).toContain('skill-list unlist use-ability-list');
   });
 });
