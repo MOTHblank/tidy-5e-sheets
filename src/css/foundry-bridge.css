@@ -848,3 +848,110 @@
 .tidy5e-sheet.application.quadrone.npc .hp-input {
   width: 100%;
 }
+
+/* Item and container windows use the upstream sidebar/content grid, not the
+ * actor sheet header. A normal-flow header keeps host window controls reachable. */
+.tidy5e-sheet.application.quadrone.item.item-layout > .window-header {
+  position: relative;
+  inset: auto;
+  padding: 0 var(--t5e-size-3x) 0 0;
+  background: var(--t5e-component-card-darker);
+}
+.tidy5e-sheet.application.quadrone.item.item-layout > .window-header .header-over-sidebar {
+  box-sizing: border-box;
+  margin-inline-end: 0;
+  background: var(--sidebar-bg);
+  border-inline-end: var(--t5e-size-1) solid var(--window-border-color);
+}
+.tidy5e-sheet.application.quadrone.item.item-layout .header-item-type-label {
+  font-family: var(--t5e-font-family-title);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tidy5e-sheet.application.quadrone.item.item-layout > .window-content {
+  display: grid;
+  grid-template-areas: 'sidebar content';
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  overflow: hidden;
+}
+.tidy5e-sheet.application.quadrone.item.item-layout > .window-content > .sidebar {
+  padding-block-start: var(--t5e-size-2x);
+  overflow-y: auto;
+  min-width: 0;
+}
+.tidy5e-sheet.application.quadrone.item.item-layout .item-content {
+  margin-block-start: 0;
+  margin-block-end: 0;
+  padding-block-start: var(--t5e-size-2x);
+  min-height: 0;
+  overflow-y: auto;
+}
+.tidy5e-sheet.application.quadrone.item.item-layout .item-name-wrapper {
+  min-width: 0;
+}
+.tidy5e-sheet.application.quadrone.item.item-layout .document-name {
+  font: var(--t5e-font-title-medium);
+  color: var(--t5e-color-text-default);
+  overflow-wrap: anywhere;
+  margin: 0;
+  min-width: 0;
+  width: 100%;
+}
+.tidy5e-sheet.application.quadrone.item.item-layout .item-image-container {
+  --filigree-border-color: var(--t5e-item-color, var(--t5e-color-gold));
+}
+.tidy5e-sheet.application.quadrone.item.item-layout .item-image-border svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.tidy5e-sheet.application.quadrone.item.item-layout .item-artwork-placeholder {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  background: var(--t5e-component-card-dark-darker);
+  color: var(--t5e-color-gold);
+  font-size: var(--font-size-32);
+}
+.tidy5e-sheet.application.quadrone.item.item-layout .tidy-tabs.item-tabs {
+  flex-shrink: 0;
+  overflow-x: auto;
+  justify-content: safe start;
+}
+.tidy5e-sheet.application.quadrone.item.item-layout .tidy-tab-contents,
+.tidy5e-sheet.application.quadrone.item.item-layout .tidy-tab {
+  overflow: visible;
+  flex: 0 0 auto;
+}
+.tidy5e-sheet.application.quadrone.item.item-layout .tidy-tab .tab-content {
+  padding: 0;
+  overflow: visible;
+}
+.tidy5e-sheet.application.quadrone.item.item-layout .item-description-editor {
+  width: 100%;
+  resize: vertical;
+  font-family: var(--t5e-font-family-longform);
+  background: var(--t5e-component-field-background);
+  border: var(--t5e-size-1) solid var(--t5e-component-field-border);
+  color: var(--t5e-color-text-default);
+  padding: var(--t5e-size-2x);
+}
+.tidy5e-sheet.application.quadrone.item.item-layout .currencies input {
+  min-width: 0;
+  width: 100%;
+}
+.tidy5e-sheet.application.quadrone.item.item-layout .container-quantity-column { --tidy-table-column-width: 3rem; }
+.tidy5e-sheet.application.quadrone.item.item-layout .container-weight-column { --tidy-table-column-width: 4rem; }
+.tidy5e-sheet.application.quadrone.item.item-layout .container-actions-column { --tidy-table-column-width: 2rem; }
+.tidy5e-sheet.application.quadrone.item.item-layout :is(.container-quantity-column, .container-weight-column, .container-actions-column) {
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+.tidy5e-sheet.application.quadrone.item.item-layout .container-name-cell {
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: var(--t5e-size-1x);
+}

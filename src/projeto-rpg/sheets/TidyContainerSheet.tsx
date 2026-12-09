@@ -10,6 +10,7 @@ import { ContainerCapacityTooltip } from '../tooltips/QuadroneTooltips';
 import { TidyTooltip } from '../tooltips/TooltipPortal';
 import type { TidyTheme } from '../types';
 import { SheetWindow } from './SheetWindow';
+import { ItemArtwork } from './item/ItemArtwork';
 import { extensionEnabled, SafeExtension } from '../components/ExtensionBoundary';
 import { useTidySettingsStore } from '../settings/store';
 import { resolveContainerCurrencyEdit, type ContainerCurrencyDraft } from './container-currency';
@@ -96,6 +97,7 @@ function ContainerSheetInstance({
   return (
     <SheetWindow
       floating={floating}
+      itemLayout
       sheetClass="container item"
       sheetId={container.id}
       title={container.name}
@@ -109,38 +111,69 @@ function ContainerSheetInstance({
       controlContext={sheetCtx}
       onClose={onClose}
     >
-      <header className="sheet-header flexcol theme-dark">
-        <div className="sheet-header-content flexrow" style={{ padding: '0.5rem 1rem', gap: '0.75rem' }}>
-          <div className="flexcol flex1" style={{ gap: '0.35rem' }}>
-            <h1 className="actor-name" style={{ margin: 0 }}>
-              <span>{container.name}</span>
-            </h1>
-            {cap && (
-              <TidyTooltip
-                theme={theme}
-                content={
-                  <ContainerCapacityTooltip
-                    value={cap.value}
-                    max={cap.max}
-                    units={cap.units ?? (cap.type === 'weight' ? 'lb' : 'itens')}
-                    itemCount={container.items.length}
-                  />
-                }
-              >
-                <div
-                  className="meter progress"
-                  style={{ '--bar-percentage': `${capPct}%`, minWidth: '14rem', maxWidth: '18rem' } as CSSProperties}
-                >
-                  <span className="label font-data-small">
-                    {cap.value} / {cap.max} {cap.units ?? (cap.type === 'weight' ? 'lb' : 'itens')}
-                  </span>
-                </div>
-              </TidyTooltip>
-            )}
+      <aside className="sidebar theme-dark">
+        <ItemArtwork image={container.image} name={container.name} icon="fas fa-backpack" />
+        <div>
+          <h4>Recipiente</h4>
+          <ul className="pills stacked">
+            <li className="pill centered">{container.items.length} itens</li>
+            {container.weightlessContents && <li className="pill centered">Conteúdo sem peso</li>}
+          </ul>
+        </div>
+        <div>
+          <h4 className="currency-header">Moedas</h4>
+          <div className="currencies">
+            {CURRENCIES.map(({ key, abbr, label }) => (
+                      <label key={key} className="input-group" title={label}>
+                        <i className={`currency ${key}`} aria-label={label} />
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          className={`currency-item currency-${key}`}
+                          value={currencyDraft?.key === key ? currencyDraft.text : container.currency[key]}
+                          disabled={!canEdit || !onUpdateCurrency}
+                          onChange={(e) => {
+                            const text = e.target.value;
+                            if (!/^\d*$/.test(text)) return;
+                            setCurrencyDraft((prev) => ({ key, text, original: prev?.key === key ? prev.original : container.currency[key] }));
+                          }}
+                          onBlur={() => {
+                            setCurrencyDraft(null);
+                            if (!canEdit || !onUpdateCurrency || currencyDraft?.key !== key) return;
+                            const updated = resolveContainerCurrencyEdit(container.currency, currencyDraft);
+                            if (updated) onUpdateCurrency(updated);
+                          }}
+                        />
+                        <span className={`denomination ${key}`}>{abbr}</span>
+                      </label>
+                    ))}
           </div>
         </div>
+      </aside>
 
-        <div className="tabs-row">
+      <main className="item-content">
+        <div className="item-name-wrapper flexrow">
+          <h1 className="document-name" title={container.name}>{container.name}</h1>
+        </div>
+        {cap && (
+          <div className="item-header-summary">
+            <TidyTooltip theme={theme} content={
+              <ContainerCapacityTooltip value={cap.value} max={cap.max}
+                units={cap.units ?? (cap.type === 'weight' ? 'lb' : 'itens')}
+                itemCount={container.items.length} />
+            }>
+              <div className="item-capacity">
+                <i className="fas fa-scale-unbalanced color-text-gold" />
+                <span className="item-capacity-counter">
+                  <span className="font-data-medium">{cap.value}</span>
+                  <span className="separator">/</span>
+                  <span className="font-data-medium">{cap.max}</span>
+                  <span className="capacity-units color-text-lighter">{cap.units ?? (cap.type === 'weight' ? 'lb' : 'itens')}</span>
+                </span>
+              </div>
+            </TidyTooltip>
+          </div>
+        )}
           <nav className="tidy-tabs item-tabs" role="tablist" aria-label="Seções do recipiente">
             <button
               type="button"
@@ -182,14 +215,10 @@ function ContainerSheetInstance({
               </button>
             ))}
           </nav>
-        </div>
-      </header>
-
-      <div className="sheet-body">
-        <div className="main-content">
-          <div className="tidy-tab-contents">
+        <hr className="golden-fade" />
+        <div className="tidy-tab-contents">
             {activeTab === 'contents' && (
-              <div className="tidy-tab active" data-tab="contents">
+              <div className="tidy-tab contents active" data-tab="contents">
                 <div className="action-bar">
                   <div className="search-container flex1">
                     <i className="fas fa-search" />
@@ -219,12 +248,13 @@ function ContainerSheetInstance({
                         <h3>Itens</h3>
                         <span className="table-header-count">{filteredItems.length}</span>
                       </div>
-                      <div className="tidy-table-header-cell" style={{ width: '4rem', justifyContent: 'center' }}>
+                      <div className="tidy-table-header-cell container-quantity-column">
                         Qtd
                       </div>
-                      <div className="tidy-table-header-cell" style={{ width: '4.5rem', justifyContent: 'center' }}>
+                      <div className="tidy-table-header-cell container-weight-column">
                         Peso
                       </div>
+                      {canEdit && onRemoveItem && <div className="tidy-table-header-cell header-cell-actions container-actions-column" />}
                     </header>
                     <div className="item-table-body">
                       {filteredItems.length === 0 ? (
@@ -237,8 +267,7 @@ function ContainerSheetInstance({
                         filteredItems.map((item) => (
                           <div
                             key={item.id}
-                            className="tidy-table-row flexrow"
-                            style={{ padding: '0.35rem 0.6rem', gap: '0.4rem' }}
+                            className={`tidy-table-row container-item-row${item.equipped ? ' equipped' : ''}`}
                             onContextMenu={(e) => {
                               openMenu(
                                 e,
@@ -251,11 +280,11 @@ function ContainerSheetInstance({
                               );
                             }}
                           >
-                            <div className="flexrow flex1" style={{ gap: '0.4rem', minWidth: 0 }}>
+                            <div className="tidy-table-cell primary item-label container-name-cell">
                               {onOpenItem ? (
                                 <button
                                   type="button"
-                                  className="unbutton font-label-medium color-text-default"
+                                  className="button-borderless cell-name font-label-medium color-text-default"
                                   onClick={() => {
                                     onOpenItem(item.id);
                                   }}
@@ -263,17 +292,18 @@ function ContainerSheetInstance({
                                   {item.name}
                                 </button>
                               ) : (
-                                <span className="font-label-medium color-text-default">{item.name}</span>
+                                <span className="cell-name font-label-medium color-text-default">{item.name}</span>
                               )}
                               {item.kind && <span className="pill pill-small">{humanizeId(item.kind)}</span>}
                             </div>
-                            <span className="font-data-medium" style={{ width: '4rem', textAlign: 'center' }}>
+                            <span className="tidy-table-cell container-quantity-column font-data-medium">
                               {item.quantity}
                             </span>
-                            <span className="font-default-small color-text-lighter" style={{ width: '4.5rem', textAlign: 'center' }}>
+                            <span className="tidy-table-cell container-weight-column font-default-small color-text-lighter">
                               {item.weight !== undefined ? `${item.weight} lb` : '—'}
                             </span>
                             {canEdit && onRemoveItem && (
+                              <div className="tidy-table-cell tidy-table-actions container-actions-column">
                               <button
                                 type="button"
                                 className="button button-borderless button-icon-only"
@@ -284,6 +314,7 @@ function ContainerSheetInstance({
                               >
                                 <i className="fas fa-trash color-text-lighter" />
                               </button>
+                              </div>
                             )}
                           </div>
                         ))
@@ -291,41 +322,19 @@ function ContainerSheetInstance({
                     </div>
                   </section>
                 </div>
-
-                {/* Currency Footer */}
-                <div className="sheet-footer flexrow inventory-footer footer-pinned">
-                  <div className="currency-container flexrow flex1">
-                    {CURRENCIES.map(({ key, abbr, label }) => (
-                      <label key={key} className="input-group" title={label}>
-                        <i className={`currency ${key}`} aria-label={label} />
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          className={`currency-item uninput currency-${key}`}
-                          value={currencyDraft?.key === key ? currencyDraft.text : container.currency[key]}
-                          disabled={!canEdit || !onUpdateCurrency}
-                          onChange={(e) => {
-                            const text = e.target.value;
-                            if (!/^\d*$/.test(text)) return;
-                            setCurrencyDraft((prev) => ({ key, text, original: prev?.key === key ? prev.original : container.currency[key] }));
-                          }}
-                          onBlur={() => {
-                            setCurrencyDraft(null);
-                            if (!canEdit || !onUpdateCurrency || currencyDraft?.key !== key) return;
-                            const updated = resolveContainerCurrencyEdit(container.currency, currencyDraft);
-                            if (updated) onUpdateCurrency(updated);
-                          }}
-                        />
-                        <span className={`denomination ${key}`}>{abbr}</span>
-                      </label>
-                    ))}
+                {cap && (
+                  <div className="contents-footer">
+                    <div className={`meter progress capacity${capPct === 0 ? ' empty' : ''}${cap.value > cap.max ? ' exceeded' : ''}`}
+                      style={{ '--bar-percentage': `${capPct}%` } as CSSProperties}>
+                      <span className="label">{cap.value} / {cap.max} {cap.units ?? (cap.type === 'weight' ? 'lb' : 'itens')}</span>
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
             )}
 
             {activeTab === 'details' && (
-              <div className="tidy-tab active" data-tab="details">
+              <div className="tidy-tab details active" data-tab="details">
                 <div
                   className="tab-content"
                   {...dropHandlers}
@@ -373,9 +382,8 @@ function ContainerSheetInstance({
                 </div>
               </div>
             )}
-          </div>
         </div>
-      </div>
+      </main>
     </SheetWindow>
   );
 }

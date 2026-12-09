@@ -1,0 +1,24 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+const source = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
+
+describe('Quadrone item and container layout', () => {
+  it.each(['TidyItemSheet', 'TidyContainerSheet'])('%s uses upstream item layout selectors', (name) => {
+    const sheet = source(`./sheets/${name}.tsx`);
+    for (const part of ['itemLayout', 'sidebar theme-dark', 'item-content', 'document-name', 'item-header-summary', 'golden-fade', 'ItemArtwork']) {
+      expect(sheet).toContain(part);
+    }
+    expect(sheet).not.toContain('sheet-header flexcol');
+  });
+
+  it('shares the item frame and retains host currency handling', () => {
+    expect(source('./sheets/item/ItemArtwork.tsx')).toContain('viewBox="0 0 112 107"');
+    const container = source('./sheets/TidyContainerSheet.tsx');
+    expect(container).toContain('className="currencies"');
+    expect(container).toContain('resolveContainerCurrencyEdit(container.currency, currencyDraft)');
+    expect(container.split('container-quantity-column').length - 1).toBe(2);
+    expect(container.split('container-weight-column').length - 1).toBe(2);
+  });
+});
