@@ -51,7 +51,7 @@ function SpellCellValue({ column, value, concentration, ritual }: {
 export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
   const { sheet, sheetView, canEdit, setDetail, slots } = ctx;
   const { names } = sheetView;
-  const controls = useItemTableControls();
+  const controls = useItemTableControls(ctx.character.id, 'spellbook');
   const [filter, setFilter] = useState<SpellFilter>('all');
   const sort: SpellSort = controls.sort === 'name' ? 'name' : 'level';
   const [showSlotDrawer, setShowSlotDrawer] = useState(false);
@@ -68,7 +68,7 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
 
   return (
     <div className="tidy-tab spellbook active" data-tab="spellbook">
-      <ItemsActionBar controls={controls} sectionKeys={sections.map(section => section.key)} placeholder="Filtrar magias…">
+      <ItemsActionBar controls={controls} sectionKeys={sections.map(section => section.key)} configSections={characterSpellSections(ctx, {...controls,search:''}, 'all', sort).map(section => ({key:section.key,label:section.title}))} placeholder="Filtrar magias…">
         <div className="button-group flexrow spellbook-filters" role="group" aria-label="Filtrar tipo de magia">
           <button type="button" className={`button button-secondary button-toggle${filter === 'all' ? ' active' : ''}`} aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>Todas</button>
           {casting.castable !== undefined && (
@@ -189,8 +189,8 @@ export function SpellTables({ ctx, controls, sections, onCast }: { ctx: TidyChar
   const { sheetView, canEdit, slots } = ctx;
   const casting = ctx.sheet.spellcasting;
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
-  const rowKeys = (spell: SpellbookSection['rows'][number]) => resolveRowActions(SPELL_ROW_ACTIONS, Boolean(spell.castable && canEdit && slots.castSpellForm));
-  return <>{sections.map(section => { const actionWidth = getRowActionWidthRems(section.rows, rowKeys); return <TidyItemTable key={section.key} sectionKey={section.key} title={section.title} rows={section.rows}
+  const rowKeys = (spell: SpellbookSection['rows'][number]) => controls.actionKeys('spell', resolveRowActions(SPELL_ROW_ACTIONS, Boolean(spell.castable && canEdit && slots.castSpellForm)));
+  return <>{controls.orderSections(sections).map(section => { const actionWidth = getRowActionWidthRems(section.rows, rowKeys); return <TidyItemTable key={section.key} sectionKey={section.key} title={section.title} rows={section.rows}
     className={`spell-section${section.key.startsWith('spell:grant:') ? ' granted-spells' : ''}`} columns={SPELL_COLUMNS} controls={controls} actionWidthRems={actionWidth}
     renderRow={(spell, visible) => {
       const key = section.key + ':' + spell.id;

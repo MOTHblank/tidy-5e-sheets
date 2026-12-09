@@ -18,7 +18,7 @@ type Attack = TidyCharacterContext['sheet']['attacks'][number];
 function AttackTable({ ctx, controls, rows }: { ctx: TidyCharacterContext; controls: ItemTableControls; rows: Attack[] }) {
   const { roller, setDetail, sheet } = ctx;
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
-  const rowKeys = resolveRowActions(ATTACK_ROW_ACTIONS, roller !== undefined);
+  const rowKeys = controls.actionKeys('attack', resolveRowActions(ATTACK_ROW_ACTIONS, roller !== undefined));
   const actionWidth = getRowActionWidthRems(rows, () => rowKeys);
   const attackAction = sheet.attackAction;
   return <TidyItemTable sectionKey="attacks" title={<>Ataques{attackAction && attackAction.attacks > 1 ? ' · ' + attackAction.attacks + ' por ação' : ''}</>}
@@ -55,7 +55,7 @@ function AttackTable({ ctx, controls, rows }: { ctx: TidyCharacterContext; contr
  * groups by known origin/type and keeps existing combat panels. */
 export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
   const { character, sheet, view, canEdit, slots } = ctx;
-  const controls = useItemTableControls();
+  const controls = useItemTableControls(ctx.character.id, 'actions');
   const [filter, setFilter] = useState<'all' | 'attacks' | 'inventory' | 'spells' | 'features'>('all');
   const [selectedSpellId, setSelectedSpellId] = useState<string | undefined>();
   const inCombat = view.state.combat?.combatants.some(c => view.state.tokens[c.tokenId]?.characterId === character.id) ?? false;
@@ -69,7 +69,12 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
   const keys = [...(attacks.length ? ['attacks'] : []), ...inventory.map(s => s.key), ...spells.map(s => s.key), ...features.map(s => s.key)];
   const filters = [{ key: 'attacks', label: 'Ataques' }, { key: 'inventory', label: 'Itens' }, { key: 'spells', label: 'Magias' }, { key: 'features', label: 'Características' }] as const;
   return <div className="tidy-tab actions active" data-tab="actions">
-    <ItemsActionBar controls={controls} sectionKeys={keys} placeholder="Filtrar ataques e ações…">
+    <ItemsActionBar controls={controls} sectionKeys={keys} configSections={[
+      ...(sheet.attacks.length ? [{key:'attacks',label:'Ataques'}] : []),
+      ...inventorySections(ctx, {...controls,search:''}, sheet.inventory.filter(line => line.use !== undefined || line.scroll?.spell != null || line.charges !== undefined || line.spells !== undefined)).map(section => ({key:section.key,label:section.title})),
+      ...characterSpellSections(ctx, {...controls,search:''}).map(section => ({key:section.key,label:section.title})),
+      ...featureSections(ctx, {...controls,search:''}).map(section => ({key:section.key,label:section.title})),
+    ]} placeholder="Filtrar ataques e ações…">
       <div className="button-group" role="group" aria-label="Filtrar ações">
         {filters.map(({key,label}) => <button key={key} type="button" className={`button button-secondary button-toggle${filter === key ? ' active' : ''}`}
           aria-pressed={filter === key} onClick={() => setFilter(value => value === key ? 'all' : key)}>{label}</button>)}
@@ -84,10 +89,12 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
       </div>}
       <div className="tidy-table-container">
         {keys.length === 0 && <div className="empty-state-container empty-state-description">Nenhuma ação encontrada.</div>}
-        {attacks.length > 0 && <AttackTable ctx={ctx} controls={controls} rows={attacks} />}
-        <InventoryTables ctx={ctx} controls={controls} sections={inventory} />
-        <SpellTables ctx={ctx} controls={controls} sections={spells} onCast={setSelectedSpellId} />
-        <FeatureTables ctx={ctx} controls={controls} sections={features} />
+        {controls.orderSections([
+          ...(attacks.length ? [{key:'attacks',content:<AttackTable ctx={ctx} controls={controls} rows={attacks} />}] : []),
+          ...inventory.map(section => ({key:section.key,content:<InventoryTables ctx={ctx} controls={controls} sections={[section]} />})),
+          ...spells.map(section => ({key:section.key,content:<SpellTables ctx={ctx} controls={controls} sections={[section]} onCast={setSelectedSpellId} />})),
+          ...features.map(section => ({key:section.key,content:<FeatureTables ctx={ctx} controls={controls} sections={[section]} />})),
+        ]).map(section => <div key={section.key} className="flexcol">{section.content}</div>)}
           {/* Death Saves Panel (when at 0 HP or active) */}
           {slots.deathSavesPanel?.({ ctx, currentHp, inCombat })}
 

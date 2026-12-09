@@ -45,6 +45,13 @@ const COLUMNS: readonly ItemColumn[] = [
 const CURRENCIES = [{key:'pp',abbr:'PL'}, {key:'gp',abbr:'PO'}, {key:'ep',abbr:'PE'}, {key:'sp',abbr:'PP'}, {key:'cp',abbr:'PC'}] as const;
 const KINDS = [{key:'weapon',label:'Armas'}, {key:'armor',label:'Armaduras & Escudos'}, {key:'magic_item',label:'Itens Mágicos'}, {key:'tool',label:'Ferramentas'}, {key:'gear',label:'Equipamentos'}, {key:'other',label:'Outros itens'}] as const;
 function itemKind(item: TidyContainerItem) { return KINDS.find(kind => kind.key === item.kind)?.key ?? 'other'; }
+export function containerSectionOptions(nodes: readonly ContainerNode[], parent = 'root', parentName = ''): {key:string; label:string}[] {
+  if (!nodes.length) return [];
+  return [{key:'containers:' + parent,label:parentName ? parentName + ' — Recipientes' : 'Recipientes'}, ...nodes.flatMap(node => [
+    ...KINDS.filter(kind => node.container.items.some(item => itemKind(item) === kind.key)).map(kind => ({key:'container-items:' + node.container.id + ':' + kind.key,label:node.container.name + ' — ' + kind.label})),
+    ...containerSectionOptions(node.children,node.container.id,node.container.name),
+  ])];
+}
 export function containerSectionKeys(nodes: readonly ContainerNode[], parent = 'root'): string[] {
   if (!nodes.length) return [];
   return ['containers:' + parent, ...nodes.flatMap(node => [
@@ -74,9 +81,9 @@ export function InlineContainerTables({ ctx, controls, nodes }: { ctx: TidyChara
           expanded={open} onExpand={toggle} onOpen={() => setSelected(c.id)}
           afterRow={open && <div className="inline-content-view full-height" data-item-id={c.id}>
             <div role="region" aria-label={c.name} className="flex-column extra-small-gap flex-1 inline-container-view" data-tidy-container-id={c.id}>
-              {KINDS.map(kind => {
-                const items = sortItems(c.items.filter(item => itemKind(item) === kind.key), controls.sort, item => item.name);
-                return items.length > 0 && <TidyItemTable key={kind.key} sectionKey={'container-items:' + c.id + ':' + kind.key} title={kind.label}
+              {controls.orderSections(KINDS.map(kind => ({...kind,key:'container-items:' + c.id + ':' + kind.key,kindKey:kind.key}))).map(kind => {
+                const items = sortItems(c.items.filter(item => itemKind(item) === kind.kindKey), controls.sort, item => item.name);
+                return items.length > 0 && <TidyItemTable key={kind.key} sectionKey={kind.key} title={kind.label}
                   rows={items} controls={controls} columns={COLUMNS} renderRow={(item, cols) => <TidyItemRow key={item.id}
                     id={item.id} kind={item.kind ?? 'other'} icon={itemKind(item)} name={item.name} columns={cols}
                     cell={key => key === 'quantity' ? item.quantity : item.weight === undefined ? '—' : formatWeight(item.weight)} />} />;
