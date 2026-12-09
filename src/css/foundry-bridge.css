@@ -785,3 +785,66 @@
   width: auto;
   flex-wrap: wrap;
 }
+
+/* Shared table column sizing: action header and body must have identical
+ * flex-basis/max-width, including the host-specific damage and roll controls. */
+.tidy5e-sheet.application.quadrone.character .actions .attack-bonus-column { --tidy-table-column-width: 3.75rem; }
+.tidy5e-sheet.application.quadrone.character .actions .attack-damage-column { --tidy-table-column-width: 8rem; }
+.tidy5e-sheet.application.quadrone.character .actions .attack-reach-column { --tidy-table-column-width: 4.25rem; }
+.tidy5e-sheet.application.quadrone.character .actions .attack-controls-column { --tidy-table-column-width: 9rem; }
+.tidy5e-sheet.application.quadrone.character .actions :is(.attack-bonus-column, .attack-damage-column, .attack-reach-column, .attack-controls-column) {
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+.tidy5e-sheet.application.quadrone.character .actions .tidy-table {
+  overflow-x: auto;
+}
+.tidy5e-sheet.application.quadrone.character .actions :is(.tidy-table-header-row, .attack-row) {
+  min-width: 32rem;
+}
+.tidy5e-sheet.application.quadrone.character .attack-name-cell {
+  gap: var(--t5e-size-1x);
+}
+.tidy5e-sheet.application.quadrone.character .attack-name-cell .item-name {
+  min-width: 0;
+}
+.tidy5e-sheet.application.quadrone.character .attack-controls-column {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--t5e-size-halfx);
+}
+.tidy5e-sheet.application.quadrone.character .attack-damage-label {
+  white-space: normal;
+  height: auto;
+  padding-block: var(--t5e-size-1x);
+}
+.tidy5e-sheet.application.quadrone.character .feature-row {
+  align-items: center;
+}
+.tidy5e-sheet.application.quadrone.character .feature-name {
+  justify-content: flex-start;
+  gap: var(--t5e-size-1x);
+  text-align: start;
+  min-width: 0;
+}
+.tidy5e-sheet.application.quadrone.character .feature-description {
+  white-space: pre-wrap;
+  margin: 0;
+  padding: var(--t5e-size-2x) var(--t5e-size-4x);
+}
+.tidy5e-sheet.application.quadrone.npc .actor-vitals-container {
+  width: var(--vitals-width);
+  min-width: 0;
+}
+.tidy5e-sheet.application.quadrone.npc .actor-vitals .hp-overlay-bar {
+  inset-inline: auto calc(-1 * var(--t5e-size-halfx));
+  width: max-content;
+  max-width: 20rem;
+}
+.tidy5e-sheet.application.quadrone.npc .hp-overlay-bar input {
+  width: 4rem;
+  min-width: 0;
+}
+.tidy5e-sheet.application.quadrone.npc .hp-input {
+  width: 100%;
+}
