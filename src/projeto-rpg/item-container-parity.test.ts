@@ -22,3 +22,11 @@ describe('Quadrone item and container layout', () => {
     expect(container.split('container-weight-column').length - 1).toBe(2);
   });
 });
+
+
+it('renders host activity controls separately from definition editing', () => {
+  const sheet = source('./sheets/TidyItemSheet.tsx');
+  expect(sheet).toContain('renderActivityControls?.(act)');
+  expect(sheet).toContain('!renderActivityControls && onUseActivity');
+  expect(sheet).toContain('const unlocked = canEdit && onChange !== undefined && editMode');
+});
