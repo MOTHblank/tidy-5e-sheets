@@ -7,6 +7,7 @@ import { humanizeId } from '../labels';
 import { useTidyTheme } from '../theme/engine';
 import type { TidyTheme } from '../types';
 import { SheetWindow } from './SheetWindow';
+import { extensionEnabled, SafeExtension } from '../components/ExtensionBoundary';
 import { useTidySettingsStore } from '../settings/store';
 import { ItemSubtypeDetails } from './item/ItemSubtypeDetails';
 
@@ -69,10 +70,10 @@ function ItemSheetInstance({
   const sheetCtx = { sheetKind: 'item' as const, item, canEdit, unlocked };
   const headerControls = api
     .getRegisteredHeaderControls()
-    .filter((c) => (c.visible ? c.visible(sheetCtx) : true));
+    .filter((c) => extensionEnabled(c.id, c.visible, sheetCtx));
   const customTabs = api
     .getRegisteredItemTabs()
-    .filter((t) => (t.enabled ? t.enabled(sheetCtx) : true));
+    .filter((t) => extensionEnabled(t.id, t.enabled, sheetCtx));
   const activeCustomTab = customTabs.find((t) => t.id === activeTab);
 
   return (
@@ -565,7 +566,7 @@ function ItemSheetInstance({
             {activeCustomTab && (
               <div className="tidy-tab active" data-tab={activeCustomTab.id}>
                 <div className="tab-content">
-                  {(activeCustomTab.render?.(sheetCtx) as ReactNode) ?? null}
+                  <SafeExtension id={activeCustomTab.id} render={activeCustomTab.render} context={sheetCtx} />
                 </div>
               </div>
             )}
