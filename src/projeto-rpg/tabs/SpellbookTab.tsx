@@ -1,5 +1,6 @@
+import { SheetPins } from '../components/SheetPins';
 import { GameIcon } from '../components/GameIcon';
-import { ItemsActionBar, TidyItemRow, TidyItemTable, useItemTableControls, type ItemTableControls, type ItemColumn } from '../components/TidyItemTable';
+import { FavoriteAction, ItemsActionBar, TidyItemRow, TidyItemTable, useItemTableControls, type ItemTableControls, type ItemColumn } from '../components/TidyItemTable';
 import { useState } from 'react';
 import { ABILITY_LABEL, nameOf, signed } from '../labels';
 import { spellbookSections, type SpellFilter, type SpellSort, type SpellbookSection } from '../spellbook';
@@ -87,6 +88,7 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
         )}
       </ItemsActionBar>
       <div className="tab-content">
+        <SheetPins ctx={ctx} tab="spellbook" search={controls.search} onCast={spellId => { setSelectedSpellId(spellId); setShowSlotDrawer(true); }} />
         {showSlotDrawer && hasSlotControls && (
           <>
             {(slots.concentrationControl || slots.spellSlotsControl) && (
@@ -185,7 +187,7 @@ export function SpellTables({ ctx, controls, sections, onCast }: { ctx: TidyChar
   const { sheetView, canEdit, slots } = ctx;
   const casting = ctx.sheet.spellcasting;
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
-  const actionWidth = canEdit && slots.castSpellForm ? 1.75 : 0;
+  const actionWidth = canEdit && slots.castSpellForm ? 3.5 : 1.75;
   return <>{sections.map(section => <TidyItemTable key={section.key} sectionKey={section.key} title={section.title} rows={section.rows}
     className={`spell-section${section.key.startsWith('spell:grant:') ? ' granted-spells' : ''}`} columns={SPELL_COLUMNS} controls={controls} actionWidthRems={actionWidth}
     renderRow={(spell, visible) => {
@@ -204,7 +206,7 @@ export function SpellTables({ ctx, controls, sections, onCast }: { ctx: TidyChar
           return <SpellCellValue column={key} value={metadata?.[key] ?? '—'} concentration={spell.concentration} ritual={spell.ritual} />;
         }}
         summary={description ?? 'Descrição não disponibilizada pelo Host.'}
-        actions={spell.castable && canEdit && slots.castSpellForm ? <button type="button" className="button button-borderless button-icon-only" disabled={!cast}
-          aria-label={`Opções de conjuração: ${spell.name}`} onClick={cast}><i className="fas fa-wand-sparkles" /></button> : null} />;
+        actions={<><FavoriteAction active={ctx.favorites.has('spell:' + spell.id)} toggle={() => ctx.toggleFavorite('spell:' + spell.id)} />{spell.castable && canEdit && slots.castSpellForm ? <button type="button" className="button button-borderless button-icon-only" disabled={!cast}
+          aria-label={`Opções de conjuração: ${spell.name}`} onClick={cast}><i className="fas fa-wand-sparkles" /></button> : null}</>} />;
     }} />)}</>;
 }

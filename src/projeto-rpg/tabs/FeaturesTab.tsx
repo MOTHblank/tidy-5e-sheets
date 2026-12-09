@@ -1,3 +1,4 @@
+import { SheetPins } from '../components/SheetPins';
 import { useState } from 'react';
 import { humanizeId } from '../labels';
 import { FavoriteAction, ItemsActionBar, TidyItemRow, TidyItemTable, matchesItem, sortItems, useItemTableControls, type ItemTableControls } from '../components/TidyItemTable';
@@ -45,6 +46,7 @@ export function FeaturesTab({ ctx }: { ctx: TidyCharacterContext }) {
   return <div className="tidy-tab features active" data-tab="features">
     <ItemsActionBar controls={controls} sectionKeys={sections.map(section => section.key)} placeholder="Filtrar características e talentos…" />
     <div className="tab-content">
+        <SheetPins ctx={ctx} tab="features" search={controls.search} />
         {/* Pending Choices & Issues */}
         {!canEdit && (pending.length > 0 || issues.length > 0) && (
           <div className="tidy5e-embedded-panel">

@@ -1,3 +1,4 @@
+import { SheetPins } from '../components/SheetPins';
 import { GameIcon } from '../components/GameIcon';
 import { FavoriteAction, ItemsActionBar, TidyItemRow, TidyItemTable, matchesItem, sortItems, useItemTableControls, type ItemTableControls, type ItemColumn } from '../components/TidyItemTable';
 import { useState } from 'react';
@@ -54,6 +55,7 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
       </ItemsActionBar>
 
       <div className="tab-content">
+        <SheetPins ctx={ctx} tab="inventory" search={controls.search} />
         {/* Full projeto_rpg Compendium Add-Item Drawer */}
         {showAddDrawer && canEdit && (
           <div className="tidy5e-embedded-panel">
