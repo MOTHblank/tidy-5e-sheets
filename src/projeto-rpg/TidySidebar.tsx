@@ -38,10 +38,12 @@ function TraitPillList({
   icon,
   label,
   items,
+  pillClass = '',
 }: {
   icon: string;
   label: string;
   items: readonly string[];
+  pillClass?: string;
 }) {
   if (items.length === 0) return null;
   return (
@@ -55,7 +57,7 @@ function TraitPillList({
         <div className="list-values">
           <ul className="pills">
             {items.map((item) => (
-              <li key={item} className="pill pill-medium trait-pill">
+              <li key={item} className={`pill pill-medium trait-pill${pillClass ? ' ' + pillClass : ''}`}>
                 <span className="label font-label-medium">{item}</span>
               </li>
             ))}
@@ -174,9 +176,11 @@ export function CharacterSkillsCards({ ctx, showFiligree = false }: { ctx: TidyC
   </>;
   const toolsContent = <>
     <div className="use-ability-header flexrow">
-                  <h3 className="font-label-medium flexrow">
-                    <i className="fas fa-hammer" /> Ferramentas
-                  </h3>
+                  <div className="button button-borderless skill-expand-button view-only">
+                    <i className="fa-solid fa-hammer" />
+                    <h3 className="font-label-medium"><span>Ferramentas</span></h3>
+                    <span className="modifier-label color-text-lightest font-default-medium">Mod.</span>
+                  </div>
                 </div>
                 {proficiencies.tools.length > 0 ? <ul className="tool-list unlist use-ability-list">
                   {proficiencies.tools.map((tool) => (
@@ -206,43 +210,68 @@ export function CharacterTraitPills({ ctx, includeIdentity = false }: { ctx: Tid
   const visionLines = formatVisionSummary(sheet.vision);
   return <div className="list traits">
             {includeIdentity && <>
-              <TraitPillList icon="fas fa-book" label="Classes" items={sheet.classes.map(entry => `${nameOf(entry.classId, names)} ${entry.level}`)} />
-              <TraitPillList icon="fas fa-user" label="Espécie" items={sheet.speciesId ? [nameOf(sheet.speciesId, names)] : []} />
-              <TraitPillList icon="fas fa-address-card" label="Antecedente" items={sheet.backgroundId ? [nameOf(sheet.backgroundId, names)] : []} />
-              <TraitPillList icon="fas fa-ruler" label="Tamanho" items={sheet.size ? [sheet.size] : []} />
-              <TraitPillList icon="fas fa-person-walking" label="Deslocamentos" items={ctx.speeds.map(speed => `${speed.label}: ${speed.value} ${speed.units}`)} />
+              {sheet.classes.map((entry, index) => (
+                <div key={entry.classId} className="list-entry">
+                  <div className="list-label">{index === 0 && <h4 className="font-weight-label">Classe</h4>}</div>
+                  <div className="list-content">
+                    <div className="class-item">
+                      <div className="flexrow">
+                        <div className="list-values trait-class trait-item">
+                          <span className="trait-name font-label-medium">{nameOf(entry.classId, names)}</span>
+                          <div className="divider-dot" />
+                          <span className="trait-class-level color-text-lighter font-label-medium">Nível</span>
+                          <span className="font-data-medium color-text-default">{entry.level}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+              {sheet.speciesId && <div className="list-entry">
+                <div className="list-label"><h4 className="font-weight-label">Espécie</h4></div>
+                <div className="list-content"><div className="list-values trait-item"><span className="font-weight-label trait-name">{nameOf(sheet.speciesId, names)}</span></div></div>
+              </div>}
+              {sheet.backgroundId && <div className="list-entry">
+                <div className="list-label"><h4 className="font-weight-label">Antecedente</h4></div>
+                <div className="list-content"><div className="list-values trait-item"><span className="font-weight-label">{nameOf(sheet.backgroundId, names)}</span></div></div>
+              </div>}
             </>}
+            <TraitPillList icon="fas fa-ruler-combined" label="Tamanho" items={sheet.size ? [sheet.size] : []} />
+            <TraitPillList icon="fas fa-rabbit-running" label="Deslocamentos" items={ctx.speeds.map(speed => `${speed.label}: ${speed.value} ${speed.units}`)} />
             <TraitPillList icon="fas fa-eye" label="Visão" items={visionLines} />
             <TraitPillList
-              icon="fas fa-binoculars"
+              icon="fas fa-eye"
               label="Sentidos"
               items={sheet.senses.map((s) => `${senseLabel(s.sense)} ${s.range} ft`)}
             />
             <TraitPillList
               icon="fas fa-shield-halved"
               label="Resistências"
+              pillClass="positive"
               items={defenses.resistances.map((r) => damageLabel(r.damageType))}
             />
             <TraitPillList
               icon="fas fa-shield"
-              label="Imunidades"
-              items={[
-                ...defenses.damageImmunities.map((r) => damageLabel(r.damageType)),
-                ...defenses.conditionImmunities.map((c) => conditionLabel(c.condition)),
-              ]}
+              label="Imunidades a dano"
+              pillClass="positive"
+              items={defenses.damageImmunities.map((r) => damageLabel(r.damageType))}
+            />
+            <TraitPillList icon="fas fa-shield-virus" label="Imunidades a condições" pillClass="positive"
+              items={defenses.conditionImmunities.map((c) => conditionLabel(c.condition))}
             />
             <TraitPillList
               icon="fas fa-heart-crack"
               label="Vulnerabilidades"
+              pillClass="negative"
               items={defenses.vulnerabilities.map((r) => damageLabel(r.damageType))}
             />
             <TraitPillList
-              icon="fas fa-vest"
+              icon="fas fa-shield-quartered"
               label="Armaduras"
               items={proficiencies.armor.map((id) => nameOf(id, names))}
             />
             <TraitPillList
-              icon="fas fa-gavel"
+              icon="fas fa-swords"
               label="Armas"
               items={proficiencies.weapons.map((id) => nameOf(id, names))}
             />
