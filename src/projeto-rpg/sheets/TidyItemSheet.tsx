@@ -135,12 +135,12 @@ function ItemSheetInstance({
         </div>
 
         <div className="tabs-row">
-          <nav className="tidy-tabs" role="tablist" aria-label="Seções do item">
+          <nav className="tidy-tabs item-tabs" role="tablist" aria-label="Seções do item">
             <button
               type="button"
               role="tab"
               aria-selected={activeTab === 'description'}
-              className={`item${activeTab === 'description' ? ' active' : ''}`}
+              className={`tab-option item${activeTab === 'description' ? ' active' : ''}`}
               onClick={() => {
                 setActiveTab('description');
               }}
@@ -152,7 +152,7 @@ function ItemSheetInstance({
               type="button"
               role="tab"
               aria-selected={activeTab === 'details'}
-              className={`item${activeTab === 'details' ? ' active' : ''}`}
+              className={`tab-option item${activeTab === 'details' ? ' active' : ''}`}
               onClick={() => {
                 setActiveTab('details');
               }}
@@ -164,7 +164,7 @@ function ItemSheetInstance({
               type="button"
               role="tab"
               aria-selected={activeTab === 'activities'}
-              className={`item${activeTab === 'activities' ? ' active' : ''}`}
+              className={`tab-option item${activeTab === 'activities' ? ' active' : ''}`}
               onClick={() => {
                 setActiveTab('activities');
               }}
@@ -177,7 +177,7 @@ function ItemSheetInstance({
                 type="button"
                 role="tab"
                 aria-selected={activeTab === 'advancement'}
-                className={`item${activeTab === 'advancement' ? ' active' : ''}`}
+                className={`tab-option item${activeTab === 'advancement' ? ' active' : ''}`}
                 onClick={() => {
                   setActiveTab('advancement');
                 }}
@@ -190,7 +190,7 @@ function ItemSheetInstance({
               type="button"
               role="tab"
               aria-selected={activeTab === 'effects'}
-              className={`item${activeTab === 'effects' ? ' active' : ''}`}
+              className={`tab-option item${activeTab === 'effects' ? ' active' : ''}`}
               onClick={() => {
                 setActiveTab('effects');
               }}
@@ -204,7 +204,7 @@ function ItemSheetInstance({
                 type="button"
                 role="tab"
                 aria-selected={activeTab === tab.id}
-                className={`item${activeTab === tab.id ? ' active' : ''}`}
+                className={`tab-option item${activeTab === tab.id ? ' active' : ''}`}
                 onClick={() => {
                   setActiveTab(tab.id);
                 }}

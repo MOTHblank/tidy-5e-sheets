@@ -620,7 +620,7 @@ function NpcSheetInstance({
                     type="button"
                     role="tab"
                     aria-selected={activeTab === tab.id}
-                    className={`item${activeTab === tab.id ? ' active' : ''}`}
+                    className={`tab-option item${activeTab === tab.id ? ' active' : ''}`}
                     onClick={() => {
                       setActiveTab(tab.id);
                     }}
@@ -635,7 +635,7 @@ function NpcSheetInstance({
                     type="button"
                     role="tab"
                     aria-selected={activeTab === tab.id}
-                    className={`item${activeTab === tab.id ? ' active' : ''}`}
+                    className={`tab-option item${activeTab === tab.id ? ' active' : ''}`}
                     onClick={() => {
                       setActiveTab(tab.id);
                     }}

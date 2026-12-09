@@ -9,6 +9,18 @@
 @import './host-isolation.css';
 @import './tidy5e.css';
 
+/* Foundry supplies these typography tokens globally. Define them locally so
+ * upstream font shorthands and icon sizing work in a standalone host. */
+.tidy5e-sheet {
+  --font-size-10: 0.625rem;
+  --font-size-12: 0.75rem;
+  --font-size-15: 0.9375rem;
+  --font-size-16: 1rem;
+  --font-size-20: 1.25rem;
+  --font-size-24: 1.5rem;
+  --font-size-32: 2rem;
+}
+
 /* Modal backdrop hosting the Quadrone sheet window */
 .tidy5e-modal-backdrop {
   position: fixed;
@@ -48,13 +60,9 @@
   min-height: 520px;
   max-width: 96vw;
   max-height: 94vh;
-  border-radius: 6px;
+  /* The imported Application styles own the border, shadow, background
+   * (including textures and custom headers), and title font. */
   overflow: hidden;
-  background-color: var(--t5e-theme-color-default, #4a1c2b);
-  --t5e-font-family-title: 'Roboto Condensed', 'Signika Negative', sans-serif;
-  box-shadow:
-    0 24px 64px rgba(0, 0, 0, 0.75),
-    0 0 0 1px var(--t5e-color-gold, #9f9275);
   color: var(--t5e-color-text-default);
   font-family: var(--t5e-font-family-default);
   font-size: var(--font-size-default);
@@ -62,16 +70,14 @@
 }
 
 .tidy5e-sheet.application.quadrone.theme-dark {
-  --app-background: #1a1c22;
-  --color-border: rgba(255, 255, 255, 0.14);
-  --color-text-primary: #eef0f5;
+  --color-border: var(--t5e-component-field-border);
+  --color-text-primary: var(--t5e-color-text-default);
   color-scheme: dark;
 }
 
 .tidy5e-sheet.application.quadrone.theme-light {
-  --app-background: #ebe6db;
-  --color-border: rgba(0, 0, 0, 0.16);
-  --color-text-primary: #1f2023;
+  --color-border: var(--t5e-component-field-border);
+  --color-text-primary: var(--t5e-color-text-default);
   color-scheme: light;
 }
 
@@ -153,7 +159,7 @@
   padding: 0.15rem 0.75rem 0;
   background: transparent;
   border-bottom: none;
-  color: var(--t5e-color-palette-grey-92, #dfe2eb);
+  color: var(--t5e-color-text-lighter);
   z-index: 10;
   flex-shrink: 0;
 }
@@ -171,7 +177,7 @@
   font-family: var(--t5e-font-family-default);
   font-size: 0.8125rem;
   font-weight: 600;
-  color: var(--t5e-color-palette-gold-89, #e2d0a8);
+  color: var(--t5e-app-header-title-color, var(--t5e-color-text-lighter));
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -194,20 +200,23 @@
   border-radius: 4px;
   border: 1px solid transparent;
   background: transparent;
-  color: rgba(235, 238, 245, 0.85);
+  color: var(--t5e-button-text, var(--t5e-color-icon-button));
+  --t5e-button-icon: var(--t5e-button-text, var(--t5e-color-icon-button));
+  --t5e-button-icon-hover: var(--t5e-app-header-control-color-hover, var(--t5e-color-icon-default));
+  box-shadow: none;
   font-size: 0.75rem;
   cursor: pointer;
 }
 
 .tidy5e-sheet.application.quadrone > .window-header .header-control:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
+  background: var(--t5e-button-background, var(--t5e-component-field-background-hover));
+  color: var(--t5e-app-header-control-color-hover, var(--t5e-color-text-default));
 }
 
 .tidy5e-sheet.application.quadrone > .window-header .header-control.active {
-  background: rgba(159, 146, 117, 0.28);
-  border-color: rgba(159, 146, 117, 0.65);
-  color: #fff;
+  background: var(--t5e-component-field-background-active);
+  border-color: var(--t5e-component-field-border);
+  color: var(--t5e-color-text-default);
 }
 
 .tidy5e-sheet.application.quadrone > .window-header .header-control.danger:hover {
@@ -228,10 +237,8 @@
 }
 
 .tidy5e-sheet.application.quadrone.actor .actor-name {
-  text-transform: uppercase;
   font-family: var(--t5e-font-family-title);
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  font-weight: var(--font-weight-default);
 }
 
 .tidy5e-sheet.application.quadrone.actor .sheet-header {
@@ -260,15 +267,20 @@
   flex: 0 0 auto;
 }
 
-/* Keep sidebar toggle clear of the leftmost actor tab */
-.tidy5e-sheet.application.quadrone .tabs-row .tidy-tabs.actor-tabs {
+/* Keep overflowing tabs reachable; reserve space only for an actual
+ * sidebar toggle. Use upstream tab spacing and active indicators. */
+.tidy5e-sheet.application.quadrone .tabs-row .tidy-tabs:is(.actor-tabs, .item-tabs) {
   flex: 1 1 0%;
   min-width: 0;
-  padding-inline: 2.5rem 0.5rem;
-  gap: 0.9rem;
+  justify-content: safe center;
+  overflow-x: auto;
 }
 
-.tidy5e-sheet.application.quadrone .tabs-row .tidy-tabs.actor-tabs > .tab-option {
+.tidy5e-sheet.application.quadrone .tabs-row:has(> .sidebar-toggle) {
+  padding-inline-start: 2.5rem;
+}
+
+.tidy5e-sheet.application.quadrone .tabs-row .tidy-tabs > .tab-option {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
@@ -369,7 +381,12 @@
   flex: 1 1 0%;
   min-height: 0;
   overflow: hidden;
-  background: var(--app-background, #1a1c22);
+}
+
+/* Non-actor sheets use the application surface; actor backgrounds are
+ * already defined by actors.css (parchment/denim and theme overrides). */
+.tidy5e-sheet.application.quadrone:not(.actor) .sheet-body {
+  background-color: var(--t5e-component-card-default);
 }
 
 .tidy5e-sheet.application.quadrone .main-content {

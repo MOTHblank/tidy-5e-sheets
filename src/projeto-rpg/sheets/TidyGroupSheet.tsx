@@ -167,7 +167,7 @@ function GroupSheetInstance({
                 type="button"
                 role="tab"
                 aria-selected={visibleTab === tab.id}
-                className={`item${visibleTab === tab.id ? ' active' : ''}`}
+                className={`tab-option item${visibleTab === tab.id ? ' active' : ''}`}
                 onClick={() => {
                   setActiveTab(tab.id);
                 }}
@@ -182,7 +182,7 @@ function GroupSheetInstance({
                 type="button"
                 role="tab"
                 aria-selected={visibleTab === tab.id}
-                className={`item${visibleTab === tab.id ? ' active' : ''}`}
+                className={`tab-option item${visibleTab === tab.id ? ' active' : ''}`}
                 onClick={() => {
                   setActiveTab(tab.id);
                 }}
