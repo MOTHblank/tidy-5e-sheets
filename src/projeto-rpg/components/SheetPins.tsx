@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { GameIcon } from './GameIcon';
 import { matchesItem } from './TidyItemTable';
 import { signed } from '../labels';
@@ -58,7 +58,7 @@ export function SheetPins({ ctx, tab, search, onCast }: {
   const { sheet, slots, canEdit, actions } = ctx;
   const inspectLine = sheet.inventory.find(line => line.instanceId === inspectId);
   const useLine = sheet.inventory.find(line => line.instanceId === useId);
-  function command(pin: LiveSheetPin): { use?: () => void; inspect?: () => void; context?: ReactNode } {
+  function command(pin: LiveSheetPin): { use?: () => void; inspect?: () => void;  } {
     const id = pin.id.slice(pin.kind.length + 1);
     if (pin.kind === 'attack') {
       const attack = sheet.attacks.find(entry => entry.instanceId === id);

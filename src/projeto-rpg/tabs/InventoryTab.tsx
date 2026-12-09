@@ -1,5 +1,5 @@
 import { SheetPins } from '../components/SheetPins';
-import { GameIcon } from '../components/GameIcon';
+import { ActorInventoryFooter } from '../components/ActorInventoryFooter';
 import { FavoriteAction, ItemsActionBar, TidyItemRow, TidyItemTable, matchesItem, sortItems, useItemTableControls, type ItemTableControls, type ItemColumn } from '../components/TidyItemTable';
 import { useState } from 'react';
 import { EncumbranceBar, formatWeight } from '../components/EncumbranceBar';
@@ -7,7 +7,7 @@ import { CompendiumBrowser } from '../components/CompendiumBrowser';
 import { ContainerSummary } from '../components/ContainerSummary';
 import type { InventoryLine } from '../host-api';
 import type { TidyCharacterContext } from '../types';
-import { resolveContainerCurrencyEdit, type ContainerCurrencyDraft } from '../sheets/container-currency';
+import { type ContainerCurrencyDraft } from '../sheets/container-currency';
 
 const KIND_GROUPS: readonly { kind: NonNullable<InventoryLine['kind']> | 'other'; label: string; icon: string }[] = [
   { kind: 'weapon', label: 'Armas', icon: 'fas fa-gavel' },
@@ -18,30 +18,21 @@ const KIND_GROUPS: readonly { kind: NonNullable<InventoryLine['kind']> | 'other'
   { kind: 'other', label: 'Outros itens', icon: 'fas fa-box' },
 ];
 
-const CURRENCIES = [
-  { key: 'pp', abbr: 'PL', label: 'Platina' },
-  { key: 'gp', abbr: 'PO', label: 'Ouro' },
-  { key: 'ep', abbr: 'PE', label: 'Electro' },
-  { key: 'sp', abbr: 'PP', label: 'Prata' },
-  { key: 'cp', abbr: 'PC', label: 'Cobre' },
-] as const;
+
 
 const canEquip = (line: InventoryLine): boolean =>
   line.kind === 'weapon' || line.kind === 'armor' || line.kind === 'magic_item';
 
 export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
-  const { character, sheet, canEdit, actions, slots } = ctx;
+  const { sheet, canEdit, slots } = ctx;
   const controls = useItemTableControls();
   const [showAddDrawer, setShowAddDrawer] = useState(false);
   const [filter, setFilter] = useState<'all' | 'equipped' | 'attuned'>('all');
 
-  const savedCurrency = character.inventory.currency;
   const [currencyDraft, setCurrencyDraft] = useState<ContainerCurrencyDraft | null>(null);
 
   const sections = inventorySections(ctx, controls, sheet.inventory.filter(line => filter === 'all' || line[filter]));
 
-  const attunedCount = sheet.attunement.used;
-  const attunementMax = sheet.attunement.limit;
 
 
   return (
@@ -69,73 +60,10 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
         <div className="tidy-table-container">
           {sections.length ? <InventoryTables ctx={ctx} controls={controls} sections={sections} /> : <div className="empty-state-container">{sheet.inventory.length === 0 ? 'O inventário está vazio. Use Adicionar item para buscar no compêndio.' : 'Nenhum item corresponde à busca.'}</div>}
         </div>
+        <ActorInventoryFooter ctx={ctx} variant="inline" draft={currencyDraft} setDraft={setCurrencyDraft} />
       </div>
 
-      {/* Pinned Inventory Footer: Attunement Tracker + Currency Bar */}
-      <div className="sheet-footer flexrow inventory-footer footer-pinned">
-        <div className="footer-content-left flexrow flexshrink">
-          <div
-            className={`attunement-tracker flexshrink pill pill-medium${attunedCount > 0 ? ' attuned' : ''}${attunedCount > attunementMax ? ' overattuned' : ''}`}
-            title="Itens sintonizados"
-          >
-            <i className={`fa-sun ${attunedCount > 0 ? 'fas highlighted color-icon-theme-highlight' : 'far color-text-lighter'}`} />
-            <span className="value font-data-medium">{attunedCount}</span>
-            <span className="separator">/</span>
-            <span className="max font-label-medium">{attunementMax}</span>
-            <span className="font-label-medium color-text-lighter">Sinton.</span>
-          </div>
-        </div>
-
-        <div className="currency-container flexrow flex1">
-          {CURRENCIES.map(({ key, abbr, label }) => (
-            <label key={key} className="input-group" title={label}>
-              <GameIcon name="coin" className={`currency ${key}`} />
-              <input
-                type="text"
-                inputMode="numeric"
-                className={`currency-item uninput currency-${key}`}
-                value={currencyDraft?.key === key ? currencyDraft.text : savedCurrency[key]}
-                disabled={!canEdit}
-                onChange={(e) => {
-                  const text = e.target.value;
-                  if (!/^\d*$/.test(text)) return;
-                  setCurrencyDraft((prev) => ({ key, text, original: prev?.key === key ? prev.original : savedCurrency[key] }));
-                }}
-                onBlur={() => {
-                  setCurrencyDraft(null);
-                  if (!canEdit || currencyDraft?.key !== key) return;
-                  const updated = resolveContainerCurrencyEdit(savedCurrency, currencyDraft);
-                  if (updated) void actions.updateCurrency(updated);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.currentTarget.blur();
-                  }
-                }}
-              />
-              <span className={`denomination ${key}`} data-denom={key}>
-                {abbr}
-              </span>
-            </label>
-          ))}
-        </div>
-
-        {canEdit && (
-          <div className="footer-content-right flexrow flexshrink">
-            <button
-              type="button"
-              aria-label="Adicionar item"
-              title="Adicionar item do compêndio"
-              className="button button-icon-only button-primary item-create flexshrink"
-              onClick={() => {
-                setShowAddDrawer((v) => !v);
-              }}
-            >
-              <i className="fas fa-plus" />
-            </button>
-          </div>
-        )}
-      </div>
+      <ActorInventoryFooter ctx={ctx} variant="pinned" draft={currencyDraft} setDraft={setCurrencyDraft} onBrowse={() => setShowAddDrawer(value => !value)} />
 
     </div>
   );
