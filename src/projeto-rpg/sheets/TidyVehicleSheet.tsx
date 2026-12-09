@@ -10,6 +10,7 @@ import { OccupantSummaryTooltip } from '../tooltips/QuadroneTooltips';
 import { TidyTooltip } from '../tooltips/TooltipPortal';
 import type { TidyTheme } from '../types';
 import { SheetWindow } from './SheetWindow';
+import { extensionEnabled, SafeExtension } from '../components/ExtensionBoundary';
 import { useTidySettingsStore } from '../settings/store';
 
 export interface TidyVehicleSheetProps {
@@ -55,10 +56,10 @@ function VehicleSheetInstance({
   const sheetCtx = { sheetKind: 'vehicle' as const, vehicle, isGm };
   const headerControls = api
     .getRegisteredHeaderControls()
-    .filter((c) => (c.visible ? c.visible(sheetCtx) : true));
+    .filter((c) => extensionEnabled(c.id, c.visible, sheetCtx));
   const customTabs = api
     .getRegisteredVehicleTabs()
-    .filter((t) => (t.enabled ? t.enabled(sheetCtx) : true));
+    .filter((t) => extensionEnabled(t.id, t.enabled, sheetCtx));
   const activeCustomTab = customTabs.find((t) => t.id === activeTab);
 
   return (
@@ -436,7 +437,7 @@ function VehicleSheetInstance({
             {activeCustomTab && (
               <div className="tidy-tab active" data-tab={activeCustomTab.id}>
                 <div className="tab-content">
-                  {(activeCustomTab.render?.(sheetCtx) as ReactNode) ?? null}
+                  <SafeExtension id={activeCustomTab.id} render={activeCustomTab.render} context={sheetCtx} />
                 </div>
               </div>
             )}

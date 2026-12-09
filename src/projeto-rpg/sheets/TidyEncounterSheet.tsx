@@ -6,6 +6,7 @@ import type { TidyEncounterSheetData } from '../host-api';
 import { useTidyTheme } from '../theme/engine';
 import type { TidyTheme } from '../types';
 import { SheetWindow } from './SheetWindow';
+import { extensionEnabled, SafeExtension } from '../components/ExtensionBoundary';
 import { useTidySettingsStore } from '../settings/store';
 
 export interface TidyEncounterSheetProps {
@@ -58,10 +59,10 @@ function EncounterSheetInstance({
   const sheetCtx = { sheetKind: 'encounter' as const, encounter, isGm };
   const headerControls = api
     .getRegisteredHeaderControls()
-    .filter((c) => (c.visible ? c.visible(sheetCtx) : true));
+    .filter((c) => extensionEnabled(c.id, c.visible, sheetCtx));
   const customTabs = api
     .getRegisteredEncounterTabs()
-    .filter((t) => (t.enabled ? t.enabled(sheetCtx) : true));
+    .filter((t) => extensionEnabled(t.id, t.enabled, sheetCtx));
   const activeCustomTab = customTabs.find((t) => t.id === activeTab);
 
   return (
@@ -317,7 +318,7 @@ function EncounterSheetInstance({
             {activeCustomTab && (
               <div className="tidy-tab active" data-tab={activeCustomTab.id}>
                 <div className="tab-content">
-                  {(activeCustomTab.render?.(sheetCtx) as ReactNode) ?? null}
+                  <SafeExtension id={activeCustomTab.id} render={activeCustomTab.render} context={sheetCtx} />
                 </div>
               </div>
             )}

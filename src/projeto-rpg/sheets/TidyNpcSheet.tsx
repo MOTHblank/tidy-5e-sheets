@@ -26,6 +26,7 @@ import {
 import { useTidyTheme } from '../theme/engine';
 import type { TidyTheme } from '../types';
 import { SheetWindow } from './SheetWindow';
+import { extensionEnabled, SafeExtension } from '../components/ExtensionBoundary';
 
 export interface TidyNpcSheetProps {
   /** Linked map token (optional for compendium-only previews). */
@@ -166,16 +167,16 @@ function NpcSheetInstance({
   const sheetCtx = { sheetKind: 'npc' as const, token, block: loadedBlock, isGm };
   const headerControls = api
     .getRegisteredHeaderControls()
-    .filter((c) => (c.visible ? c.visible(sheetCtx) : true));
+    .filter((c) => extensionEnabled(c.id, c.visible, sheetCtx));
   const customTabs = api
     .getRegisteredNpcTabs()
-    .filter((t) => (t.enabled ? t.enabled(sheetCtx) : true));
+    .filter((t) => extensionEnabled(t.id, t.enabled, sheetCtx));
   const activeCustomTab = customTabs.find((t) => t.id === activeTab);
 
   const runAction = (promise: Promise<string | null>): void => {
     void promise.then((err) => {
       setErrorBanner(err);
-    });
+    }, (error: unknown) => setErrorBanner(error instanceof Error ? error.message : String(error)));
   };
 
   const commitHp = (): void => {
@@ -967,7 +968,7 @@ function NpcSheetInstance({
                 {activeCustomTab && (
                   <div className="tidy-tab active" data-tab={activeCustomTab.id}>
                     <div className="tab-content">
-                      {(activeCustomTab.render?.(sheetCtx) as ReactNode) ?? null}
+                      <SafeExtension id={activeCustomTab.id} render={activeCustomTab.render} context={sheetCtx} />
                     </div>
                   </div>
                 )}
