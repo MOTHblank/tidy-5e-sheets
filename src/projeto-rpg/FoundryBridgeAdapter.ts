@@ -137,7 +137,7 @@ export class FoundryBridgeAdapter {
   }
 
   /** Host-owned faction management; the Host validates revisions and permissions. */
-  mutateBastion(intent: Extract<ProjetoRpgIntent, { kind: 'bastion.create' | 'bastion.update' | 'bastion.remove' | 'bastion.build' | 'bastion.facility.update' | 'bastion.facility.remove' | 'bastion.order' | 'bastion.turn' }>): Promise<string | null> {
+  mutateBastion(intent: Extract<ProjetoRpgIntent, { kind: 'bastion.template.create' | 'bastion.template.update' | 'bastion.template.remove' | 'bastion.build.template' | 'bastion.create' | 'bastion.update' | 'bastion.remove' | 'bastion.build' | 'bastion.facility.update' | 'bastion.facility.remove' | 'bastion.order' | 'bastion.turn' }>): Promise<string | null> {
     return this.dispatch(intent);
   }
 

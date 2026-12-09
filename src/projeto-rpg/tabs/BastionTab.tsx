@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react';
 import { BASTION_ORDERS, type BastionFacilityDetails, type BastionFacilityRecord, type BastionOrder, type BastionRecord, type ProjetoRpgIntent } from '../host-api';
 import type { TidyCharacterContext } from '../types';
+import { BastionCatalogPanel, describeReward } from './BastionCatalogPanel';
 
 /** Compatibility type for extensions that imported the former local-only model. */
 export interface BastionFacility extends BastionFacilityDetails { id: string; order: string }
-type Mutation = Extract<ProjetoRpgIntent, { kind: 'bastion.create' | 'bastion.update' | 'bastion.remove' | 'bastion.build' | 'bastion.facility.update' | 'bastion.facility.remove' | 'bastion.order' | 'bastion.turn' }>;
+type Mutation = Extract<ProjetoRpgIntent, { kind: 'bastion.template.create' | 'bastion.template.update' | 'bastion.template.remove' | 'bastion.build.template' | 'bastion.create' | 'bastion.update' | 'bastion.remove' | 'bastion.build' | 'bastion.facility.update' | 'bastion.facility.remove' | 'bastion.order' | 'bastion.turn' }>;
 type Run = (intent: Mutation) => Promise<boolean>;
 const SIZE = { cramped: 'Apertada', roomy: 'Espaçosa', vast: 'Vasta' };
 const ORDER: Record<BastionOrder, string> = { Craft: 'Fabricar', Empower: 'Fortalecer', Harvest: 'Colher', Maintain: 'Manter', Recruit: 'Recrutar', Research: 'Pesquisar', Trade: 'Comerciar' };
@@ -34,16 +35,17 @@ function FacilityFields({ value, change, fixedType = false, underConstruction = 
 function FacilityRow({ bastion, facility, gm, canOrder, busy, run }: { bastion: BastionRecord; facility: BastionFacilityRecord; gm: boolean; canOrder: boolean; busy: boolean; run: Run }) {
   const [draft, setDraft] = useState<{ revision: number; details: BastionFacilityDetails } | null>(null);
   const conflict = draft !== null && draft.revision !== bastion.revision;
-  const operational = !facility.disabled && facility.daysRemaining === 0 && facility.kind === 'special' && facility.hirelings > 0;
+  const operational = !facility.disabled && facility.daysRemaining === 0 && facility.kind === 'special' && facility.hirelings >= Math.max(1, facility.template?.hirelings ?? 1);
   return <section className="tidy5e-embedded-panel flexcol" style={{ gap: '0.4rem' }}>
     <strong>{facility.name} · {facility.kind === 'basic' ? 'Básica' : 'Especial'} · {SIZE[facility.size]}</strong>
     <span className="color-text-lighter">{facility.daysRemaining > 0 ? `Em construção: ${facility.daysRemaining} dia(s)` : facility.disabled ? 'Desativada' : 'Concluída'} · Custo: {facility.costGp} PO · Ajudantes: {facility.hirelings} · Defensores: {facility.defenders}</span>
+    {facility.template && <p className="color-text-lighter">Modelo: {facility.template.name} (rev. {facility.template.revision}) · {describeReward(facility.template.reward)} · Custo por ordem: {facility.template.orderCostGp} PO</p>}
     {facility.notes && <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{facility.notes}</p>}
     {facility.kind === 'special' && <label>Ordem<select aria-label={`Ordem de ${facility.name}`} disabled={!canOrder || busy || (!operational && facility.order === null)} value={facility.order ?? ''} onChange={(e) => {
       const order = BASTION_ORDERS.find((entry) => entry === e.target.value) ?? null;
       if (order !== null && !operational) return;
       void run({ kind: 'bastion.order', data: { ...baseOf(bastion), facilityId: facility.id, order } });
-    }}><option value="">Sem ordem</option>{BASTION_ORDERS.map((order) => <option key={order} value={order}>{ORDER[order]}</option>)}</select></label>}
+    }}><option value="">Sem ordem</option>{BASTION_ORDERS.filter((order) => !facility.template || facility.template.order === order).map((order) => <option key={order} value={order}>{ORDER[order]}</option>)}</select></label>}
     {gm && <div className="flexrow">
       <button type="button" disabled={busy || draft !== null} onClick={() => setDraft({ revision: bastion.revision, details: fieldsOf(facility) })}>Editar pessoal e notas</button>
       <button type="button" disabled={busy || facility.order !== null || draft !== null} onClick={() => {
@@ -71,6 +73,8 @@ function BastionManagement({ bastion, ctx, busy, run }: { bastion: BastionRecord
   const [turn, setTurn] = useState<{ revision: number; notes: string; results: Record<string, string> } | null>(null);
   const combat = ctx.view.state.combat !== null;
   const pendingOrders = bastion.facilities.filter((f) => f.order !== null && !f.disabled && f.daysRemaining === 0);
+  const manualOrders = pendingOrders.filter((f) => !f.template || f.template.reward.kind === 'manual');
+  const automatedOrders = pendingOrders.filter((f) => f.template && f.template.reward.kind !== 'manual');
   const draft = details ?? { revision: bastion.revision, name: bastion.name, description: bastion.description };
   const conflict = draft.revision !== bastion.revision;
   const turnConflict = turn !== null && turn.revision !== bastion.revision;
@@ -91,7 +95,8 @@ function BastionManagement({ bastion, ctx, busy, run }: { bastion: BastionRecord
         <button type="button" disabled={busy || bastion.facilities.length > 0 || details !== null} onClick={() => { if (window.confirm('Excluir o bastião e seu histórico?')) void run({ kind: 'bastion.remove', data: baseOf(bastion) }); }}>Excluir bastião</button></div>
       </form>
     </details>
-    <details className="tidy5e-embedded-panel"><summary>Construção / cadastro de instalação</summary>
+    {ctx.view.state.bastionCatalog !== undefined && <BastionCatalogPanel catalog={ctx.view.state.bastionCatalog} bastion={bastion} busy={busy} combat={combat} level={ctx.sheet.level} run={run} />}
+    <details className="tidy5e-embedded-panel"><summary>Construção manual (exceção do mestre)</summary>
       <p className="color-text-lighter">O mestre define custo, duração e requisitos. O custo será debitado da bolsa principal do personagem. Use zero para uma instalação já existente.</p>
       <form className="flexcol" onSubmit={(e) => {
         e.preventDefault();
@@ -109,18 +114,19 @@ function BastionManagement({ bastion, ctx, busy, run }: { bastion: BastionRecord
     </details>
     <section className="tidy5e-embedded-panel flexcol">
       <h3>Turno do bastião</h3>
-      <p>{pendingOrders.length} ordem(ns) aguardando resolução. Cada turno avança sete dias de construção; o mestre registra os resultados e aplica benefícios manualmente.</p>
+      <p>{pendingOrders.length} ordem(ns) aguardando resolução. Cada turno avança sete dias de construção; o Host aplica recompensas configuradas e o mestre registra os demais resultados.</p>
       {!turn ? <button type="button" disabled={busy || combat} onClick={() => setTurn({ revision: bastion.revision, notes: '', results: {} })}>Preparar próximo turno</button> : <form className="flexcol" onSubmit={(e) => {
         e.preventDefault();
-        if (turnConflict || busy || combat || pendingOrders.some((f) => !turn.results[f.id]?.trim())) return;
+        if (turnConflict || busy || combat || manualOrders.some((f) => !turn.results[f.id]?.trim())) return;
         if (!window.confirm('Resolver ordens e avançar sete dias?')) return;
-        void run({ kind: 'bastion.turn', data: { bastionId: bastion.id, expectedRevision: turn.revision, notes: turn.notes, results: pendingOrders.map((f) => ({ facilityId: f.id, outcome: turn.results[f.id].trim() })) } }).then((ok) => { if (ok) setTurn(null); });
+        void run({ kind: 'bastion.turn', data: { bastionId: bastion.id, expectedRevision: turn.revision, notes: turn.notes, results: manualOrders.map((f) => ({ facilityId: f.id, outcome: turn.results[f.id].trim() })) } }).then((ok) => { if (ok) setTurn(null); });
       }}>
         {turnConflict && <p role="alert">Bastião alterado durante a preparação. Cancele e revise as ordens.</p>}
         <fieldset disabled={busy || combat || turnConflict}>
-          {pendingOrders.map((f) => <label key={f.id}>{f.name} — {f.order === null ? '' : ORDER[f.order]}<textarea required maxLength={500} value={turn.results[f.id] ?? ''} onChange={(e) => setTurn({ ...turn, results: { ...turn.results, [f.id]: e.target.value } })} /></label>)}
+          {manualOrders.map((f) => <label key={f.id}>{f.name} — {f.order === null ? '' : ORDER[f.order]}<textarea required maxLength={500} value={turn.results[f.id] ?? ''} onChange={(e) => setTurn({ ...turn, results: { ...turn.results, [f.id]: e.target.value } })} /></label>)}
+          {automatedOrders.map((f) => <p key={f.id}>{f.name}: {f.template ? describeReward(f.template.reward) : '—'} · Custo: {f.template?.orderCostGp ?? 0} PO (automático)</p>)}
           <label>Eventos e observações<textarea maxLength={1000} rows={3} value={turn.notes} onChange={(e) => setTurn({ ...turn, notes: e.target.value })} /></label>
-          <button type="submit" disabled={pendingOrders.some((f) => !turn.results[f.id]?.trim())}>Resolver turno</button>
+          <button type="submit" disabled={manualOrders.some((f) => !turn.results[f.id]?.trim())}>Resolver turno</button>
         </fieldset>
         <button type="button" disabled={busy} onClick={() => setTurn(null)}>Cancelar</button>
       </form>}
@@ -156,7 +162,7 @@ export function BastionTab({ ctx }: { ctx: TidyCharacterContext }) {
     </> : <>
       <h3>{bastion.name}</h3><p style={{ whiteSpace: 'pre-wrap' }}>{bastion.description}</p>
       <p>Turno {bastion.turn} · {bastion.days} dias · {bastion.facilities.length}/24 instalações · {bastion.facilities.filter((f) => f.daysRemaining === 0 && !f.disabled).reduce((sum, f) => sum + f.hirelings, 0)} ajudantes ativos · {bastion.facilities.filter((f) => f.daysRemaining === 0 && !f.disabled).reduce((sum, f) => sum + f.defenders, 0)} defensores ativos</p>
-      <p className="color-text-lighter">Dados compartilhados com a mesa. O mestre arbitra requisitos e benefícios das instalações.</p>
+      <p className="color-text-lighter">Dados compartilhados com a mesa. Modelos configurados pelo mestre automatizam os benefícios suportados; as demais instalações exigem arbitragem.</p>
       {bastion.facilities.map((facility) => <FacilityRow key={facility.id} bastion={bastion} facility={facility} gm={isGm} canOrder={canEdit || isGm} busy={busy} run={run} />)}
       {isGm && <BastionManagement key={bastion.id} bastion={bastion} ctx={ctx} busy={busy} run={run} />}
       <details className="tidy5e-embedded-panel"><summary>Histórico dos últimos 12 turnos</summary>

@@ -177,8 +177,16 @@ export interface BastionFacilityDetails {
   name: string; kind: 'basic' | 'special'; size: 'cramped' | 'roomy' | 'vast';
   hirelings: number; defenders: number; disabled: boolean; notes: string;
 }
+export type BastionReward = { kind: 'manual' } | { kind: 'gold'; gp: number } | { kind: 'defenders'; count: number } | { kind: 'item'; itemId: string; quantity: number };
+export interface BastionTemplateDetails {
+  name: string; kind: 'basic' | 'special'; size: 'cramped' | 'roomy' | 'vast';
+  minimumLevel: number; hirelings: number; costGp: number; days: number;
+  order: BastionOrder | null; orderCostGp: number; reward: BastionReward;
+}
+export interface BastionTemplate extends BastionTemplateDetails { id: string; revision: number }
 export interface BastionFacilityRecord extends BastionFacilityDetails {
   id: string; costGp: number; daysRemaining: number; order: BastionOrder | null;
+  template?: BastionTemplate;
 }
 export interface BastionRecord {
   id: string; characterId: string; revision: number; name: string; description: string; turn: number; days: number;
@@ -191,6 +199,7 @@ export interface SessionState {
   players: Readonly<Record<string, { displayName: string; role: Role; connected: boolean }>>;
   characters: Readonly<Record<string, SessionCharacter>>;
   bastions?: Readonly<Record<string, BastionRecord>>;
+  bastionCatalog?: Readonly<Record<string, BastionTemplate>>;
   tokens: Readonly<Record<string, SessionToken>>;
   activeMapId: string | null;
   combat: { combatants: readonly { tokenId: string }[] } | null;
@@ -700,6 +709,10 @@ export type ProjetoRpgIntent =
   | { kind: 'container.move'; data: { characterId: string; containerId: string; destinationId: InventoryLocation } }
   | { kind: 'container.transfer'; data: { characterId: string; instanceId: string; sourceId: InventoryLocation; destinationId: InventoryLocation; quantity: number; expectedQuantity: number } }
   | { kind: 'container.coins'; data: { characterId: string; sourceId: InventoryLocation; destinationId: InventoryLocation; coin: keyof Currency; quantity: number; expectedQuantity: number } }
+  | { kind: 'bastion.template.create'; data: BastionTemplateDetails }
+  | { kind: 'bastion.template.update'; data: { templateId: string; expectedRevision: number; definition: BastionTemplateDetails } }
+  | { kind: 'bastion.template.remove'; data: { templateId: string; expectedRevision: number } }
+  | { kind: 'bastion.build.template'; data: { bastionId: string; expectedRevision: number; templateId: string; templateRevision: number } }
   | { kind: 'bastion.create'; data: { characterId: string; name: string } }
   | { kind: 'bastion.update'; data: { bastionId: string; expectedRevision: number; name: string; description: string } }
   | { kind: 'bastion.remove'; data: { bastionId: string; expectedRevision: number } }
