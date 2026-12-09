@@ -118,6 +118,8 @@ export {
   DEFAULT_TIDY_SETTINGS,
   TidySettingsStore,
   tidySettingsStore,
+  TidySettingsScope,
+  useTidySettingsStore,
   useTidySetting,
   useTidySettings,
 } from './settings/store';
@@ -331,3 +333,5 @@ export {
   type VisionProfile,
   type WeaponAttack,
 } from './host-api';
+
+export { scopedStorageKey, type PersistenceScope } from './persistence-scope';

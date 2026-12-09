@@ -3,6 +3,7 @@ import { SearchActionBar } from '../components/QuadronePrimitives';
 import { useTidyContextMenu } from '../context-menu/FloatingContextMenu';
 import { buildJournalContextMenu } from '../context-menu/builders';
 import type { TidyCharacterContext } from '../types';
+import { scopedStorageKey } from '../persistence-scope';
 
 export interface JournalEntry {
   id: string;
@@ -28,7 +29,10 @@ function loadEntries(key: string): JournalEntry[] {
  */
 export function JournalTab({ ctx }: { ctx: TidyCharacterContext }) {
   const { character, canEdit, theme } = ctx;
-  const storageKey = `vtt:tidy5e:journal:${character.id}`;
+  const storageKey = scopedStorageKey('vtt:tidy5e:journal', {
+    campaignId: ctx.view.state.campaign.id,
+    playerId: ctx.view.info.playerId,
+  }, character.id);
   const [entries, setEntries] = useState<JournalEntry[]>(() => loadEntries(storageKey));
   const [selectedId, setSelectedId] = useState<string | null>(() => entries[0]?.id ?? null);
   const [search, setSearch] = useState('');

@@ -23,6 +23,8 @@ import {
 } from './adapter';
 import type { CharacterSheetView, RollState, TableView } from './host-api';
 import { signed } from './labels';
+import { scopedStorageKey } from './persistence-scope';
+import { TidySettingsScope } from './settings/store';
 import { TidyContextMenuProvider } from './context-menu/FloatingContextMenu';
 import { useTidyTheme } from './theme/engine';
 import { ActionsTab } from './tabs/ActionsTab';
@@ -119,7 +121,12 @@ function readLocalBio(key: string): TidyBiographyStub {
 }
 
 export function TidyCharacterSheet(props: TidyCharacterSheetProps) {
-  return <CharacterSheetInstance key={JSON.stringify([props.view.state.campaign.id, props.characterId])} {...props} />;
+  const scope = { campaignId: props.view.state.campaign.id, playerId: props.view.info.playerId };
+  return (
+    <TidySettingsScope scope={scope}>
+      <CharacterSheetInstance key={scopedStorageKey('character-sheet', scope, props.characterId)} {...props} />
+    </TidySettingsScope>
+  );
 }
 
 function CharacterSheetInstance({
@@ -153,8 +160,9 @@ function CharacterSheetInstance({
   const [detail, setDetail] = useState<SheetDetail | null>(null);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
 
-  const favStorageKey = `vtt:tidy5e:favorites:${characterId}`;
-  const bioStorageKey = `vtt:tidy5e:bio:${characterId}`;
+  const scope = { campaignId: view.state.campaign.id, playerId: view.info.playerId };
+  const favStorageKey = scopedStorageKey('vtt:tidy5e:favorites', scope, characterId);
+  const bioStorageKey = scopedStorageKey('vtt:tidy5e:bio', scope, characterId);
   const [favorites, setFavorites] = useState<ReadonlySet<string>>(() => readLocalSet(favStorageKey));
   const [bioStub, setBioStub] = useState<TidyBiographyStub>(() => readLocalBio(bioStorageKey));
 
