@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_TIDY_SETTINGS, TidySettingsStore } from './settings/store';
 import {
   THEME_CLASS_DARK,
@@ -34,7 +34,7 @@ describe('Theme 3.0 engine (1-to-1 port)', () => {
       doc: { id: 'pc-1', documentName: 'Actor', type: 'character' },
     });
 
-    expect(decls.some((d) => d.selector === '[data-tidy-sheet-id="pc-1"]')).toBe(true);
+    expect(decls.some((d) => d.selector === '[data-tidy-sheet-id="pc-1"]:not([data-tidy-theme-scope])')).toBe(true);
     const props = decls.flatMap((d) => d.ruleset.map((r) => r.property));
     expect(props).toContain('--t5e-theme-color-default');
     expect(props).toContain('--t5e-theme-color-foreground');
@@ -136,5 +136,40 @@ describe('persisted data validation', () => {
       accentColor: '#123456',
       rarityColors: { common: '#abcdef' },
     });
+  });
+});
+
+describe('campaign-scoped themes', () => {
+  it('isolates world and sheet settings and CSS selectors', () => {
+    const backing = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => backing.get(key) ?? null,
+      setItem: (key: string, value: string) => { backing.set(key, value); },
+      removeItem: (key: string) => { backing.delete(key); },
+    });
+    try {
+      const engine = new TidyThemeEngine();
+      const a = { campaignId: 'a', playerId: 'p' };
+      const b = { campaignId: 'b', playerId: 'p' };
+      const c = { campaignId: 'a', playerId: 'q' };
+      engine.saveWorldThemes({
+        default: { id: 'default', name: 'Default', isWorldDefault: true, sort: 0, filterMode: 'basic', settings: { accentColor: '#112233' } },
+      }, a);
+      engine.saveSheetThemeSettings({ id: 'pc', scope: a }, { accentColor: '#445566' });
+      expect(engine.getSheetThemeSettings({ doc: { id: 'other', scope: a } }).accentColor).toBe('#112233');
+      expect(engine.getSheetThemeSettings({ doc: { id: 'pc', scope: a } }).accentColor).toBe('#445566');
+      expect(engine.getRawSheetThemeSettings('pc', b)).toEqual({});
+      expect(engine.getRawSheetThemeSettings('pc', c)).toEqual({});
+      expect(engine.getWorldThemes(b)).toEqual({});
+      const settings = TidyThemeEngine.getDefaultThemeSettings();
+      const selectorA = ThemeStylesProvider.create(settings, { doc: { id: 'pc', scope: a } })[0]?.selector;
+      const selectorB = ThemeStylesProvider.create(settings, { doc: { id: 'pc', scope: b } })[0]?.selector;
+      expect(selectorA).toContain('data-tidy-theme-scope');
+      expect(selectorA).not.toBe(selectorB);
+      engine.clearSheetThemeSettings({ id: 'pc', scope: a });
+      expect(engine.getRawSheetThemeSettings('pc', a)).toEqual({});
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
