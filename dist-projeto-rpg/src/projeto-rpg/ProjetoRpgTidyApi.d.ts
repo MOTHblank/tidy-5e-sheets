@@ -211,7 +211,8 @@ export declare class ProjetoRpgTidyApi {
      * STUB: Handlebars tabs are Foundry VTT-specific.
      * Use `registerCharacterTab` (or `registerNpcTab`, `registerItemTab`, etc.) with a React render callback.
      */
-    registerHandlebarsTabStub(_tabId: string): void;
+    /** @deprecated Register a React tab instead. */
+    registerHandlebarsTabStub(tabId: string): void;
     /** @deprecated Use `registerGroupTab` instead. */
     registerGroupTabStub(tab: ProjetoRpgTabDefinition): void;
 }

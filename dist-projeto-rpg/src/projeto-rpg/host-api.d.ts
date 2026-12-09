@@ -115,11 +115,17 @@ export interface SessionToken {
     monsterId: string | null;
     image: string | null;
     ownerIds: readonly string[];
-    hp?: {
-        current: number;
+    /** Host stores damage, not current HP. Older bridges may supply current instead. */
+    hp?: ({
         max: number;
         temp: number;
-    };
+    } & ({
+        damage: number;
+        current?: number;
+    } | {
+        current: number;
+        damage?: number;
+    })) | null;
     conditions?: ConditionState;
     uses?: {
         spent: Readonly<Record<string, number>>;
@@ -751,6 +757,36 @@ export type ProjetoRpgIntent = {
         attuned?: boolean;
         quantity?: number;
         pact?: boolean;
+    };
+} | {
+    kind: 'adjustment.add';
+    data: {
+        characterId: string;
+        name: string;
+        effects: readonly unknown[];
+    };
+} | {
+    kind: 'adjustment.remove';
+    data: {
+        characterId: string;
+        adjustmentId: string;
+    };
+} | {
+    kind: 'inventory.add';
+    data: {
+        characterId: string;
+        itemId: string;
+        quantity?: number;
+        variantId?: string;
+        baseItemId?: string;
+        spellId?: string;
+    };
+} | {
+    kind: 'inventory.pay';
+    data: {
+        characterId: string;
+        itemId: string;
+        quantity: number;
     };
 } | {
     kind: 'inventory.remove';

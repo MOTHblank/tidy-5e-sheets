@@ -1,4 +1,6 @@
 import { type Ability, type Currency, type DeathSaves, type ImportedAsset, type ProjetoRpgHostBridge, type ProjetoRpgIntent, type Skill } from './host-api';
+import { type CompendiumItem, type CompendiumSelection } from './compendium';
+import type { IpcResult } from './host-api';
 /**
  * Replacement for Tidy 5e's `FoundryAdapter` (`src/foundry/foundry-adapter.ts`).
  *
@@ -36,11 +38,10 @@ export declare class FoundryBridgeAdapter {
     }>;
     removeCharacter(characterId: string): Promise<string | null>;
     changeHitPoints(characterId: string, kind: 'damage' | 'healing' | 'temp', amount: number): Promise<string | null>;
-    /**
-     * STUB: `projeto_rpg`'s `hp.change` does not yet support temporary max HP overrides on characters.
-     * TODO(projeto_rpg): Wire once `tempmax` or max-HP adjustment helper is added to protocol.
-     */
-    setTempMaxHpStub(_characterId: string, _tempMax: number): Promise<string | null>;
+    /** Apply a removable flat bonus to the derived maximum; never overwrite the base sheet. */
+    addMaxHpAdjustment(characterId: string, delta: number): Promise<string | null>;
+    /** @deprecated Use addMaxHpAdjustment with an explicit signed modifier. */
+    setTempMaxHpStub(characterId: string, tempMax: number): Promise<string | null>;
     setExhaustion(characterId: string, level: number): Promise<string | null>;
     toggleCondition(characterId: string, condition: string, currentlyActive: boolean): Promise<string | null>;
     setDeathSaves(characterId: string, deathSaves: DeathSaves): Promise<string | null>;
@@ -67,7 +68,7 @@ export declare class FoundryBridgeAdapter {
     rollAbilityCheck(characterName: string, abilityLabel: string, modifier: number, visibility?: 'public' | 'gm'): Promise<string | null>;
     rollAttack(characterId: string, instanceId: string, visibility?: 'public' | 'gm'): Promise<string | null>;
     rollDamage(characterId: string, instanceId: string, critical: boolean, visibility?: 'public' | 'gm'): Promise<string | null>;
-    changeTokenHitPoints(tokenId: string, kind: 'damage' | 'healing' | 'temp', amount: number): Promise<string | null>;
+    changeTokenHitPoints(tokenId: string, kind: 'damage' | 'healing' | 'temp' | 'max', amount: number): Promise<string | null>;
     toggleTokenCondition(tokenId: string, condition: string, currentlyActive: boolean): Promise<string | null>;
     setTokenExhaustion(tokenId: string, level: number): Promise<string | null>;
     monsterUse(tokenId: string, featureId: string, change: 'spend' | 'restore'): Promise<string | null>;
@@ -75,11 +76,15 @@ export declare class FoundryBridgeAdapter {
     monsterSetLair(tokenId: string, lair: boolean): Promise<string | null>;
     monsterRest(tokenId: string, kind: 'short' | 'long'): Promise<string | null>;
     startGroupRest(characterIds: readonly string[], kind: 'short' | 'long'): Promise<string | null>;
-    /** STUB: ActiveEffect creation dialog is Foundry-only. Use projeto_rpg GM Adjustments instead. */
-    addEffectStub(_effectType: string, _characterId: string): Promise<string | null>;
+    addAdjustment(characterId: string, name: string, effects: readonly unknown[]): Promise<string | null>;
+    removeAdjustment(characterId: string, adjustmentId: string): Promise<string | null>;
+    /** @deprecated Pass explicit host effect objects to addAdjustment. */
+    addEffectStub(effectType: string, characterId: string): Promise<string | null>;
+    searchCompendiumItems(query: string): Promise<IpcResult<readonly CompendiumItem[]>>;
+    addCompendiumItem(characterId: string, item: CompendiumItem, selection: CompendiumSelection): Promise<string | null>;
     setHeroicInspiration(characterId: string, value: boolean): Promise<string | null>;
     /** @deprecated Use `setHeroicInspiration(characterId, value)` instead. */
     toggleHeroicInspirationStub(characterId: string, currentValue?: boolean): Promise<string | null>;
-    /** STUB: Compendium browser opens Foundry's CompendiumBrowser; projeto_rpg uses `window.vtt.searchItems`. */
-    openCompendiumStub(_tabId: string): void;
+    /** @deprecated Render CompendiumBrowser or use searchCompendiumItems; Foundry tab IDs are not host navigation targets. */
+    openCompendiumStub(tabId: string): void;
 }
