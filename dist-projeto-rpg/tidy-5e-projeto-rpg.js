@@ -15318,46 +15318,46 @@ function rc(e) {
 	]);
 	return /* @__PURE__ */ p(Gi, { children: /* @__PURE__ */ p(ic, { ...e }) }, n);
 }
-function ic({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, onUseActivity: i, floating: a = !1, onClose: o, api: s = mi }) {
-	let [c, l] = u("description"), [d, h] = u(s.config.defaultTheme), [g, _] = u(!1), [v, y] = u(null), [b, S] = u(null), C = t && n !== void 0 && g, { openMenu: w } = Ki();
+function ic({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, onUseActivity: i, renderActivityControls: a, floating: o = !1, onClose: s, api: c = mi }) {
+	let [l, d] = u("description"), [h, g] = u(c.config.defaultTheme), [_, v] = u(!1), [y, b] = u(null), [S, C] = u(null), w = t && n !== void 0 && _, { openMenu: E } = Ki();
 	fi({
 		id: e.id,
 		documentName: "Item",
 		type: e.subtype
 	});
-	let E = nc[e.subtype], D = !!(E.hasAdvancement || e.advancements && e.advancements.length > 0), O = {
+	let D = nc[e.subtype], O = !!(D.hasAdvancement || e.advancements && e.advancements.length > 0), k = {
 		sheetKind: "item",
 		item: e,
 		canEdit: t,
-		unlocked: C
-	}, k = s.getRegisteredHeaderControls().filter((e) => x(e.id, e.visible, O)), A = s.getRegisteredItemTabs().filter((e) => x(e.id, e.enabled, O)), j = A.find((e) => e.id === c);
+		unlocked: w
+	}, A = c.getRegisteredHeaderControls().filter((e) => x(e.id, e.visible, k)), j = c.getRegisteredItemTabs().filter((e) => x(e.id, e.enabled, k)), M = j.find((e) => e.id === l);
 	return /* @__PURE__ */ m($o, {
-		floating: a,
+		floating: o,
 		itemLayout: !0,
 		sheetClass: `item ${e.subtype}`,
 		sheetId: e.id,
 		title: e.name,
-		subtitle: E.label,
-		iconClass: E.icon,
-		theme: d,
+		subtitle: D.label,
+		iconClass: D.icon,
+		theme: h,
 		onToggleTheme: () => {
-			h((e) => e === "theme-dark" ? "theme-light" : "theme-dark");
+			g((e) => e === "theme-dark" ? "theme-light" : "theme-dark");
 		},
 		canEdit: t && n !== void 0,
-		unlocked: C,
+		unlocked: w,
 		onToggleUnlocked: () => {
-			y(null), S(null), _((e) => !e);
+			b(null), C(null), v((e) => !e);
 		},
-		headerControls: k,
-		controlContext: O,
-		onClose: o,
+		headerControls: A,
+		controlContext: k,
+		onClose: s,
 		children: [/* @__PURE__ */ m("aside", {
 			className: "sidebar theme-dark",
 			children: [
 				/* @__PURE__ */ p(es, {
 					image: e.image,
 					name: e.name,
-					icon: E.icon,
+					icon: D.icon,
 					rarity: e.rarity
 				}),
 				/* @__PURE__ */ m("ul", {
@@ -15391,7 +15391,7 @@ function ic({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, onUseActi
 			children: [
 				/* @__PURE__ */ p("div", {
 					className: "item-name-wrapper flexrow",
-					children: C && n ? /* @__PURE__ */ p("input", {
+					children: w && n ? /* @__PURE__ */ p("input", {
 						type: "text",
 						className: "document-name",
 						"aria-label": "Nome do item",
@@ -15405,7 +15405,7 @@ function ic({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, onUseActi
 				}),
 				/* @__PURE__ */ p("div", {
 					className: "subtitle",
-					children: e.subtitle || E.label
+					children: e.subtitle || D.label
 				}),
 				/* @__PURE__ */ m("div", {
 					className: "item-header-summary",
@@ -15458,10 +15458,10 @@ function ic({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, onUseActi
 						/* @__PURE__ */ m("button", {
 							type: "button",
 							role: "tab",
-							"aria-selected": c === "description",
-							className: `tab-option item${c === "description" ? " active" : ""}`,
+							"aria-selected": l === "description",
+							className: `tab-option item${l === "description" ? " active" : ""}`,
 							onClick: () => {
-								l("description");
+								d("description");
 							},
 							children: [/* @__PURE__ */ p("i", { className: "fas fa-book-open" }), /* @__PURE__ */ p("span", {
 								className: "tab-title",
@@ -15471,10 +15471,10 @@ function ic({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, onUseActi
 						/* @__PURE__ */ m("button", {
 							type: "button",
 							role: "tab",
-							"aria-selected": c === "details",
-							className: `tab-option item${c === "details" ? " active" : ""}`,
+							"aria-selected": l === "details",
+							className: `tab-option item${l === "details" ? " active" : ""}`,
 							onClick: () => {
-								l("details");
+								d("details");
 							},
 							children: [/* @__PURE__ */ p("i", { className: "fas fa-sliders" }), /* @__PURE__ */ p("span", {
 								className: "tab-title",
@@ -15484,23 +15484,23 @@ function ic({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, onUseActi
 						/* @__PURE__ */ m("button", {
 							type: "button",
 							role: "tab",
-							"aria-selected": c === "activities",
-							className: `tab-option item${c === "activities" ? " active" : ""}`,
+							"aria-selected": l === "activities",
+							className: `tab-option item${l === "activities" ? " active" : ""}`,
 							onClick: () => {
-								l("activities");
+								d("activities");
 							},
 							children: [/* @__PURE__ */ p("i", { className: "fas fa-dice-d20" }), /* @__PURE__ */ p("span", {
 								className: "tab-title",
 								children: "Atividades"
 							})]
 						}),
-						D && /* @__PURE__ */ m("button", {
+						O && /* @__PURE__ */ m("button", {
 							type: "button",
 							role: "tab",
-							"aria-selected": c === "advancement",
-							className: `tab-option item${c === "advancement" ? " active" : ""}`,
+							"aria-selected": l === "advancement",
+							className: `tab-option item${l === "advancement" ? " active" : ""}`,
 							onClick: () => {
-								l("advancement");
+								d("advancement");
 							},
 							children: [/* @__PURE__ */ p("i", { className: "fas fa-arrow-up-right-dots" }), /* @__PURE__ */ p("span", {
 								className: "tab-title",
@@ -15510,23 +15510,23 @@ function ic({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, onUseActi
 						/* @__PURE__ */ m("button", {
 							type: "button",
 							role: "tab",
-							"aria-selected": c === "effects",
-							className: `tab-option item${c === "effects" ? " active" : ""}`,
+							"aria-selected": l === "effects",
+							className: `tab-option item${l === "effects" ? " active" : ""}`,
 							onClick: () => {
-								l("effects");
+								d("effects");
 							},
 							children: [/* @__PURE__ */ p("i", { className: "fas fa-bolt" }), /* @__PURE__ */ p("span", {
 								className: "tab-title",
 								children: "Efeitos"
 							})]
 						}),
-						A.map((e) => /* @__PURE__ */ m("button", {
+						j.map((e) => /* @__PURE__ */ m("button", {
 							type: "button",
 							role: "tab",
-							"aria-selected": c === e.id,
-							className: `tab-option item${c === e.id ? " active" : ""}`,
+							"aria-selected": l === e.id,
+							className: `tab-option item${l === e.id ? " active" : ""}`,
 							onClick: () => {
-								l(e.id);
+								d(e.id);
 							},
 							children: [e.iconClass && /* @__PURE__ */ p("i", { className: e.iconClass }), /* @__PURE__ */ p("span", {
 								className: "tab-title",
@@ -15539,7 +15539,7 @@ function ic({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, onUseActi
 				/* @__PURE__ */ m("div", {
 					className: "tidy-tab-contents",
 					children: [
-						c === "description" && /* @__PURE__ */ p("div", {
+						l === "description" && /* @__PURE__ */ p("div", {
 							className: "tidy-tab description active",
 							"data-tab": "description",
 							children: /* @__PURE__ */ m("div", {
@@ -15553,7 +15553,7 @@ function ic({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, onUseActi
 										className: "font-title-small color-text-gold",
 										style: { marginBottom: "0.3rem" },
 										children: "Descrição"
-									}), C && n ? /* @__PURE__ */ p("textarea", {
+									}), w && n ? /* @__PURE__ */ p("textarea", {
 										rows: 8,
 										className: "item-description-editor",
 										value: e.description ?? "",
@@ -15565,11 +15565,11 @@ function ic({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, onUseActi
 										style: { whiteSpace: "pre-wrap" },
 										children: e.description && e.description.trim() !== "" ? e.description : "Sem descrição cadastrada."
 									})] }),
-									(C || e.unidentifiedDescription && e.unidentifiedDescription.trim() !== "") && /* @__PURE__ */ m("div", { children: [/* @__PURE__ */ p("h4", {
+									(w || e.unidentifiedDescription && e.unidentifiedDescription.trim() !== "") && /* @__PURE__ */ m("div", { children: [/* @__PURE__ */ p("h4", {
 										className: "font-title-small color-text-gold",
 										style: { marginBottom: "0.3rem" },
 										children: "Descrição Não-Identificada"
-									}), C && n ? /* @__PURE__ */ p("textarea", {
+									}), w && n ? /* @__PURE__ */ p("textarea", {
 										rows: 3,
 										className: "item-description-editor",
 										value: e.unidentifiedDescription ?? "",
@@ -15581,11 +15581,11 @@ function ic({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, onUseActi
 										style: { whiteSpace: "pre-wrap" },
 										children: e.unidentifiedDescription
 									})] }),
-									(C || e.chatDescription && e.chatDescription.trim() !== "") && /* @__PURE__ */ m("div", { children: [/* @__PURE__ */ p("h4", {
+									(w || e.chatDescription && e.chatDescription.trim() !== "") && /* @__PURE__ */ m("div", { children: [/* @__PURE__ */ p("h4", {
 										className: "font-title-small color-text-gold",
 										style: { marginBottom: "0.3rem" },
 										children: "Descrição de Chat"
-									}), C && n ? /* @__PURE__ */ p("textarea", {
+									}), w && n ? /* @__PURE__ */ p("textarea", {
 										rows: 2,
 										className: "item-description-editor",
 										value: e.chatDescription ?? "",
@@ -15600,7 +15600,7 @@ function ic({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, onUseActi
 								]
 							})
 						}),
-						c === "details" && /* @__PURE__ */ p("div", {
+						l === "details" && /* @__PURE__ */ p("div", {
 							className: "tidy-tab details active",
 							"data-tab": "details",
 							children: /* @__PURE__ */ p("div", {
@@ -15611,12 +15611,12 @@ function ic({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, onUseActi
 										className: "tidy-table-header-row theme-dark",
 										children: /* @__PURE__ */ p("div", {
 											className: "tidy-table-header-cell header-label-cell primary",
-											children: /* @__PURE__ */ m("h3", { children: ["Detalhes — ", E.label] })
+											children: /* @__PURE__ */ m("h3", { children: ["Detalhes — ", D.label] })
 										})
 									}), /* @__PURE__ */ p(tc, {
 										subtype: e.subtype,
 										details: e.details ?? {},
-										editable: C && t && n !== void 0,
+										editable: w && t && n !== void 0,
 										onChangeDetail: t && n ? (t, r) => {
 											n({ details: {
 												...e.details ?? {},
@@ -15627,7 +15627,7 @@ function ic({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, onUseActi
 								})
 							})
 						}),
-						c === "activities" && /* @__PURE__ */ p("div", {
+						l === "activities" && /* @__PURE__ */ p("div", {
 							className: "tidy-tab activities active",
 							"data-tab": "activities",
 							children: /* @__PURE__ */ p("div", {
@@ -15642,22 +15642,22 @@ function ic({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, onUseActi
 												className: "table-header-count",
 												children: e.activities?.length ?? 0
 											})]
-										}), C && /* @__PURE__ */ p("button", {
+										}), w && /* @__PURE__ */ p("button", {
 											type: "button",
 											className: "button button-small",
-											onClick: () => y({}),
+											onClick: () => b({}),
 											children: "+ Atividade"
 										})]
 									}), /* @__PURE__ */ m("div", {
 										className: "item-table-body",
-										children: [C && v && /* @__PURE__ */ p(Qs, {
+										children: [w && y && /* @__PURE__ */ p(Qs, {
 											entries: e.activities ?? [],
-											entry: v.entry,
+											entry: y.entry,
 											onSave: (e) => {
-												n?.({ activities: e }), y(null);
+												n?.({ activities: e }), b(null);
 											},
-											onCancel: () => y(null)
-										}, v.entry?.id ?? "new"), !e.activities || e.activities.length === 0 ? /* @__PURE__ */ p("div", {
+											onCancel: () => b(null)
+										}, y.entry?.id ?? "new"), !e.activities || e.activities.length === 0 ? /* @__PURE__ */ p("div", {
 											className: "empty-state-container",
 											style: { padding: "1rem" },
 											children: /* @__PURE__ */ p("span", {
@@ -15671,93 +15671,97 @@ function ic({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, onUseActi
 												gap: "0.25rem"
 											},
 											onContextMenu: (r) => {
-												w(r, Xi({
-													canEdit: C,
-													onUse: i ? () => i(t.id) : void 0,
-													onEdit: () => y({ entry: t }),
+												E(r, Xi({
+													canEdit: w,
+													onUse: !a && i ? () => i(t.id) : void 0,
+													onEdit: () => b({ entry: t }),
 													onDelete: () => {
-														C && window.confirm("Remover esta atividade?") && n?.({ activities: (e.activities ?? []).filter((e) => e.id !== t.id) });
+														w && window.confirm("Remover esta atividade?") && n?.({ activities: (e.activities ?? []).filter((e) => e.id !== t.id) });
 													}
-												}), d);
+												}), h);
 											},
-											children: [/* @__PURE__ */ m("div", {
-												className: "flexrow",
-												style: {
-													gap: "0.5rem",
-													width: "100%"
-												},
-												children: [
-													/* @__PURE__ */ p("strong", {
-														className: "font-label-medium color-text-default flex1",
-														children: t.name
-													}),
-													/* @__PURE__ */ p("span", {
-														className: "pill pill-small",
-														children: Di(t.type)
-													}),
-													t.activation && /* @__PURE__ */ p("span", {
-														className: "pill pill-small",
-														children: t.activation
-													}),
-													t.damage && /* @__PURE__ */ p("span", {
-														className: "font-data-small color-text-gold",
-														children: t.damage
-													}),
-													t.save && /* @__PURE__ */ p("span", {
-														className: "font-data-small color-text-lighter",
-														children: t.save
-													}),
-													C && /* @__PURE__ */ m(f, { children: [
-														/* @__PURE__ */ p("button", {
-															type: "button",
-															className: "button button-small",
-															onClick: () => y({ entry: t }),
-															"aria-label": `Editar ${t.name}`,
-															children: "Editar"
+											children: [
+												/* @__PURE__ */ m("div", {
+													className: "flexrow",
+													style: {
+														gap: "0.5rem",
+														width: "100%"
+													},
+													children: [
+														/* @__PURE__ */ p("strong", {
+															className: "font-label-medium color-text-default flex1",
+															children: t.name
 														}),
-														/* @__PURE__ */ p("button", {
-															type: "button",
-															className: "button button-small",
-															onClick: () => {
-																n?.({ activities: [...e.activities ?? [], {
-																	...t,
-																	id: crypto.randomUUID(),
-																	name: `${t.name} (cópia)`
-																}] });
-															},
-															"aria-label": `Duplicar ${t.name}`,
-															children: "Duplicar"
+														/* @__PURE__ */ p("span", {
+															className: "pill pill-small",
+															children: Di(t.type)
 														}),
-														/* @__PURE__ */ p("button", {
+														t.activation && /* @__PURE__ */ p("span", {
+															className: "pill pill-small",
+															children: t.activation
+														}),
+														t.damage && /* @__PURE__ */ p("span", {
+															className: "font-data-small color-text-gold",
+															children: t.damage
+														}),
+														t.save && /* @__PURE__ */ p("span", {
+															className: "font-data-small color-text-lighter",
+															children: t.save
+														}),
+														w && /* @__PURE__ */ m(f, { children: [
+															/* @__PURE__ */ p("button", {
+																type: "button",
+																className: "button button-small",
+																onClick: () => b({ entry: t }),
+																"aria-label": `Editar ${t.name}`,
+																children: "Editar"
+															}),
+															/* @__PURE__ */ p("button", {
+																type: "button",
+																className: "button button-small",
+																onClick: () => {
+																	n?.({ activities: [...e.activities ?? [], {
+																		...t,
+																		id: crypto.randomUUID(),
+																		name: `${t.name} (cópia)`
+																	}] });
+																},
+																"aria-label": `Duplicar ${t.name}`,
+																children: "Duplicar"
+															}),
+															/* @__PURE__ */ p("button", {
+																type: "button",
+																className: "button button-small",
+																onClick: () => {
+																	window.confirm("Remover esta atividade?") && n?.({ activities: (e.activities ?? []).filter((e) => e.id !== t.id) });
+																},
+																"aria-label": `Remover ${t.name}`,
+																children: "Remover"
+															})
+														] }),
+														!a && i && /* @__PURE__ */ p("button", {
 															type: "button",
-															className: "button button-small",
+															className: "button button-primary button-small",
 															onClick: () => {
-																window.confirm("Remover esta atividade?") && n?.({ activities: (e.activities ?? []).filter((e) => e.id !== t.id) });
+																i(t.id);
 															},
-															"aria-label": `Remover ${t.name}`,
-															children: "Remover"
+															children: "Usar"
 														})
-													] }),
-													i && /* @__PURE__ */ p("button", {
-														type: "button",
-														className: "button button-primary button-small",
-														onClick: () => {
-															i(t.id);
-														},
-														children: "Usar"
-													})
-												]
-											}), t.description && /* @__PURE__ */ p("p", {
-												className: "font-default-small color-text-lighter",
-												style: { margin: 0 },
-												children: t.description
-											})]
+													]
+												}),
+												t.description && /* @__PURE__ */ p("p", {
+													className: "font-default-small color-text-lighter",
+													style: { margin: 0 },
+													children: t.description
+												}),
+												a?.(t)
+											]
 										}, t.id))]
 									})]
 								})
 							})
 						}),
-						c === "advancement" && D && /* @__PURE__ */ p("div", {
+						l === "advancement" && O && /* @__PURE__ */ p("div", {
 							className: "tidy-tab advancement active",
 							"data-tab": "advancement",
 							children: /* @__PURE__ */ p("div", {
@@ -15772,22 +15776,22 @@ function ic({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, onUseActi
 												className: "table-header-count",
 												children: e.advancements?.length ?? 0
 											})]
-										}), C && /* @__PURE__ */ p("button", {
+										}), w && /* @__PURE__ */ p("button", {
 											type: "button",
 											className: "button button-small",
-											onClick: () => S({}),
+											onClick: () => C({}),
 											children: "+ Progressão"
 										})]
 									}), /* @__PURE__ */ m("div", {
 										className: "item-table-body",
-										children: [C && b && /* @__PURE__ */ p($s, {
+										children: [w && S && /* @__PURE__ */ p($s, {
 											entries: e.advancements ?? [],
-											entry: b.entry,
+											entry: S.entry,
 											onSave: (e) => {
-												n?.({ advancements: e }), S(null);
+												n?.({ advancements: e }), C(null);
 											},
-											onCancel: () => S(null)
-										}, b.entry?.id ?? "new"), !e.advancements || e.advancements.length === 0 ? /* @__PURE__ */ p("div", {
+											onCancel: () => C(null)
+										}, S.entry?.id ?? "new"), !e.advancements || e.advancements.length === 0 ? /* @__PURE__ */ p("div", {
 											className: "empty-state-container",
 											style: { padding: "1rem" },
 											children: /* @__PURE__ */ p("span", {
@@ -15819,11 +15823,11 @@ function ic({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, onUseActi
 													className: "font-default-small color-text-lighter",
 													children: Di(t.type)
 												}),
-												C && /* @__PURE__ */ m(f, { children: [
+												w && /* @__PURE__ */ m(f, { children: [
 													/* @__PURE__ */ p("button", {
 														type: "button",
 														className: "button button-small",
-														onClick: () => S({ entry: t }),
+														onClick: () => C({ entry: t }),
 														"aria-label": `Editar ${t.title}`,
 														children: "Editar"
 													}),
@@ -15856,7 +15860,7 @@ function ic({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, onUseActi
 								})
 							})
 						}),
-						c === "effects" && /* @__PURE__ */ p("div", {
+						l === "effects" && /* @__PURE__ */ p("div", {
 							className: "tidy-tab effects active",
 							"data-tab": "effects",
 							children: /* @__PURE__ */ p("div", {
@@ -15888,7 +15892,7 @@ function ic({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, onUseActi
 												gap: "0.5rem"
 											},
 											onContextMenu: (i) => {
-												w(i, Yi({
+												E(i, Yi({
 													canEdit: t,
 													disabled: r.disabled,
 													onToggle: t && n ? () => {
@@ -15900,7 +15904,7 @@ function ic({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, onUseActi
 													onDelete: t && n ? () => {
 														n({ effects: (e.effects ?? []).filter((e) => e.id !== r.id) });
 													} : void 0
-												}), d);
+												}), h);
 											},
 											children: [
 												/* @__PURE__ */ p("i", { className: `fas fa-bolt ${r.disabled ? "color-text-lightest" : "color-text-gold"}` }),
@@ -15924,15 +15928,15 @@ function ic({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, onUseActi
 								})
 							})
 						}),
-						j && /* @__PURE__ */ p("div", {
+						M && /* @__PURE__ */ p("div", {
 							className: "tidy-tab active",
-							"data-tab": j.id,
+							"data-tab": M.id,
 							children: /* @__PURE__ */ p("div", {
 								className: "tab-content",
 								children: /* @__PURE__ */ p(T, {
-									id: j.id,
-									render: j.render,
-									context: O
+									id: M.id,
+									render: M.render,
+									context: k
 								})
 							})
 						})

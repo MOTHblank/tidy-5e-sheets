@@ -1,6 +1,6 @@
 import { type ReactNode } from 'react';
 import { type ProjetoRpgTidyApi } from '../ProjetoRpgTidyApi';
-import type { TidyItemSheetData } from '../host-api';
+import type { TidyItemActivity, TidyItemSheetData } from '../host-api';
 export interface TidyItemSheetProps {
     item: TidyItemSheetData;
     canEdit?: boolean;
@@ -8,6 +8,8 @@ export interface TidyItemSheetProps {
     /** Host-owned instance controls; the definition can remain read-only. */
     instancePanel?: ReactNode;
     onUseActivity?: (activityId: string) => void;
+    /** Optional row-level host controls (targets, resource costs, rolls). Independent of definition editing. */
+    renderActivityControls?: (activity: TidyItemActivity) => ReactNode;
     floating?: boolean;
     onClose: () => void;
     api?: ProjetoRpgTidyApi;
