@@ -1,6 +1,7 @@
 import { npcGearRows, type NpcGearSort } from './npc-gear';
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
 import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
+import { NpcTraits, npcCreatureTypeLabel, type NpcEffectiveDefenses } from '../components/NpcTraits';
 import { SecondaryAbilityScore } from '../components/SecondaryAbilityScore';
 import { useCharacterAbilityLayout } from '../components/character-ability-layout';
 import { TidyActorPortrait } from '../components/TidyActorPortrait';
@@ -49,15 +50,7 @@ export interface TidyNpcSheetProps {
   /** Host-owned persistent inventory; statblock gear remains a separate reference. */
   inventoryPanel?: ReactNode;
   /** Current token defenses, derived by the host from visible state; never used to mutate the statblock. */
-  effectiveDefenses?: {
-    baseAc: number;
-    ac: number;
-    resistances: readonly string[];
-    immunities: readonly string[];
-    conditionImmunities: readonly string[];
-    vulnerabilities: readonly string[];
-    reminders: readonly string[];
-  };
+  effectiveDefenses?: NpcEffectiveDefenses;
   effectiveDefensesStatus?: 'loading' | 'unavailable';
   floating?: boolean;
   onClose: () => void;
@@ -180,7 +173,6 @@ function NpcSheetInstance({
   const gearRows = npcGearRows(creature?.gear ?? [], gearSearch, gearSort);
   const abilityLayout = useCharacterAbilityLayout(headerRef, ABILITIES.length, creature !== null);
   const spells = loadedBlock?.spells ?? [];
-  const defenses = effectiveDefenses ? { ...loadedBlock?.defenses, ...effectiveDefenses } : loadedBlock?.defenses;
   const armorClass = effectiveDefenses?.ac ?? creature?.ac;
   const tokenId = token?.id;
   const uses = token?.uses ?? { spent: {}, lair: false };
@@ -406,8 +398,7 @@ function NpcSheetInstance({
                     <div className="actor-details-subtitle-row">
                       <div className="actor-subtitle flexrow">
                         <span className="font-label-medium color-text-gold">
-                          {creature.size.map(sizeLabel).join(' / ')} · {humanizeId(creature.type)}
-                          {creature.tags && creature.tags.length > 0 ? ` (${creature.tags.join(', ')})` : ''}
+                          {creature.size.map(sizeLabel).join(' / ')} · {npcCreatureTypeLabel(creature)}
                         </span>
                         {creature.alignment && (
                           <>
@@ -581,6 +572,7 @@ function NpcSheetInstance({
               {/* NPC Sidebar: Skills, Defenses, Languages */}
               <div className={`sidebar flexcol${sidebar.expanded ? ' expanded' : ''}`} inert={!sidebar.expanded} data-tidy-sheet-part="sidebar-container">
                 <div className="sidebar-tab-contents flexcol">
+                  <NpcTraits creature={creature} base={loadedBlock?.defenses} effective={effectiveDefenses} status={effectiveDefensesStatus} />
                   {creature.skills && Object.keys(creature.skills).length > 0 && (
                     <div className="skills card">
                       <div className="use-ability-header flexrow">
@@ -629,65 +621,7 @@ function NpcSheetInstance({
                     </div>
                   )}
 
-                  {defenses?.senses && defenses.senses.length > 0 && (
-                    <div className="list-entry">
-                      <h4 className="font-weight-label">Sentidos</h4>
-                      <ul className="pills">
-                        {defenses.senses.map((value, index) => <li key={index} className="pill pill-medium trait-pill"><span className="label font-label-medium">{value}</span></li>)}
-                      </ul>
-                    </div>
-                  )}
 
-                  {effectiveDefensesStatus && <p className="font-default-small color-text-lighter" role="status">{effectiveDefensesStatus === 'loading' ? 'Atualizando defesas do token…' : 'Defesas efetivas indisponíveis; valores do bloco.'}</p>}
-                  {effectiveDefenses && <div className="list-entry">
-                    <h4 className="font-weight-label">Defesas efetivas</h4>
-                    <p className="font-default-small color-text-lighter">CA do bloco: {effectiveDefenses.baseAc} · CA efetiva: {effectiveDefenses.ac}. Modificadores situacionais dependem do ataque.</p>
-                    {effectiveDefenses.reminders.length > 0 && <ul>{effectiveDefenses.reminders.map((note, index) => <li key={index}>{note}</li>)}</ul>}
-                  </div>}
-                  {defenses?.vulnerabilities && defenses.vulnerabilities.length > 0 && (
-                    <div className="list-entry">
-                      <h4 className="font-weight-label">Vulnerabilidades</h4>
-                      <ul className="pills">
-                        {defenses.vulnerabilities.map((value, index) => <li key={index} className="pill pill-medium trait-pill"><span className="label font-label-medium">{value}</span></li>)}
-                      </ul>
-                    </div>
-                  )}
-                  {defenses?.resistances && defenses.resistances.length > 0 && (
-                    <div className="list-entry">
-                      <h4 className="font-weight-label">Resistências</h4>
-                      <ul className="pills">
-                        {defenses.resistances.map((value, index) => <li key={index} className="pill pill-medium trait-pill"><span className="label font-label-medium">{value}</span></li>)}
-                      </ul>
-                    </div>
-                  )}
-
-                  {defenses?.immunities && defenses.immunities.length > 0 && (
-                    <div className="list-entry">
-                      <h4 className="font-weight-label">Imunidades a Dano</h4>
-                      <ul className="pills">
-                        {defenses.immunities.map((value, index) => <li key={index} className="pill pill-medium trait-pill"><span className="label font-label-medium">{value}</span></li>)}
-                      </ul>
-                    </div>
-                  )}
-
-                  {defenses?.conditionImmunities && defenses.conditionImmunities.length > 0 && (
-                    <div className="list-entry">
-                      <h4 className="font-weight-label">Imunidades a Condições</h4>
-                      <ul className="pills">
-                        {defenses.conditionImmunities.map((value, index) => <li key={index} className="pill pill-medium trait-pill"><span className="label font-label-medium">{value}</span></li>)}
-                      </ul>
-                    </div>
-                  )}
-
-                  {creature.languages && (
-                    <div className="list-entry">
-                      <h4 className="font-weight-label color-text-gold">Idiomas</h4>
-                      <p className="font-default-small color-text-lighter" style={{ margin: '0.2rem 0 0' }}>
-                        {creature.languages}
-                        {creature.telepathy ? ` · Telepatia ${creature.telepathy} ft` : ''}
-                      </p>
-                    </div>
-                  )}
                 </div>
               </div>
 

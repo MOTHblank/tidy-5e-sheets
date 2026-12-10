@@ -261,3 +261,21 @@ describe('native secondary actor saving throws', () => {
     expect(vehicle).not.toContain('vehicle.abilities?.[ab] ?? 10');
   });
 });
+
+
+describe('native NPC trait hierarchy', () => {
+  it('renders the native trait sequence and source-specific defense data', () => {
+    const traits = source('./components/NpcTraits.tsx');
+    const order = ['traits-speeds', 'traits-senses', 'traits-size', '<NpcTraitCreatureType creature=', 'traits-resistances', 'traits-damage-immunities', 'traits-condition-immunities', 'traits-vulnerabilities', 'traits-damage-modification', 'traits-languages', 'traits-gear'];
+    const positions = order.map(entry => traits.indexOf(entry));
+    expect(positions.every((position, i) => position >= 0 && (i === 0 || position > positions[i - 1]!))).toBe(true);
+    expect(traits).toContain('const defenses = effective ?? base');
+    expect(traits).toContain('base?.senseEntries');
+    expect(traits).toContain('if (value === undefined) return []');
+    expect(traits).toContain('if (creature.telepathy !== undefined)');
+    expect(traits).not.toContain('data-action="showConfiguration"');
+    const npc = source('./sheets/TidyNpcSheet.tsx');
+    expect(npc).toContain('base={loadedBlock?.defenses} effective={effectiveDefenses}');
+    expect(npc.indexOf('<NpcTraits creature=')).toBeLessThan(npc.indexOf('{creature.skills &&'));
+  });
+});
