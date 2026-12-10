@@ -313,6 +313,9 @@ export type InventoryLocation = string | null;
 
 export interface ProjetoRpgDerivedSheet {
   level: number;
+  /** Existing host eligibility, absent on older bridges. */
+  complete?: boolean;
+  levelUp?: readonly { classId: string; multiclass: boolean; problems: readonly string[] }[];
   speciesId?: string;
   backgroundId?: string;
   size?: string;
