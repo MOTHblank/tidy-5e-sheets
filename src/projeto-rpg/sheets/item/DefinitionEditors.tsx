@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import type { TidyItemActivity, TidyItemAdvancement } from '../../host-api';
-import { ACTIVITY_TYPE_CHOICES, activityTypeLabel, activityFieldVisibility, activityDraft, advancementDraft, parseActivity, parseAdvancement, replaceEntry, type ActivityDraft, type AdvancementDraft } from './definition-editing';
+import type { TidyItemActivity, TidyItemAdvancement, TidyItemSubtype } from '../../host-api';
+import { ACTIVITY_TYPE_CHOICES, activityTypeLabel, activityFieldVisibility, activityDraft, advancementDraft, advancementTypeChoices, advancementTypeLabel, advancementSummaryLabel, parseActivity, parseAdvancement, replaceEntry, type ActivityDraft, type AdvancementDraft } from './definition-editing';
 
 type EditorProps<T> = {
   entries: readonly T[];
@@ -48,7 +48,7 @@ export function ActivityEditor({ entries, entry, onSave, onCancel }: EditorProps
   );
 }
 
-export function AdvancementEditor({ entries, entry, initialLevel = 1, onSave, onCancel }: EditorProps<TidyItemAdvancement> & { initialLevel?: number }) {
+export function AdvancementEditor({ entries, entry, subtype, initialLevel = 1, onSave, onCancel }: EditorProps<TidyItemAdvancement> & { initialLevel?: number; subtype: TidyItemSubtype }) {
   const [before] = useState(entry);
   const [draft, setDraft] = useState(() => ({ ...advancementDraft(entry), ...(entry ? {} : { level: String(initialLevel) }) }));
   const [error, setError] = useState('');
@@ -56,8 +56,8 @@ export function AdvancementEditor({ entries, entry, initialLevel = 1, onSave, on
     <label className="flexcol">{label}<input value={draft[key]} onChange={e => setDraft(d => ({ ...d, [key]: e.target.value }))} /></label>
   );
   const save = () => {
-    const next = parseAdvancement(before?.id ?? crypto.randomUUID(), draft, before);
-    if (!next) { setError('Informe o título, o tipo e um nível inteiro de 0 a 20.'); return; }
+    const next = parseAdvancement(before?.id ?? crypto.randomUUID(), draft, before, subtype);
+    if (!next) { setError('Informe o título, um tipo permitido para este item e um nível inteiro de 0 a 20.'); return; }
     const result = replaceEntry(entries, before, next);
     if (!result) { setError(conflict); return; }
     onSave(result);
@@ -65,12 +65,18 @@ export function AdvancementEditor({ entries, entry, initialLevel = 1, onSave, on
   return (
     <div className="inline-content-view flexcol" style={{ gap: '0.5rem', padding: '0.5rem' }}>
       <strong>{before ? 'Editar progressão' : 'Nova progressão'}</strong>
-      {field('title', 'Título')}{field('type', 'Tipo')}
+      {field('title', 'Título')}
+      <label className="flexcol">Tipo{before ? <span className="font-label-medium">{advancementTypeLabel(before.type)}</span> :
+        <select value={draft.type} onChange={e => { setDraft(d => ({ ...d, type: e.target.value })); setError(''); }}>
+          <option value="">Selecionar tipo…</option>
+          {advancementTypeChoices(subtype).map(choice => <option key={choice.value} value={choice.value}>{choice.label}</option>)}
+        </select>}</label>
       <label className="flexcol">Nível<input type="number" min={0} max={20} step={1} value={draft.level} onChange={e => setDraft(d => ({ ...d, level: e.target.value }))} /></label>
-      <label className="flexcol">Resumo<textarea value={draft.summary} onChange={e => setDraft(d => ({ ...d, summary: e.target.value }))} /></label>
+      <label className="flexcol">{advancementSummaryLabel(draft.type)}<textarea value={draft.summary} onChange={e => setDraft(d => ({ ...d, summary: e.target.value }))} /></label>
+      <p className="color-text-lighter font-default-small">Definição descritiva. Escolhas, concessões, fórmulas e valores efetivos são configurados e validados no Host.</p>
       {error && <p role="alert">{error}</p>}
       <div className="flexrow">
-        <button type="button" className="button button-primary" onClick={save}>Salvar progressão</button>
+        <button type="button" className="button button-primary" disabled={!draft.title.trim() || !draft.type} onClick={save}>Salvar progressão</button>
         <button type="button" className="button button-secondary" onClick={onCancel}>Cancelar</button>
       </div>
     </div>

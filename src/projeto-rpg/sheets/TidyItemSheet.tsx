@@ -358,7 +358,7 @@ function ItemSheetInstance({
               <div className="tidy-tab advancement active" data-tab="advancement">
                 <div className="tab-content">
                   {advancementPanel != null && <div className="tidy5e-embedded-panel">{advancementPanel}</div>}
-                  <ItemAdvancementTab entries={item.advancements ?? []} unlocked={unlocked} theme={theme} onChange={onChange} />
+                  <ItemAdvancementTab subtype={item.subtype} entries={item.advancements ?? []} unlocked={unlocked} theme={theme} onChange={onChange} />
                 </div>
               </div>
             )}

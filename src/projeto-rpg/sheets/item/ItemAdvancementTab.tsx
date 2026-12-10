@@ -7,14 +7,15 @@ import { GameIcon } from '../../components/GameIcon';
 import { calculateRowActionWidthRems } from '../../features/row-actions';
 import { useTidyContextMenu, type ContextMenuItem } from '../../context-menu/FloatingContextMenu';
 import { useTidySettings } from '../../settings/store';
-import { humanizeId } from '../../labels';
-import type { TidyItemAdvancement, TidyItemSheetData } from '../../host-api';
+import { advancementTypeChoices, advancementTypeLabel } from './definition-editing';
+import type { TidyItemAdvancement, TidyItemSheetData, TidyItemSubtype } from '../../host-api';
 import type { TidyTheme } from '../../types';
 
 const COLUMNS: readonly ItemColumn[] = [{ key: 'value', label: 'Valor', widthRems: 4, priority: 250 }];
 const widthStyle = (width: number): CSSProperties => ({ '--tidy-table-column-width': width + 'rem' } as CSSProperties);
 interface Props {
   entries: readonly TidyItemAdvancement[];
+  subtype: TidyItemSubtype;
   unlocked: boolean;
   theme: TidyTheme;
   onChange?: ((patch: Partial<TidyItemSheetData>) => void) | undefined;
@@ -23,8 +24,9 @@ interface Props {
 /** ItemAdvancementTab.svelte / TidyAdvancementTableRow.svelte. The host's
  * separate progression panel owns all actual character changes. */
 export function ItemAdvancementTab(props: Props) {
-  const { entries, unlocked, theme, onChange } = props;
+  const { entries, subtype, unlocked, theme, onChange } = props;
   const editable = unlocked && onChange !== undefined;
+  const canCreate = editable && advancementTypeChoices(subtype).length > 0;
   const { openMenu, closeMenu } = useTidyContextMenu();
   const { useContextMenu } = useTidySettings();
   const ref = useRef<HTMLDivElement>(null);
@@ -45,7 +47,7 @@ export function ItemAdvancementTab(props: Props) {
   const columns = visibleItemColumns(COLUMNS, width, rootFont, actionWidth);
   const edit = (entry?: TidyItemAdvancement, level = 1) => {
     const current = latest.current;
-    if (!mounted.current || !current.unlocked || !current.onChange) return;
+    if (!mounted.current || !current.unlocked || !current.onChange || (!entry && !advancementTypeChoices(current.subtype).length)) return;
     if (entry && !current.entries.some(row => row.id === entry.id && JSON.stringify(row) === JSON.stringify(entry))) {
       setError('A progressão mudou. Abra novamente.'); return;
     }
@@ -61,21 +63,21 @@ export function ItemAdvancementTab(props: Props) {
     current.onChange?.({ advancements: next });
   };
   const editor = editable && editing && <AdvancementEditor key={editing.entry?.id ?? 'new:' + editing.level} entries={entries} entry={editing.entry}
-    initialLevel={editing.level ?? 1} onSave={advancements => {
+    subtype={subtype} initialLevel={editing.level ?? 1} onSave={advancements => {
       if (mounted.current && latest.current.unlocked) latest.current.onChange?.({ advancements });
       setEditing(null);
     }} onCancel={() => setEditing(null)} />;
   return <div ref={ref} className="tidy-table-container" data-tidy-sheet-part="advancement-tables">
     {error && <p role="alert">{error}</p>}
-    {editable && !sections.length && <button type="button" className="button button-primary" onClick={() => edit()}><i className="fas fa-plus" aria-hidden="true" /> Criar progressão</button>}
-    {!editable && !sections.length && <div className="empty-state-container">Nenhuma etapa de progressão listada.</div>}
+    {canCreate && !sections.length && <button type="button" className="button button-primary" onClick={() => edit()}><i className="fas fa-plus" aria-hidden="true" /> Criar progressão</button>}
+    {!canCreate && !sections.length && <div className="empty-state-container">Nenhuma etapa de progressão listada.</div>}
     {editing && !editing.entry && editor}
     {sections.map(section => <section className="tidy-table" key={section.key} data-tidy-section-key={section.key}>
       <header className="tidy-table-header-row theme-dark" data-tidy-sheet-part="table-header-row">
         <div className="tidy-table-header-cell header-label-cell primary"><h3>{section.label}</h3></div>
         {columns.map(column => <div key={column.key} className="tidy-table-header-cell" data-tidy-column-key={column.key} style={widthStyle(column.widthRems)}>{column.label}</div>)}
         {editable && <div className="tidy-table-header-cell header-cell-actions" data-tidy-column-key="row-actions" style={widthStyle(actionWidth)}>
-          <button type="button" className="tidy-table-button button button-borderless button-icon-only" title="Criar progressão" aria-label={'Criar progressão: ' + section.label} onClick={() => edit(undefined, section.level ?? 1)}><i className="fas fa-plus" aria-hidden="true" /></button>
+          {canCreate && <button type="button" className="tidy-table-button button button-borderless button-icon-only" title="Criar progressão" aria-label={'Criar progressão: ' + section.label} onClick={() => edit(undefined, section.level ?? 1)}><i className="fas fa-plus" aria-hidden="true" /></button>}
         </div>}
       </header>
       <div className="item-table-body">{section.rows.map(entry => {
@@ -93,7 +95,7 @@ export function ItemAdvancementTab(props: Props) {
             </button>
             <div className="tidy-table-cell primary item-label text-cell"><div className="item-name"><div className="cell-text">
               <div className="cell-name">{entry.title}</div>
-              <div className="advancement-cell-context">{humanizeId(entry.type)}{entry.summary && <> · {entry.summary}</>}</div>
+              <div className="advancement-cell-context">{advancementTypeLabel(entry.type)}{entry.summary && <> · {entry.summary}</>}</div>
             </div></div></div>
             {columns.map(column => <div key={column.key} className="tidy-table-cell" data-tidy-column-key={column.key} style={widthStyle(column.widthRems)}><span className="color-text-disabled">—</span></div>)}
             {editable && <div className="tidy-table-cell tidy-table-actions" data-tidy-column-key="row-actions" style={widthStyle(actionWidth)}>
