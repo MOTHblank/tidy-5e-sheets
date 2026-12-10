@@ -7,7 +7,10 @@ import { SpellSlotTracker } from './SpellSlotTracker';
 import { spellSlotPools, spellSlotIntent, type SpellSlotPool } from '../spell-slots';
 import { CONDITION_LABEL, TABLE_CONDITIONS, nameOf } from '../labels';
 import { useTidyContextMenu } from '../context-menu/FloatingContextMenu';
-import { buildFavoriteContextMenu } from '../context-menu/builders';
+import { buildFavoriteContextMenu, buildItemContextMenu } from '../context-menu/builders';
+import { characterSkillMenu } from '../context-menu/character-skill-menu';
+import type { ContextMenuItem } from '../context-menu/FloatingContextMenu';
+import { canEquip, favoriteCharges, favoriteWeaponAttack } from '../features/favorite-item-context';
 import { InlineSpellCasting } from './InlineSpellCasting';
 import { useTidySetting } from '../settings/store';
 import { FavoriteAction } from './TidyItemTable';
@@ -25,6 +28,7 @@ interface FavoriteRow {
   secondary?: ReactNode;
   disabledEffect?: boolean;
   after?: ReactNode;
+  menu?: ContextMenuItem[];
 }
 
 function FavoriteRollButton({ row }: { row: FavoriteRow }) {
@@ -103,13 +107,25 @@ export function CharacterFavorites({ ctx, visible }: { ctx: TidyCharacterContext
     } else if (pin.kind === 'item') {
       const line = sheet.inventory.find(entry => entry.instanceId === id);
       if (!line) continue;
-      row.type = line.kind ?? 'generic';
-      row.primary = <><span className="sign font-default-medium color-text-lightest">×</span><span className="value">{line.quantity}</span></>;
+      row.type = line.kind === 'armor' ? 'equipment' : line.kind ?? 'generic';
+      const charge = favoriteCharges(line.charges);
+      const attack = favoriteWeaponAttack(line, sheet.attacks);
+      row.primary = charge ? <span className="inline-uses"><span className="uses-value font-label-medium color-text-default">{charge.available}</span><span className="separator">/</span><span className="uses-max font-default-medium color-text-default">{charge.max}</span></span>
+        : attack ? <Modifier total={attack.attack.total} />
+        : <><span className="sign font-default-medium color-text-lightest">×</span><span className="value font-data-medium">{line.quantity}</span></>;
+      if (attack) row.secondary = <span className="range">{attack.range ? attack.range.normal + '/' + attack.range.long : attack.reach}<span className="units">ft</span></span>;
       row.inspect = slots.inventoryItemSheet ? () => setInspecting(id) : undefined;
       const use = canEdit && line.use != null && slots.itemUseForm;
       const charges = canEdit && (line.charges != null || line.spells != null) && slots.itemChargesControl;
       row.use = canEdit && line.scroll?.spell != null ? () => { void actions.readItem(id); } :
-        use || charges ? () => toggleOpen(pin.id) : undefined;
+        use || charges ? () => toggleOpen(pin.id) : canEdit && attack && ctx.roller ? () => ctx.roller?.attack(attack) : undefined;
+      row.menu = buildItemContextMenu({ canEdit: canEdit && visible, equipped: line.equipped, attuned: line.attuned,
+        requiresAttunement: line.requiresAttunement, isFavorite: true,
+        onUse: row.use, onInspect: row.inspect,
+        onToggleEquip: canEquip(line) ? () => { if (canEdit && visible) void actions.toggleEquip(id, !line.equipped); } : undefined,
+        onToggleAttune: line.requiresAttunement ? () => { if (canEdit && visible) void actions.toggleAttune(id, !line.attuned); } : undefined,
+        onToggleFavorite: () => ctx.toggleFavorite(pin.id),
+      });
       if (visible && opened === pin.id && (use || charges)) row.after = <div className="tidy5e-embedded-panel">
         <button type="button" className="button button-borderless button-icon-only" aria-label="Fechar uso de item" onClick={() => setOpened(null)}><i className="fas fa-times" /></button>
         {charges && slots.itemChargesControl?.({ ctx, line })}
@@ -132,9 +148,13 @@ export function CharacterFavorites({ ctx, visible }: { ctx: TidyCharacterContext
   }
   for (const skill of ctx.skills) {
     const id = 'skill:' + skill.key;
+    const inspect = () => ctx.setDetail({ title: skill.label, stat: skill.stat, signedTotal: true });
     rows.set(id, { id, type: 'skill', name: skill.label, icon: 'feature', subtitle: skill.abilityAbbr,
       use: canEdit ? () => actions.rollSkill(skill.key) : undefined,
-      inspect: () => ctx.setDetail({ title: skill.label, stat: skill.stat, signedTotal: true }),
+      inspect,
+      menu: characterSkillMenu({ skill: skill.key, label: skill.label, canRoll: canEdit && visible,
+        roll: actions.rollSkill, rollWithMode: ctx.roller?.rollWithMode, inspect, isFavorite: true,
+        toggleFavorite: () => ctx.toggleFavorite(id) }),
       primary: <Modifier total={skill.stat.total} />, secondary: <span className="passive">({skill.passive})</span> });
   }
   for (const tool of sheet.proficiencies.tools) {
@@ -173,10 +193,10 @@ export function CharacterFavorites({ ctx, visible }: { ctx: TidyCharacterContext
     <div className="favorites list">
       {favorites.length === 0 && <div className="empty-state-container empty-state-description">Fixe itens, ataques, magias, perícias, ferramentas, condições, efeitos ou espaços de magia nos favoritos.</div>}
       {favorites.map(row => {
-        const menu = (event: Parameters<typeof openMenu>[0]) => openMenu(event, [
+        const menu = (event: Parameters<typeof openMenu>[0]) => { if (!visible || !menusEnabled) return; openMenu(event, row.menu ?? [
           ...buildFavoriteContextMenu({ onUse: row.use, onRemoveFavorite: () => ctx.toggleFavorite(row.id) }),
           ...(row.inspect ? [{ id: 'inspect-favorite', label: 'Ver detalhes', icon: 'fas fa-book-open', group: 'info', onSelect: row.inspect }] : []),
-        ], ctx.theme);
+        ], ctx.theme); };
         return <Fragment key={row.id}>
           <div className={`list-entry favorite${row.disabledEffect ? ' effect-disabled' : ''}`}
             data-favorite-id={row.id} data-favorite-type={row.type} data-tidy-sheet-part="favorite-entry"
