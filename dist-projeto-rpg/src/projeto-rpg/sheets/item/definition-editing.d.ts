@@ -1,4 +1,4 @@
-import type { TidyItemActivity, TidyItemAdvancement } from '../../host-api';
+import type { TidyItemActivity, TidyItemAdvancement, TidyItemSubtype } from '../../host-api';
 export type ActivityDraft = {
     name: string;
     type: string;
@@ -60,10 +60,21 @@ export declare function activityFieldVisibility(draft: ActivityDraft): {
     damageLabel: string;
 };
 export declare function activityDraft(entry?: TidyItemActivity): ActivityDraft;
+interface AdvancementTypeChoice {
+    value: string;
+    label: string;
+    subtypes: readonly TidyItemSubtype[];
+    summaryLabel: string;
+}
+export declare const ADVANCEMENT_TYPE_CHOICES: readonly AdvancementTypeChoice[];
+export declare function advancementTypeChoices(subtype: TidyItemSubtype): readonly AdvancementTypeChoice[];
+export declare function advancementTypeLabel(type: string): string;
+export declare function advancementSummaryLabel(type: string): string;
 export declare function advancementDraft(entry?: TidyItemAdvancement): AdvancementDraft;
 export declare function parseActivity(id: string, draft: ActivityDraft, before?: TidyItemActivity): TidyItemActivity | undefined;
-export declare function parseAdvancement(id: string, draft: AdvancementDraft, before?: TidyItemAdvancement): TidyItemAdvancement | undefined;
+export declare function parseAdvancement(id: string, draft: AdvancementDraft, before: TidyItemAdvancement | undefined, subtype: TidyItemSubtype): TidyItemAdvancement | undefined;
 /** Apply only to the entry that was opened, preserving other concurrent edits. */
 export declare function replaceEntry<T extends {
     id: string;
 }>(entries: readonly T[], before: T | undefined, next: T): T[] | undefined;
+export {};

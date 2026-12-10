@@ -1,7 +1,8 @@
-import type { TidyItemAdvancement, TidyItemSheetData } from '../../host-api';
+import type { TidyItemAdvancement, TidyItemSheetData, TidyItemSubtype } from '../../host-api';
 import type { TidyTheme } from '../../types';
 interface Props {
     entries: readonly TidyItemAdvancement[];
+    subtype: TidyItemSubtype;
     unlocked: boolean;
     theme: TidyTheme;
     onChange?: ((patch: Partial<TidyItemSheetData>) => void) | undefined;
