@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ActivityConfigurationFields } from './ActivityConfigurationFields';
 import { validActivityConfiguration } from './activity-configuration';
 import { forwardCandidates, resolveForwardTarget, withForwardTarget } from './activity-forward-links';
-import type { TidyItemActivity, TidyItemAdvancement, TidyItemSubtype } from '../../host-api';
+import type { TidyItemActivity, TidyItemAdvancement, TidyItemSubtype, TidyItemEffect } from '../../host-api';
 import { ACTIVITY_TYPE_CHOICES, activityTypeLabel, activityFieldVisibility, activityDraft, advancementDraft, advancementTypeChoices, advancementTypeLabel, advancementSummaryLabel, parseActivity, parseAdvancement, replaceEntry, type ActivityDraft, type AdvancementDraft } from './definition-editing';
 
 type EditorProps<T> = {
@@ -14,7 +14,7 @@ type EditorProps<T> = {
 
 const conflict = 'A entrada mudou no Host. Cancele e abra novamente.';
 
-export function ActivityEditor({ entries, entry, onSave, onCancel }: EditorProps<TidyItemActivity>) {
+export function ActivityEditor({ entries, entry, effects = [], onSave, onCancel }: EditorProps<TidyItemActivity> & { effects?: readonly TidyItemEffect[] }) {
   const [before] = useState(entry);
   const [draft, setDraft] = useState(() => activityDraft(entry));
   const [targetId, setTargetId] = useState(entry?.forwardTargetId ?? '');
@@ -30,7 +30,7 @@ export function ActivityEditor({ entries, entry, onSave, onCancel }: EditorProps
     if (!next) { setError('Informe um nome e um tipo de atividade configurável.'); return; }
     const linked = withForwardTarget(entries, next, targetId);
     if (!linked) { setError('Selecione uma atividade válida deste item.'); return; }
-    if (configurationChanged && !validActivityConfiguration(configuration, draft.type)) { setError('Revise os campos de ativação, alvos e consumo.'); return; }
+    if (configurationChanged && !validActivityConfiguration(configuration, draft.type, effects)) { setError('Revise a configuração declarada, incluindo níveis e vínculos de efeitos.'); return; }
     if (configurationChanged) {
       if (configuration && Object.keys(configuration).length) linked.configuration = configuration;
       else delete linked.configuration;
@@ -57,7 +57,7 @@ export function ActivityEditor({ entries, entry, onSave, onCancel }: EditorProps
       </select></label>}
       {draft.type === 'forward' && <p className="color-text-lighter font-default-small">O vínculo abre a atividade deste item. Consumo alternativo e execução do encaminhamento dependem do Host.</p>}
       {field('activation', 'Rótulo de ativação (texto)')}
-      {draft.type && ACTIVITY_TYPE_CHOICES.some(choice => choice.value === draft.type) && <ActivityConfigurationFields type={draft.type} value={configuration} onChange={next => { setConfigurationChanged(true); setConfiguration(next); setError(''); }} />}
+      {draft.type && ACTIVITY_TYPE_CHOICES.some(choice => choice.value === draft.type) && <ActivityConfigurationFields type={draft.type} value={configuration} effects={effects} onChange={next => { setConfigurationChanged(true); setConfiguration(next); setError(''); }} />}
       {(fields.damage || !!before?.damage) && field('damage', fields.damageLabel)}{(fields.save || !!before?.save) && field('save', 'Salvaguarda')}
       <p className="color-text-lighter font-default-small">Dados descritivos. Fórmulas, alvos, consumo e execução dependem da configuração do Host.</p>
       <label className="flexcol">Descrição<textarea value={draft.description} onChange={e => setDraft(d => ({ ...d, description: e.target.value }))} /></label>

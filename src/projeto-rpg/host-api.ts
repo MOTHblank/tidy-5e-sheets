@@ -574,6 +574,11 @@ export interface TidyActivityConfiguration {
   consumptionScaling?: { allowed: boolean; max?: string };
   /** A declared maximum and ordered recovery profiles, not the live uses snapshot. */
   limitedUses?: { max: string; recovery: readonly { period: string; type: string; formula?: string }[] };
+  duration?: { units: string; value?: string; special?: string; concentration?: boolean; override?: boolean };
+  /** Declared conditions; not an authorization decision by the renderer. */
+  visibility?: { identifier?: string; minLevel?: number; maxLevel?: number; requireAttunement?: boolean; requireIdentification?: boolean; requireMagic?: boolean };
+  /** References to same-item effect definitions; application is host-owned. */
+  appliedEffects?: readonly { effectId: string; minLevel?: number; maxLevel?: number }[];
 }
 
 export interface TidyItemActivity {

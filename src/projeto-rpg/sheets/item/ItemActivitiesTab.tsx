@@ -13,7 +13,7 @@ import { activityTypeLabel } from './definition-editing';
 import { activityUsesLabel } from './activity-uses';
 import { activityConfigurationLabels } from './activity-configuration';
 import { resolveForwardTarget, hasForwardReferences } from './activity-forward-links';
-import type { TidyItemActivity, TidyItemSheetData } from '../../host-api';
+import type { TidyItemActivity, TidyItemSheetData, TidyItemEffect } from '../../host-api';
 import type { TidyTheme } from '../../types';
 
 // Upstream activity column registry: uses/time/formulas, 5rem each,
@@ -28,6 +28,7 @@ const widthStyle = (width: number): CSSProperties => ({ '--tidy-table-column-wid
 interface Props {
   itemId: string;
   entries: readonly TidyItemActivity[];
+  effects?: readonly TidyItemEffect[];
   unlocked: boolean;
   theme: TidyTheme;
   onChange?: ((patch: Partial<TidyItemSheetData>) => void) | undefined;
@@ -39,7 +40,7 @@ interface Props {
  * executable controls and display strings, not Foundry Activity documents. */
 export function ItemActivitiesTab(props: Props) {
   const panel = useTabPanelAttributes('activities');
-  const { itemId, entries, unlocked, theme, onChange, onUseActivity, renderActivityControls } = props;
+  const { itemId, entries, effects = [], unlocked, theme, onChange, onUseActivity, renderActivityControls } = props;
   const editable = unlocked && onChange !== undefined;
   const { openMenu, closeMenu } = useTidyContextMenu();
   const { useContextMenu } = useTidySettings();
@@ -85,7 +86,7 @@ export function ItemActivitiesTab(props: Props) {
     if (active === entry.id) setActive(undefined);
     current.onChange?.({ activities: next });
   };
-  const editor = editable && editing && <ActivityEditor key={editing.entry?.id ?? 'new'} entries={entries} entry={editing.entry}
+  const editor = editable && editing && <ActivityEditor key={editing.entry?.id ?? 'new'} entries={entries} entry={editing.entry} effects={effects}
     onSave={activities => { if (mounted.current && latest.current.unlocked) latest.current.onChange?.({ activities }); setEditing(null); }} onCancel={() => setEditing(null)} />;
   const add = <button type="button" className="button button-primary" onClick={() => edit()}><i className="fas fa-plus" aria-hidden="true" /> Criar atividade</button>;
   return <div {...panel}>
@@ -128,7 +129,7 @@ export function ItemActivitiesTab(props: Props) {
             const menuItems = buildActivityContextMenu({ canEdit: rowEditable, onUse: use, onEdit: () => edit(entry), onDuplicate: () => mutate(entry, 'duplicate'), onDelete: () => mutate(entry, 'delete') });
             const menu = (event: Parameters<typeof openMenu>[0]) => openMenu(event, menuItems, theme);
             const usage = activityUsesLabel(entry.uses);
-            const configurationLabels = activityConfigurationLabels(entry.configuration);
+            const configurationLabels = activityConfigurationLabels(entry.configuration, effects);
             const data: Record<string, string | undefined> = { time: entry.activation, formulas: entry.damage, uses: usage?.text };
             const rowEditing = editing?.entry?.id === entry.id;
             return <div key={entry.id} className="tidy-table-row-container activity" data-item-id={itemId} data-activity-id={entry.id} data-configurable={rowEditable} tabIndex={-1}>

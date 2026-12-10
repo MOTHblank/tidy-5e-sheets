@@ -284,7 +284,7 @@ function ItemSheetInstance({
             </TidyPersistentTab>
 
             <TidyPersistentTab active={selectedTab === 'activities'}>
-              <ItemActivitiesTab itemId={item.id} entries={item.activities ?? []}
+              <ItemActivitiesTab itemId={item.id} entries={item.activities ?? []} effects={item.effects ?? []}
                 unlocked={unlocked} theme={theme} onChange={onChange} onUseActivity={onUseActivity}
                 renderActivityControls={renderActivityControls} />
             </TidyPersistentTab>
@@ -336,7 +336,7 @@ function ItemSheetInstance({
                                         });
                                       }
                                     : undefined,
-                                  onDelete: canEdit && onChange
+                                  onDelete: canEdit && onChange && !(item.activities ?? []).some(activity => activity.configuration?.appliedEffects?.some(row => row.effectId === eff.id))
                                     ? () => {
                                         onChange({
                                           effects: (item.effects ?? []).filter((x) => x.id !== eff.id),

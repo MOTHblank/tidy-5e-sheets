@@ -56,6 +56,35 @@ describe('structured activity configuration', () => {
     expect(validActivityConfiguration({ consumptionScaling: { allowed: true } }, 'forward')).toBe(true);
     expect(validActivityConfiguration({ consumption: [{ type: 'itemUses', value: '1', scaling: { mode: 'amount', formula: ' ' } }] }, 'utility')).toBe(false);
   });
+  it('validates duration and concentration declarations without runtime state', () => {
+    const duration = { units: 'minute', value: '@prof', concentration: true, override: true };
+    expect(validActivityConfiguration({ duration }, 'cast')).toBe(true);
+    expect(activityConfigurationLabels({ duration })).toContain('Duração: @prof · Minuto · Concentração · Sobrescrever duração do item');
+    expect(validActivityConfiguration({ duration: { units: 'inst' } }, 'attack')).toBe(true);
+    expect(validActivityConfiguration({ duration: { units: 'inst', value: '1' } }, 'attack')).toBe(false);
+    expect(validActivityConfiguration({ duration: { units: 'minute' } }, 'cast')).toBe(false);
+    expect(validActivityConfiguration({ duration }, 'forward')).toBe(false);
+  });
+  it('checks visibility level boundaries and labels restrictions without hiding activities', () => {
+    const visibility = { identifier: 'wizard', minLevel: 0, maxLevel: 3, requireAttunement: true, requireMagic: true };
+    expect(validActivityConfiguration({ visibility }, 'cast')).toBe(true);
+    expect(activityConfigurationLabels({ visibility })).toContain('Visibilidade declarada: wizard · Nível: 0–3 · Sintonização · Magia');
+    expect(validActivityConfiguration({ visibility: { minLevel: 4, maxLevel: 3 } }, 'cast')).toBe(false);
+    expect(validActivityConfiguration({ visibility: { minLevel: -1 } }, 'cast')).toBe(false);
+    expect(validActivityConfiguration({ visibility: { maxLevel: 1.5 } }, 'cast')).toBe(false);
+  });
+  it('links only unique same-item effect definitions with valid level bounds', () => {
+    const effects = [{ id: 'one', name: 'Bless' }, { id: 'two', name: 'Shield', disabled: true }];
+    const appliedEffects = [{ effectId: 'one', minLevel: 1, maxLevel: 4 }, { effectId: 'two' }];
+    expect(validActivityConfiguration({ appliedEffects }, 'cast', effects)).toBe(true);
+    expect(activityConfigurationLabels({ appliedEffects }, effects)).toEqual(['Efeito declarado: Bless · Nível: 1–4', 'Efeito declarado: Shield']);
+    expect(validActivityConfiguration({ appliedEffects }, 'cast', [])).toBe(false);
+    expect(validActivityConfiguration({ appliedEffects }, 'cast', [...effects, effects[0]!])).toBe(false);
+    expect(validActivityConfiguration({ appliedEffects: [appliedEffects[0]!, appliedEffects[0]!] }, 'cast', effects)).toBe(false);
+    expect(validActivityConfiguration({ appliedEffects: [{ effectId: 'one', minLevel: 5, maxLevel: 2 }] }, 'cast', effects)).toBe(false);
+    expect(validActivityConfiguration({ appliedEffects }, 'forward', effects)).toBe(false);
+    expect(activityConfigurationLabels({ appliedEffects: [{ effectId: 'gone' }] }, effects)).toEqual(['Efeito declarado: gone (indisponível)']);
+  });
   it('rejects unknown or blank costs without treating missing metadata as zero', () => {
     expect(validActivityConfiguration({ consumption: [{ type: 'custom', value: '1' }] }, 'utility')).toBe(false);
     expect(validActivityConfiguration({ consumption: [{ type: 'itemUses', value: ' ' }] }, 'utility')).toBe(false);
