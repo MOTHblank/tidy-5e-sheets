@@ -62,7 +62,7 @@ export declare function activityFieldVisibility(draft: ActivityDraft): {
 export declare function activityDraft(entry?: TidyItemActivity): ActivityDraft;
 export declare function advancementDraft(entry?: TidyItemAdvancement): AdvancementDraft;
 export declare function parseActivity(id: string, draft: ActivityDraft, before?: TidyItemActivity): TidyItemActivity | undefined;
-export declare function parseAdvancement(id: string, draft: AdvancementDraft): TidyItemAdvancement | undefined;
+export declare function parseAdvancement(id: string, draft: AdvancementDraft, before?: TidyItemAdvancement): TidyItemAdvancement | undefined;
 /** Apply only to the entry that was opened, preserving other concurrent edits. */
 export declare function replaceEntry<T extends {
     id: string;

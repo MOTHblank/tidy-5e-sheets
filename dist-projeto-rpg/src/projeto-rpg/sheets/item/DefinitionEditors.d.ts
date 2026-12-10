@@ -6,5 +6,7 @@ type EditorProps<T> = {
     onCancel: () => void;
 };
 export declare function ActivityEditor({ entries, entry, onSave, onCancel }: EditorProps<TidyItemActivity>): import("react").JSX.Element;
-export declare function AdvancementEditor({ entries, entry, onSave, onCancel }: EditorProps<TidyItemAdvancement>): import("react").JSX.Element;
+export declare function AdvancementEditor({ entries, entry, initialLevel, onSave, onCancel }: EditorProps<TidyItemAdvancement> & {
+    initialLevel?: number;
+}): import("react").JSX.Element;
 export {};
