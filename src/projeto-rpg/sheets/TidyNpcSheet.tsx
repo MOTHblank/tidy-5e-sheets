@@ -284,7 +284,7 @@ function NpcSheetInstance({
       }}
       headerControls={headerControls}
       extraHeaderActions={canEdit && token?.characterId === null && formControls ?
-        <NpcFormControl controls={formControls} pending={resourceBusy} execute={runResourceAction} /> : undefined}
+        <NpcFormControl controls={formControls} pending={resourceBusy} execute={runResourceAction} error={errorBanner} /> : undefined}
       controlContext={sheetCtx}
       errorBanner={errorBanner}
       onDismissError={() => {
