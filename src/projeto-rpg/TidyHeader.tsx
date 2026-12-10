@@ -4,8 +4,9 @@ import { MAX_EXHAUSTION_LEVEL } from './labels';
 import { useTidySetting } from './settings/store';
 import { useCharacterAbilityLayout } from './components/character-ability-layout';
 import { TidyAbilityScore } from './components/TidyAbilityScore';
+import { TidyActorPortrait } from './components/TidyActorPortrait';
 import type { Ability } from './host-api';
-import type { PortraitShape, TidyCharacterContext, TidyTabId } from './types';
+import type { TidyCharacterContext, TidyTabId } from './types';
 
 interface TidyHeaderProps {
   ctx: TidyCharacterContext;
@@ -27,13 +28,6 @@ const TABS: readonly { id: TidyTabId; label: string; icon: string }[] = [
   { id: 'biography', label: 'Biografia', icon: 'fas fa-book-open' },
   { id: 'journal', label: 'Diário', icon: 'fas fa-feather' },
   { id: 'bastion', label: 'Bastião', icon: 'fas fa-chess-rook' },
-];
-
-const PORTRAIT_SHAPES: readonly { shape: PortraitShape; label: string; icon: string }[] = [
-  { shape: 'round', label: 'Redondo', icon: 'fa-circle-user' },
-  { shape: 'square', label: 'Quadrado', icon: 'fa-square-user' },
-  { shape: 'transparent', label: 'Transparente', icon: 'fa-user' },
-  { shape: 'token', label: 'Token', icon: 'fa-circle' },
 ];
 
 export function TidyHeader({
@@ -488,42 +482,16 @@ export function TidyHeader({
 
         {/* Right side: Portrait + Death Saves Overlay + HP / Hit Dice / Exhaustion Vitals */}
         <div className="actor-vitals-container" data-tidy-sheet-part="actor-vitals-container">
-          <div
-            className={`actor-image ${ctx.portraitShape}${ctx.showDeathSaves ? ' death-saves-open' : ''}${actorIsDead ? ' dead' : ''}${canEdit && unlocked ? ' portrait-editable' : ''}`}
-            style={{ position: 'relative' }}
-            role={canEdit && unlocked ? 'button' : undefined}
-            tabIndex={canEdit && unlocked ? 0 : undefined}
-            aria-label={canEdit && unlocked ? 'Escolher retrato do personagem' : undefined}
-            title={canEdit && unlocked ? 'Clique para escolher retrato / token' : 'Retrato do personagem'}
-            onClick={() => {
-              if (canEdit && unlocked) void actions.choosePortrait();
-            }}
-            onKeyDown={(e) => {
-              if (canEdit && unlocked && (e.key === 'Enter' || e.key === ' ')) {
-                e.preventDefault();
-                void actions.choosePortrait();
-              }
-            }}
+          <TidyActorPortrait
+            src={ctx.portraitSrc}
+            name={character.name}
+            shape={ctx.portraitShape}
+            dead={actorIsDead}
+            showDeathSaves={ctx.showDeathSaves}
+            onEdit={canEdit && unlocked ? () => { void actions.choosePortrait(); } : undefined}
+            onRemove={canEdit && unlocked && character.portrait ? () => { void actions.removePortrait(); } : undefined}
+            onShapeChange={canEdit && unlocked ? ctx.setPortraitShape : undefined}
           >
-            {ctx.portraitSrc ? (
-              <img
-                src={ctx.portraitSrc}
-                alt={character.name}
-                className={`${canEdit && unlocked ? 'pointer' : ''}${actorIsDead ? ' dead' : ''}`}
-              />
-            ) : (
-              <div className="portrait-placeholder">
-                <i className="fas fa-user-shield" />
-              </div>
-            )}
-            {canEdit && unlocked && !ctx.showDeathSaves && (
-              <div className="portrait-edit-overlay" aria-hidden="true">
-                <i className="fas fa-camera" />
-              </div>
-            )}
-            {actorIsDead && <div className="dead-overlay" />}
-          </div>
-
           {ctx.showDeathSaves && (
             <div className="death-saves-overlay">
               <div className="failures flexcol" data-tidy-sheet-part="death-save-failures">
@@ -592,48 +560,7 @@ export function TidyHeader({
             </div>
           )}
 
-          {unlocked && canEdit && (
-            <div className="portrait-shape-config">
-              <button
-                type="button"
-                className="button button-borderless button-icon-only button-config"
-                title="Formato do retrato"
-                aria-label="Formato do retrato"
-              >
-                <i className="fas fa-gear" />
-              </button>
-              <div className="portrait-shape-options" role="group">
-                {PORTRAIT_SHAPES.map(({ shape, label, icon }) => (
-                  <button
-                    key={shape}
-                    type="button"
-                    className={`button button-borderless button-icon-only button-config${shape === ctx.portraitShape ? ' active' : ''}`}
-                    aria-pressed={shape === ctx.portraitShape}
-                    aria-label={label}
-                    title={label}
-                    onClick={() => {
-                      ctx.setPortraitShape(shape);
-                    }}
-                  >
-                    <i className={`fas ${icon}`} />
-                  </button>
-                ))}
-                {ctx.portraitSrc && (
-                  <button
-                    type="button"
-                    className="button button-borderless button-icon-only button-config"
-                    aria-label="Remover retrato"
-                    title="Remover retrato"
-                    onClick={() => {
-                      void actions.removePortrait();
-                    }}
-                  >
-                    <i className="fas fa-trash" />
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
+          </TidyActorPortrait>
 
           <div className="actor-vitals theme-dark">
             {/* HP Bar Row */}
