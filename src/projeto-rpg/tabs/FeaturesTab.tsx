@@ -1,3 +1,4 @@
+import { useTabPanelAttributes } from '../components/TidyPersistentTab';
 import { applyCustomSections } from '../features/custom-item-sections';
 import { SectionAssignmentAction } from '../components/SectionAssignmentAction';
 import { RowActionsColumn } from '../components/RowActionsColumn';
@@ -44,12 +45,13 @@ export function FeatureTables({ ctx, controls, sections }: { ctx: TidyCharacterC
     }} />)}</>;
 }
 export function FeaturesTab({ ctx }: { ctx: TidyCharacterContext }) {
+  const panel = useTabPanelAttributes('features');
   const { sheet, canEdit, slots } = ctx;
   const controls = useItemTableControls(ctx.character.id, 'features');
   const sections = featureSections(ctx, controls);
   const pending = sheet.pending ?? [];
   const issues = sheet.issues ?? [];
-  return <div className="tidy-tab features active" data-tab="features">
+  return <div {...panel}>
     <ItemsActionBar controls={controls} sectionKeys={sections.map(section => section.key)} configSections={featureSections(ctx, {...controls, search:''}).map(section => ({key:section.key,label:section.title}))} placeholder="Filtrar características e talentos…" />
     <div className="tab-content">
         <SheetPins ctx={ctx} tab="features" search={controls.search} />
