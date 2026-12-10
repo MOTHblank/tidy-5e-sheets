@@ -112,3 +112,21 @@ describe('retained tab lifecycle', () => {
     expect(source('./tabs/InventoryTab.tsx')).toContain('panelActive && inspectedItem');
   });
 });
+
+
+describe('native actor sidebar preferences', () => {
+  it('uses upstream defaults and the scoped setting for the primary tab', () => {
+    const toggle = source('./components/ActorSidebarToggle.tsx');
+    expect(toggle).toContain("actorType === 'character' && tabId !== 'attributes'");
+    expect(toggle).toContain("store.get('sidebarExpansionState')");
+    expect(toggle).toContain('[tabId]: !read(current)');
+    expect(source('./TidyCharacterSheet.tsx')).toContain("useActorSidebarPreference('character', selectedTabId)");
+    expect(source('./sheets/TidyNpcSheet.tsx')).toContain("useActorSidebarPreference('npc', tabSelection.selectedTabId)");
+    expect(source('./sheets/TidyVehicleSheet.tsx')).toContain("useActorSidebarPreference('vehicle', tabSelection.selectedTabId)");
+  });
+  it('places the vehicle sidebar outside the retained statblock panel', () => {
+    const vehicle = source('./sheets/TidyVehicleSheet.tsx');
+    expect(vehicle.indexOf('data-tidy-sheet-part="sidebar-container"')).toBeLessThan(vehicle.indexOf('<div className={tabSelection.contentsClass}'));
+    expect(vehicle).not.toContain('vehicle-statblock-layout');
+  });
+});
