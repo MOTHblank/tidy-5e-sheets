@@ -12,9 +12,10 @@ export interface NpcFormControls {
 
 /** Host-owned form selection in the existing sheet configuration dialog
  * styling. The window action remains reachable even without a resolved block. */
-export function NpcFormControl({ controls, pending, execute }: {
+export function NpcFormControl({ controls, pending, execute, error }: {
   controls: NpcFormControls;
   pending: boolean;
+  error?: string | null;
   execute: NpcFormControlRequest['execute'];
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -35,6 +36,7 @@ export function NpcFormControl({ controls, pending, execute }: {
       onCancel={event => { event.preventDefault(); event.stopPropagation(); close(); }}
       onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(); } }}>
       <h2 id={heading}>Forma da criatura</h2>
+      {error && <p role="alert" className="color-text-lighter">{error}</p>}
       {open && <SafeExtension id="npc-form-controls" context={null} render={() => controls.render({ pending, execute })} />}
       <button type="button" className="button button-secondary" onClick={close}>Fechar</button>
     </dialog>
