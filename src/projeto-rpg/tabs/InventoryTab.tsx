@@ -11,7 +11,7 @@ import { EncumbranceBar, formatWeight } from '../components/EncumbranceBar';
 import { CompendiumBrowser } from '../components/CompendiumBrowser';
 import { InlineContainerTables, containerForest, filterContainerForest, containerSectionKeys, containerSectionOptions } from '../components/InlineContainerTables';
 import type { InventoryLine } from '../host-api';
-import { canEquip } from '../features/favorite-item-context';
+import { canEquip, favoriteCharges } from '../features/favorite-item-context';
 import type { TidyCharacterContext } from '../types';
 import { type ContainerCurrencyDraft } from '../sheets/container-currency';
 
@@ -90,7 +90,7 @@ export function inventorySections(ctx: TidyCharacterContext, controls: ItemTable
   return applyCustomSections(grouped,'inventory',controls.customSections.assignments,line=>'item:'+line.instanceId).map(section=>({...section,rows:sortItems(section.rows.filter(line=>matchesItem(controls.search,line.name,section.title)),controls.sort,line=>line.name)})).filter(section=>section.rows.length);
 }
 
-export function InventoryTables({ ctx, controls, sections }: { ctx: TidyCharacterContext; controls: ItemTableControls; sections: ReturnType<typeof inventorySections> }) {
+export function InventoryTables({ ctx, controls, sections, showActivityUses = false }: { ctx: TidyCharacterContext; controls: ItemTableControls; sections: ReturnType<typeof inventorySections>; showActivityUses?: boolean }) {
   const { character, sheet, canEdit, actions, slots } = ctx;
   const canDrag = canEdit && slots.inventoryContainers !== undefined && ctx.view.state.combat === null && !character.form;
   const panelActive = useTabPanelActive();
@@ -100,7 +100,8 @@ export function InventoryTables({ ctx, controls, sections }: { ctx: TidyCharacte
   const [usingId, setUsingId] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const columns: ItemColumn[] = [{ key: 'quantity', label: 'Qtd', widthRems: 5, priority: 2 }];
-  if (sheet.inventoryLoad) columns.push({ key: 'weight', label: 'Peso (lb)', widthRems: 5, priority: 1 });
+  if (showActivityUses) columns.push({ key: 'uses', label: 'Usos', widthRems: 4, priority: 3 });
+  else if (sheet.inventoryLoad) columns.push({ key: 'weight', label: 'Peso (lb)', widthRems: 5, priority: 1 });
   return <>
     {controls.orderSections(sections).map(section => {
       const rowKeys = (line: InventoryLine) => controls.actionKeys('inventory', resolveRowActions(INVENTORY_ROW_ACTIONS, {
@@ -150,6 +151,7 @@ export function InventoryTables({ ctx, controls, sections }: { ctx: TidyCharacte
             if (next.has(line.instanceId)) next.delete(line.instanceId); else next.add(line.instanceId);
             return next;
           });
+          const chargePool = showActivityUses ? favoriteCharges(line.charges) : undefined;
           const name = line.name + (line.scroll?.spell != null ? ': ' + line.scroll.spell : '');
           const subtitle = [line.scroll?.problem, line.scroll?.checkDc === undefined ? undefined : 'teste CD ' + line.scroll.checkDc].filter(Boolean).join(' · ');
           return <TidyItemRow key={line.instanceId} id={line.instanceId} kind={line.kind ?? 'other'} name={name} icon={line.kind ?? 'other'}
@@ -160,7 +162,7 @@ export function InventoryTables({ ctx, controls, sections }: { ctx: TidyCharacte
               event.dataTransfer.setData('application/x-projeto-rpg-inventory', JSON.stringify({ characterId: character.id, instanceId: line.instanceId, sourceId: null, quantity: line.quantity, kind: 'item' }));
             } : undefined}
             state={line.requiresAttunement ? <i title={line.attuned ? 'Sintonizado' : 'Não sintonizado'} className={`item-state-indicator ${line.attuned ? 'fas fa-sun color-icon-theme-highlight highlighted' : 'far fa-sun color-text-lightest'}`} /> : line.equipped ? <i className="fa-solid fa-hand-fist equip-icon color-text-lightest item-state-indicator" title="Equipado" /> : undefined}
-            columns={visible} actionWidthRems={actionWidth} cell={key => key === 'quantity' ? quantity : <span className="font-data-small" title={line.unitWeight === undefined ? 'Peso não informado' : `${formatWeight(line.unitWeight)} lb por unidade`}>{line.totalWeight === undefined ? '—' : formatWeight(line.totalWeight)}</span>}
+            columns={visible} actionWidthRems={actionWidth} cell={key => key === 'quantity' ? quantity : key === 'uses' ? <span className="inline-uses" title={chargePool ? 'Cargas disponíveis / máximo' : 'Cargas não informadas'}>{chargePool ? chargePool.available + '/' + chargePool.max : '—'}</span> : <span className="font-data-small" title={line.unitWeight === undefined ? 'Peso não informado' : `${formatWeight(line.unitWeight)} lb por unidade`}>{line.totalWeight === undefined ? '—' : formatWeight(line.totalWeight)}</span>}
             actions={<RowActionsColumn keys={rowKeys(line)} renderers={{
               section: () => <SectionAssignmentAction controls={controls} id={favKey} name={line.name} />,
           favorite: () => <FavoriteAction active={ctx.favorites.has(favKey)} toggle={() => ctx.toggleFavorite(favKey)} />,
