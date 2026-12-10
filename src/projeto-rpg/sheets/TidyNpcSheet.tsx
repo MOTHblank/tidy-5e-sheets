@@ -33,6 +33,7 @@ import { SheetWindow } from './SheetWindow';
 import { extensionEnabled, SafeExtension } from '../components/ExtensionBoundary';
 import { TidyTabs } from '../components/TidyTabs';
 import { useActorTabs } from '../components/useActorTabs';
+import { TidyPersistentTab, tabPanelAttributes } from '../components/TidyPersistentTab';
 import { NpcJournalEditor } from '../components/NpcJournalEditor';
 
 export interface TidyNpcSheetProps {
@@ -744,8 +745,8 @@ function NpcSheetInstance({
 
               {/* Main Tab Contents */}
               <div className={tabSelection.contentsClass} style={tabSelection.contentsStyle}>
-                {tabSelection.isTabActive('statblock') && (
-                  <div className="tidy-tab statblock active" data-tab="statblock">
+                <TidyPersistentTab active={tabSelection.isTabActive('statblock')} available={tabSelection.isTabAvailable('statblock')}>
+                  <div {...tabPanelAttributes('statblock', tabSelection.isTabActive('statblock'), 'tidy-tab statblock')}>
                     <div className="action-bar">
                       <div className="search-container flex1">
                         <i className="fas fa-search" />
@@ -803,10 +804,10 @@ function NpcSheetInstance({
                       </div>
                     </div>
                   </div>
-                )}
+                </TidyPersistentTab>
 
-                {tabSelection.isTabActive('inventory') && (
-                  <div className="tidy-tab active" data-tab="inventory">
+                <TidyPersistentTab active={tabSelection.isTabActive('inventory')} available={tabSelection.isTabAvailable('inventory')}>
+                  <div {...tabPanelAttributes('inventory', tabSelection.isTabActive('inventory'), 'tidy-tab')}>
                     <div className="action-bar flexrow" style={{ gap: '0.5rem' }}>
                       <div className="search-container flex1">
                         <i className="fas fa-search" />
@@ -844,10 +845,10 @@ function NpcSheetInstance({
                       </section>
                     </div>
                   </div>
-                )}
+                </TidyPersistentTab>
 
-                {tabSelection.isTabActive('spellbook') && (
-                  <div className="tidy-tab active" data-tab="spellbook">
+                <TidyPersistentTab active={tabSelection.isTabActive('spellbook')} available={tabSelection.isTabAvailable('spellbook')}>
+                  <div {...tabPanelAttributes('spellbook', tabSelection.isTabActive('spellbook'), 'tidy-tab')}>
                     <div className="tab-content">
                       <section className="tidy-table">
                         <header className="tidy-table-header-row theme-dark">
@@ -896,10 +897,10 @@ function NpcSheetInstance({
                       </section>
                     </div>
                   </div>
-                )}
+                </TidyPersistentTab>
 
-                {tabSelection.isTabActive('effects') && (
-                  <div className="tidy-tab active" data-tab="effects">
+                <TidyPersistentTab active={tabSelection.isTabActive('effects')} available={tabSelection.isTabAvailable('effects')}>
+                  <div {...tabPanelAttributes('effects', tabSelection.isTabActive('effects'), 'tidy-tab')}>
                     <div className="tab-content">
                       <section className="tidy-table">
                         <header className="tidy-table-header-row theme-dark">
@@ -966,10 +967,10 @@ function NpcSheetInstance({
                       </section>
                     </div>
                   </div>
-                )}
+                </TidyPersistentTab>
 
-                {tabSelection.isTabActive('biography') && (
-                  <div className="tidy-tab active" data-tab="biography">
+                <TidyPersistentTab active={tabSelection.isTabActive('biography')} available={tabSelection.isTabAvailable('biography')}>
+                  <div {...tabPanelAttributes('biography', tabSelection.isTabActive('biography'), 'tidy-tab')}>
                     <div className="tab-content">
                       {creature.notes && creature.notes.length > 0 ? (
                         <div className="tidy5e-embedded-panel">
@@ -989,10 +990,10 @@ function NpcSheetInstance({
                       )}
                     </div>
                   </div>
-                )}
+                </TidyPersistentTab>
 
-                {tabSelection.isTabActive('journal') && (
-                  <div className="tidy-tab active" data-tab="journal">
+                <TidyPersistentTab active={tabSelection.isTabActive('journal')} available={tabSelection.isTabAvailable('journal')}>
+                  <div {...tabPanelAttributes('journal', tabSelection.isTabActive('journal'), 'tidy-tab')}>
                     <div className="tab-content">
                       {tokenId && token?.npcJournal !== undefined ? <NpcJournalEditor tokenId={tokenId} journal={token.npcJournal} canEdit={canEdit} legacy={journalDraft} storageKey={journalKey + ':draft'} save={(revision, text) => api.adapter.updateNpcJournal(tokenId, revision, text)} /> : <textarea
                         rows={14}
@@ -1021,14 +1022,32 @@ function NpcSheetInstance({
                       />}
                     </div>
                   </div>
-                )}
+                </TidyPersistentTab>
 
-                {tabSelection.activeCustomTabs.map(activeCustomTab => (
-                  <div key={activeCustomTab.id} className="tidy-tab active" data-tab={activeCustomTab.id} role="tabpanel" aria-label={activeCustomTab.title}>
-                    <div className="tab-content">
-                      <SafeExtension id={activeCustomTab.id} render={activeCustomTab.render} context={sheetCtx} />
+                {tabSelection.customTabs.map(tab => (
+
+
+                  <TidyPersistentTab key={tab.id} active={tabSelection.isTabActive(tab.id)}>
+
+
+                    <div {...tabPanelAttributes(tab.id, tabSelection.isTabActive(tab.id))} aria-label={tab.title}>
+
+
+                      <div className="tab-content">
+
+
+                        <SafeExtension id={tab.id} render={tab.render} context={sheetCtx} />
+
+
+                      </div>
+
+
                     </div>
-                  </div>
+
+
+                  </TidyPersistentTab>
+
+
                 ))}
               </div>
             </div>
