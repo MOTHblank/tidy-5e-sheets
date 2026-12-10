@@ -3,6 +3,7 @@ import type { TidyCharacterContext } from '../types';
 import type { ProgressionSourceKind } from '../host-api';
 import { nameOf } from '../labels';
 import { GameIcon } from './GameIcon';
+import { LevelUpDropdown } from './LevelUpDropdown';
 
 /** The host's chosen progression documents are catalog definitions, not
  * editable Foundry embedded items. Reuse the progression editor for changes. */
@@ -71,12 +72,10 @@ export function CharacterIdentityRows({ ctx }: { ctx: TidyCharacterContext }) {
               title="Classe inicial" aria-label="Classe inicial" />}
           </>)}
           {controls('class', entry.classId)}
-          {canBuild && !ctx.unlocked && sheet.level < 20 && <div className="list-controls flexshrink">
-            <button type="button" className="button button-borderless button-icon-only" aria-label={`Abrir progressão de ${labelFor('class', entry.classId)}`}
-              title="Abrir progressão para subir de nível" onClick={() => sourceFor('class', entry.classId) && ctx.openProgression
-                ? ctx.openProgression({ kind: 'class', id: entry.classId }) : build()}><i className="fa-solid fa-plus" aria-hidden="true" /></button>
-          </div>}
-        </div></div></div>
+          {!ctx.unlocked && <LevelUpDropdown ctx={ctx} entry={entry} />}
+        </div>
+        {ctx.unlocked && <LevelUpDropdown ctx={ctx} entry={entry} />}
+      </div></div>
       </div>
       {entry.subclassId && <div className="list-entry list-sub-entry" role="listitem" data-item-id={entry.subclassId}>
         <div className="list-label" /><div className="list-content">
