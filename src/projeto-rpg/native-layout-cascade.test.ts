@@ -361,3 +361,17 @@ describe('host-resolved NPC forms', () => {
     expect(npc).toContain('<NpcSpellbookContents key={resolvedBlockKey ?? creature.id}');
   });
 });
+
+
+describe('NPC form control slot', () => {
+  it('keeps authorized form controls reachable from the window even while the block is unavailable', () => {
+    const npc = source('./sheets/TidyNpcSheet.tsx');
+    expect(npc).toContain('extraHeaderActions={canEdit && token?.characterId === null && formControls');
+    expect(npc).toContain('<NpcFormControl controls={formControls} pending={resourceBusy} execute={runResourceAction} error={errorBanner}');
+    const control = source('./components/NpcFormControl.tsx');
+    expect(control).toContain('className="header-control"');
+    expect(control).toContain('className="tidy-skill-config"');
+    expect(control).toContain('controls.render({ pending, execute })');
+    expect(control).toContain('event.stopPropagation(); close();');
+  });
+});
