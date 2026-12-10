@@ -38,6 +38,7 @@ export const DEFAULT_TIDY_SETTINGS: TidySettingsState = {
   enableBankedInspiration: false,
   bankedInspirationGmOnly: false,
   swapAbilityScoreAndBonus: false,
+  sidebarExpansionState: {},
   sectionExpansionState: {},
   characterSheetTabOrganization: 'default',
   characterSheetTabAutomaticallyIncludeUsableItems: true,
@@ -72,6 +73,7 @@ function validSetting(key: TidySettingKey, value: unknown): boolean {
     case 'inlineActivitiesPosition': return value === 'top' || value === 'bottom';
     case 'characterSheetTabOrganization': return value === 'default' || value === 'compact';
     case 'performanceMode': return typeof value === 'number' && Number.isSafeInteger(value);
+    case 'sidebarExpansionState':
     case 'sectionExpansionState':
       return isMapOf(value, (scope) => isMapOf(scope, (entry) => typeof entry === 'boolean'));
     case 'headerControlConfiguration':
