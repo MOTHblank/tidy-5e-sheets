@@ -76,6 +76,7 @@ function TraitPillList({
 /** SkillsCard and ToolsCard use filigree on Attributes, but not in sidebar tabs. */
 export function CharacterSkillsCards({ ctx, showFiligree = false }: { ctx: TidyCharacterContext; showFiligree?: boolean }) {
   const [skillsExpanded] = useTidySetting('characterSkillsExpanded');
+  const [menusEnabled] = useTidySetting('useContextMenu');
   const store = useTidySettingsStore();
   const characterId = ctx.character.id;
   const readExpanded = (state: Record<string, boolean>) =>
@@ -187,6 +188,7 @@ export function CharacterSkillsCards({ ctx, showFiligree = false }: { ctx: TidyC
                       <span className="passive color-text-lighter" title={`Passiva: ${skill.passive}`}>
                         {skill.passive}
                       </span>
+                      {!menusEnabled && <FavoriteAction active={ctx.favorites.has('skill:' + skill.key)} toggle={() => ctx.toggleFavorite('skill:' + skill.key)} />}
                     </li>
                   );
                 })}
