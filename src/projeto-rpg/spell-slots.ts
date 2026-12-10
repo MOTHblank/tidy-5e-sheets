@@ -40,10 +40,10 @@ export function spellSlotPools(casting: Casting, spent: Spent | undefined): Spel
 /** A shared pool is not owned by a class. Place it in an unambiguous level
  * header only, or a dedicated resource header when sorting/filtering or
  * multiclass grouping makes that association ambiguous. Pact is always separate. */
-export function assignSpellSlotHeaders(pools: readonly SpellSlotPool[], visibleSections: readonly SpellbookSection[]): { pool: SpellSlotPool; sectionKey?: string }[] {
+export function assignSpellSlotHeaders(pools: readonly SpellSlotPool[], visibleSections: readonly SpellbookSection[], hiddenSectionKeys: readonly string[] = []): { pool: SpellSlotPool; sectionKey?: string }[] {
   return pools.map(pool => {
     const matches = pool.slot === 'pact' ? [] : visibleSections.filter(section =>
-      section.key.startsWith('spell:class:') &&
+      !hiddenSectionKeys.includes(section.key) && section.key.startsWith('spell:class:') &&
       section.key.endsWith(':' + pool.level) &&
       section.rows.length > 0 && section.rows.every(row => row.level === pool.level));
     const match = matches.length === 1 ? matches[0] : undefined;

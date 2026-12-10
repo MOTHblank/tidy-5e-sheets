@@ -88,5 +88,19 @@ export function toggleWizardPreparation(known: readonly string[], limit: number,
 
 export function isWizardPreparationRow(sectionKey: string, row: SpellbookRow): boolean {
   const sourceKey = row.sourceKey ?? sectionKey;
-  return (sourceKey === 'spell:class:wizard' || sourceKey.startsWith('spell:class:wizard:')) && row.prepared !== undefined;
+  return (sourceKey === 'spell:class:wizard' || sourceKey.startsWith('spell:class:wizard:')) && row.level !== 0 && row.prepared !== undefined;
+}
+
+/** Native Host descriptions are namespaced; retain legacy unqualified keys. */
+export function spellDescription(details: Readonly<Record<string, string>> | undefined, spellId: string): string | undefined {
+  return details?.['spell:' + spellId] ?? details?.[spellId];
+}
+
+/** Do not conflate a preparation draft, availability, or granted spells
+ * with the authoritative preparation status. */
+export function spellPreparationPresentation(row: Pick<SpellbookRow, 'level' | 'prepared'>) {
+  if (row.level === 0) return { className: 'cannot-prepare', label: 'Truque', icon: 'fa-wand-sparkles' };
+  if (row.prepared === true) return { className: 'can-prepare prepared', label: 'Preparada', icon: 'fa-book' };
+  if (row.prepared === false) return { className: 'can-prepare diminished', label: 'Não preparada', icon: 'fa-book-open' };
+  return { className: 'cannot-prepare', label: 'Preparação não informada', icon: 'fa-circle-info' };
 }

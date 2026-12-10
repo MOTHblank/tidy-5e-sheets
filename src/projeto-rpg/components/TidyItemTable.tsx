@@ -2,7 +2,7 @@ import { useCustomSections } from '../features/sections-and-columns';
 import { createPortal } from 'react-dom';
 import { useTableLayout, orderedEntries, sectionDomain, actionPartition, type LayoutEntry, type TableDomain } from '../features/table-layout';
 import { TableOptions } from './TableOptions';
-import { useRef, useState, type CSSProperties, type ReactNode, type DragEventHandler } from 'react';
+import { useRef, useState, type CSSProperties, type ReactNode, type DragEventHandler, type MouseEventHandler } from 'react';
 import { useResizeWidth } from './QuadronePrimitives';
 import { GameIcon } from './GameIcon';
 
@@ -117,15 +117,15 @@ export function TidyItemTable<T>({ sectionKey, title, rows, columns = [], action
     {open && <div className="item-table-body">{rows.length ? rows.map((row, index) => renderRow(row, visible, index)) : empty}</div>}
   </section>;
 }
-export function TidyItemRow({ id, kind, name, icon, image, subtitle, equipped, expanded, onExpand, onUse, onOpen, onDragStart, state, columns = [], cell, actions, actionWidthRems = 0, summary, afterRow, className = '' }: {
+export function TidyItemRow({ id, kind, name, icon, image, subtitle, equipped, expanded, onExpand, onUse, onOpen, onDragStart, onContextMenu, state, columns = [], cell, actions, actionWidthRems = 0, summary, afterRow, className = '' }: {
   id: string; kind: string; name: string; icon: string; image?: string; subtitle?: ReactNode; equipped?: boolean;
-  expanded?: boolean; onExpand?: () => void; onUse?: () => void; onOpen?: () => void; onDragStart?: DragEventHandler<HTMLButtonElement>; state?: ReactNode;
+  expanded?: boolean; onExpand?: () => void; onUse?: () => void; onOpen?: () => void; onDragStart?: DragEventHandler<HTMLButtonElement>; onContextMenu?: MouseEventHandler<HTMLDivElement>; state?: ReactNode;
   columns?: readonly ItemColumn[]; cell?: (key: string) => ReactNode; actions?: ReactNode; actionWidthRems?: number;
   summary?: ReactNode; afterRow?: ReactNode; className?: string;
 }) {
   return <div className="tidy-table-row-container" data-item-id={id}>
     <div className={`tidy-table-row tidy-table-row-v2${expanded ? ' expanded' : ''}${equipped ? ' equipped' : ''} ${className}`}
-      data-tidy-table-row="" data-tidy-sheet-part="item-table-row" data-tidy-item-type={kind}>
+      data-tidy-table-row="" data-tidy-sheet-part="item-table-row" data-tidy-item-type={kind} onContextMenu={onContextMenu}>
       <div className="highlight" />
       <button type="button" className="tidy-table-row-use-button" aria-label={onUse ? `Usar ${name}` : onOpen ? `Abrir ficha: ${name}` : `Ver ${name}`}
         disabled={!onUse && !onOpen && !onExpand} onClick={onUse ?? onOpen ?? onExpand}>

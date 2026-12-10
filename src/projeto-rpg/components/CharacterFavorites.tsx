@@ -14,6 +14,7 @@ import { canEquip, favoriteCharges, favoriteWeaponAttack } from '../features/fav
 import { InlineSpellCasting } from './InlineSpellCasting';
 import { useTidySetting } from '../settings/store';
 import { FavoriteAction } from './TidyItemTable';
+import { spellDescription } from '../spellbook';
 import { FAVORITE_SORT_MIME, favoriteDropPosition } from '../features/favorite-order';
 
 interface FavoriteRow {
@@ -142,7 +143,7 @@ export function CharacterFavorites({ ctx, visible }: { ctx: TidyCharacterContext
       const castable = sheet.spellcasting.castable?.some(spell => spell.spellId === id);
       const canCast = canEdit && castable && sheet.spellcasting.canCast !== false && !!slots.castSpellForm;
       row.use = canCast ? () => toggleOpen(pin.id) : undefined;
-      row.inspect = () => ctx.setDetail({ title: pin.name, text: sheetView.details?.[id] ?? 'Descrição não disponibilizada pelo Host.' });
+      row.inspect = () => ctx.setDetail({ title: pin.name, text: spellDescription(sheetView.details, id) ?? 'Descrição não disponibilizada pelo Host.' });
       if (visible && opened === pin.id && canCast) row.after = <InlineSpellCasting spellName={pin.name} onClose={() => setOpened(null)}>
         {slots.castSpellForm?.({ ctx, spellId: id })}
       </InlineSpellCasting>;

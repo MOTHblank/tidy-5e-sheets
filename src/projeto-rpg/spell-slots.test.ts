@@ -42,3 +42,12 @@ describe('host-authoritative spell slot headers', () => {
     expect(spellSlotIntent('pc', full, 'restore', true)).toBeUndefined();
   });
 });
+
+it('keeps shared slot trackers reachable when their assigned section is hidden', () => {
+  const pools = spellSlotPools(casting, spent);
+  const sections = [section('wizard', 1), section('cleric', 1), section('wizard', 3)];
+  const headers = assignSpellSlotHeaders(pools, sections, ['spell:class:cleric:1', 'spell:class:wizard:3']);
+  expect(headers.map(header => [header.pool.key, header.sectionKey])).toEqual([
+    ['level:1', 'spell:class:wizard:1'], ['level:2', undefined], ['level:3', undefined], ['pact', undefined],
+  ]);
+});
