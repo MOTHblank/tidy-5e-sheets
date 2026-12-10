@@ -548,6 +548,8 @@ export interface TidyItemActivity {
   description?: string;
   /** Read-only authoritative usage snapshot supplied by the host. */
   uses?: TidyActivityUses;
+  /** Same-item activity ID; forwarding consumption is exclusively host-owned. */
+  forwardTargetId?: string;
 }
 
 export interface TidyItemAdvancement {
