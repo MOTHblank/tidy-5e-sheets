@@ -501,16 +501,27 @@ export interface MonsterSpellEntry {
   use?: { id: string; perDay: number };
 }
 
+export interface NpcDamageReductionView {
+  damageType: string;
+  amount: string;
+  source: string;
+}
+
+export interface NpcDefenseTraits {
+  resistances?: readonly string[];
+  immunities?: readonly string[];
+  conditionImmunities?: readonly string[];
+  vulnerabilities?: readonly string[];
+  damageReductions?: readonly NpcDamageReductionView[];
+  senses?: readonly string[];
+  senseEntries?: readonly { sense: string; feet: number }[];
+  reminders?: readonly string[];
+}
+
 export interface MonsterBlockView {
   creature: CreatureData;
   spells: readonly MonsterSpellEntry[];
-  defenses?: {
-    resistances?: readonly string[];
-    immunities?: readonly string[];
-    conditionImmunities?: readonly string[];
-    vulnerabilities?: readonly string[];
-    senses?: readonly string[];
-  };
+  defenses?: NpcDefenseTraits;
 }
 
 // --- Item Sheet Types (all 13 Quadrone Item subtypes) ---
