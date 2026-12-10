@@ -1,7 +1,8 @@
 import type { TidyActivityConfiguration as Config } from '../../host-api';
-import { ACTIVATION, RANGE, DISTANCE, AFFECTS, AREA, CONSUMPTION, scalarActivation, scalarRange, areaWidth, areaHeight } from './activity-configuration';
+import { ACTIVATION, RANGE, DISTANCE, AFFECTS, AREA, CONSUMPTION, scalarActivation, scalarRange, areaWidth, areaHeight, RECOVERY_PERIOD, RECOVERY_TYPE, SCALING_MODE, RECHARGE_THRESHOLD } from './activity-configuration';
 
 type Cost = NonNullable<Config['consumption']>[number];
+type Recovery = NonNullable<Config['limitedUses']>['recovery'][number];
 function Choice({ label, value, choices, onChange, empty = true }: {
   label: string; value: string; choices: Readonly<Record<string, string>>; onChange: (value: string) => void; empty?: boolean;
 }) {
@@ -31,6 +32,11 @@ export function ActivityConfigurationFields({ type, value, onChange }: {
     update('target', Object.keys(result).length ? result : undefined);
   };
   const costs = config.consumption ?? [];
+  const limited = config.limitedUses;
+  const scaling = config.consumptionScaling;
+  const changeRecovery = (index: number, next: Recovery) => {
+    if (limited) update('limitedUses', { ...limited, recovery: limited.recovery.map((row, i) => i === index ? next : row) });
+  };
   const changeCost = (index: number, next: Cost) => update('consumption', costs.map((cost, i) => i === index ? next : cost));
   return <details className="flexcol">
     <summary>Configuração de ativação, alvos e consumo</summary>
@@ -81,9 +87,49 @@ export function ActivityConfigurationFields({ type, value, onChange }: {
         <Expression label="Referência do recurso (opcional; ID do Host)" value={cost.target} onChange={text => {
           const next = { ...cost }; if (text.trim()) next.target = text; else delete next.target; changeCost(i, next);
         }} />
+        <Choice label="Modo de escalonamento do consumo" value={cost.scaling?.mode ?? ''} choices={cost.type === 'spellSlots' ? SCALING_MODE : { amount: SCALING_MODE.amount }} onChange={mode => {
+          const next = { ...cost };
+          if (mode) next.scaling = { ...cost.scaling, mode }; else delete next.scaling;
+          changeCost(i, next);
+        }} />
+        {cost.scaling && <Expression label="Fórmula adicional de escalonamento (opcional)" value={cost.scaling.formula} onChange={text => {
+          const next = { ...cost.scaling, mode: cost.scaling?.mode ?? 'amount' };
+          if (text.trim()) next.formula = text; else delete next.formula;
+          changeCost(i, { ...cost, scaling: next });
+        }} />}
         <button type="button" className="button button-borderless" onClick={() => update('consumption', costs.length === 1 ? undefined : costs.filter((_, index) => index !== i))}>Remover consumo {i + 1}</button>
       </div>)}
       <button type="button" className="button button-borderless" onClick={() => update('consumption', [...costs, { type: 'activityUses', value: '1' }])}>Adicionar consumo</button>
+    </fieldset>
+    <fieldset className="flexcol">
+      <legend>Escalonamento</legend>
+      <label className="flexcol">Permitir escalonamento<select value={scaling === undefined ? '' : String(scaling.allowed)} onChange={e => update('consumptionScaling', e.target.value === '' ? undefined : e.target.value === 'true' ? { allowed: true, ...(scaling?.max === undefined ? {} : { max: scaling.max }) } : { allowed: false })}>
+        <option value="">Padrão do Host</option><option value="true">Sim</option><option value="false">Não</option>
+      </select></label>
+      {scaling?.allowed && <Expression label="Máximo de escalonamento (opcional)" value={scaling.max} onChange={text => {
+        const next = { ...scaling }; if (text.trim()) next.max = text; else delete next.max; update('consumptionScaling', next);
+      }} />}
+      <p className="color-text-lighter font-default-small">O escalonamento herdado do item ou da magia depende do Host.</p>
+    </fieldset>
+    <fieldset className="flexcol">
+      <legend>Usos limitados e recuperação</legend>
+      {!limited ? <button type="button" className="button button-borderless" onClick={() => update('limitedUses', { max: '1', recovery: [] })}>Configurar usos limitados</button> : <>
+        <Expression label="Máximo de usos (valor ou fórmula)" value={limited.max} onChange={text => update('limitedUses', { ...limited, max: text })} />
+        {limited.recovery.map((row, i) => <div className="flexcol" key={i}>
+          <Choice label={'Período de recuperação ' + (i + 1)} value={row.period} choices={RECOVERY_PERIOD} empty={false} onChange={period => changeRecovery(i, period === 'recharge'
+            ? { period, type: 'recoverAll', formula: '6' }
+            : { period, type: row.type, ...(row.type === 'formula' ? { formula: row.formula ?? '1' } : {}) })} />
+          {row.period === 'recharge' ? <Choice label="Resultado de recarga (d6)" value={row.formula ?? ''} choices={RECHARGE_THRESHOLD} empty={false} onChange={formula => changeRecovery(i, { period: row.period, type: 'recoverAll', formula })} />
+            : <>
+              <Choice label="Tipo de recuperação" value={row.type} choices={RECOVERY_TYPE} empty={false} onChange={type => changeRecovery(i, { period: row.period, type, ...(type === 'formula' ? { formula: row.formula ?? '1' } : {}) })} />
+              {row.type === 'formula' && <Expression label="Fórmula de recuperação" value={row.formula} onChange={formula => changeRecovery(i, { ...row, formula })} />}
+            </>}
+          <button type="button" className="button button-borderless" onClick={() => update('limitedUses', { ...limited, recovery: limited.recovery.filter((_, index) => index !== i) })}>Remover recuperação {i + 1}</button>
+        </div>)}
+        <button type="button" className="button button-borderless" onClick={() => update('limitedUses', { ...limited, recovery: [...limited.recovery, { period: 'lr', type: 'recoverAll' }] })}>Adicionar recuperação</button>
+        <button type="button" className="button button-borderless" onClick={() => update('limitedUses', undefined)}>Remover limite declarado</button>
+      </>}
+      <p className="color-text-lighter font-default-small">O máximo declarado e a recuperação não alteram o contador de usos atual.</p>
     </fieldset>
     {value && <button type="button" className="button button-borderless" onClick={() => onChange({})}>Limpar configuração declarada</button>}
   </details>;
