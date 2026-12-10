@@ -8,6 +8,8 @@ import type { TidyTheme } from '../types';
 import { SheetWindow } from './SheetWindow';
 import { SecondaryActorPortrait } from './SecondaryActorPortrait';
 import { extensionEnabled, SafeExtension } from '../components/ExtensionBoundary';
+import { TidyTabs } from '../components/TidyTabs';
+import { useActorTabs } from '../components/useActorTabs';
 import { useTidySettingsStore } from '../settings/store';
 
 export interface TidyEncounterSheetProps {
@@ -27,7 +29,6 @@ export interface TidyEncounterSheetProps {
   api?: ProjetoRpgTidyApi;
 }
 
-type EncounterTabId = 'members' | 'combat' | 'inventory' | 'description' | (string & {});
 
 function formatCr(cr: number): string {
   if (cr === 0.125) return '1/8';
@@ -59,7 +60,6 @@ function EncounterSheetInstance({
   onClose,
   api = tidy5eProjetoRpgApi,
 }: TidyEncounterSheetProps) {
-  const [activeTab, setActiveTab] = useState<EncounterTabId>('members');
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
   const { openMenu } = useTidyContextMenu();
   useTidyTheme({ id: encounter.id, documentName: 'Actor', type: 'encounter' });
@@ -67,7 +67,6 @@ function EncounterSheetInstance({
   const totalCreatures = encounter.members.reduce((sum, m) => sum + m.quantity, 0);
   const totalXp = encounter.members.reduce((sum, m) => sum + (m.xpKnown === false ? 0 : m.xp * m.quantity), 0);
   const xpLabel = `${totalXp.toLocaleString('pt-BR')}${encounter.members.some((m) => m.xpKnown === false) ? '+' : ''} XP`;
-  const visibleTab = activeTab === 'inventory' && encounter.supportsTreasure === false ? 'members' : activeTab;
   const turnOrder = encounter.round !== undefined ? encounter.members : [...encounter.members].sort((a, b) => (b.initiative ?? -99) - (a.initiative ?? -99));
 
   const sheetCtx = { sheetKind: 'encounter' as const, encounter, isGm };
@@ -77,7 +76,12 @@ function EncounterSheetInstance({
   const customTabs = api
     .getRegisteredEncounterTabs()
     .filter((t) => extensionEnabled(t.id, t.enabled, sheetCtx));
-  const activeCustomTab = customTabs.find((t) => t.id === activeTab);
+  const tabSelection = useActorTabs([
+    { id: 'members', title: `Criaturas (${totalCreatures})`, iconClass: 'fas fa-skull' },
+    { id: 'combat', title: 'Combate', iconClass: 'fas fa-dice-d20' },
+    { id: 'inventory', title: 'Tesouro', iconClass: 'fas fa-coins', available: encounter.supportsTreasure !== false },
+    { id: 'description', title: 'Descrição', iconClass: 'fas fa-book-open' },
+  ], customTabs, 'members');
 
   return (
     <SheetWindow
@@ -127,50 +131,17 @@ function EncounterSheetInstance({
         </div>
 
         <div className="tabs-row">
-          <nav className="tidy-tabs actor-tabs" role="tablist" aria-label="Seções do encontro">
-            {[
-              { id: 'members', label: `Criaturas (${totalCreatures})`, icon: 'fas fa-skull' },
-              { id: 'combat', label: 'Combate', icon: 'fas fa-dice-d20' },
-              { id: 'inventory', label: 'Tesouro', icon: 'fas fa-coins' },
-              { id: 'description', label: 'Descrição', icon: 'fas fa-book-open' },
-            ].filter((tab) => tab.id !== 'inventory' || encounter.supportsTreasure !== false).map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={visibleTab === tab.id}
-                className={`tab-option item${visibleTab === tab.id ? ' active' : ''}`}
-                onClick={() => {
-                  setActiveTab(tab.id);
-                }}
-              >
-                <i className={tab.icon} />
-                <span className="tab-title">{tab.label}</span>
-              </button>
-            ))}
-            {customTabs.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={visibleTab === tab.id}
-                className={`tab-option item${visibleTab === tab.id ? ' active' : ''}`}
-                onClick={() => {
-                  setActiveTab(tab.id);
-                }}
-              >
-                {tab.iconClass && <i className={tab.iconClass} />}
-                <span className="tab-title">{tab.title}</span>
-              </button>
-            ))}
-          </nav>
+          <TidyTabs tabs={tabSelection.tabs} selectedTabId={tabSelection.selectedTabId}
+              extraTabs={tabSelection.extraTabs} onTabSelected={tabSelection.selectTab}
+              onExtraTab={tabSelection.onExtraTab} cssClass="actor-tabs"
+              label="Seções do encontro" tabContext={sheetCtx} />
         </div>
       </header>
 
       <div className="sheet-body">
         <div className="main-content">
-          <div className="tidy-tab-contents">
-            {visibleTab === 'members' && (
+          <div className={tabSelection.contentsClass} style={tabSelection.contentsStyle}>
+            {tabSelection.isTabActive('members') && (
               <div className="tidy-tab members active" data-tab="members">
                 <div className="tab-content">
                   {isGm && managementPanel != null && <div className="tidy5e-embedded-panel">{managementPanel}</div>}
@@ -258,7 +229,7 @@ function EncounterSheetInstance({
               </div>
             )}
 
-            {visibleTab === 'combat' && (
+            {tabSelection.isTabActive('combat') && (
               <div className="tidy-tab combat active" data-tab="combat">
                 <div className="tab-content">
                   <section className="tidy-table">
@@ -289,7 +260,7 @@ function EncounterSheetInstance({
               </div>
             )}
 
-            {visibleTab === 'inventory' && (
+            {tabSelection.isTabActive('inventory') && (
               <div className="tidy-tab inventory active" data-tab="inventory">
                 <div className="tab-content">
                   {isGm && lootPanel != null && <div className="tidy5e-embedded-panel">{lootPanel}</div>}
@@ -327,7 +298,7 @@ function EncounterSheetInstance({
               </div>
             )}
 
-            {visibleTab === 'description' && (
+            {tabSelection.isTabActive('description') && (
               <div className="tidy-tab description active" data-tab="description">
                 <div className="tab-content">
                   <p className="font-default-longform color-text-default" style={{ whiteSpace: 'pre-wrap' }}>
@@ -339,13 +310,13 @@ function EncounterSheetInstance({
               </div>
             )}
 
-            {activeCustomTab && (
-              <div className="tidy-tab active" data-tab={activeCustomTab.id}>
+            {tabSelection.activeCustomTabs.map(activeCustomTab => (
+              <div key={activeCustomTab.id} className="tidy-tab active" data-tab={activeCustomTab.id} role="tabpanel" aria-label={activeCustomTab.title}>
                 <div className="tab-content">
                   <SafeExtension id={activeCustomTab.id} render={activeCustomTab.render} context={sheetCtx} />
                 </div>
               </div>
-            )}
+            ))}
           </div>
         </div>
       </div>
