@@ -1,7 +1,8 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-const source = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const source = (path: string) =>
+  readFileSync(new URL(path, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 describe('native Quadrone layout cascade', () => {
   it('keeps flex utilities less specific than native components', () => {
     const css = source('../css/foundry-bridge.css');
