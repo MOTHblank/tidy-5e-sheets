@@ -412,17 +412,17 @@
 
 /* Upstream actor tabs are sibling columns of main-content. Retain the React
  * wrapper for extension content and give Truesight panels separate columns. */
-.tidy5e-sheet.application.quadrone.character .tidy-multi-tab-contents {
+.tidy5e-sheet.application.quadrone.actor .tidy-multi-tab-contents {
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
   align-items: stretch;
 }
 
-.tidy5e-sheet.application.quadrone.character .tidy-multi-tab-contents > .tidy-tab {
+.tidy5e-sheet.application.quadrone.actor .tidy-multi-tab-contents > .tidy-tab {
   min-width: 0;
 }
 
-.tidy5e-sheet.application.quadrone.character .tidy-multi-tab-contents > .tidy5e-custom-content {
+.tidy5e-sheet.application.quadrone.actor .tidy-multi-tab-contents > .tidy5e-custom-content {
   grid-column: 1 / -1;
 }
 
