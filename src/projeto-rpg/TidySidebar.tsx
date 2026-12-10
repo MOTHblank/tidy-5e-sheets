@@ -1,3 +1,4 @@
+import { bankedSource } from './settings/banked-inspiration';
 import { CharacterIdentityRows } from './components/CharacterIdentityRows';
 import { useTidySetting, useTidySettingsStore } from './settings/store';
 import { FiligreeCard } from './components/FiligreeCard';
@@ -24,6 +25,7 @@ import { TidyPersistentTab, tabPanelAttributes } from './components/TidyPersiste
 interface TidySidebarProps {
   ctx: TidyCharacterContext;
   expanded: boolean;
+  onConfigureTraits?: () => void;
 }
 
 /** SkillsCard and ToolsCard use filigree on Attributes, but not in sidebar tabs. */
@@ -140,11 +142,12 @@ export function CharacterSkillsCards({ ctx, showFiligree = false, visible = true
   </>;
 }
 
-export function CharacterTraitPills({ ctx, includeIdentity = false, visible = true }: { ctx: TidyCharacterContext; includeIdentity?: boolean; visible?: boolean }) {
+export function CharacterTraitPills({ ctx, includeIdentity = false, visible = true, onConfigureTraits }: { ctx: TidyCharacterContext; includeIdentity?: boolean; visible?: boolean; onConfigureTraits?: () => void }) {
   const { sheet, sheetView } = ctx;
   const { names } = sheetView;
   const { defenses, proficiencies } = sheet;
   const visionLines = formatVisionSummary(sheet.vision);
+  const inspiration = bankedSource(ctx.view.state.bankedInspiration, ctx.character, sheet.resources);
   const common = { ctx, visible, configButtonLocation: includeIdentity ? 'end' as const : 'label' as const };
   const labels = (values: readonly string[]): TraitPill[] => values.map(label => ({ label }));
   const sourceTitle = (sources?: readonly { name: string }[]) => sources?.map(source => source.name).join(' · ') || undefined;
@@ -180,6 +183,9 @@ export function CharacterTraitPills({ ctx, includeIdentity = false, visible = tr
               entries={labels(proficiencies.weapons.map(id => nameOf(id, names)))} />
             <ActorTraitListEntry {...common} icon="fas fa-comments" label="Idiomas" trait="languages"
               entries={labels(proficiencies.languages.map(id => nameOf(id, names)))} />
+            {!includeIdentity && <ActorTraitListEntry {...common} icon="fa-solid fa-star" label="Traços especiais"
+              onConfigure={onConfigureTraits} entries={inspiration ? [{ key: inspiration.id,
+                label: 'Inspiração acumulada', value: inspiration.available + '/' + inspiration.max, title: inspiration.name }] : []} />}
             {/* Standalone host-only traits: preserve the original data after native groups. */}
             <ActorTraitListEntry {...common} icon="fas fa-eye" label="Visão" entries={labels(visionLines)} />
             <ActorTraitListEntry {...common} icon="fas fa-award" label="Maestrias" entries={labels(sheet.weaponMasteries.map(id => nameOf(id, names)))} />
@@ -187,7 +193,7 @@ export function CharacterTraitPills({ ctx, includeIdentity = false, visible = tr
           </div>;
 }
 
-export function TidySidebar({ ctx, expanded }: TidySidebarProps) {
+export function TidySidebar({ ctx, expanded, onConfigureTraits }: TidySidebarProps) {
   const { tabs, ids, selectedTabId, select, configure } = useCharacterSidebarTabs(ctx.character.id);
   return (
     <div className={`sidebar flexcol${expanded ? ' expanded' : ''}`} data-tidy-sheet-part="sidebar-container" inert={!expanded}>
@@ -196,7 +202,7 @@ export function TidySidebar({ ctx, expanded }: TidySidebarProps) {
           <TidyTabs tabs={tabs} selectedTabId={selectedTabId} onTabSelected={select}
             cssClass="sidebar-tab-strip button-group wrap" tabCssClass="button button-secondary button-toggle"
             showIcons={tabs.length < 3} label="Barra lateral" tabContext={ctx} />
-          {ctx.canEdit && ctx.unlocked && <CharacterSidebarConfiguration ids={ids} onSave={configure} />}
+          {ctx.canEdit && ctx.unlocked && <CharacterSidebarConfiguration ids={ids} onSave={configure} visible={expanded} />}
         </div>
       </div>
 
@@ -204,7 +210,7 @@ export function TidySidebar({ ctx, expanded }: TidySidebarProps) {
         <TidyPersistentTab key={tab.id} active={selectedTabId === tab.id}>
           <div {...tabPanelAttributes(tab.id, selectedTabId === tab.id, `tidy-tab ${tab.id} sidebar-tab-contents flexcol`)} aria-label={tab.title}>
             {(tab.id === 'skills' || tab.id === 'skills-and-traits') && <CharacterSkillsCards ctx={ctx} visible={expanded && selectedTabId === tab.id} />}
-            {(tab.id === 'traits' || tab.id === 'skills-and-traits') && <CharacterTraitPills ctx={ctx} visible={expanded && selectedTabId === tab.id} />}
+            {(tab.id === 'traits' || tab.id === 'skills-and-traits') && <CharacterTraitPills ctx={ctx} visible={expanded && selectedTabId === tab.id} onConfigureTraits={onConfigureTraits} />}
             {tab.id === 'favorites' && <CharacterFavorites ctx={ctx} visible={expanded && selectedTabId === tab.id} />}
           </div>
         </TidyPersistentTab>

@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { TidySidebarTabId } from '../types';
 import { useTidySetting, useTidySettingsStore } from '../settings/store';
 
@@ -51,14 +51,21 @@ export function useCharacterSidebarTabs(characterId: string) {
 
 /** Foundry's sidebar tab settings action mapped onto the existing local
  * settings store. The dialog edits an ordered draft, not actor rules data. */
-export function CharacterSidebarConfiguration({ ids, onSave }: {
+export function CharacterSidebarConfiguration({ ids, onSave, visible = true }: {
   ids: readonly TidySidebarTabId[];
   onSave: (ids: readonly TidySidebarTabId[]) => void;
+  visible?: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const [draft, setDraft] = useState<TidySidebarTabId[]>([]);
+  useEffect(() => {
+    const node = dialog.current;
+    if (!visible) node?.close();
+    return () => node?.close();
+  }, [visible]);
   const open = () => {
+    if (!visible) return;
     setDraft([...ids]);
     if (!dialog.current?.open) dialog.current?.showModal();
   };
@@ -75,7 +82,7 @@ export function CharacterSidebarConfiguration({ ids, onSave }: {
   };
   return <>
     <button type="button" className="flexshrink button button-borderless button-icon-only button-config"
-      data-action="openSidebarTabConfiguration" title="Configurar abas da barra lateral"
+      disabled={!visible} data-action="openSidebarTabConfiguration" title="Configurar abas da barra lateral"
       aria-label="Configurar abas da barra lateral" aria-haspopup="dialog" onClick={open}>
       <i className="fas fa-cog" aria-hidden="true" />
     </button>
@@ -107,7 +114,7 @@ export function CharacterSidebarConfiguration({ ids, onSave }: {
           <button type="button" className="button button-secondary" onClick={() => setDraft([...DEFAULT_IDS])}>Restaurar padrão</button>
           <button type="button" className="button button-secondary" onClick={() => dialog.current?.close()}>Cancelar</button>
           <button type="button" className="button button-primary" disabled={!draft.length}
-            onClick={() => { if (draft.length) { onSave(draft); dialog.current?.close(); } }}>Salvar</button>
+            onClick={() => { if (visible && draft.length) { onSave(draft); dialog.current?.close(); } }}>Salvar</button>
         </div>
       </div>
     </dialog>

@@ -51,3 +51,33 @@ describe('Upstream tool card structure', () => {
     expect(row).toContain('Nenhuma ferramenta proficiente.');
   });
 });
+
+describe('Upstream sidebar special traits', () => {
+  it('routes the native sidebar entry to the existing settings pane', () => {
+    const sidebar = source('./TidySidebar.tsx');
+    const row = source('./components/ActorTraitListEntry.tsx');
+    const sheet = source('./TidyCharacterSheet.tsx');
+    const button = source('./applications/SheetSettingsButton.tsx');
+    const settings = source('./applications/SettingsDialogs.tsx');
+    expect(sidebar).toContain("tab.id === 'traits' || tab.id === 'skills-and-traits'");
+    expect(sidebar).toContain('!includeIdentity && <ActorTraitListEntry');
+    expect(sidebar).toContain('label="Traços especiais"');
+    expect(sidebar).toContain('bankedSource(ctx.view.state.bankedInspiration, ctx.character, sheet.resources)');
+    expect(row).toContain('const custom = !!onConfigure && !!ctx?.canEdit && ctx.unlocked');
+    expect(row).toContain('data-action={custom ? "configureTab" : "showConfiguration"}');
+    expect(sheet).toContain("setRequestedSettingsPane('traits')");
+    expect(sheet).toContain("if (!canEdit || !unlocked || settingsOpen) return");
+    expect(sheet).toContain("isTabActive('features') && !settingsOpen");
+    expect(button).toContain("localOpen || requestedPane === 'traits'");
+    expect(button).toContain('initialPane={requestedPane ?? props.initialPane}');
+    expect(settings).toContain("initialPane === 'traits'");
+    expect(settings).toContain("pane==='traits'&&actor&&<SpecialTraitsEditor ctx={actor}/>");
+  });
+  it('closes the configuration dialog when the sidebar collapses', () => {
+    const config = source('./components/CharacterSidebarTabs.tsx');
+    expect(source('./TidySidebar.tsx')).toContain('onSave={configure} visible={expanded}');
+    expect(config).toContain('if (!visible) node?.close();');
+    expect(config).toContain('return () => node?.close();');
+    expect(config).toContain('if (visible && draft.length)');
+  });
+});

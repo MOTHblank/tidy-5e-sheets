@@ -186,6 +186,12 @@ function CharacterSheetInstance({
   }, [truesight]);
   const [unlocked, setUnlocked] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [requestedSettingsPane, setRequestedSettingsPane] = useState<'traits' | null>(null);
+  const openTraitSettings = () => {
+    if (!canEdit || !unlocked || settingsOpen) return;
+    setRequestedSettingsPane('traits');
+    setSettingsOpen(true);
+  };
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
   const themeSettings = useTidyTheme({
     id: characterId,
@@ -429,7 +435,7 @@ function CharacterSheetInstance({
 
           <div className="window-controls">
             <ConfiguredHeaderControls controls={registeredHeaderControls} target={{documentName:'Actor',type:'character',id:characterId}} context={ctx} onError={setErrorBanner}/>
-            <SheetSettingsButton doc={{documentName:'Actor',type:'character',id:characterId,scope}} sheetTitle={record.name} api={api} characterContext={ctx??undefined} onOpenChange={setSettingsOpen} controls={registeredHeaderControls} tabs={[...CHARACTER_TABS.map(tab=>({id:tab.id,title:tab.label,iconClass:tab.icon})),...customTabs]}/>
+            <SheetSettingsButton doc={{documentName:'Actor',type:'character',id:characterId,scope}} sheetTitle={record.name} api={api} characterContext={ctx??undefined} requestedPane={requestedSettingsPane} onOpenChange={open => { setSettingsOpen(open); if (!open) setRequestedSettingsPane(null); }} controls={registeredHeaderControls} tabs={[...CHARACTER_TABS.map(tab=>({id:tab.id,title:tab.label,iconClass:tab.icon})),...customTabs]}/>
 
 
             <button
@@ -548,7 +554,7 @@ function CharacterSheetInstance({
 
               <div className="sheet-body">
                 <div className="main-content">
-                  <TidySidebar ctx={ctx} expanded={sidebarExpanded} />
+                  <TidySidebar ctx={ctx} expanded={sidebarExpanded} onConfigureTraits={openTraitSettings} />
 
                   <div className={`tidy-tab-contents${isTabActive('attributes') ? ' attributes' : ''}${visibleExtraTabs.size > 0 ? ' tidy-multi-tab-contents' : ''}`}
                     style={visibleExtraTabs.size > 0 ? { gridTemplateColumns: `repeat(${visibleExtraTabs.size + 1}, minmax(0, 1fr))` } : undefined}>

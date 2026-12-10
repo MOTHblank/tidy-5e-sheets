@@ -3,16 +3,21 @@ import { createPortal } from 'react-dom';
 import { TidySheetSettingsDialog } from './SettingsDialogs';
 import type { TidySheetSettingsDialogProps } from './SettingsDialogs';
 
-export function SheetSettingsButton({onOpenChange,...props}: Omit<TidySheetSettingsDialogProps,'onClose'> & {onOpenChange?: (open:boolean)=>void}) {
+export function SheetSettingsButton({onOpenChange,requestedPane,...props}: Omit<TidySheetSettingsDialogProps,'onClose'> & {onOpenChange?: (open:boolean)=>void; requestedPane?: 'traits' | null}) {
   const button=useRef<HTMLButtonElement>(null);
   const layer=useRef<HTMLDivElement>(null);
-  const [open,setOpen]=useState(false);
+  const [localOpen,setOpen]=useState(false);
+  const opener=useRef<HTMLElement | null>(null);
+  const open=localOpen || requestedPane === 'traits';
   useEffect(()=>{
-    if(open)layer.current?.querySelector<HTMLElement>('button')?.focus();
+    if (!open) return;
+    const active=button.current?.ownerDocument.activeElement;
+    opener.current=active instanceof HTMLElement ? active : button.current;
+    layer.current?.querySelector<HTMLElement>('button')?.focus();
   },[open]);
-  const close=()=>{setOpen(false);onOpenChange?.(false);button.current?.focus();};
+  const close=()=>{setOpen(false);onOpenChange?.(false);const target=opener.current; if(target?.isConnected)target.focus();else button.current?.focus();};
   return <>
     <button ref={button} type="button" className="header-control" aria-label="Configurações da ficha" title="Configurações da ficha" aria-haspopup="dialog" onClick={()=>{setOpen(true);onOpenChange?.(true);}}><i className="fas fa-cog" aria-hidden="true" /></button>
-    {open&&button.current&&createPortal(<div ref={layer}><TidySheetSettingsDialog {...props} onClose={close}/></div>,button.current.ownerDocument.body)}
+    {open&&button.current&&createPortal(<div ref={layer}><TidySheetSettingsDialog {...props} initialPane={requestedPane ?? props.initialPane} onClose={close}/></div>,button.current.ownerDocument.body)}
   </>;
 }
