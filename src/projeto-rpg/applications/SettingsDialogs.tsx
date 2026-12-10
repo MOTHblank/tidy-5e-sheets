@@ -30,6 +30,7 @@ export interface TidySheetSettingsDialogProps {
   tabs?: readonly ConfigurableTab[];
   controls?: readonly ConfigurableControl[];
   characterContext?: TidyCharacterContext;
+  initialPane?: 'theme' | 'traits';
 }
 export function TidySheetSettingsDialog(props: TidySheetSettingsDialogProps) {
   return props.doc.scope ? <TidySettingsScope scope={props.doc.scope}><ScopedSheetSettingsDialog {...props}/></TidySettingsScope> : <ScopedSheetSettingsDialog {...props}/>;
@@ -40,9 +41,9 @@ function ScopedSheetSettingsDialog(props: TidySheetSettingsDialogProps) {
   return <SheetSettingsInstance key={JSON.stringify([doc.scope?.campaignId, doc.scope?.playerId,doc.documentName,doc.type,doc.id])} {...props} doc={doc} />;
 }
 
-function SheetSettingsInstance({ doc,sheetTitle,onClose,api=tidy5eProjetoRpgApi,tabs,controls,characterContext }: TidySheetSettingsDialogProps) {
+function SheetSettingsInstance({ doc,sheetTitle,onClose,api=tidy5eProjetoRpgApi,tabs,controls,characterContext,initialPane = 'theme' }: TidySheetSettingsDialogProps) {
   const [draft,setDraft]=useState<Partial<ThemeSettings>>(()=>tidyThemeEngine.getRawSheetThemeSettings(doc.id,doc.scope));
-  const [pane,setPane]=useState<'theme'|'tabs'|'header'|'sidebar'|'traits'|'spells'>('theme');
+  const [pane,setPane]=useState<'theme'|'tabs'|'header'|'sidebar'|'traits'|'spells'>(initialPane === 'traits' && characterContext?.character.id === doc.id && doc.type === 'character' ? 'traits' : 'theme');
   const [error,setError]=useState('');
   const defaults=tidyThemeEngine.getSheetThemeSettings({doc,settingsOverride:{}});
   const target={ documentName:doc.documentName??'Actor',type:doc.type??'character',id:doc.id };

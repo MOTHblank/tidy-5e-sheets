@@ -47,7 +47,7 @@ export function ActorTraitPills({ entries, pillClass = '' }: { entries: readonly
  * sidebar and end-side configuration on Attributes. A supported host editor
  * is required before empty editable groups or configuration buttons appear. */
 export function ActorTraitListEntry({ ctx, label, icon, entries, pillClass, traitClass, configButtonLocation,
-  config, trait, preferAdjustments = false, visible = true }: {
+  config, trait, preferAdjustments = false, visible = true, onConfigure }: {
   /** Omit for read-only NPC and other statblock rows. */
   ctx?: TidyCharacterContext;
   label: string;
@@ -60,16 +60,18 @@ export function ActorTraitListEntry({ ctx, label, icon, entries, pillClass, trai
   trait?: string;
   preferAdjustments?: boolean;
   visible?: boolean;
+  onConfigure?: () => void;
 }) {
   const target = ctx && (config || trait) ? traitEditor(ctx, preferAdjustments) : undefined;
-  if (!entries.length && !target) return null;
-  const destination = target === 'effects' ? 'ajustes do mestre' : 'construção do personagem';
-  const button = target && visible ? <button type="button"
+  const custom = !!onConfigure && !!ctx?.canEdit && ctx.unlocked;
+  if (!entries.length && !target && !custom) return null;
+  const destination = custom ? 'traços especiais' : target === 'effects' ? 'ajustes do mestre' : 'construção do personagem';
+  const button = (target || custom) && visible ? <button type="button"
     className="button button-borderless button-icon-only button-config flexshrink aux-config-target"
     aria-label={`Configurar ${label} — abrir ${destination}`}
     title={`Configurar ${label} — abrir ${destination}`}
-    data-action="showConfiguration" data-config={config} data-trait={trait}
-    onClick={() => { if (ctx?.canEdit && ctx.unlocked) ctx.selectTab?.(target); }}>
+    data-action={custom ? "configureTab" : "showConfiguration"} data-tab-id={custom ? "attributes" : undefined} data-config={config} data-trait={trait}
+    onClick={() => { if (!ctx?.canEdit || !ctx.unlocked || !visible) return; if (custom) onConfigure?.(); else if (target) ctx.selectTab?.(target); }}>
     <i className="fa-solid fa-cog" aria-hidden="true" />
   </button> : null;
   return <div className={`list-entry aux-config${entries.length ? '' : ' empty'}${traitClass ? ' ' + traitClass : ''}`}>
