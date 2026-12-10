@@ -486,7 +486,7 @@
   pointer-events: none;
 }
 
-.tidy5e-sheet :is(.tidy-portrait-popout, .tidy-hit-dice-config) {
+.tidy5e-sheet :is(.tidy-portrait-popout, .tidy-hit-dice-config, .tidy-sidebar-config) {
   max-inline-size: min(90vw, 60rem);
   max-block-size: 90vh;
   overflow: auto;
@@ -495,7 +495,7 @@
   border: var(--t5e-size-1) solid var(--t5e-color-gold);
 }
 
-.tidy5e-sheet :is(.tidy-portrait-popout, .tidy-hit-dice-config):not([open]) {
+.tidy5e-sheet :is(.tidy-portrait-popout, .tidy-hit-dice-config, .tidy-sidebar-config):not([open]) {
   display: none;
 }
 
@@ -1306,7 +1306,15 @@
   box-shadow: none;
 }
 .tidy5e-sheet.application.quadrone.character .sidebar .sidebar-tab-strip {
-  width: 100%;
+  flex: 1 1 0%;
+  min-width: 0;
+}
+
+/* Sidebar TabContent is a native sibling panel in the sidebar's own scroll
+ * surface, not the main-content pane governed by the flex/overflow bridge. */
+.tidy5e-sheet.application.quadrone.character .sidebar > .tidy-tab.sidebar-tab-contents {
+  flex: 0 0 auto;
+  overflow: visible;
 }
 .tidy5e-sheet.application.quadrone.character .sidebar .sidebar-tab-strip > button {
   flex: 1 1 auto;

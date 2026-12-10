@@ -10,6 +10,8 @@ interface Props {
   cssClass: string;
   label: string;
   tabContext?: unknown;
+  tabCssClass?: string;
+  showIcons?: boolean;
 }
 
 function countFor(tab: ProjetoRpgTabDefinition, context: unknown): number {
@@ -26,7 +28,7 @@ function countFor(tab: ProjetoRpgTabDefinition, context: unknown): number {
  * through the caller's Truesight setting, as on the upstream actor sheets.
  */
 export function TidyTabs({
-  tabs, selectedTabId, extraTabs, onTabSelected, onExtraTab, cssClass, label, tabContext,
+  tabs, selectedTabId, extraTabs, onTabSelected, onExtraTab, cssClass, label, tabContext, tabCssClass, showIcons = true,
 }: Props) {
   const selectedTab = tabs.some(tab => tab.id === selectedTabId) ? selectedTabId : tabs[0]?.id;
   useEffect(() => {
@@ -44,7 +46,8 @@ export function TidyTabs({
           active && 'active',
           index === 0 && 'first-tab',
           index === tabs.length - 1 && 'no-border-on-last-tab',
-          tab.iconClass && 'icon-start',
+          tabCssClass,
+          showIcons && tab.iconClass && 'icon-start',
         ].filter(Boolean).join(' ');
         return (
           <button key={tab.id} type="button" role="tab" aria-selected={active}
@@ -68,7 +71,7 @@ export function TidyTabs({
               onTabSelected(nextTab.id);
               e.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[nextIndex]?.focus();
             }}>
-            {tab.iconClass && <i className={`tab-icon ${tab.iconClass}`} aria-hidden="true" />}
+            {showIcons && tab.iconClass && <i className={`tab-icon ${tab.iconClass}`} aria-hidden="true" />}
             <span className="tab-title">{tab.title}</span>
             {itemCount > 0 && <span className="tab-title-count font-label-medium theme-dark">{itemCount}</span>}
           </button>

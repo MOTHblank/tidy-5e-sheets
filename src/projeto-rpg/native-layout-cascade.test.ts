@@ -130,3 +130,22 @@ describe('native actor sidebar preferences', () => {
     expect(vehicle).not.toContain('vehicle-statblock-layout');
   });
 });
+
+
+describe('native character sidebar navigation', () => {
+  it('uses the upstream default favorites and combined skills/traits tabs', () => {
+    const config = source('./components/CharacterSidebarTabs.tsx');
+    expect(config).toContain("['favorites', 'skills-and-traits']");
+    expect(config).toContain('normalizeSidebarTabs');
+    expect(config).toContain('characterSidebarSelection');
+    expect(config).toContain('data-action="openSidebarTabConfiguration"');
+  });
+  it('uses the shared tab strip and retained content with conditional icons', () => {
+    const sidebar = source('./TidySidebar.tsx');
+    expect(sidebar).toContain('showIcons={tabs.length < 3}');
+    expect(sidebar).toContain('tabCssClass="button button-secondary button-toggle"');
+    expect(sidebar).toContain('ctx.canEdit && ctx.unlocked && <CharacterSidebarConfiguration');
+    expect(sidebar).toContain('<TidyPersistentTab key={tab.id}');
+    expect(sidebar).toContain("useTidySetting('characterSkillsExpanded')");
+  });
+});
