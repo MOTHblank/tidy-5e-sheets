@@ -68,6 +68,7 @@ export interface TidySettingsState {
   /** Character sidebar choices, ordered enabled tabs, and last selection by actor. */
   characterSidebarTabs: Record<string, string[]>;
   characterSidebarSelection: Record<string, string>;
+  characterSkillsExpanded: Record<string, boolean>;
   sidebarExpansionState: Record<string, Record<string, boolean>>;
   sectionExpansionState: Record<string, Record<string, boolean>>;
   characterSheetTabOrganization: CharacterSheetTabOrganization;
