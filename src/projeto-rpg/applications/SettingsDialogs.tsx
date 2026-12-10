@@ -1,4 +1,6 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
+import { SpecialTraitsEditor, SpellSourceAssignmentsEditor, HomebrewSettingsEditor } from './ActorSettingsEditors';
+import type { TidyCharacterContext } from '../types';
 import { tidy5eProjetoRpgApi, type ProjetoRpgTidyApi } from '../ProjetoRpgTidyApi';
 import { TabConfigurationEditor, HeaderControlConfigurationEditor, SidebarPreferencesEditor, WorldSheetConfiguration, settingsTabsFor } from './SettingsEditors';
 import type { ConfigurableControl, ConfigurableTab } from '../settings/sheet-configuration';
@@ -27,6 +29,7 @@ export interface TidySheetSettingsDialogProps {
   api?: ProjetoRpgTidyApi;
   tabs?: readonly ConfigurableTab[];
   controls?: readonly ConfigurableControl[];
+  characterContext?: TidyCharacterContext;
 }
 export function TidySheetSettingsDialog(props: TidySheetSettingsDialogProps) {
   return props.doc.scope ? <TidySettingsScope scope={props.doc.scope}><ScopedSheetSettingsDialog {...props}/></TidySettingsScope> : <ScopedSheetSettingsDialog {...props}/>;
@@ -37,18 +40,20 @@ function ScopedSheetSettingsDialog(props: TidySheetSettingsDialogProps) {
   return <SheetSettingsInstance key={JSON.stringify([doc.scope?.campaignId, doc.scope?.playerId,doc.documentName,doc.type,doc.id])} {...props} doc={doc} />;
 }
 
-function SheetSettingsInstance({ doc,sheetTitle,onClose,api=tidy5eProjetoRpgApi,tabs,controls }: TidySheetSettingsDialogProps) {
+function SheetSettingsInstance({ doc,sheetTitle,onClose,api=tidy5eProjetoRpgApi,tabs,controls,characterContext }: TidySheetSettingsDialogProps) {
   const [draft,setDraft]=useState<Partial<ThemeSettings>>(()=>tidyThemeEngine.getRawSheetThemeSettings(doc.id,doc.scope));
-  const [pane,setPane]=useState<'theme'|'tabs'|'header'|'sidebar'>('theme');
+  const [pane,setPane]=useState<'theme'|'tabs'|'header'|'sidebar'|'traits'|'spells'>('theme');
   const [error,setError]=useState('');
   const defaults=tidyThemeEngine.getSheetThemeSettings({doc,settingsOverride:{}});
   const target={ documentName:doc.documentName??'Actor',type:doc.type??'character',id:doc.id };
   const choices=tabs??settingsTabsFor(target,api);
+  const actor=target.documentName==='Actor'&&target.type==='character'&&characterContext?.character.id===doc.id ? characterContext : undefined;
   const panes: {id:typeof pane;title:string;icon:string}[]=[
     {id:'theme',title:'Tema',icon:'fa-palette'},
     ...(choices.length?[{id:'tabs' as const,title:'Abas',icon:'fa-list'}]:[]),
     {id:'header',title:'Cabeçalho',icon:'fa-ellipsis'},
     ...(target.type==='character'?[{id:'sidebar' as const,title:'Barra lateral',icon:'fa-list-ul'}]:[]),
+    ...(actor?[{id:'traits' as const,title:'Traços especiais',icon:'fa-user-tag'},{id:'spells' as const,title:'Fontes das magias',icon:'fa-wand-sparkles'}]:[]),
   ];
   const save=()=>{
     if(!validThemeDraft(draft)){setError('Revise as cores e os caminhos de imagens.');return;}
@@ -69,6 +74,8 @@ function SheetSettingsInstance({ doc,sheetTitle,onClose,api=tidy5eProjetoRpgApi,
         {pane==='tabs'&&<TabConfigurationEditor target={target} tabs={choices}/>}
         {pane==='header'&&<HeaderControlConfigurationEditor target={target} controls={controls??api.getRegisteredHeaderControls()}/>}
         {pane==='sidebar'&&<SidebarPreferencesEditor characterId={doc.id}/>}
+        {pane==='traits'&&actor&&<SpecialTraitsEditor ctx={actor}/>}
+        {pane==='spells'&&actor&&<SpellSourceAssignmentsEditor ctx={actor}/>}
       </section>
     </div>
   </DocumentSheetDialog>;
@@ -82,23 +89,23 @@ interface PreferenceSync {
   record: SyncedSheetPreferenceRecord | null;
   save: (expectedRevision: number, settings: SyncedSheetPreferences) => Promise<string | null>;
 }
-interface WorldSettingsProps { onClose: () => void; persistenceScope?: PersistenceScope; preferenceSync?: PreferenceSync }
+export interface WorldSettingsProps { onClose: () => void; persistenceScope?: PersistenceScope; preferenceSync?: PreferenceSync; homebrewPanel?: ReactNode }
 export function TidyWorldSettingsDialog(props: WorldSettingsProps) {
   return props.persistenceScope
     ? <TidySettingsScope scope={props.persistenceScope}><ScopedWorldSettingsDialog {...props} /></TidySettingsScope>
     : <ScopedWorldSettingsDialog {...props} />;
 }
 
-function ScopedWorldSettingsDialog({ onClose, preferenceSync }: WorldSettingsProps) {
+function ScopedWorldSettingsDialog({ onClose, preferenceSync, homebrewPanel }: WorldSettingsProps) {
   const { scope } = useTidySettingsStore();
-  return <TidyContextMenuProvider key={JSON.stringify([scope?.campaignId, scope?.playerId])}><WorldSettingsInstance onClose={onClose} preferenceSync={preferenceSync} /></TidyContextMenuProvider>;
+  return <TidyContextMenuProvider key={JSON.stringify([scope?.campaignId, scope?.playerId])}><WorldSettingsInstance onClose={onClose} preferenceSync={preferenceSync} homebrewPanel={homebrewPanel} /></TidyContextMenuProvider>;
 }
 
-function WorldSettingsInstance({ onClose, preferenceSync }: WorldSettingsProps) {
+function WorldSettingsInstance({ onClose, preferenceSync, homebrewPanel }: WorldSettingsProps) {
   const store = useTidySettingsStore();
   const { scope } = store;
   const settings = useTidySettings();
-  const [tab, setTab] = useState<'general' | 'themes' | 'sheets'>('general');
+  const [tab, setTab] = useState<'general' | 'themes' | 'sheets' | 'homebrew'>('general');
   const [editingTheme,setEditingTheme]=useState<WorldThemeSetting | null>(null);
   const [themeMessage,setThemeMessage]=useState('');
   const [worldThemes, setWorldThemes] = useState<WorldThemeSetting[]>(() =>
@@ -167,10 +174,12 @@ function WorldSettingsInstance({ onClose, preferenceSync }: WorldSettingsProps) 
             <i className="fas fa-palette nav-tab-icon" /><span className="nav-tab-title">Temas da Mesa ({worldThemes.length})</span>
           </button>
           <button type="button" className={`button nav-tab icon-start${tab === 'sheets' ? ' active' : ''}`} aria-pressed={tab === 'sheets'} onClick={()=>setTab('sheets')}><i className="fas fa-list nav-tab-icon" aria-hidden="true" /><span className="nav-tab-title">Configuração das fichas</span></button>
+          <button type="button" className={`button nav-tab icon-start${tab === 'homebrew' ? ' active' : ''}`} aria-pressed={tab === 'homebrew'} onClick={()=>setTab('homebrew')}><i className="fas fa-flask nav-tab-icon" aria-hidden="true"/><span className="nav-tab-title">Homebrew</span></button>
           </div>
         </nav>
         <div className="settings-pane">
         {tab==='sheets'&&<WorldSheetConfiguration />}
+        {tab==='homebrew'&&<HomebrewSettingsEditor hostPanel={homebrewPanel}/>}
         {tab === 'general' && (
           <div className="settings-form-section flexcol" style={{ gap: '0.6rem' }}>
             {preferenceSync && <PreferenceSyncPanel sync={preferenceSync} />}

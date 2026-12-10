@@ -65,6 +65,7 @@ export {
   TidySheetSettingsDialog,
   TidyWorldSettingsDialog,
   type TidySheetSettingsDialogProps,
+  type WorldSettingsProps,
 } from './applications/SettingsDialogs';
 
 export {

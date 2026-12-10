@@ -185,6 +185,7 @@ function CharacterSheetInstance({
     if (!truesight) setExtraTabs(previous => previous.size === 0 ? previous : new Set());
   }, [truesight]);
   const [unlocked, setUnlocked] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
   const themeSettings = useTidyTheme({
     id: characterId,
@@ -428,7 +429,7 @@ function CharacterSheetInstance({
 
           <div className="window-controls">
             <ConfiguredHeaderControls controls={registeredHeaderControls} target={{documentName:'Actor',type:'character',id:characterId}} context={ctx} onError={setErrorBanner}/>
-            <SheetSettingsButton doc={{documentName:'Actor',type:'character',id:characterId,scope}} sheetTitle={record.name} api={api} controls={registeredHeaderControls} tabs={[...CHARACTER_TABS.map(tab=>({id:tab.id,title:tab.label,iconClass:tab.icon})),...customTabs]}/>
+            <SheetSettingsButton doc={{documentName:'Actor',type:'character',id:characterId,scope}} sheetTitle={record.name} api={api} characterContext={ctx??undefined} onOpenChange={setSettingsOpen} controls={registeredHeaderControls} tabs={[...CHARACTER_TABS.map(tab=>({id:tab.id,title:tab.label,iconClass:tab.icon})),...customTabs]}/>
 
 
             <button
@@ -555,7 +556,7 @@ function CharacterSheetInstance({
                     <TidyPersistentTab active={isTabActive('attributes')} available={tabIds.includes('attributes')}><AttributesTab ctx={ctx} /></TidyPersistentTab>
                     <TidyPersistentTab active={isTabActive('inventory')} available={tabIds.includes('inventory')}><InventoryTab ctx={ctx} /></TidyPersistentTab>
                     <TidyPersistentTab active={isTabActive('spellbook')} available={tabIds.includes('spellbook')}><SpellbookTab ctx={ctx} /></TidyPersistentTab>
-                    <TidyPersistentTab active={isTabActive('features')} available={tabIds.includes('features')}><FeaturesTab ctx={ctx} /></TidyPersistentTab>
+                    <TidyPersistentTab active={isTabActive('features') && !settingsOpen} available={tabIds.includes('features')}><FeaturesTab ctx={ctx} /></TidyPersistentTab>
                     <TidyPersistentTab active={isTabActive('effects')} available={tabIds.includes('effects')}><EffectsTab ctx={ctx} /></TidyPersistentTab>
                     <TidyPersistentTab active={isTabActive('biography')} available={tabIds.includes('biography')}><BiographyTab ctx={ctx} /></TidyPersistentTab>
                     <TidyPersistentTab active={isTabActive('journal')} available={tabIds.includes('journal')}><JournalTab ctx={ctx} /></TidyPersistentTab>

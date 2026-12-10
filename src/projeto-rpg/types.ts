@@ -153,6 +153,8 @@ export interface TidyHostEffectFavorite {
   description?: string;
 }
 export interface TidyHostSlots {
+  /** Optional host-owned editor for sheet settings; no local mutation of derived rules. */
+  characterSettings?: (props: { ctx: TidyCharacterContext; kind: 'traits' | 'spells' }) => ReactNode;
   actorEffectFavorites?: (props: { ctx: TidyCharacterContext }) => readonly TidyHostEffectFavorite[];
   abilityScoresEditor?: (props: {
     character: SessionCharacter;
