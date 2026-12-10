@@ -46,7 +46,7 @@ export interface BiographyEditor {
 }
 
 /** Keep edits above the tab lifecycle, and retain a separately scoped unsaved draft. */
-export function useBiographyEditor(key: string, characterId: string, host: CharacterBiography | undefined, legacy: TidyBiographyStub, canEdit: boolean, adapter: FoundryBridgeAdapter): BiographyEditor {
+export function useBiographyEditor(key: string, characterId: string, host: CharacterBiography | undefined, legacy: TidyBiographyStub, canEdit: boolean, adapter: FoundryBridgeAdapter, target: 'character' | 'npc' = 'character'): BiographyEditor {
   const [draft, setDraft] = useState<BiographyEdit[]>(() => readDraft(key));
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
@@ -91,7 +91,7 @@ export function useBiographyEditor(key: string, characterId: string, host: Chara
     setBusy(true);
     setError(null);
     try {
-      const failure = await adapter.updateBiography(characterId, edits);
+      const failure = await (target === 'npc' ? adapter.updateNpcBiography(characterId, edits) : adapter.updateBiography(characterId, edits));
       setError(failure);
       if (failure === null) setDraft([]);
     } catch (failure) { setError(failure instanceof Error ? failure.message : String(failure)); }
