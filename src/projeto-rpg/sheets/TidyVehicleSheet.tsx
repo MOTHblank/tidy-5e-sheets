@@ -13,6 +13,8 @@ import { SheetWindow } from './SheetWindow';
 import { SecondaryActorPortrait } from './SecondaryActorPortrait';
 import { useCharacterAbilityLayout } from '../components/character-ability-layout';
 import { extensionEnabled, SafeExtension } from '../components/ExtensionBoundary';
+import { TidyTabs } from '../components/TidyTabs';
+import { useActorTabs } from '../components/useActorTabs';
 import { useTidySettingsStore } from '../settings/store';
 
 export interface TidyVehicleSheetProps {
@@ -30,7 +32,6 @@ export interface TidyVehicleSheetProps {
   api?: ProjetoRpgTidyApi;
 }
 
-type VehicleTabId = 'statblock' | 'crew' | 'cargo' | 'effects' | 'description' | (string & {});
 
 /**
  * React port of `Tidy5eVehicleSheetQuadrone` (`VehicleSheet.svelte`).
@@ -55,10 +56,8 @@ function VehicleSheetInstance({
   onClose,
   api = tidy5eProjetoRpgApi,
 }: TidyVehicleSheetProps) {
-  const [activeTab, setActiveTab] = useState<VehicleTabId>('statblock');
   const headerRef = useRef<HTMLElement>(null);
   const abilityLayout = useCharacterAbilityLayout(headerRef, ABILITIES.length, vehicle.abilities !== undefined);
-  const visibleTab = activeTab === 'effects' && !supportsEffects ? 'statblock' : activeTab;
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
   const { openMenu } = useTidyContextMenu();
   useTidyTheme({ id: vehicle.id, documentName: 'Actor', type: 'vehicle' });
@@ -77,7 +76,13 @@ function VehicleSheetInstance({
   const customTabs = api
     .getRegisteredVehicleTabs()
     .filter((t) => extensionEnabled(t.id, t.enabled, sheetCtx));
-  const activeCustomTab = customTabs.find((t) => t.id === activeTab);
+  const tabSelection = useActorTabs([
+    { id: 'statblock', title: 'Veículo', iconClass: 'fas fa-compass' },
+    { id: 'crew', title: 'Tripulação', iconClass: 'fas fa-users' },
+    { id: 'cargo', title: 'Carga', iconClass: 'fas fa-boxes-stacked' },
+    { id: 'effects', title: 'Efeitos', iconClass: 'fas fa-bolt', available: supportsEffects },
+    { id: 'description', title: 'Descrição', iconClass: 'fas fa-book-open' },
+  ], customTabs, 'statblock');
 
   return (
     <SheetWindow
@@ -195,51 +200,17 @@ function VehicleSheetInstance({
         </div>
 
         <div className="tabs-row">
-          <nav className="tidy-tabs actor-tabs" role="tablist" aria-label="Seções do veículo">
-            {[
-              { id: 'statblock', label: 'Veículo', icon: 'fas fa-compass' },
-              { id: 'crew', label: 'Tripulação', icon: 'fas fa-users' },
-              { id: 'cargo', label: 'Carga', icon: 'fas fa-boxes-stacked' },
-              { id: 'effects', label: 'Efeitos', icon: 'fas fa-bolt' },
-              { id: 'description', label: 'Descrição', icon: 'fas fa-book-open' },
-            ].filter((tab) => tab.id !== 'effects' || supportsEffects).map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={visibleTab === tab.id}
-                className={`tab-option item${visibleTab === tab.id ? ' active' : ''}`}
-                onClick={() => {
-                  setActiveTab(tab.id);
-                }}
-              >
-                <i className={tab.icon} />
-                <span className="tab-title">{tab.label}</span>
-              </button>
-            ))}
-            {customTabs.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={visibleTab === tab.id}
-                className={`tab-option item${visibleTab === tab.id ? ' active' : ''}`}
-                onClick={() => {
-                  setActiveTab(tab.id);
-                }}
-              >
-                {tab.iconClass && <i className={tab.iconClass} />}
-                <span className="tab-title">{tab.title}</span>
-              </button>
-            ))}
-          </nav>
+          <TidyTabs tabs={tabSelection.tabs} selectedTabId={tabSelection.selectedTabId}
+              extraTabs={tabSelection.extraTabs} onTabSelected={tabSelection.selectTab}
+              onExtraTab={tabSelection.onExtraTab} cssClass="actor-tabs"
+              label="Seções do veículo" tabContext={sheetCtx} />
         </div>
       </header>
 
       <div className="sheet-body">
         <div className="main-content">
-          <div className="tidy-tab-contents">
-            {visibleTab === 'statblock' && (
+          <div className={tabSelection.contentsClass} style={tabSelection.contentsStyle}>
+            {tabSelection.isTabActive('statblock') && (
               <div className="tidy-tab statblock active vehicle-statblock-layout" data-tab="statblock">
                 <aside className="sidebar flexcol expanded">
                   <div className="vehicle-sidebar flexcol">
@@ -316,7 +287,7 @@ function VehicleSheetInstance({
               </div>
             )}
 
-            {visibleTab === 'crew' && (
+            {tabSelection.isTabActive('crew') && (
               <div className="tidy-tab crew-and-passengers active" data-tab="crew">
                 <div className="tab-content">
                   <div className="tidy-table-container">
@@ -404,7 +375,7 @@ function VehicleSheetInstance({
               </div>
             )}
 
-            {visibleTab === 'cargo' && (
+            {tabSelection.isTabActive('cargo') && (
               <div className="tidy-tab cargo active" data-tab="cargo">
                 <div className="tab-content">
                   <section className="tidy-table">
@@ -440,7 +411,7 @@ function VehicleSheetInstance({
               </div>
             )}
 
-            {visibleTab === 'effects' && (
+            {tabSelection.isTabActive('effects') && (
               <div className="tidy-tab effects active" data-tab="effects">
                 <div className="tab-content">
                   {!vehicle.conditions || vehicle.conditions.length === 0 ? (
@@ -460,7 +431,7 @@ function VehicleSheetInstance({
               </div>
             )}
 
-            {visibleTab === 'description' && (
+            {tabSelection.isTabActive('description') && (
               <div className="tidy-tab description active" data-tab="description">
                 <div className="tab-content">
                   <p className="font-default-longform color-text-default" style={{ whiteSpace: 'pre-wrap' }}>
@@ -472,13 +443,13 @@ function VehicleSheetInstance({
               </div>
             )}
 
-            {activeCustomTab && (
-              <div className="tidy-tab active" data-tab={activeCustomTab.id}>
+            {tabSelection.activeCustomTabs.map(activeCustomTab => (
+              <div key={activeCustomTab.id} className="tidy-tab active" data-tab={activeCustomTab.id} role="tabpanel" aria-label={activeCustomTab.title}>
                 <div className="tab-content">
                   <SafeExtension id={activeCustomTab.id} render={activeCustomTab.render} context={sheetCtx} />
                 </div>
               </div>
-            )}
+            ))}
           </div>
         </div>
       </div>
