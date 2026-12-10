@@ -380,10 +380,12 @@ export interface ProjetoRpgDerivedSheet {
   pending?: readonly { source: { name: string }; choiceId: string; count: number }[];
   issues?: readonly { severity: string; message: string }[];
   defenses: {
-    resistances: readonly { damageType: string }[];
-    damageImmunities: readonly { damageType: string }[];
-    conditionImmunities: readonly { condition: string }[];
-    vulnerabilities: readonly { damageType: string }[];
+    /** Optional on older hosts; actual damage reduction remains host-authoritative. */
+    damageReductions?: readonly { damageType: string; amount: string; source?: { name: string } }[];
+    resistances: readonly { damageType: string; sources?: readonly { name: string }[] }[];
+    damageImmunities: readonly { damageType: string; sources?: readonly { name: string }[] }[];
+    conditionImmunities: readonly { condition: string; sources?: readonly { name: string }[] }[];
+    vulnerabilities: readonly { damageType: string; sources?: readonly { name: string }[] }[];
   };
   proficiencies: {
     armor: readonly string[];

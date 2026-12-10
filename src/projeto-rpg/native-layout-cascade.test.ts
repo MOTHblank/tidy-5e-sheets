@@ -184,3 +184,25 @@ describe('native proficiency indicators and configuration', () => {
     expect(config).toContain('node?.close()');
   });
 });
+
+
+describe('native character trait entries', () => {
+  it('keeps native label/end configuration and only exposes permitted editors', () => {
+    const row = source('./components/ActorTraitListEntry.tsx');
+    expect(row).toContain('!ctx.canEdit || !ctx.unlocked || !ctx.selectTab');
+    expect(row).toContain('ctx.isGm && ctx.slots.adjustments');
+    expect(row).toContain("configButtonLocation === 'label'");
+    expect(row).toContain("configButtonLocation === 'end'");
+    expect(row).toContain('if (!entries.length && !target) return null');
+    expect(row).toContain('data-tooltip-direction="UP"');
+  });
+  it('presents host-derived damage reductions and keeps native trait group order', () => {
+    const sidebar = source('./TidySidebar.tsx');
+    expect(sidebar).toContain('defenses.damageReductions !== undefined');
+    expect(sidebar).toContain('value: entry.amount');
+    expect(sidebar).toContain('title: entry.source?.name');
+    expect(sidebar.indexOf('trait="dv"')).toBeLessThan(sidebar.indexOf('trait="dm"'));
+    expect(sidebar.indexOf('trait="dm"')).toBeLessThan(sidebar.indexOf('trait="armor"'));
+    expect(sidebar.indexOf('trait="weapon"')).toBeLessThan(sidebar.indexOf('trait="languages"'));
+  });
+});
