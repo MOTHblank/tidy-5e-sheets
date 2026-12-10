@@ -110,8 +110,10 @@ export function ItemActivitiesTab(props: Props) {
             const valid = entry.type !== 'forward' || target !== undefined;
             const hostControls = valid ? renderActivityControls?.(entry) : undefined;
             const hasControls = hostControls != null && hostControls !== false;
-            const use = hasControls ? () => { if (mounted.current && currentEntry(entry)) { setEditing(null); setActive(id => id === entry.id ? undefined : entry.id); } } :
-              valid && !renderActivityControls && onUseActivity ? () => { if (mounted.current && currentEntry(entry) && !latest.current.renderActivityControls) latest.current.onUseActivity?.(entry.id); } : undefined;
+            const currentUsable = () => mounted.current && currentEntry(entry) &&
+              (entry.type !== 'forward' || resolveForwardTarget(latest.current.entries, entry) !== undefined);
+            const use = hasControls ? () => { if (currentUsable()) { setEditing(null); setActive(id => id === entry.id ? undefined : entry.id); } } :
+              valid && !renderActivityControls && onUseActivity ? () => { if (currentUsable() && !latest.current.renderActivityControls) latest.current.onUseActivity?.(entry.id); } : undefined;
             const openTarget = () => {
               if (!mounted.current || !currentEntry(entry)) return;
               const current = resolveForwardTarget(latest.current.entries, entry);
