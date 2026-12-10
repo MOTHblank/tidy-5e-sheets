@@ -4,6 +4,7 @@ import { nameOf } from '../labels';
 import { GoldHeaderUnderline } from '../components/GoldHeaderUnderline';
 import { filterSpellSourceRows, spellSourceRows } from '../settings/spell-sources';
 import { useTidySetting } from '../settings/store';
+import { BankedInspirationSourceEditor } from '../components/BankedInspiration';
 
 export type CharacterSettingsKind = 'traits' | 'spells';
 function HostEditor({ctx,kind}: {ctx:TidyCharacterContext;kind:CharacterSettingsKind}) {
@@ -43,6 +44,7 @@ export function SpecialTraitsEditor({ctx}: {ctx:TidyCharacterContext}) {
       <ReadonlyGroup label="Vulnerabilidades">{list(sheet.defenses.vulnerabilities.map(d=>d.damageType))}</ReadonlyGroup>
       {sheet.defenses.damageReductions!==undefined&&<ReadonlyGroup label="Reduções de dano">{sheet.defenses.damageReductions.map(d=>nameOf(d.damageType,names)+': '+d.amount).join(', ')||'—'}</ReadonlyGroup>}
     </fieldset>
+    <BankedInspirationSourceEditor ctx={ctx}/>
     <HostEditor ctx={ctx} kind="traits" />
   </section>;
 }
@@ -74,12 +76,13 @@ export function SpellSourceAssignmentsEditor({ctx}: {ctx:TidyCharacterContext}) 
   </section>;
 }
 
-export function HomebrewSettingsEditor({hostPanel}: {hostPanel?:ReactNode}) {
+export function HomebrewSettingsEditor({hostPanel,bankedInspirationPanel}: {hostPanel?:ReactNode;bankedInspirationPanel?:ReactNode}) {
   const [swap,setSwap]=useTidySetting('swapAbilityScoreAndBonus');
   return <section className="dialog-content-container flexcol">
     <h2>Homebrew e regras opcionais</h2>
     <fieldset><legend>Inspiração<GoldHeaderUnderline /></legend>
-      <p className="hint">O host mantém um dado de Inspiração de Bardo por personagem e a Inspiração Heroica. Armazenar múltiplos usos de inspiração (Banked Inspiration) não é suportado pelo motor atual.</p>
+      <p className="hint">A inspiração acumulada acompanha um recurso de característica. A Inspiração Heroica e o dado de Inspiração de Bardo continuam independentes.</p>
+      {bankedInspirationPanel ?? <p className="hint">Este host não fornece a configuração de inspiração acumulada.</p>}
     </fieldset>
     <fieldset><legend>Apresentação dos atributos<GoldHeaderUnderline /></legend>
       <div className="form-group slim"><label>Inverter valor e modificador</label><div className="form-fields"><input type="checkbox" aria-label="Inverter valor e modificador" checked={swap} onChange={e=>setSwap(e.target.checked)} /></div><p className="hint">Preferência visual pessoal; não altera as regras nem os valores calculados.</p></div>

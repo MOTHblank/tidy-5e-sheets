@@ -1,4 +1,5 @@
 import { ActorSidebarToggle } from './components/ActorSidebarToggle';
+import { BankedInspirationBadge } from './components/BankedInspiration';
 import { Fragment, type CSSProperties, useEffect, useRef, useState } from 'react';
 import type { ProjetoRpgTabDefinition } from './ProjetoRpgTidyApi';
 import { MAX_EXHAUSTION_LEVEL } from './labels';
@@ -346,6 +347,7 @@ export function TidyHeader({
 
             {/* Inspiration + Level / Proficiency Bonus */}
             <div className="level-container flex0 flexrow">
+              <BankedInspirationBadge ctx={ctx} />
               <div
                 className={`inspiration-badge theme-dark ${hasHeldInspiration ? 'stacked' : 'single'}`}
                 data-tidy-sheet-part="inspiration-tracker-container"

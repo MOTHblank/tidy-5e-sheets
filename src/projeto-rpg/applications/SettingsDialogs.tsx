@@ -89,19 +89,19 @@ interface PreferenceSync {
   record: SyncedSheetPreferenceRecord | null;
   save: (expectedRevision: number, settings: SyncedSheetPreferences) => Promise<string | null>;
 }
-export interface WorldSettingsProps { onClose: () => void; persistenceScope?: PersistenceScope; preferenceSync?: PreferenceSync; homebrewPanel?: ReactNode }
+export interface WorldSettingsProps { onClose: () => void; persistenceScope?: PersistenceScope; preferenceSync?: PreferenceSync; homebrewPanel?: ReactNode; bankedInspirationPanel?: ReactNode }
 export function TidyWorldSettingsDialog(props: WorldSettingsProps) {
   return props.persistenceScope
     ? <TidySettingsScope scope={props.persistenceScope}><ScopedWorldSettingsDialog {...props} /></TidySettingsScope>
     : <ScopedWorldSettingsDialog {...props} />;
 }
 
-function ScopedWorldSettingsDialog({ onClose, preferenceSync, homebrewPanel }: WorldSettingsProps) {
+function ScopedWorldSettingsDialog({ onClose, preferenceSync, homebrewPanel, bankedInspirationPanel }: WorldSettingsProps) {
   const { scope } = useTidySettingsStore();
-  return <TidyContextMenuProvider key={JSON.stringify([scope?.campaignId, scope?.playerId])}><WorldSettingsInstance onClose={onClose} preferenceSync={preferenceSync} homebrewPanel={homebrewPanel} /></TidyContextMenuProvider>;
+  return <TidyContextMenuProvider key={JSON.stringify([scope?.campaignId, scope?.playerId])}><WorldSettingsInstance onClose={onClose} preferenceSync={preferenceSync} homebrewPanel={homebrewPanel} bankedInspirationPanel={bankedInspirationPanel} /></TidyContextMenuProvider>;
 }
 
-function WorldSettingsInstance({ onClose, preferenceSync, homebrewPanel }: WorldSettingsProps) {
+function WorldSettingsInstance({ onClose, preferenceSync, homebrewPanel, bankedInspirationPanel }: WorldSettingsProps) {
   const store = useTidySettingsStore();
   const { scope } = store;
   const settings = useTidySettings();
@@ -179,7 +179,7 @@ function WorldSettingsInstance({ onClose, preferenceSync, homebrewPanel }: World
         </nav>
         <div className="settings-pane">
         {tab==='sheets'&&<WorldSheetConfiguration />}
-        {tab==='homebrew'&&<HomebrewSettingsEditor hostPanel={homebrewPanel}/>}
+        {tab==='homebrew'&&<HomebrewSettingsEditor hostPanel={homebrewPanel} bankedInspirationPanel={bankedInspirationPanel}/>}
         {tab === 'general' && (
           <div className="settings-form-section flexcol" style={{ gap: '0.6rem' }}>
             {preferenceSync && <PreferenceSyncPanel sync={preferenceSync} />}
