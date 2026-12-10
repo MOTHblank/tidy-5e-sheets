@@ -347,12 +347,6 @@ function CharacterSheetInstance({
     biographyEditor,
   ]);
 
-  if (!record) return null;
-
-  const ownerName = view.state.players[record.ownerId]?.displayName ?? 'Desconhecido';
-  const showScoreEditor =
-    canEdit && slots.abilityScoresEditor !== undefined && (record.baseScores === null || editingScores);
-
   const registeredHeaderControls = ctx
     ? api.getRegisteredHeaderControls().filter((c) => extensionEnabled(c.id, c.visible, ctx))
     : [];
@@ -369,6 +363,12 @@ function CharacterSheetInstance({
   const { expanded: sidebarExpanded, toggle: toggleSidebar } = useActorSidebarPreference('character', selectedTabId);
   const visibleExtraTabs = new Set(truesight && selectedTabId === activeTab ? tabIds.filter(id => id !== selectedTabId && extraTabs.has(id)) : []);
   const isTabActive = (id: string) => id === selectedTabId || visibleExtraTabs.has(id);
+
+  if (!record) return null;
+
+  const ownerName = view.state.players[record.ownerId]?.displayName ?? 'Desconhecido';
+  const showScoreEditor =
+    canEdit && slots.abilityScoresEditor !== undefined && (record.baseScores === null || editingScores);
 
   const handleDelete = (): void => {
     if (!window.confirm(`Excluir ${record.name}? Isso não pode ser desfeito.`)) return;
