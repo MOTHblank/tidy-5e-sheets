@@ -3,6 +3,7 @@ import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 
 import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
 import { splitModifier } from '../adapter';
 import { useCharacterAbilityLayout } from '../components/character-ability-layout';
+import { TidyActorPortrait } from '../components/TidyActorPortrait';
 import { resolveNpcHitPoints, parseNpcHpAmount } from './npc-hit-points';
 import { scopedStorageKey, type PersistenceScope } from '../persistence-scope';
 import { TidySettingsScope, useTidySettingsStore } from '../settings/store';
@@ -139,7 +140,7 @@ function NpcSheetInstance({
   const [hpEdit, setHpEdit] = useState<{ kind: 'max' | 'temp'; text: string } | null>(null);
   const { openMenu } = useTidyContextMenu();
   const sheetId = token?.id ?? providedBlock?.creature.id ?? 'npc';
-  useTidyTheme({ id: sheetId, documentName: 'Actor', type: 'npc' });
+  const themeSettings = useTidyTheme({ id: sheetId, documentName: 'Actor', type: 'npc' });
   const journalKey = scope
     ? scopedStorageKey('vtt:tidy5e:npc-journal', scope, sheetId)
     : `vtt:tidy5e:npc-journal:${sheetId}`;
@@ -534,15 +535,9 @@ function NpcSheetInstance({
 
               {/* Portrait + HP Bar */}
               <div className="actor-vitals-container">
-                <div className="actor-image round" style={{ position: 'relative' }}>
-                  {portraitSrc ? (
-                    <img src={portraitSrc} alt={title} />
-                  ) : (
-                    <div className="portrait-placeholder">
-                      <i className="fas fa-dragon" />
-                    </div>
-                  )}
-                </div>
+                <TidyActorPortrait src={portraitSrc} name={title}
+                  shape={themeSettings.portraitShape ?? api.config.defaultPortraitShape}
+                  placeholderIcon="fas fa-dragon" />
 
                 <div className="actor-vitals theme-dark">
                   <div className="hp-row flexrow">
