@@ -365,6 +365,8 @@ export interface ProjetoRpgDerivedSheet {
   pactWeapon?: { ability: Ability; instanceId?: string | undefined; source: { kind: string; id: string; name: string } } | undefined;
   masterySwap?: unknown;
   resources?: readonly unknown[];
+  /** Native derived activities; older hosts may omit this projection. */
+  featureUses?: readonly unknown[];
   slotConversion?: unknown;
   spellcasting: {
     classes: readonly {
@@ -388,7 +390,7 @@ export interface ProjetoRpgDerivedSheet {
     castable?: readonly { spellId: string; level: number; ritual: boolean; concentration: boolean }[];
   };
   features: readonly {
-    source: { id: string; name: string };
+    source: { id: string; name: string; kind?: string };
     feature: { id: string; name: string; description: string };
   }[];
   feats: readonly { source: { name: string } }[];
