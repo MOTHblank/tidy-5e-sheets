@@ -1,0 +1,95 @@
+import type { TidyAdvancementConfiguration as Config, TidyAdvancementSpellConfiguration as Spell } from '../../host-api';
+import { ABILITIES, DIE_STEPS } from './activity-roll-configuration';
+import { CREATURE_SIZES, DISTANCE_UNITS } from './activity-special-configuration';
+import { defaultAdvancementConfiguration, SCALE_TYPES, TRAIT_MODES, SPELL_METHODS, USAGE_PERIODS } from './advancement-configuration';
+function Field({ label, value, change }: { label: string; value: string | undefined; change: (v: string) => void }) {
+  return <label className="flexcol">{label}<input value={value ?? ''} onChange={e => change(e.target.value)} /></label>;
+}
+function Num({ label, value, change, min = 0, max }: {label: string; value: number | undefined; change: (n: number | undefined) => void; min?: number; max?: number}) {
+  return <label className="flexcol">{label}<input type="number" min={min} max={max} step={1} value={Number.isFinite(value) ? value : ''} onChange={e => change(e.target.value === '' ? undefined : Number(e.target.value))} /></label>;
+}
+function Select({ label, value, options, change, required = false }: {label: string; value: string | undefined; options: Readonly<Record<string,string>>; change: (s: string) => void; required?: boolean}) {
+  return <label className="flexcol">{label}<select value={value ?? ''} onChange={e => change(e.target.value)}>
+    {!required && <option value="">Não configurado</option>}
+    {value && !Object.hasOwn(options,value) && <option value={value} disabled>{value} (importado)</option>}
+    {Object.entries(options).map(([id,name]) => <option key={id} value={id}>{name}</option>)}
+  </select></label>;
+}
+function Multi({label,values,options,change}: {label:string;values:readonly string[];options:Readonly<Record<string,string>>;change:(ids:string[])=>void}) {
+  return <label className="flexcol">{label}<select multiple value={[...values]} onChange={e=>change(Array.from(e.target.selectedOptions, o=>o.value))}>{Object.entries(options).map(([id,name])=><option key={id} value={id}>{name}</option>)}{values.filter(id=>!Object.hasOwn(options,id)).map(id=><option key={id} value={id}>{id} (importado)</option>)}</select></label>;
+}
+function Flag({label,value,change}:{label:string;value:boolean|undefined;change:(b:boolean)=>void}) {return <label><input type="checkbox" checked={value??false} onChange={e=>change(e.target.checked)}/> {label}</label>;}
+function set<T extends object,K extends keyof T>(row:T,key:K,value:T[K]):T {const next={...row};if(value===undefined||value==='')delete next[key];else next[key]=value;return next;}
+function IDs({label,values,change}:{label:string;values:readonly string[];change:(ids:string[])=>void}) {
+  return <div className="flexcol"><span>{label} (IDs do Host)</span>{values.map((id,i)=><div className="flexrow" key={i}><Field label={label+' '+(i+1)} value={id} change={v=>change(values.map((x,j)=>i===j?v:x))}/><button type="button" className="button button-borderless" onClick={()=>change(values.filter((_,j)=>i!==j))}>Remover</button></div>)}<button type="button" className="button button-borderless" onClick={()=>change([...values,''])}>Adicionar {label.toLowerCase()}</button></div>;
+}
+function SpellFields({value,change}:{value:Spell|undefined;change:(s:Spell|undefined)=>void}) {
+  if(!value)return <button type="button" className="button button-borderless" onClick={()=>change({})}>Configurar magia concedida</button>;
+  return <fieldset className="flexcol"><legend>Magia concedida</legend>
+    <Multi label="Atributos de conjuração" values={value.abilities??[]} options={ABILITIES} change={abilities=>change({...value,abilities})}/>
+    <Select label="Método" value={value.method} options={SPELL_METHODS} change={method=>change(set(value,'method',method))}/>
+    <Select label="Preparação" value={value.prepared===undefined?'':String(value.prepared)} options={{'0':'Não preparada','1':'Preparada','2':'Sempre preparada'}} change={n=>change(set(value,'prepared',n===''?undefined:Number(n)))}/>
+    {value.uses?<><Field label="Máximo de usos (fórmula)" value={value.uses.max} change={max=>{if(value.uses)change({...value,uses:{...value.uses,max}})}}/><Select label="Recuperação" value={value.uses.per} options={USAGE_PERIODS} required change={per=>{if(value.uses)change({...value,uses:{...value.uses,per}})}}/><Flag label="Exigir espaço de magia" value={value.uses.requireSlot} change={requireSlot=>{if(value.uses)change({...value,uses:{...value.uses,requireSlot}})}}/><button type="button" className="button button-borderless" onClick={()=>change(set(value,'uses',undefined))}>Remover usos declarados</button></>:<button type="button" className="button button-borderless" onClick={()=>change({...value,uses:{max:'1',per:'lr'}})}>Adicionar usos</button>}
+    <button type="button" className="button button-borderless" onClick={()=>change(undefined)}>Remover configuração de magia</button>
+  </fieldset>;
+}
+export function AdvancementConfigurationFields({type,value,onChange}:{type:string;value:Config|undefined;onChange:(c:Config|undefined)=>void}) {
+  const initial=defaultAdvancementConfiguration(type);
+  if(!initial)return null;
+  const v=value?.kind===type?value:undefined;
+  if(!v)return <button type="button" className="button button-borderless" onClick={()=>onChange(initial)}>Configurar progressão</button>;
+  return <fieldset className="flexcol"><legend>Configuração declarada</legend>
+    {v.kind==='AbilityScoreImprovement'&&<>
+      <Num label="Pontos disponíveis" value={v.points} change={n=>onChange({...v,points:n??NaN})}/>
+      <Num label="Limite por atributo" min={1} value={v.cap} change={n=>onChange({...v,cap:n??NaN})}/>
+      <Num label="Máximo de atributo" min={1} value={v.max} change={n=>onChange(set(v,'max',n))}/>
+      {Object.entries(ABILITIES).map(([id,label])=><Num key={id} label={'Aumento fixo: '+label} min={-20} value={v.fixed?.[id]} change={n=>{const fixed={...v.fixed};if(n===undefined)delete fixed[id];else fixed[id]=n;onChange({...v,fixed})}}/>)}
+      <Multi label="Atributos bloqueados" values={v.locked??[]} options={ABILITIES} change={locked=>onChange({...v,locked})}/>
+      <Field label="Talento recomendado (ID)" value={v.recommendation} change={id=>onChange(set(v,'recommendation',id))}/>
+    </>}
+    {v.kind==='ItemChoice'&&<>
+      <Flag label="Permitir outras opções" value={v.allowDrops} change={allowDrops=>onChange({...v,allowDrops})}/>
+      <Field label="Tipo de item (ID)" value={v.itemType} change={id=>onChange(set(v,'itemType',id))}/>
+      <IDs label="Opção de item" values={v.pool} change={pool=>onChange({...v,pool})}/>
+      {v.choices.map((row,i)=><fieldset className="flexcol" key={i}><legend>Escolha {i+1}</legend>
+        <Num label="Nível" max={20} value={row.level} change={n=>onChange({...v,choices:v.choices.map((x,j)=>i===j?{...row,level:n??NaN}:x)})}/>
+        <Num label="Quantidade" value={row.count} change={n=>onChange({...v,choices:v.choices.map((x,j)=>i===j?{...row,count:n??NaN}:x)})}/>
+        <Flag label="Substituição" value={row.replacement} change={replacement=>onChange({...v,choices:v.choices.map((x,j)=>i===j?{...row,replacement}:x)})}/>
+        <button type="button" className="button button-borderless" onClick={()=>onChange({...v,choices:v.choices.filter((_,j)=>i!==j)})}>Remover escolha</button></fieldset>)}
+      <button type="button" className="button button-borderless" onClick={()=>onChange({...v,choices:[...v.choices,{level:[...Array(21).keys()].find(n=>!v.choices.some(row=>row.level===n))??20,count:1}]})} disabled={v.choices.length>=21}>Adicionar escolha por nível</button>
+      <Field label="Restrição de nível (expressão)" value={v.restriction?.level} change={level=>onChange({...v,restriction:set({...v.restriction},'level',level)})}/>
+      <Field label="Subtipo (ID)" value={v.restriction?.subtype} change={subtype=>onChange({...v,restriction:set({...v.restriction},'subtype',subtype)})}/>
+      <IDs label="Lista de magia" values={v.restriction?.lists??[]} change={lists=>onChange({...v,restriction:{...v.restriction,lists}})}/>
+      <IDs label="Escola" values={v.restriction?.schools??[]} change={schools=>onChange({...v,restriction:{...v.restriction,schools}})}/>
+    </>}
+    {v.kind==='ItemGrant'&&<>
+      <Flag label="Concessão opcional" value={v.optional} change={optional=>onChange({...v,optional})}/>
+      {v.items.map((row,i)=><fieldset className="flexcol" key={i}><Field label="Item concedido (ID)" value={row.itemId} change={itemId=>onChange({...v,items:v.items.map((x,j)=>i===j?{...row,itemId}:x)})}/><Flag label="Item opcional" value={row.optional} change={optional=>onChange({...v,items:v.items.map((x,j)=>i===j?{...row,optional}:x)})}/><button type="button" className="button button-borderless" onClick={()=>onChange({...v,items:v.items.filter((_,j)=>i!==j)})}>Remover item</button></fieldset>)}
+      <button type="button" className="button button-borderless" onClick={()=>onChange({...v,items:[...v.items,{itemId:''}]})}>Adicionar item concedido</button>
+    </>}
+    {(v.kind==='ItemChoice'||v.kind==='ItemGrant')&&<SpellFields value={v.spell} change={spell=>onChange(set(v,'spell',spell))}/>}
+    {v.kind==='ModifyItem'&&<>
+      {v.changes.map((row,i)=><fieldset className="flexcol" key={row.id}><Field label="Efeito de modificação (ID)" value={row.effectId} change={effectId=>onChange({...v,changes:v.changes.map((x,j)=>i===j?{...row,effectId}:x)})}/><IDs label="Identificador de item" values={row.identifiers} change={identifiers=>onChange({...v,changes:v.changes.map((x,j)=>i===j?{...row,identifiers}:x)})}/><button type="button" className="button button-borderless" onClick={()=>onChange({...v,changes:v.changes.filter((_,j)=>i!==j)})}>Remover modificação</button></fieldset>)}
+      <button type="button" className="button button-borderless" onClick={()=>onChange({...v,changes:[...v.changes,{id:crypto.randomUUID(),effectId:'',identifiers:[]}]})}>Adicionar modificação</button>
+    </>}
+    {v.kind==='ScaleValue'&&<>
+      <Field label="Identificador da escala" value={v.identifier} change={identifier=>onChange({...v,identifier})}/>
+      <Select label="Tipo da escala" value={v.valueType} options={SCALE_TYPES} required change={id=>{if(!Object.hasOwn(SCALE_TYPES,id)||id===v.valueType)return;if(v.scale.length&&!window.confirm('Alterar o tipo limpa os valores da escala. Continuar?'))return;const next={...v,valueType:id as typeof v.valueType,scale:[]};if(id==='distance')next.units='ft';else delete next.units;onChange(next)}}/>
+      {v.valueType==='distance'&&<Select label="Unidades" value={v.units} options={DISTANCE_UNITS} required change={units=>onChange({...v,units})}/>}
+      {v.scale.map((row,i)=><fieldset className="flexcol" key={i}><Num label="Nível" min={1} max={20} value={row.level} change={n=>onChange({...v,scale:v.scale.map((x,j)=>i===j?{...row,level:n??NaN}:x)})}/><Field label={v.valueType==='dice'?'Quantidade de dados':'Valor'} value={row.value} change={value=>onChange({...v,scale:v.scale.map((x,j)=>i===j?{...row,value}:x)})}/>{v.valueType==='dice'&&<Select label="Faces" value={String(row.faces??6)} options={Object.fromEntries(DIE_STEPS.map(n=>[String(n),'d'+n]))} required change={faces=>onChange({...v,scale:v.scale.map((x,j)=>i===j?{...row,faces:Number(faces)}:x)})}/>}
+      {v.valueType==='usage'&&<Select label="Período" value={row.period} options={USAGE_PERIODS} required change={period=>onChange({...v,scale:v.scale.map((x,j)=>i===j?{...row,period}:x)})}/>}
+      <button type="button" className="button button-borderless" onClick={()=>onChange({...v,scale:v.scale.filter((_,j)=>i!==j)})}>Remover nível</button></fieldset>)}
+      <button type="button" className="button button-borderless" disabled={v.scale.length>=20} onClick={()=>onChange({...v,scale:[...v.scale,{level:Array.from({length:20},(_,i)=>i+1).find(n=>!v.scale.some(row=>row.level===n))??20,value:v.valueType==='string'?'':'1',...(v.valueType==='dice'?{faces:6}:{}),...(v.valueType==='usage'?{period:'lr'}:{})}]})}>Adicionar nível</button>
+    </>}
+    {v.kind==='Size'&&<Multi label="Tamanhos permitidos" values={v.sizes} options={CREATURE_SIZES} change={sizes=>onChange({...v,sizes})}/>}
+    {v.kind==='Subclass'&&<><Field label="Subclasse sugerida (ID)" value={v.suggested} change={id=>onChange(set(v,'suggested',id))}/><Flag label="Subclasse obrigatória" value={v.fixed} change={fixed=>onChange({...v,fixed})}/></>}
+    {v.kind==='Trait'&&<>
+      <Select label="Modo" value={v.mode} options={TRAIT_MODES} required change={mode=>onChange({...v,mode})}/>
+      <Flag label="Permitir substituições" value={v.allowReplacements} change={allowReplacements=>onChange({...v,allowReplacements})}/>
+      <IDs label="Traço concedido" values={v.grants} change={grants=>onChange({...v,grants})}/>
+      {v.choices.map((row,i)=><fieldset className="flexcol" key={i}><Num label="Quantidade" min={1} value={row.count} change={n=>onChange({...v,choices:v.choices.map((x,j)=>i===j?{...row,count:n??NaN}:x)})}/><IDs label="Opção de traço" values={row.pool} change={pool=>onChange({...v,choices:v.choices.map((x,j)=>i===j?{...row,pool}:x)})}/><button type="button" className="button button-borderless" onClick={()=>onChange({...v,choices:v.choices.filter((_,j)=>i!==j)})}>Remover escolha</button></fieldset>)}
+      <button type="button" className="button button-borderless" onClick={()=>onChange({...v,choices:[...v.choices,{count:1,pool:[]}]})}>Adicionar escolha de traço</button>
+    </>}
+    <button type="button" className="button button-borderless" onClick={()=>onChange(undefined)}>Limpar configuração declarada</button>
+  </fieldset>;
+}

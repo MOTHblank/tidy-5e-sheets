@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { AdvancementEditor } from './DefinitionEditors';
+import { advancementConfigurationLabels, hitDieLabels } from './advancement-configuration';
 import { advancementSections, changeAdvancement } from './advancement-management';
 import { useResizeWidth } from '../../components/QuadronePrimitives';
 import { visibleItemColumns, type ItemColumn } from '../../components/TidyItemTable';
@@ -16,6 +17,7 @@ const widthStyle = (width: number): CSSProperties => ({ '--tidy-table-column-wid
 interface Props {
   entries: readonly TidyItemAdvancement[];
   subtype: TidyItemSubtype;
+  hitDie?: string | number | boolean | undefined;
   unlocked: boolean;
   theme: TidyTheme;
   onChange?: ((patch: Partial<TidyItemSheetData>) => void) | undefined;
@@ -24,7 +26,7 @@ interface Props {
 /** ItemAdvancementTab.svelte / TidyAdvancementTableRow.svelte. The host's
  * separate progression panel owns all actual character changes. */
 export function ItemAdvancementTab(props: Props) {
-  const { entries, subtype, unlocked, theme, onChange } = props;
+  const { entries, subtype, hitDie, unlocked, theme, onChange } = props;
   const editable = unlocked && onChange !== undefined;
   const canCreate = editable && advancementTypeChoices(subtype).length > 0;
   const { openMenu, closeMenu } = useTidyContextMenu();
@@ -63,7 +65,7 @@ export function ItemAdvancementTab(props: Props) {
     current.onChange?.({ advancements: next });
   };
   const editor = editable && editing && <AdvancementEditor key={editing.entry?.id ?? 'new:' + editing.level} entries={entries} entry={editing.entry}
-    subtype={subtype} initialLevel={editing.level ?? 1} onSave={advancements => {
+    subtype={subtype} hitDie={hitDie} initialLevel={editing.level ?? 1} onSave={advancements => {
       if (mounted.current && latest.current.unlocked) latest.current.onChange?.({ advancements });
       setEditing(null);
     }} onCancel={() => setEditing(null)} />;
@@ -105,6 +107,9 @@ export function ItemAdvancementTab(props: Props) {
                 <button type="button" className="tidy-table-button button button-borderless button-icon-only" aria-label={'Duplicar ' + entry.title} onClick={() => mutate(entry, 'duplicate')}><i className="fas fa-copy" aria-hidden="true" /></button>}
             </div>}
           </div>
+          {(entry.configuration || entry.type === 'HitPoints') && <div className="editor-rendered-content" data-tidy-sheet-part="advancement-configuration">
+            {(entry.type === 'HitPoints' ? hitDieLabels(hitDie) : advancementConfigurationLabels(entry.configuration)).map((label, i) => <p key={i}>{label}</p>)}
+          </div>}
           {editing?.entry?.id === entry.id && editor}
         </div>;
       })}</div>

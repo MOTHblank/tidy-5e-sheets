@@ -644,12 +644,30 @@ export interface TidyItemActivity {
   configuration?: TidyActivityConfiguration;
 }
 
+export interface TidyAdvancementSpellConfiguration {
+  abilities?: readonly string[];
+  method?: string;
+  prepared?: number;
+  uses?: { max: string; per: string; requireSlot?: boolean };
+}
+export type TidyAdvancementConfiguration =
+  | { kind: 'AbilityScoreImprovement'; points: number; cap: number; max?: number; fixed?: Readonly<Record<string, number>>; locked?: readonly string[]; recommendation?: string }
+  | { kind: 'ItemChoice'; choices: readonly { level: number; count: number; replacement?: boolean }[]; pool: readonly string[]; allowDrops?: boolean; itemType?: string; restriction?: { level?: string; lists?: readonly string[]; schools?: readonly string[]; subtype?: string }; spell?: TidyAdvancementSpellConfiguration }
+  | { kind: 'ItemGrant'; items: readonly { itemId: string; optional?: boolean }[]; optional?: boolean; spell?: TidyAdvancementSpellConfiguration }
+  | { kind: 'ModifyItem'; changes: readonly { id: string; effectId: string; identifiers: readonly string[] }[] }
+  | { kind: 'ScaleValue'; identifier: string; valueType: 'string' | 'number' | 'cr' | 'dice' | 'distance' | 'usage'; units?: string; scale: readonly { level: number; value: string; faces?: number; period?: string }[] }
+  | { kind: 'Size'; sizes: readonly string[] }
+  | { kind: 'Subclass'; suggested?: string; fixed?: boolean }
+  | { kind: 'Trait'; mode: string; grants: readonly string[]; choices: readonly { count: number; pool: readonly string[] }[]; allowReplacements?: boolean };
+
 export interface TidyItemAdvancement {
   id: string;
   level: number;
   title: string;
   type: string;
   summary?: string;
+  /** Declaration only; actual advancement values remain host-owned. */
+  configuration?: TidyAdvancementConfiguration;
 }
 
 export interface TidyItemEffect {

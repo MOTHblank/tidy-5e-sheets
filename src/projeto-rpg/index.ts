@@ -348,6 +348,8 @@ export {
   type TidyActivityRollPart,
   type TidyActivityDC,
   type TidyItemAdvancement,
+  type TidyAdvancementConfiguration,
+  type TidyAdvancementSpellConfiguration,
   type TidyItemEffect,
   type TidyItemSheetData,
   type TidyItemSubtype,
