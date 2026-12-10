@@ -1,3 +1,4 @@
+import { spellDescription } from '../spellbook';
 import { useState } from 'react';
 import { GameIcon } from './GameIcon';
 import { matchesItem } from './TidyItemTable';
@@ -80,7 +81,7 @@ export function SheetPins({ ctx, tab, search, onCast }: {
     if (pin.kind === 'spell') {
       const castable = sheet.spellcasting.castable?.some(spell => spell.spellId === id);
       return { use: canEdit && castable && sheet.spellcasting.canCast !== false && slots.castSpellForm && onCast ? () => onCast(id) : undefined,
-        inspect: () => ctx.setDetail({ title: pin.name, text: ctx.sheetView.details?.[id] ?? 'Descrição não disponibilizada pelo Host.' }) };
+        inspect: () => ctx.setDetail({ title: pin.name, text: spellDescription(ctx.sheetView.details, id) ?? 'Descrição não disponibilizada pelo Host.' }) };
     }
     return {};
   }

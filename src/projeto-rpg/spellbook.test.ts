@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { spellbookSections, wizardPreparationLimit, wizardPreparationSelection, toggleWizardPreparation, isWizardPreparationRow } from './spellbook';
+import { spellbookSections, spellDescription, spellPreparationPresentation, wizardPreparationLimit, wizardPreparationSelection, toggleWizardPreparation, isWizardPreparationRow } from './spellbook';
 import type { ProjetoRpgDerivedSheet } from './host-api';
 
 const stat = { total: 0, parts: [] };
@@ -64,5 +64,21 @@ describe('wizard preparation draft', () => {
     expect(isWizardPreparationRow('spell:grant:Feat', row)).toBe(false);
     expect(isWizardPreparationRow('spell:class:cleric:1', row)).toBe(false);
     expect(isWizardPreparationRow('spell:class:wizard:0', {...row, prepared: undefined})).toBe(false);
+  });
+});
+
+describe('native spell presentation', () => {
+  it('prefers namespaced native descriptions while retaining old host keys', () => {
+    expect(spellDescription({'spell:shield': 'native', shield: 'old'}, 'shield')).toBe('native');
+    expect(spellDescription({shield: 'old'}, 'shield')).toBe('old');
+    expect(spellDescription(undefined, 'shield')).toBeUndefined();
+  });
+  it('distinguishes explicit preparation from unknown and cantrip states', () => {
+    expect(spellPreparationPresentation({level: 1, prepared: true}).className).toBe('can-prepare prepared');
+    expect(spellPreparationPresentation({level: 1, prepared: false}).className).toBe('can-prepare diminished');
+    expect(spellPreparationPresentation({level: 1, prepared: undefined}).className).toBe('cannot-prepare');
+    expect(spellPreparationPresentation({level: 0, prepared: false}).label).toBe('Truque');
+    const row = { id: 'light', name: 'Light', level: 0, ritual: false, concentration: false, castable: true, prepared: false };
+    expect(isWizardPreparationRow('spell:class:wizard:0', row)).toBe(false);
   });
 });
