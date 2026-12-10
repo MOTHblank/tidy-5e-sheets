@@ -1,7 +1,7 @@
 import { npcGearRows, type NpcGearSort } from './npc-gear';
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
 import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
-import { splitModifier } from '../adapter';
+import { SecondaryAbilityScore } from '../components/SecondaryAbilityScore';
 import { useCharacterAbilityLayout } from '../components/character-ability-layout';
 import { TidyActorPortrait } from '../components/TidyActorPortrait';
 import { resolveNpcHitPoints, parseNpcHpAmount } from './npc-hit-points';
@@ -446,73 +446,14 @@ function NpcSheetInstance({
                       </div>
                     </div>
 
-                    {ABILITIES.map((ab) => {
+                    {ABILITIES.map(ab => {
                       const score = creature.abilities[ab];
                       const mod = abilityMod(score);
                       const saveBonus = creature.saves?.[ab] ?? mod;
-                      const modParts = splitModifier(mod);
-                      const saveParts = splitModifier(saveBonus);
-                      const hasSaveProf = creature.saves?.[ab] !== undefined;
-
-                      return (
-                        <div
-                          key={ab}
-                          className={`ability ${ab}${hasSaveProf ? ' has-proficiency' : ''}`}
-                        >
-                          <div className={`ability-bonus-container${hasSaveProf ? ' proficient' : ''}`}>
-                            <button
-                              type="button"
-                              className="button-borderless ability-roll-button"
-                              title={`Rolar teste de ${ABILITY_LABEL[ab].long}`}
-                              onClick={() => {
-                                runAction(
-                                  api.adapter.rollAbilityCheck(title, ABILITY_LABEL[ab].long, mod),
-                                );
-                              }}
-                            >
-                              <span className="ability-abbr color-text-gold">
-                                {ABILITY_LABEL[ab].short}
-                              </span>
-                              <span className="ability-label-container">
-                                <span className="modifier font-label-xlarge color-text-lightest">
-                                  {modParts.sign}
-                                </span>
-                                <span className="value bonus font-data-xlarge color-text-default">
-                                  {modParts.value}
-                                </span>
-                              </span>
-                            </button>
-                          </div>
-                          <div className="ability-score-container">
-                            <span className="ability-score font-title-small color-text-default">
-                              {score}
-                            </span>
-                          </div>
-                          <div className="ability-save-container">
-                            <button
-                              type="button"
-                              className="button-borderless ability-save flexrow saving-throw"
-                              title={`Rolar salvaguarda de ${ABILITY_LABEL[ab].long}`}
-                              onClick={() => {
-                                runAction(
-                                  api.adapter.rollAbilityCheck(
-                                    title,
-                                    `Salvaguarda de ${ABILITY_LABEL[ab].long}`,
-                                    saveBonus,
-                                  ),
-                                );
-                              }}
-                            >
-                              <span className="modifier font-label-medium color-text-lightest">
-                                {saveParts.sign}
-                              </span>
-                              <span className="value save font-data-medium color-text-default">
-                                {saveParts.value}
-                              </span>
-                            </button>
-                          </div>
-                        </div>
-                      );
+                      return <SecondaryAbilityScore key={ab} ability={ab} score={score} save={saveBonus}
+                        proficient={creature.saves?.[ab] !== undefined}
+                        onCheck={canEdit ? () => runAction(api.adapter.rollAbilityCheck(title, ABILITY_LABEL[ab].long, mod)) : undefined}
+                        onSave={canEdit ? () => runAction(api.adapter.rollAbilityCheck(title, `Salvaguarda de ${ABILITY_LABEL[ab].long}`, saveBonus)) : undefined} />;
                     })}
 
                     <div className="ability initiative flexcol">
@@ -521,6 +462,7 @@ function NpcSheetInstance({
                           type="button"
                           className="ability-roll-button button-borderless"
                           title="Rolar Iniciativa"
+                          disabled={!canEdit}
                           onClick={() => {
                             runAction(
                               api.adapter.rollAbilityCheck(title, 'Iniciativa', creature.initiative),
@@ -657,7 +599,9 @@ function NpcSheetInstance({
                               <button
                                 type="button"
                                 className="button button-borderless use-ability-roll-button"
+                                disabled={!canEdit}
                                 onClick={() => {
+                                  if (!canEdit) return;
                                   runAction(api.adapter.rollAbilityCheck(title, label, bonus));
                                 }}
                                 onContextMenu={(e) => {
@@ -665,8 +609,9 @@ function NpcSheetInstance({
                                     e,
                                     buildSkillRollContextMenu({
                                       label,
-                                      canRoll: true,
+                                      canRoll: canEdit,
                                       onRollNormal: () => {
+                                        if (!canEdit) return;
                                         runAction(api.adapter.rollAbilityCheck(title, label, bonus));
                                       },
                                     }),
