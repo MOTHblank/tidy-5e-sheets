@@ -15,3 +15,16 @@ describe('Upstream Effects structure', () => {
     expect(source('./components/FieldToggle.tsx').match(/<svg\b/g)).toHaveLength(3);
   });
 });
+
+it('shares authoritative condition presentation with Favorites and preserves GM overrides', () => {
+  const effects = source('./tabs/EffectsTab.tsx');
+  const favorites = source('./components/CharacterFavorites.tsx');
+  for (const component of [effects, favorites]) {
+    expect(component).toContain('conditionPresentation(');
+    expect(component).toContain('sheet.defenses.conditionImmunities');
+    expect(component).toContain('canChangeCondition(');
+    expect(component).toContain('disabled={!canToggle}');
+  }
+  expect(effects).toContain('canIncreaseExhaustion');
+  expect(effects).toContain('state.duration');
+});

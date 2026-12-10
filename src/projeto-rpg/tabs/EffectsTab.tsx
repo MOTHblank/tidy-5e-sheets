@@ -1,4 +1,5 @@
-import { useTabPanelAttributes } from '../components/TidyPersistentTab';
+import { useTabPanelAttributes, useTabPanelActive } from '../components/TidyPersistentTab';
+import { conditionPresentation, canChangeCondition } from '../features/condition-presentation';
 import { GameIcon } from '../components/GameIcon';
 import {
   CONDITION_LABEL,
@@ -13,8 +14,12 @@ import type { TidyCharacterContext } from '../types';
 
 export function EffectsTab({ ctx }: { ctx: TidyCharacterContext }) {
   const panel = useTabPanelAttributes('effects');
-  const { character, view, canEdit, actions, slots } = ctx;
-  const activeSet = new Set(character.conditions.active.map((a) => a.condition));
+  const { character, view, canEdit, actions, slots, sheet, isGm } = ctx;
+  const panelActive = useTabPanelActive();
+  const permissions = { canEdit: canEdit && panelActive, isGm };
+  const stateFor = (id: string) => conditionPresentation(id, character.conditions, sheet.defenses.conditionImmunities, view.state.tokens);
+  const exhaustionState = stateFor('exhaustion');
+  const canIncreaseExhaustion = canChangeCondition(exhaustionState, permissions, 'add');
   const combatants = combatantOptions(view.state);
 
   return (
@@ -36,18 +41,23 @@ export function EffectsTab({ ctx }: { ctx: TidyCharacterContext }) {
 
             <ul className="conditions-list">
               {TABLE_CONDITIONS.map((condition) => {
-                const isActive = activeSet.has(condition);
+                const state = stateFor(condition);
+                const isActive = state.active;
+                const canToggle = canChangeCondition(state, permissions, isActive ? 'remove' : 'add');
                 return (
                   <li
                     key={condition}
                     className={`condition${isActive ? ' active' : ''}`}
                     data-condition-id={condition}
+                    title={state.subtitle ? CONDITION_LABEL[condition] + ' · ' + state.subtitle : CONDITION_LABEL[condition]}
                   >
                     <div className="condition-toggle-label effect-toggle" data-tidy-sheet-part="condition-toggle">
                       <GameIcon name={condition} />
                       <span className="flex1 truncate">{CONDITION_LABEL[condition]}</span>
-                      <FieldToggle checked={isActive} disabled={!canEdit} label={CONDITION_LABEL[condition]}
-                        onChange={() => { void actions.toggleCondition(condition, isActive); }} />
+                      {state.immune && <i className="fas fa-shield-virus color-text-lighter" role="img" aria-label={isGm ? 'Imunidade (mestre pode aplicar)' : 'Imunidade'} title={state.immunityLabel} />}
+                      {state.duration && <i className="fas fa-clock color-text-lighter" role="img" aria-label={state.duration} title={state.duration} />}
+                      <FieldToggle checked={isActive} disabled={!canToggle} label={CONDITION_LABEL[condition]}
+                        onChange={() => { if (canToggle) void actions.toggleCondition(condition, isActive); }} />
                       <FavoriteAction active={ctx.favorites.has('condition:' + condition)} toggle={() => ctx.toggleFavorite('condition:' + condition)} />
                     </div>
                   </li>
@@ -59,14 +69,15 @@ export function EffectsTab({ ctx }: { ctx: TidyCharacterContext }) {
                 <div className="condition-toggle-label effect-toggle" data-tidy-sheet-part="condition-toggle">
                   <GameIcon name="exhaustion" />
                   <span className="flex1 truncate">{CONDITION_LABEL.exhaustion}</span>
+                  {exhaustionState.immune && <i className="fas fa-shield-virus color-text-lighter" role="img" aria-label="Imunidade a exaustão" title={exhaustionState.immunityLabel} />}
                   <article className={`tidy-inline-quantity-tracker${!canEdit ? ' disabled' : ''}`}>
-                    <button type="button" className="unbutton command decrementer" disabled={!canEdit || ctx.exhaustion <= 0} aria-label="Diminuir exaustão"
-                      onClick={() => { void actions.setExhaustion(ctx.exhaustion - 1); }}><i className="fa-solid fa-minus" /></button>
+                    <button type="button" className="unbutton command decrementer" disabled={!permissions.canEdit || ctx.exhaustion <= 0} aria-label="Diminuir exaustão"
+                      onClick={() => { if (permissions.canEdit && ctx.exhaustion > 0) void actions.setExhaustion(ctx.exhaustion - 1); }}><i className="fa-solid fa-minus" /></button>
                     <span className="quantity-tracker-input-wrapper">
                       <input type="text" className="uninput quantity-tracker-input" aria-label="Exaustão" value={ctx.exhaustion} readOnly disabled={!canEdit} />
                     </span>
-                    <button type="button" className="unbutton command incrementer" disabled={!canEdit || ctx.exhaustion >= MAX_EXHAUSTION_LEVEL} aria-label="Aumentar exaustão"
-                      onClick={() => { void actions.setExhaustion(ctx.exhaustion + 1); }}><i className="fa-solid fa-plus" /></button>
+                    <button type="button" className="unbutton command incrementer" disabled={!canIncreaseExhaustion || ctx.exhaustion >= MAX_EXHAUSTION_LEVEL} aria-label="Aumentar exaustão"
+                      onClick={() => { if (canIncreaseExhaustion && ctx.exhaustion < MAX_EXHAUSTION_LEVEL) void actions.setExhaustion(ctx.exhaustion + 1); }}><i className="fa-solid fa-plus" /></button>
                   </article>
                 </div>
               </li>

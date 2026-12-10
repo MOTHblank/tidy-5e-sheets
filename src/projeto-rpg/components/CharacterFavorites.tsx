@@ -3,6 +3,7 @@ import type { TidyCharacterContext } from '../types';
 import { liveSheetPins } from './SheetPins';
 import { GameIcon } from './GameIcon';
 import { FieldToggle } from './FieldToggle';
+import { conditionPresentation, canChangeCondition } from '../features/condition-presentation';
 import { SpellSlotTracker } from './SpellSlotTracker';
 import { spellSlotPools, spellSlotIntent, type SpellSlotPool } from '../spell-slots';
 import { CONDITION_LABEL, TABLE_CONDITIONS, nameOf } from '../labels';
@@ -170,11 +171,13 @@ export function CharacterFavorites({ ctx, visible }: { ctx: TidyCharacterContext
   }
   for (const condition of TABLE_CONDITIONS) {
     const id = 'condition:' + condition;
-    const active = character.conditions.active.some(entry => entry.condition === condition);
+    const state = conditionPresentation(condition, character.conditions, sheet.defenses.conditionImmunities, ctx.view.state.tokens);
+    const active = state.active;
+    const canToggle = canChangeCondition(state, { canEdit: canEdit && visible, isGm: ctx.isGm }, active ? 'remove' : 'add');
     rows.set(id, { id, type: 'effect', name: CONDITION_LABEL[condition], icon: condition,
-      subtitle: 'Condição', disabledEffect: !active,
-      primary: <FieldToggle checked={active} disabled={!canEdit} label={CONDITION_LABEL[condition]}
-        onChange={() => { if (canEdit && visible) void actions.toggleCondition(condition, active); }} /> });
+      subtitle: ['Condição', state.subtitle].filter(Boolean).join(' · '), disabledEffect: !active,
+      primary: <FieldToggle checked={active} disabled={!canToggle} label={CONDITION_LABEL[condition]}
+        onChange={() => { if (canToggle) void actions.toggleCondition(condition, active); }} /> });
   }
   // Resolve favorites against the current host projection, not stored effect data.
   const effectEntries = slots.actorEffectFavorites?.({ ctx }) ?? [];
