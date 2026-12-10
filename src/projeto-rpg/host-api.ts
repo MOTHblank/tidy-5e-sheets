@@ -558,7 +558,10 @@ export interface TidyActivityConfiguration {
     template?: { type: string; units: string; size: string; width?: string; height?: string };
     prompt?: boolean;
   };
-  consumption?: readonly { type: string; target?: string; value: string }[];
+  consumption?: readonly { type: string; target?: string; value: string; scaling?: { mode: string; formula?: string } }[];
+  consumptionScaling?: { allowed: boolean; max?: string };
+  /** A declared maximum and ordered recovery profiles, not the live uses snapshot. */
+  limitedUses?: { max: string; recovery: readonly { period: string; type: string; formula?: string }[] };
 }
 
 export interface TidyItemActivity {

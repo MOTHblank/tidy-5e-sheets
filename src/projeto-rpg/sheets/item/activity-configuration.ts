@@ -7,6 +7,11 @@ export const RANGE = { ...DISTANCE, self: 'Pessoal', touch: 'Toque', spec: 'Espe
 export const AFFECTS = { self: 'Próprio', ally: 'Aliado', enemy: 'Inimigo', creature: 'Criatura', object: 'Objeto', space: 'Espaço', creatureOrObject: 'Criatura ou objeto', any: 'Qualquer alvo', willing: 'Criatura voluntária' } as const;
 export const AREA = { circle: 'Círculo', cone: 'Cone', cube: 'Cubo', cylinder: 'Cilindro', line: 'Linha', radius: 'Emanação', ring: 'Anel', sphere: 'Esfera', square: 'Quadrado', wall: 'Parede' } as const;
 export const CONSUMPTION = { activityUses: 'Usos da atividade', itemUses: 'Usos do item', material: 'Material', hitDice: 'Dados de vida', spellSlots: 'Espaços de magia', attribute: 'Atributo' } as const;
+// Upstream UsesField recovery profiles and ActivitySheet consumption scaling.
+export const RECOVERY_PERIOD = { lr: 'Descanso longo', sr: 'Descanso curto', day: 'Dia', dawn: 'Amanhecer', dusk: 'Anoitecer', initiative: 'Iniciativa', turnStart: 'Início do turno', turnEnd: 'Fim do turno', turn: 'Turno', recharge: 'Recarga (d6)' } as const;
+export const RECOVERY_TYPE = { recoverAll: 'Recuperar tudo', loseAll: 'Perder tudo', formula: 'Fórmula de recuperação' } as const;
+export const SCALING_MODE = { amount: 'Quantidade', level: 'Círculo de magia' } as const;
+export const RECHARGE_THRESHOLD = { '2': '2–6', '3': '3–6', '4': '4–6', '5': '5–6', '6': '6' } as const;
 export const scalarActivation = (type: string): boolean => ['minute', 'hour', 'day', 'legendary', 'mythic', 'crew'].includes(type);
 export const scalarRange = (units: string): boolean => Object.hasOwn(DISTANCE, units);
 export const areaWidth = (type: string): boolean => ['line', 'ring', 'wall'].includes(type);
@@ -18,7 +23,7 @@ const optionalExpression = (value: string | undefined): boolean => value === und
 /** Validate shape only. Formulas and actor references are opaque to the sheet. */
 export function validActivityConfiguration(configuration: TidyActivityConfiguration | undefined, type: string): boolean {
   if (!configuration) return true;
-  const { activation, range, target, consumption } = configuration;
+  const { activation, range, target, consumption, consumptionScaling, limitedUses } = configuration;
   if (activation && (!Object.hasOwn(ACTIVATION, activation.type) ||
     (scalarActivation(activation.type) ? !Number.isSafeInteger(activation.value) || (activation.value ?? -1) < 0 : activation.value !== undefined))) return false;
   if (type === 'forward' && (range || target)) return false;
@@ -30,7 +35,16 @@ export function validActivityConfiguration(configuration: TidyActivityConfigurat
   if (area && (!Object.hasOwn(AREA, area.type) || !scalarRange(area.units) || !expression(area.size) ||
     (areaWidth(area.type) ? !expression(area.width) : area.width !== undefined) ||
     (areaHeight(area.type) ? !expression(area.height) : area.height !== undefined))) return false;
-  return !consumption || consumption.every(row => Object.hasOwn(CONSUMPTION, row.type) && expression(row.value) && optionalExpression(row.target));
+  if (consumptionScaling && (typeof consumptionScaling.allowed !== 'boolean' ||
+    (consumptionScaling.allowed ? !optionalExpression(consumptionScaling.max) : consumptionScaling.max !== undefined))) return false;
+  if (limitedUses && (!expression(limitedUses.max) || !limitedUses.recovery.every(row => {
+    if (!Object.hasOwn(RECOVERY_PERIOD, row.period) && !/^@scale\.[\w-]+\.[\w-]+$/.test(row.period)) return false;
+    if (row.period === 'recharge') return row.type === 'recoverAll' && Object.hasOwn(RECHARGE_THRESHOLD, row.formula ?? '');
+    if (!Object.hasOwn(RECOVERY_TYPE, row.type)) return false;
+    return row.type === 'formula' ? expression(row.formula) : row.formula === undefined;
+  }))) return false;
+  return !consumption || consumption.every(row => Object.hasOwn(CONSUMPTION, row.type) && expression(row.value) && optionalExpression(row.target) &&
+    (!row.scaling || ((row.scaling.mode === 'amount' || (row.scaling.mode === 'level' && row.type === 'spellSlots')) && optionalExpression(row.scaling.formula))));
 }
 
 export function activityConfigurationLabels(config: TidyActivityConfiguration | undefined): string[] {
@@ -45,6 +59,20 @@ export function activityConfigurationLabels(config: TidyActivityConfiguration | 
   if (affects) result.push('Alvos: ' + [affects.count, label(AFFECTS, affects.type), affects.special].filter(Boolean).join(' · '));
   if (area) result.push('Área: ' + label(AREA, area.type) + ' · ' + [area.size, area.width, area.height].filter(Boolean).join(' × ') + ' ' + area.units);
   if (config.target?.prompt !== undefined) result.push('Solicitar alvos: ' + (config.target.prompt ? 'Sim' : 'Não'));
-  for (const row of config.consumption ?? []) result.push('Consumo: ' + [label(CONSUMPTION, row.type), row.value, row.target].filter(Boolean).join(' · '));
+  for (const row of config.consumption ?? []) {
+    result.push('Consumo: ' + [label(CONSUMPTION, row.type), row.value, row.target].filter(Boolean).join(' · '));
+    if (row.scaling) result.push('Escala do consumo: ' + [label(SCALING_MODE, row.scaling.mode), row.scaling.formula].filter(Boolean).join(' · '));
+  }
+  if (config.consumptionScaling) result.push('Escalonamento: ' + (config.consumptionScaling.allowed
+    ? 'Permitido' + (config.consumptionScaling.max ? ' · Máximo: ' + config.consumptionScaling.max : '')
+    : 'Não permitido'));
+  if (config.limitedUses) {
+    result.push('Limite declarado de usos: ' + config.limitedUses.max);
+    for (const row of config.limitedUses.recovery) {
+      result.push('Recuperação: ' + (row.period === 'recharge'
+        ? label(RECOVERY_PERIOD, row.period) + ' · ' + label(RECHARGE_THRESHOLD, row.formula ?? '')
+        : [label(RECOVERY_PERIOD, row.period), label(RECOVERY_TYPE, row.type), row.formula].filter(Boolean).join(' · ')));
+    }
+  }
   return result;
 }
