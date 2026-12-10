@@ -4,6 +4,7 @@ import { buildFavoriteContextMenu } from '../context-menu/builders';
 import { PinCard } from '../components/QuadronePrimitives';
 import { useSheetPins } from '../features/sections-and-columns';
 import { FiligreeCard } from '../components/FiligreeCard';
+import { ProficiencyIndicator } from '../components/ProficiencyIndicator';
 import { GoldHeaderUnderline } from '../components/GoldHeaderUnderline';
 import { CharacterSkillsCards, CharacterTraitPills } from '../TidySidebar';
 import type { TidyCharacterContext } from '../types';
@@ -82,10 +83,7 @@ export function AttributesTab({ ctx }: { ctx: TidyCharacterContext }) {
               <ul className="saving-throws-ability-column unlist use-ability-list">
                 {abilities.map(ability => (
                   <li key={ability.key} className="aux-config">
-                    <span className="proficiency" data-proficiency={ability.saveProficient ? 1 : 0}
-                      title={ability.saveProficient ? 'Proficiente' : 'Sem proficiência'}>
-                      <i className={ability.saveProficient ? 'fas fa-circle' : 'far fa-circle'} />
-                    </span>
+                    <ProficiencyIndicator value={ability.saveProficient ? 1 : 0} name={ability.label} />
                     <button type="button" className="button button-borderless use-ability-roll-button" disabled={!canEdit}
                       data-tidy-sheet-part="ability-save-roller" onClick={() => actions.rollSave(ability.key)}>{ability.label}</button>
                     <button type="button" className="modifier button button-borderless"

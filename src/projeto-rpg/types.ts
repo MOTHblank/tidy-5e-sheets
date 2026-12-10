@@ -193,6 +193,8 @@ export interface TidyCharacterContext {
   canEdit: boolean;
   unlocked: boolean;
   setUnlocked: (next: boolean) => void;
+  /** Navigate to existing host-backed editors without creating duplicate panels. */
+  selectTab?: (tab: TidyTabId) => void;
   theme: TidyTheme;
   setTheme: (next: TidyTheme) => void;
   portraitSrc: string | null;

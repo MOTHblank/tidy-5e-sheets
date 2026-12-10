@@ -15,28 +15,13 @@ import { CharacterSidebarConfiguration, useCharacterSidebarTabs } from './compon
 import { TidyTabs } from './components/TidyTabs';
 import { CharacterFavorites } from './components/CharacterFavorites';
 import { FavoriteAction } from './components/TidyItemTable';
+import { ProficiencyIndicator, proficiencyValue } from './components/ProficiencyIndicator';
+import { SkillConfiguration } from './components/SkillConfiguration';
 import { TidyPersistentTab, tabPanelAttributes } from './components/TidyPersistentTab';
 
 interface TidySidebarProps {
   ctx: TidyCharacterContext;
   expanded: boolean;
-}
-
-function proficiencyIcon(level: 'none' | 'half' | 'proficient' | 'expertise'): {
-  icon: string;
-  label: string;
-  value: number;
-} {
-  switch (level) {
-    case 'expertise':
-      return { icon: 'fas fa-angles-up', label: 'Especialização', value: 2 };
-    case 'proficient':
-      return { icon: 'fas fa-circle', label: 'Proficiente', value: 1 };
-    case 'half':
-      return { icon: 'fas fa-circle-half-stroke', label: 'Meia proficiência', value: 0.5 };
-    default:
-      return { icon: 'far fa-circle', label: 'Sem proficiência', value: 0 };
-  }
 }
 
 function TraitPillList({
@@ -74,7 +59,7 @@ function TraitPillList({
 }
 
 /** SkillsCard and ToolsCard use filigree on Attributes, but not in sidebar tabs. */
-export function CharacterSkillsCards({ ctx, showFiligree = false }: { ctx: TidyCharacterContext; showFiligree?: boolean }) {
+export function CharacterSkillsCards({ ctx, showFiligree = false, visible = true }: { ctx: TidyCharacterContext; showFiligree?: boolean; visible?: boolean }) {
   const [skillsExpanded] = useTidySetting('characterSkillsExpanded');
   const [menusEnabled] = useTidySetting('useContextMenu');
   const store = useTidySettingsStore();
@@ -90,6 +75,7 @@ export function CharacterSkillsCards({ ctx, showFiligree = false }: { ctx: TidyC
   const { sheet, sheetView, canEdit, actions, setDetail, theme } = ctx;
   const { names } = sheetView;
   const { proficiencies } = sheet;
+  const configurable = ctx.canEdit && ctx.unlocked && !!ctx.selectTab && (!!ctx.slots.buildPanel || (ctx.isGm && !!ctx.slots.adjustments));
   const visibleSkills = onlyProficient ? ctx.skills.filter(s => s.proficiency !== 'none') : ctx.skills;
   const skillsContent = <>
     <div className="use-ability-header flexrow">
@@ -111,18 +97,10 @@ export function CharacterSkillsCards({ ctx, showFiligree = false }: { ctx: TidyC
 
               <ul className="skill-list unlist use-ability-list" data-tidy-sheet-part="skills-list">
                 {visibleSkills.map((skill) => {
-                  const prof = proficiencyIcon(skill.proficiency);
                   return (
                     <li key={skill.key} className="skill-list-item aux-config" data-key={skill.key}
                       data-tidy-sheet-part="skill-container" data-tooltip-direction={showFiligree ? undefined : "RIGHT"}>
-                      <span
-                        className="proficiency"
-                        data-proficiency={prof.value}
-                        title={prof.label}
-                        aria-label={prof.label}
-                      >
-                        <i className={prof.icon} />
-                      </span>
+                      <ProficiencyIndicator value={proficiencyValue(skill.proficiency)} name={skill.label} />
                       <button
                         type="button"
                         className="button button-borderless skill-ability font-label-medium color-text-gold-emphasis"
@@ -146,7 +124,7 @@ export function CharacterSkillsCards({ ctx, showFiligree = false }: { ctx: TidyC
                       <button
                         type="button"
                         className="button button-borderless use-ability-roll-button"
-                        data-tidy-sheet-part="skill-roller" data-key={skill.key}
+                        data-tidy-sheet-part="skill-roller" data-action="roll" data-type="skill" data-key={skill.key} data-has-roll-modes=""
                         disabled={!canEdit}
                         aria-label={`Rolar ${skill.label}`}
                         title={`Rolar ${skill.label} (clique direito para ver a conta)`}
@@ -185,9 +163,9 @@ export function CharacterSkillsCards({ ctx, showFiligree = false }: { ctx: TidyC
                         <span className="color-text-lightest font-label-medium">{skill.modifier.sign}</span>
                         <span className="font-data-medium">{skill.modifier.value}</span>
                       </button>
-                      <span className="passive color-text-lighter" title={`Passiva: ${skill.passive}`}>
-                        {skill.passive}
-                      </span>
+                      {configurable ? <SkillConfiguration ctx={ctx} skill={skill} visible={visible} /> : (
+                        <span className="passive color-text-lighter" title={`Passiva: ${skill.passive}`}>{skill.passive}</span>
+                      )}
                       {!menusEnabled && <FavoriteAction active={ctx.favorites.has('skill:' + skill.key)} toggle={() => ctx.toggleFavorite('skill:' + skill.key)} />}
                     </li>
                   );
@@ -201,18 +179,14 @@ export function CharacterSkillsCards({ ctx, showFiligree = false }: { ctx: TidyC
                     <h3 className="font-label-medium"><span>Ferramentas</span></h3>
                     <span className="modifier-label color-text-lightest font-default-medium">Mod.</span>
                   </div>
+                  <SkillConfiguration ctx={ctx} visible={visible} />
                 </div>
                 {proficiencies.tools.length > 0 ? <ul className="tool-list unlist use-ability-list">
                   {proficiencies.tools.map((tool) => (
-                    <li key={tool.id} className="skill-list-item">
-                      <span
-                        className="proficiency"
-                        data-proficiency={tool.level === 'expertise' ? 2 : 1}
-                        title={tool.level === 'expertise' ? 'Especialização' : 'Proficiente'}
-                      >
-                        <i className={tool.level === 'expertise' ? 'fas fa-angles-up' : 'fas fa-circle'} />
-                      </span>
-                      <span className="flex1 font-default-medium">{nameOf(tool.id, names)}</span>
+                    <li key={tool.id} className="aux-config" data-key={tool.id} data-tooltip-direction={showFiligree ? undefined : "RIGHT"}>
+                      <ProficiencyIndicator value={proficiencyValue(tool.level)} name={nameOf(tool.id, names)} />
+                      <span className="use-ability-roll-button" title="O host não disponibiliza rolagem de ferramenta">{nameOf(tool.id, names)}</span>
+                      <span className="modifier color-text-lighter" title="Modificador de ferramenta não disponibilizado pelo host">—</span>
                       <FavoriteAction active={ctx.favorites.has('tool:' + tool.id)} toggle={() => ctx.toggleFavorite('tool:' + tool.id)} />
                     </li>
                   ))}
@@ -331,7 +305,7 @@ export function TidySidebar({ ctx, expanded }: TidySidebarProps) {
       {tabs.map(tab => (
         <TidyPersistentTab key={tab.id} active={selectedTabId === tab.id}>
           <div {...tabPanelAttributes(tab.id, selectedTabId === tab.id, `tidy-tab ${tab.id} sidebar-tab-contents flexcol`)} aria-label={tab.title}>
-            {(tab.id === 'skills' || tab.id === 'skills-and-traits') && <CharacterSkillsCards ctx={ctx} />}
+            {(tab.id === 'skills' || tab.id === 'skills-and-traits') && <CharacterSkillsCards ctx={ctx} visible={expanded && selectedTabId === tab.id} />}
             {(tab.id === 'traits' || tab.id === 'skills-and-traits') && <CharacterTraitPills ctx={ctx} />}
             {tab.id === 'favorites' && <CharacterFavorites ctx={ctx} visible={expanded && selectedTabId === tab.id} />}
           </div>
