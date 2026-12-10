@@ -122,6 +122,7 @@ export interface SessionCharacter {
         revision: number;
         canChange: boolean;
     };
+    spellClassSources?: Readonly<Record<string, string>>;
     resourcesSpent: Readonly<Partial<Record<string, number>>>;
     inspiration: HeldInspirationState | null;
     heroicInspiration?: boolean;
@@ -597,7 +598,13 @@ export interface TidyProgressionSource {
         choiceId?: string;
     }[];
 }
+export interface SpellClassChoice {
+    classId: string;
+    ability: Ability;
+    modes: readonly ('free' | 'slots' | 'ritual')[];
+}
 export interface CharacterSheetView {
+    spellClassChoices?: Readonly<Record<string, readonly SpellClassChoice[]>>;
     sheet: ProjetoRpgDerivedSheet | null;
     names: Record<string, string>;
     details?: Record<string, string>;
@@ -1794,6 +1801,14 @@ export type ProjetoRpgIntent = {
         slot: {
             level: number;
         } | 'pact';
+    };
+} | {
+    kind: 'spell.class_source';
+    data: {
+        characterId: string;
+        spellId: string;
+        classId: string | null;
+        expectedClassId: string | null;
     };
 } | {
     kind: 'spell.prepare_wizard';
