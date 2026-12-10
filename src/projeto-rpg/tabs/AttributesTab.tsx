@@ -1,3 +1,4 @@
+import { useTabPanelAttributes } from '../components/TidyPersistentTab';
 import { useTidyContextMenu } from '../context-menu/FloatingContextMenu';
 import { buildFavoriteContextMenu } from '../context-menu/builders';
 import { PinCard } from '../components/QuadronePrimitives';
@@ -9,6 +10,7 @@ import type { TidyCharacterContext } from '../types';
 
 /** CharacterAttributesTab.svelte / SavingThrowsCard.svelte, upstream f4e01c7daae07fd1c2fd3b0f3bcf578914a75835. */
 export function AttributesTab({ ctx }: { ctx: TidyCharacterContext }) {
+  const panel = useTabPanelAttributes('attributes');
   const { character, sheet, canEdit, actions, setDetail, theme } = ctx;
   const { openMenu } = useTidyContextMenu();
   const { pins, togglePin } = useSheetPins(character.id);
@@ -19,7 +21,7 @@ export function AttributesTab({ ctx }: { ctx: TidyCharacterContext }) {
   });
 
   return (
-    <div className="tidy-tab attributes active" data-tab="attributes">
+    <div {...panel}>
       <div className="tab-content">
         {/* Host-only pins remain available; not part of the native Attributes grid. */}
                   {pins.length > 0 && (
