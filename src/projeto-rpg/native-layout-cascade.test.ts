@@ -255,7 +255,7 @@ describe('native secondary actor saving throws', () => {
     const npc = source('./sheets/TidyNpcSheet.tsx');
     const vehicle = source('./sheets/TidyVehicleSheet.tsx');
     expect(npc).toContain('creature.saves?.[ab] ?? mod');
-    expect(npc).toContain('onSave={canEdit ?');
+    expect(npc).toContain('onSave={canRoll ?');
     expect(vehicle).toContain('save={vehicle.saves?.[ab]}');
     expect(vehicle).toContain('isGm && onRollSave && vehicle.saves?.[ab] !== undefined');
     expect(vehicle).not.toContain('vehicle.abilities?.[ab] ?? 10');
@@ -366,12 +366,29 @@ describe('host-resolved NPC forms', () => {
 describe('NPC form control slot', () => {
   it('keeps authorized form controls reachable from the window even while the block is unavailable', () => {
     const npc = source('./sheets/TidyNpcSheet.tsx');
-    expect(npc).toContain('extraHeaderActions={canEdit && token?.characterId === null && formControls');
+    expect(npc).toContain('{canEdit && token?.characterId === null && formControls &&');
     expect(npc).toContain('<NpcFormControl controls={formControls} pending={resourceBusy} execute={runResourceAction} error={errorBanner}');
     const control = source('./components/NpcFormControl.tsx');
     expect(control).toContain('className="header-control"');
     expect(control).toContain('className="tidy-skill-config"');
     expect(control).toContain('controls.render({ pending, execute })');
     expect(control).toContain('event.stopPropagation(); close();');
+  });
+});
+
+
+describe('contextual NPC roll integration', () => {
+  it('sends typed targets and declarations rather than client-derived modifiers', () => {
+    const npc = source('./sheets/TidyNpcSheet.tsx');
+    expect(npc).toContain('onNpcRoll({ target, mode, visibility: secretRoll');
+    expect(npc).toContain('runResourceAction(() => onNpcRoll');
+    expect(npc).toContain("requestRoll({ kind: 'ability', ability: ab }");
+    expect(npc).toContain("requestRoll({ kind: 'save', ability: ab }");
+    expect(npc).toContain("requestRoll({ kind: 'skill', skill: key }");
+    expect(npc).toContain("requestRoll({ kind: 'initiative' }");
+    expect(npc).toContain('const canRoll = canEdit && !resourceBusy');
+    expect(npc).toContain("onRollAdvantage: () => requestRoll(target, label, base, 'advantage')");
+    expect(source('./components/NpcSkillsCard.tsx')).toContain("onRollWithMode(row.key, 'disadvantage')");
+    expect(source('./components/SecondaryAbilityScore.tsx')).toContain('onContextMenu={onSaveMenu}');
   });
 });
