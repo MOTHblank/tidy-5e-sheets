@@ -8,6 +8,8 @@ import type { TidyTheme } from '../types';
 import { SheetWindow } from './SheetWindow';
 import { SecondaryActorPortrait } from './SecondaryActorPortrait';
 import { extensionEnabled, SafeExtension } from '../components/ExtensionBoundary';
+import { TidyTabs } from '../components/TidyTabs';
+import { useActorTabs } from '../components/useActorTabs';
 import { useTidySettingsStore } from '../settings/store';
 
 export interface TidyFactionSheetProps {
@@ -24,7 +26,6 @@ export interface TidyFactionSheetProps {
   api?: ProjetoRpgTidyApi;
 }
 
-type FactionTabId = 'members' | 'description' | 'relationships' | (string & {});
 
 /**
  * React port of `Tidy5eFactionSheetQuadrone` (`FactionSheet.svelte`).
@@ -46,8 +47,6 @@ function FactionSheetInstance({
   onClose,
   api = tidy5eProjetoRpgApi,
 }: TidyFactionSheetProps) {
-  const [activeTab, setActiveTab] = useState<FactionTabId>('members');
-  const visibleTab = activeTab === 'relationships' && relationshipsPanel == null ? 'members' : activeTab;
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
   const { openMenu } = useTidyContextMenu();
   useTidyTheme({ id: faction.id, documentName: 'Actor', type: 'faction' });
@@ -59,7 +58,11 @@ function FactionSheetInstance({
   const customTabs = api
     .getRegisteredFactionTabs()
     .filter((t) => extensionEnabled(t.id, t.enabled, sheetCtx));
-  const activeCustomTab = customTabs.find((t) => t.id === activeTab);
+  const tabSelection = useActorTabs([
+    { id: 'members', title: `Membros (${faction.members.length})`, iconClass: 'fas fa-users' },
+    { id: 'description', title: 'Descrição', iconClass: 'fas fa-book-open' },
+    { id: 'relationships', title: 'Relações', iconClass: 'fas fa-handshake', available: relationshipsPanel != null },
+  ], customTabs, 'members');
 
   return (
     <SheetWindow
@@ -95,62 +98,17 @@ function FactionSheetInstance({
         </div>
 
         <div className="tabs-row">
-          <nav className="tidy-tabs actor-tabs" role="tablist" aria-label="Seções da facção">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={visibleTab === 'members'}
-              className={`tab-option item${visibleTab === 'members' ? ' active' : ''}`}
-              onClick={() => {
-                setActiveTab('members');
-              }}
-            >
-              <i className="fas fa-users" />
-              <span className="tab-title">Membros ({faction.members.length})</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={visibleTab === 'description'}
-              className={`tab-option item${visibleTab === 'description' ? ' active' : ''}`}
-              onClick={() => {
-                setActiveTab('description');
-              }}
-            >
-              <i className="fas fa-book-open" />
-              <span className="tab-title">Descrição</span>
-            </button>
-            {relationshipsPanel != null && (
-              <button type="button" role="tab" aria-selected={visibleTab === 'relationships'}
-                className={`tab-option item${visibleTab === 'relationships' ? ' active' : ''}`}
-                onClick={() => setActiveTab('relationships')}>
-                <i className="fas fa-handshake" />
-                <span className="tab-title">Relações</span>
-              </button>
-            )}
-            {customTabs.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={activeTab === tab.id}
-                className={`tab-option item${activeTab === tab.id ? ' active' : ''}`}
-                onClick={() => {
-                  setActiveTab(tab.id);
-                }}
-              >
-                {tab.iconClass && <i className={tab.iconClass} />}
-                <span className="tab-title">{tab.title}</span>
-              </button>
-            ))}
-          </nav>
+          <TidyTabs tabs={tabSelection.tabs} selectedTabId={tabSelection.selectedTabId}
+              extraTabs={tabSelection.extraTabs} onTabSelected={tabSelection.selectTab}
+              onExtraTab={tabSelection.onExtraTab} cssClass="actor-tabs"
+              label="Seções da facção" tabContext={sheetCtx} />
         </div>
       </header>
 
       <div className="sheet-body">
         <div className="main-content">
-          <div className="tidy-tab-contents">
-            {visibleTab === 'members' && (
+          <div className={tabSelection.contentsClass} style={tabSelection.contentsStyle}>
+            {tabSelection.isTabActive('members') && (
               <div className="tidy-tab members active" data-tab="members">
                 <div className="tab-content">
                   <section className="tidy-table">
@@ -221,7 +179,7 @@ function FactionSheetInstance({
               </div>
             )}
 
-            {visibleTab === 'description' && (
+            {tabSelection.isTabActive('description') && (
               <div className="tidy-tab description active" data-tab="description">
                 <div className="tab-content">
                   <p className="font-default-longform color-text-default" style={{ whiteSpace: 'pre-wrap' }}>
@@ -233,19 +191,19 @@ function FactionSheetInstance({
               </div>
             )}
 
-            {visibleTab === 'relationships' && relationshipsPanel != null && (
+            {tabSelection.isTabActive('relationships') && relationshipsPanel != null && (
               <div className="tidy-tab relationships active" data-tab="relationships">
                 <div className="tab-content">{relationshipsPanel}</div>
               </div>
             )}
 
-            {activeCustomTab && (
-              <div className="tidy-tab active" data-tab={activeCustomTab.id}>
+            {tabSelection.activeCustomTabs.map(activeCustomTab => (
+              <div key={activeCustomTab.id} className="tidy-tab active" data-tab={activeCustomTab.id} role="tabpanel" aria-label={activeCustomTab.title}>
                 <div className="tab-content">
                   <SafeExtension id={activeCustomTab.id} render={activeCustomTab.render} context={sheetCtx} />
                 </div>
               </div>
-            )}
+            ))}
           </div>
         </div>
       </div>
