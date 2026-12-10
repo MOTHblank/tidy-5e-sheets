@@ -1,0 +1,62 @@
+import type { CharacterSheetView, InventoryLine, TidySpellPresentation } from '../host-api';
+import type { SpellbookRow, SpellbookSection } from '../spellbook';
+
+const ACTIVATIONS = [
+  ['action', 'Ações — Magias'],
+  ['bonus', 'Ações bônus — Magias'],
+  ['reaction', 'Reações — Magias'],
+  ['other', 'Outras magias'],
+] as const;
+type Activation = typeof ACTIVATIONS[number][0];
+
+/** The native spell catalog exposes castingTime text, not Foundry activation
+ * objects. Recognize only the explicit canonical English labels and their
+ * conditional suffixes. Mixed or unknown casting times remain unclassified. */
+export function spellActivation(time?: string): Activation {
+  const value = time?.trim().toLowerCase();
+  if (!value || /\bor\b/.test(value.split(',')[0] ?? '')) return 'other';
+  if (/^bonus action(?:$|,)/.test(value)) return 'bonus';
+  if (/^reaction(?:$|,)/.test(value)) return 'reaction';
+  if (/^action(?:$|,)/.test(value)) return 'action';
+  return 'other';
+}
+
+export function actionInventory(lines: readonly InventoryLine[], details: CharacterSheetView['inventoryDetails'], includeConsumables: boolean): InventoryLine[] {
+  return lines.filter(line => {
+    if (line.use == null && line.scroll?.spell == null && line.charges == null && line.spells == null) return false;
+    const definition = details?.[line.instanceId]?.definition;
+    const consumable = line.scroll != null || (typeof definition === 'object' && definition !== null &&
+      'consumable' in definition && definition.consumable === true);
+    return includeConsumables || !consumable;
+  });
+}
+
+/** Preserve source identity for duplicated class/grant rows and custom
+ * sections. Do not infer damage, duration or effect flags from descriptions. */
+export function actionSpellSections(sections: readonly SpellbookSection[], presentation: Readonly<Record<string, TidySpellPresentation>> | undefined,
+  options: { limitToCantrips: boolean; hasCastableList: boolean; search: string }): SpellbookSection[] {
+  const grouped = new Map<Activation, SpellbookRow[]>();
+  const custom: SpellbookSection[] = [];
+  const query = options.search.trim().toLocaleLowerCase('pt-BR');
+  const matches = (row: SpellbookRow, title: string) => [row.name, row.sourceLabel ?? '', title].some(value => value.toLocaleLowerCase('pt-BR').includes(query));
+  const eligible = (row: SpellbookRow) => !(row.level !== undefined && row.level > 0 &&
+    (options.limitToCantrips || (options.hasCastableList && !row.castable)));
+  for (const section of sections) {
+    const rows = section.rows.filter(eligible);
+    if (section.key.startsWith('custom:')) {
+      const visible = rows.filter(row => matches(row, section.title));
+      if (visible.length) custom.push({ ...section, rows: visible });
+      continue;
+    }
+    for (const row of rows) {
+      const activation = spellActivation(presentation?.[row.id]?.castingTime);
+      const list = grouped.get(activation) ?? [];
+      list.push({ ...row, sourceKey: row.sourceKey ?? section.key, sourceLabel: row.sourceLabel ?? section.title });
+      grouped.set(activation, list);
+    }
+  }
+  return [...ACTIVATIONS.flatMap(([key, title]) => {
+    const rows = (grouped.get(key) ?? []).filter(row => matches(row, title));
+    return rows.length ? [{ key: 'spell:activation:' + key, title, rows }] : [];
+  }), ...custom];
+}

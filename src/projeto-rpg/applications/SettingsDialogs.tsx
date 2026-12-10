@@ -212,6 +212,9 @@ function WorldSettingsInstance({ onClose, preferenceSync, homebrewPanel, bankedI
                 store.set('referenceTooltipCondition', v);
               }}
             />
+            <TidyToggle checked={settings.actionListLimitActionsToCantrips}
+              label="Limitar magias na aba de Ações a truques"
+              onChange={v => { store.set('actionListLimitActionsToCantrips', v); }} />
             <TidyToggle
               checked={settings.actionListIncludeConsumables}
               label="Incluir consumíveis na aba de Ações"

@@ -12,6 +12,8 @@ import { FeatureTables, featureSections } from './FeaturesTab';
 import { InventoryTables, inventorySections } from './InventoryTab';
 import { SpellTables, characterSpellSections } from './SpellbookTab';
 import type { TidyCharacterContext } from '../types';
+import { useTidySetting } from '../settings/store';
+import { actionInventory, actionSpellSections } from '../features/action-list';
 
 const ATTACK_COLUMNS: readonly ItemColumn[] = [
   { key: 'roll', label: 'Acerto', widthRems: 3.125, priority: 3 },
@@ -23,10 +25,11 @@ function attackSections(ctx:TidyCharacterContext,controls:ItemTableControls) {
   return applyCustomSections([{key:'attacks',title:'Ataques',rows:[...ctx.sheet.attacks]}],'attack',controls.customSections.assignments,row=>'attack:'+row.instanceId).map(section=>({...section,rows:sortItems(section.rows.filter(row=>matchesItem(controls.search,row.name,section.title)),controls.sort,row=>row.name)})).filter(section=>section.rows.length);
 }
 function AttackTable({ ctx, controls, section }: { ctx: TidyCharacterContext; controls: ItemTableControls; section: ReturnType<typeof attackSections>[number] }) {
-  const { roller, setDetail, sheet } = ctx;
+  const { roller, setDetail, sheet, canEdit } = ctx;
+  const canRoll = canEdit && roller !== undefined;
   const { rows } = section;
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
-  const rowKeys = controls.actionKeys('attack', resolveRowActions(ATTACK_ROW_ACTIONS, roller !== undefined));
+  const rowKeys = controls.actionKeys('attack', resolveRowActions(ATTACK_ROW_ACTIONS, canRoll));
   const actionWidth = getRowActionWidthRems(rows, () => rowKeys);
   const attackAction = sheet.attackAction;
   return <TidyItemTable sectionKey={section.key} title={<>{section.title}{section.key === 'attacks' && attackAction && attackAction.attacks > 1 ? ' · ' + attackAction.attacks + ' por ação' : ''}</>}
@@ -39,7 +42,7 @@ function AttackTable({ ctx, controls, section }: { ctx: TidyCharacterContext; co
       const context = [!a.proficient ? 'Sem proficiência' : '', a.pact ? 'Arma do pacto' : '', a.mastery?.available ? 'Maestria: ' + humanizeId(a.mastery.property) : '', a.versatileDice ? 'Versátil (' + a.versatileDice + ')' : ''].filter(Boolean).join(' · ');
       const open = expanded.has(a.instanceId);
       return <TidyItemRow key={a.instanceId} id={a.instanceId} kind="weapon" name={a.name} icon="weapon" subtitle={context}
-        onUse={roller ? () => roller.attack(a) : undefined} expanded={open}
+        onUse={canRoll ? () => roller?.attack(a) : undefined} expanded={open}
         onExpand={() => setExpanded(previous => { const next = new Set(previous); if (next.has(a.instanceId)) next.delete(a.instanceId); else next.add(a.instanceId); return next; })}
         summary={<>
           <button type="button" className="button button-borderless" onClick={() => setDetail({ title: 'Ataque: ' + a.name, stat: a.attack, signedTotal: true })}>Acerto {signed(a.attack.total)}</button>
@@ -66,6 +69,13 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
   const panel = useTabPanelAttributes('actions');
   const { character, sheet, view, canEdit, slots } = ctx;
   const controls = useItemTableControls(ctx.character.id, 'actions');
+  const [includeConsumables] = useTidySetting('actionListIncludeConsumables');
+  const [limitToCantrips] = useTidySetting('actionListLimitActionsToCantrips');
+  const items = actionInventory(sheet.inventory, ctx.sheetView.inventoryDetails, includeConsumables);
+  const spellSections = (search: string) => actionSpellSections(
+    characterSpellSections(ctx, {...controls, search: ''}), ctx.sheetView.spellDetails,
+    { limitToCantrips, hasCastableList: sheet.spellcasting.castable !== undefined, search },
+  );
   const [filter, setFilter] = useState<'all' | 'attacks' | 'inventory' | 'spells' | 'features'>('all');
   const [selectedSpellId, setSelectedSpellId] = useState<string | undefined>();
   const inCombat = view.state.combat?.combatants.some(c => view.state.tokens[c.tokenId]?.characterId === character.id) ?? false;
@@ -73,8 +83,8 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
   const currentHp = currentHitPoints(sheet.hpMax.total, character.hp);
   const hasResourceSlots = slots.hitDiceControl !== undefined || slots.resourcesControl !== undefined || slots.heldInspiration !== undefined;
   const attacks = filter === 'all' || filter === 'attacks' ? attackSections(ctx,controls) : [];
-  const inventory = filter === 'all' || filter === 'inventory' ? inventorySections(ctx, controls, sheet.inventory.filter(line => line.use !== undefined || line.scroll?.spell != null || line.charges !== undefined || line.spells !== undefined)) : [];
-  const spells = filter === 'all' || filter === 'spells' ? characterSpellSections(ctx, controls) : [];
+  const inventory = filter === 'all' || filter === 'inventory' ? inventorySections(ctx, controls, items) : [];
+  const spells = filter === 'all' || filter === 'spells' ? spellSections(controls.search) : [];
   const rowCasting = useInlineSpellCasting(ctx, controls, spells);
   const onCastRow = (key: string) => {
     setSelectedSpellId(undefined);
@@ -86,8 +96,8 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
   return <div {...panel}>
     <ItemsActionBar controls={controls} sectionKeys={keys} configSections={[
       ...attackSections(ctx,{...controls,search:''}).map(section=>({key:section.key,label:section.title})),
-      ...inventorySections(ctx, {...controls,search:''}, sheet.inventory.filter(line => line.use !== undefined || line.scroll?.spell != null || line.charges !== undefined || line.spells !== undefined)).map(section => ({key:section.key,label:section.title})),
-      ...characterSpellSections(ctx, {...controls,search:''}).map(section => ({key:section.key,label:section.title})),
+      ...inventorySections(ctx, {...controls,search:''}, items).map(section => ({key:section.key,label:section.title})),
+      ...spellSections('').map(section => ({key:section.key,label:section.title})),
       ...featureSections(ctx, {...controls,search:''}).map(section => ({key:section.key,label:section.title})),
     ]} placeholder="Filtrar ataques e ações…">
       <div className="button-group" role="group" aria-label="Filtrar ações">
@@ -106,7 +116,7 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
         {keys.length === 0 && <div className="empty-state-container empty-state-description">Nenhuma ação encontrada.</div>}
         {controls.orderSections([
           ...attacks.map(section=>({key:section.key,content:<AttackTable ctx={ctx} controls={controls} section={section} />})),
-          ...inventory.map(section => ({key:section.key,content:<InventoryTables ctx={ctx} controls={controls} sections={[section]} />})),
+          ...inventory.map(section => ({key:section.key,content:<InventoryTables ctx={ctx} controls={controls} sections={[section]} showActivityUses />})),
           ...spells.map(section => ({key:section.key,content:<SpellTables ctx={ctx} controls={controls} sections={[section]} castingRowKey={rowCasting.key} onCastRow={onCastRow} />})),
           ...features.map(section => ({key:section.key,content:<FeatureTables ctx={ctx} controls={controls} sections={[section]} />})),
         ]).map(section => <Fragment key={section.key}>{section.content}</Fragment>)}
