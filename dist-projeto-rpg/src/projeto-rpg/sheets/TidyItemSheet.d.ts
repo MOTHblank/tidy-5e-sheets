@@ -1,10 +1,13 @@
 import { type ReactNode } from 'react';
 import { type ProjetoRpgTidyApi } from '../ProjetoRpgTidyApi';
 import type { TidyItemActivity, TidyItemSheetData } from '../host-api';
+import { type TidyItemDefinitionCommit } from './item-definition-save';
 export interface TidyItemSheetProps {
     item: TidyItemSheetData;
     canEdit?: boolean;
     onChange?: (patch: Partial<TidyItemSheetData>) => void;
+    /** Optional authoritative draft/save mode. Takes precedence over onChange. */
+    definitionCommit?: TidyItemDefinitionCommit;
     /** Host-owned instance controls; the definition can remain read-only. */
     instancePanel?: ReactNode;
     /** Native progression controls, separate from editable compendium definitions. */

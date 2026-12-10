@@ -36,6 +36,7 @@ export { TidyNpcSheet, type TidyNpcSheetProps } from './sheets/TidyNpcSheet';
 export type { NpcCombatActions, NpcCombatActionRequest } from './components/NpcStatblockTables';
 export type { NpcFormControls, NpcFormControlRequest } from './components/NpcFormControl';
 export { TidyItemSheet, type TidyItemSheetProps } from './sheets/TidyItemSheet';
+export type { TidyItemDefinitionCommit, TidyItemDefinitionRevision, TidyItemDefinitionSaveRequest, TidyItemDefinitionSaveResult } from './sheets/item-definition-save';
 export { ITEM_SUBTYPE_FIELDS, ItemSubtypeDetails, type ItemDetailFieldSpec, type ItemSubtypeDetailsProps, } from './sheets/item/ItemSubtypeDetails';
 export { TidyContainerSheet, type TidyContainerSheetProps } from './sheets/TidyContainerSheet';
 export { TidyGroupSheet, type TidyGroupSheetProps } from './sheets/TidyGroupSheet';
