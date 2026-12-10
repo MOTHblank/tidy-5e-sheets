@@ -39,7 +39,7 @@ const SUBTYPE_META: Record<TidyItemSubtype, { label: string; icon: string; hasAd
   consumable: { label: 'Consumível', icon: 'fas fa-flask' },
   equipment: { label: 'Equipamento', icon: 'fas fa-vest' },
   facility: { label: 'Instalação (Bastião)', icon: 'fas fa-chess-rook' },
-  feat: { label: 'Talento / Característica', icon: 'fas fa-star' },
+  feat: { label: 'Talento / Característica', icon: 'fas fa-star', hasAdvancement: true },
   loot: { label: 'Tesouro / Saque', icon: 'fas fa-coins' },
   renown: { label: 'Renome', icon: 'fas fa-award' },
   species: { label: 'Espécie', icon: 'fas fa-dna', hasAdvancement: true },
@@ -358,7 +358,7 @@ function ItemSheetInstance({
               <div className="tidy-tab advancement active" data-tab="advancement">
                 <div className="tab-content">
                   {advancementPanel != null && <div className="tidy5e-embedded-panel">{advancementPanel}</div>}
-                  <ItemAdvancementTab entries={item.advancements ?? []} unlocked={unlocked} theme={theme} onChange={onChange} />
+                  <ItemAdvancementTab subtype={item.subtype} entries={item.advancements ?? []} unlocked={unlocked} theme={theme} onChange={onChange} />
                 </div>
               </div>
             )}
