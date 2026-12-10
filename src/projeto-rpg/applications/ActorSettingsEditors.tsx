@@ -1,8 +1,8 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import type { TidyCharacterContext } from '../types';
 import { nameOf } from '../labels';
 import { GoldHeaderUnderline } from '../components/GoldHeaderUnderline';
-import { filterSpellSourceRows, spellSourceRows } from '../settings/spell-sources';
+import { editableSpellSourceChoices, filterSpellSourceRows, spellSourceRows } from '../settings/spell-sources';
 import { useTidySetting } from '../settings/store';
 import { BankedInspirationSourceEditor } from '../components/BankedInspiration';
 
@@ -53,25 +53,41 @@ export function SpecialTraitsEditor({ctx}: {ctx:TidyCharacterContext}) {
 export function SpellSourceAssignmentsEditor({ctx}: {ctx:TidyCharacterContext}) {
   const [search,setSearch]=useState('');
   const [withoutClass,setWithoutClass]=useState(false);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState<string|null>(null);
+  const pending=useRef(false);
+  const choices=ctx.sheetView.spellClassChoices;
+  const save=async(spellId:string,classId:string)=>{
+    if(!ctx.canEdit||choices===undefined||pending.current)return;
+    pending.current=true;setBusy(true);setError(null);
+    try {setError(await ctx.adapter.dispatch({kind:'spell.class_source',data:{characterId:ctx.character.id,spellId,classId:classId||null,expectedClassId:ctx.character.spellClassSources?.[spellId]??null}}));}
+    catch(cause){setError(cause instanceof Error?cause.message:String(cause));}
+    finally{pending.current=false;setBusy(false);}
+  };
   const rows=filterSpellSourceRows(spellSourceRows(ctx.sheet.spellcasting,ctx.sheetView.names),search,withoutClass);
   return <section className="spell-source-item-assignments dialog-content-container flexcol">
     <h2>Fontes das magias</h2>
-    <p className="settings-description">A classe de cada magia é definida pelas escolhas e concessões do motor. Magias concedidas podem não pertencer a nenhuma classe. Altere as escolhas permitidas pelo host abaixo.</p>
+    <p className="settings-description">Selecione a classe preferida entre as fontes válidas de cada magia. Isso não concede magias, altera a preparação ou modifica fontes fixas. A opção automática mantém a seleção do motor.</p>
     <div className="flexrow flexgap-3">
       <div className="search-container flex1"><i className="fas fa-search" aria-hidden="true" /><input type="search" className="search uninput" aria-label="Buscar magias ou fontes" placeholder="Buscar magias ou fontes…" value={search} onChange={e=>setSearch(e.target.value)} /></div>
       <label className="checkbox flexshrink"><input type="checkbox" checked={withoutClass} onChange={e=>setWithoutClass(e.target.checked)} /> Sem classe</label>
     </div>
     <div className="scroll-container flex1">
       <table className="tidy-table">
-        <thead><tr className="tidy-table-header-row theme-dark"><th className="tidy-table-header-cell primary">Magia</th><th className="tidy-table-header-cell">Classe</th><th className="tidy-table-header-cell">Concessões / identificador</th></tr></thead>
+        <thead><tr className="tidy-table-header-row theme-dark"><th className="tidy-table-header-cell primary">Magia</th><th className="tidy-table-header-cell">Classe</th>{choices!==undefined&&<th className="tidy-table-header-cell">Fonte preferida</th>}<th className="tidy-table-header-cell">Concessões / identificador</th></tr></thead>
         <tbody>{rows.map(row=><tr className="tidy-table-row" key={row.id}>
           <td className="tidy-table-cell primary">{row.name}</td>
           <td className="tidy-table-cell">{row.classes.map(c=>c.name).join(', ')||'—'}</td>
+          {choices!==undefined&&<td className="tidy-table-cell">{(editableSpellSourceChoices(row,choices,ctx.character.spellClassSources?.[row.id]).length>0)?<select aria-label={'Fonte preferida: '+row.name} value={ctx.character.spellClassSources?.[row.id]??''} disabled={!ctx.canEdit||busy} onChange={e=>void save(row.id,e.target.value)}>
+            <option value="">Automática</option>{editableSpellSourceChoices(row,choices,ctx.character.spellClassSources?.[row.id]).map(option=><option key={option.id} value={option.id} disabled={option.stale}>{option.name}{option.stale?' (indisponível)':''}</option>)}
+          </select>:<span className="hint">Fonte fixa / indisponível</span>}</td>}
           <td className="tidy-table-cell">{row.grants.length?row.grants.join(', '):'—'} <span className="color-text-lighter">({row.id})</span></td>
         </tr>)}</tbody>
       </table>
       {!rows.length&&<p className="hint">Nenhuma magia corresponde ao filtro.</p>}
     </div>
+    {error&&<p role="alert">{error}</p>}
+    {choices===undefined&&<p className="hint">Este host ainda não permite selecionar a fonte preferida.</p>}
     <HostEditor ctx={ctx} kind="spells" />
   </section>;
 }

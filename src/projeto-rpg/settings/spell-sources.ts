@@ -31,3 +31,14 @@ export function filterSpellSourceRows(rows: readonly SpellSourceRow[], search: s
   const query=search.trim().toLocaleLowerCase('pt-BR');
   return rows.filter(row=>(!withoutClass||!row.classes.length)&&(!query||[row.name,row.id,...row.classes.map(c=>c.name),...row.grants].some(value=>value.toLocaleLowerCase('pt-BR').includes(query))));
 }
+
+/** An older bridge has no choices capability; never guess from the spell list. */
+export function editableSpellSourceChoices(
+  row: SpellSourceRow, choices: import('../host-api').CharacterSheetView['spellClassChoices'],
+  current: string | undefined,
+): { id:string; name:string; stale?:boolean }[] {
+  if (choices === undefined) return [];
+  const allowed = choices[row.id] ?? [];
+  const options = row.classes.filter(c=>allowed.some(option=>option.classId===c.id));
+  return current && !options.some(c=>c.id===current) ? [...options,{id:current,name:current,stale:true}] : [...options];
+}

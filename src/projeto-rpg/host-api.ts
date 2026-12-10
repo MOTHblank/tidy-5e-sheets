@@ -145,6 +145,7 @@ export interface SessionCharacter {
   };
   /** Revisioned wizard preparation, absent for legacy characters/hosts. */
   wizardPreparation?: { spellIds: readonly string[]; revision: number; canChange: boolean };
+  spellClassSources?: Readonly<Record<string,string>>;
   resourcesSpent: Readonly<Partial<Record<string, number>>>;
   inspiration: HeldInspirationState | null;
   heroicInspiration?: boolean;
@@ -433,7 +434,9 @@ export interface TidyProgressionSource {
   parentClassId?: string;
   advancements: readonly { id: string; level: number; title: string; type: string; summary?: string; choiceId?: string }[];
 }
+export interface SpellClassChoice { classId: string; ability: Ability; modes: readonly ('free'|'slots'|'ritual')[] }
 export interface CharacterSheetView {
+  spellClassChoices?: Readonly<Record<string,readonly SpellClassChoice[]>>;
   sheet: ProjetoRpgDerivedSheet | null;
   names: Record<string, string>;
   details?: Record<string, string>;
@@ -1016,6 +1019,7 @@ export type ProjetoRpgIntent =
       data: { target: { characterId: string } | { tokenId: string }; condition: string };
     }
   | { kind: 'spell_slot.spend' | 'spell_slot.restore'; data: { characterId: string; slot: { level: number } | 'pact' } }
+  | { kind: 'spell.class_source'; data: { characterId:string; spellId:string; classId:string|null; expectedClassId:string|null } }
   | { kind: 'spell.prepare_wizard'; data: { characterId: string; expectedRevision: number; spellIds: readonly string[] } }
   | { kind: 'death.set'; data: { characterId: string; deathSaves: DeathSaves } }
   | { kind: 'heroic.set'; data: { characterId: string; value: boolean } }
