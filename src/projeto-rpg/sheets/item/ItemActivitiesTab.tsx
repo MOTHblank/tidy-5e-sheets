@@ -10,6 +10,7 @@ import { buildActivityContextMenu } from '../../context-menu/builders';
 import { useTidySettings } from '../../settings/store';
 import { calculateRowActionWidthRems } from '../../features/row-actions';
 import { activityTypeLabel } from './definition-editing';
+import { activityUsesLabel } from './activity-uses';
 import type { TidyItemActivity, TidyItemSheetData } from '../../host-api';
 import type { TidyTheme } from '../../types';
 
@@ -110,7 +111,8 @@ export function ItemActivitiesTab(props: Props) {
             const rowEditable = editable && entry.type !== 'order';
             const menuItems = buildActivityContextMenu({ canEdit: rowEditable, onUse: use, onEdit: () => edit(entry), onDuplicate: () => mutate(entry, 'duplicate'), onDelete: () => mutate(entry, 'delete') });
             const menu = (event: Parameters<typeof openMenu>[0]) => openMenu(event, menuItems, theme);
-            const data: Record<string, string | undefined> = { time: entry.activation, formulas: entry.damage, uses: undefined };
+            const usage = activityUsesLabel(entry.uses);
+            const data: Record<string, string | undefined> = { time: entry.activation, formulas: entry.damage, uses: usage?.text };
             const rowEditing = editing?.entry?.id === entry.id;
             return <div key={entry.id} className="tidy-table-row-container activity" data-item-id={itemId} data-activity-id={entry.id} data-configurable={rowEditable}>
               <div className="tidy-table-row tidy-table-row-v2" data-tidy-table-row="" data-tidy-sheet-part="activity-table-row" data-context-menu="activities" onContextMenu={menu}>
@@ -122,7 +124,7 @@ export function ItemActivitiesTab(props: Props) {
                 </button>
                 <div className="tidy-table-cell primary item-label text-cell"><span className="item-name"><span className="cell-text"><span className="cell-name">{entry.name}</span><span className="cell-context">{activityTypeLabel(entry.type)}</span></span></span></div>
                 {columns.map(column => <div key={column.key} className={'tidy-table-cell' + (column.key === 'uses' ? ' inline-uses' : '')} data-tidy-column-key={column.key} style={widthStyle(column.widthRems)}>
-                  <span className={data[column.key] ? 'truncate' : 'color-text-disabled'} title={data[column.key]}>{data[column.key] || '—'}</span>
+                  <span className={data[column.key] ? 'truncate' : 'color-text-disabled'} title={column.key === 'uses' ? usage?.title : data[column.key]}>{data[column.key] || '—'}</span>
                 </div>)}
                 {actionWidth > 0 && <div className="tidy-table-cell tidy-table-actions" data-tidy-column-key="row-actions" style={widthStyle(actionWidth)}>
                   {rowEditable && <>
@@ -134,7 +136,8 @@ export function ItemActivitiesTab(props: Props) {
                 </div>}
               </div>
               {/* Preserve supplied information even when the matching column is hidden. */}
-              {(entry.description || entry.save || (entry.activation && !columns.some(col => col.key === 'time')) || (entry.damage && !columns.some(col => col.key === 'formulas'))) && <div className="editor-rendered-content" data-tidy-sheet-part="activity-details">
+              {(entry.description || entry.save || (usage && !columns.some(col => col.key === 'uses')) || (entry.activation && !columns.some(col => col.key === 'time')) || (entry.damage && !columns.some(col => col.key === 'formulas'))) && <div className="editor-rendered-content" data-tidy-sheet-part="activity-details">
+                {usage && !columns.some(col => col.key === 'uses') && <span title={usage.title}>Usos: {usage.text} · </span>}
                 {entry.activation && !columns.some(col => col.key === 'time') && <span>Tempo: {entry.activation} · </span>}
                 {entry.damage && !columns.some(col => col.key === 'formulas') && <span>Fórmula: {entry.damage} · </span>}
                 {entry.save && <span>Salvaguarda: {entry.save}</span>}

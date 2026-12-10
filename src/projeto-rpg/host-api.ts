@@ -530,6 +530,14 @@ export type TidyItemSubtype =
   | 'tool'
   | 'weapon';
 
+export interface TidyActivityUses {
+  available: number;
+  max: number;
+  /** Shared item pool, not independent uses of this activity. */
+  scope: 'item' | 'activity';
+  recovery?: string;
+}
+
 export interface TidyItemActivity {
   id: string;
   name: string;
@@ -538,6 +546,8 @@ export interface TidyItemActivity {
   damage?: string;
   save?: string;
   description?: string;
+  /** Read-only authoritative usage snapshot supplied by the host. */
+  uses?: TidyActivityUses;
 }
 
 export interface TidyItemAdvancement {
