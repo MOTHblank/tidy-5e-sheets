@@ -149,3 +149,19 @@ describe('native character sidebar navigation', () => {
     expect(sidebar).toContain("useTidySetting('characterSkillsExpanded')");
   });
 });
+
+
+describe('native sidebar favorites', () => {
+  it('resolves live favorites in stored order with native row classes', () => {
+    const favorites = source('./components/CharacterFavorites.tsx');
+    expect(favorites).toContain("liveSheetPins(ctx, 'actions', '')");
+    expect(favorites).toContain('[...ctx.favorites].flatMap');
+    expect(favorites).toContain('data-tidy-sheet-part="favorite-entry"');
+    expect(favorites).toContain('button button-borderless favorite-button');
+    expect(favorites).toContain('spellSlotIntent(character.id, pool, change, canEdit)');
+    expect(favorites).toContain('ctx.roller?.attack(attack)');
+    expect(favorites).toContain('actions.rollSkill(skill.key)');
+    expect(favorites).toContain('actions.toggleCondition(condition, active)');
+    expect(favorites).toContain('visible && inspecting !== null');
+  });
+});

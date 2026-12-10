@@ -1,0 +1,189 @@
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import type { TidyCharacterContext } from '../types';
+import { liveSheetPins } from './SheetPins';
+import { GameIcon } from './GameIcon';
+import { FieldToggle } from './FieldToggle';
+import { SpellSlotTracker } from './SpellSlotTracker';
+import { spellSlotPools, spellSlotIntent, type SpellSlotPool } from '../spell-slots';
+import { CONDITION_LABEL, TABLE_CONDITIONS, nameOf } from '../labels';
+import { useTidyContextMenu } from '../context-menu/FloatingContextMenu';
+import { buildFavoriteContextMenu } from '../context-menu/builders';
+import { InlineSpellCasting } from './InlineSpellCasting';
+import { useTidySetting } from '../settings/store';
+import { FavoriteAction } from './TidyItemTable';
+
+interface FavoriteRow {
+  id: string;
+  type: string;
+  name: string;
+  icon: string;
+  image?: string;
+  subtitle?: string;
+  use?: () => void;
+  inspect?: () => void;
+  primary?: ReactNode;
+  secondary?: ReactNode;
+  disabledEffect?: boolean;
+  after?: ReactNode;
+}
+
+function FavoriteRollButton({ row }: { row: FavoriteRow }) {
+  const action = row.use ?? row.inspect;
+  const classes = 'button button-borderless favorite-button' + (row.type === 'effect' ? ' favorite-effect' : '');
+  const contents = <>
+    <span className={row.type === 'effect' ? 'effect-use-icon' : 'tidy-table-row-use-button item-use-button'}>
+      {row.image ? <img src={row.image} alt="" className="item-image" /> : <GameIcon name={row.icon} className="item-image" />}
+      {action && row.type !== 'effect' && <span className="roll-prompt"><i className={row.use ? 'fa fa-dice-d20' : 'fas fa-book-open'} aria-hidden="true" /></span>}
+    </span>
+    <span className="item-name-container">
+      <span className="item-name stacked">
+        <span className="title">{row.name}</span>
+        <span className={`subtitle flexrow color-text-lighter font-default-small${row.subtitle ? '' : ' hidden'}`}>{row.subtitle}</span>
+      </span>
+    </span>
+  </>;
+  return action ? <button type="button" className={classes} onClick={action}
+    aria-label={(row.use ? 'Usar ' : 'Ver ') + row.name} title={[row.name, row.subtitle].filter(Boolean).join(' · ')}>{contents}</button>
+    : <div className={classes + ' view-only'} title={[row.name, row.subtitle].filter(Boolean).join(' · ')}>{contents}</div>;
+}
+
+function Modifier({ total }: { total: number }) {
+  return <span className="modifier"><span className="sign font-label-medium color-text-lighter">{total < 0 ? '-' : '+'}</span>
+    <span className="value font-data-medium color-text-default">{Math.abs(total)}</span></span>;
+}
+
+/** Native SidebarTabFavorites/FavoriteRollButton layout. Resolve persisted
+ * identifiers against the current authorized sheet, never cached rules data. */
+export function CharacterFavorites({ ctx, visible }: { ctx: TidyCharacterContext; visible: boolean }) {
+  const { sheet, sheetView, character, canEdit, slots, actions } = ctx;
+  const { openMenu, closeMenu } = useTidyContextMenu();
+  const [menusEnabled] = useTidySetting('useContextMenu');
+  useEffect(() => {
+    if (!visible) return;
+    return closeMenu;
+  }, [visible, closeMenu]);
+  const [opened, setOpened] = useState<string | null>(null);
+  const [inspecting, setInspecting] = useState<string | null>(null);
+  const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
+  const pending = useRef(new Set<string>());
+  // Close host forms and portals when the sidebar or its tab is hidden.
+  if (!visible && (opened !== null || inspecting !== null)) {
+    setOpened(null);
+    setInspecting(null);
+  }
+  const toggleOpen = (id: string) => setOpened(previous => previous === id ? null : id);
+  const changeSlot = async (pool: SpellSlotPool, change: 'spend' | 'restore') => {
+    const intent = spellSlotIntent(character.id, pool, change, canEdit);
+    if (!visible || !intent || pending.current.has(pool.key)) return;
+    pending.current.add(pool.key);
+    setBusy(previous => new Set([...previous, pool.key]));
+    try {
+      const error = await ctx.adapter.dispatch(intent);
+      if (error) ctx.setErrorBanner(error);
+    } catch (error) {
+      ctx.setErrorBanner(error instanceof Error ? error.message : String(error));
+    } finally {
+      pending.current.delete(pool.key);
+      setBusy(previous => { const next = new Set(previous); next.delete(pool.key); return next; });
+    }
+  };
+  const rows = new Map<string, FavoriteRow>();
+  for (const pin of liveSheetPins(ctx, 'actions', '')) {
+    const id = pin.id.slice(pin.kind.length + 1);
+    const row: FavoriteRow = { id: pin.id, type: pin.kind, name: pin.name, icon: pin.icon, subtitle: pin.subtitle, image: pin.image };
+    if (pin.kind === 'attack') {
+      const attack = sheet.attacks.find(entry => entry.instanceId === id);
+      if (!attack) continue;
+      row.type = 'activity';
+      row.subtitle = 'Ataque';
+      row.use = canEdit && ctx.roller ? () => ctx.roller?.attack(attack) : undefined;
+      row.inspect = () => ctx.setDetail({ title: attack.name, stat: attack.attack, signedTotal: true });
+      row.primary = <Modifier total={attack.attack.total} />;
+      row.secondary = <span className="range">{attack.range ? attack.range.normal + '/' + attack.range.long : attack.reach}<span className="units">ft</span></span>;
+    } else if (pin.kind === 'item') {
+      const line = sheet.inventory.find(entry => entry.instanceId === id);
+      if (!line) continue;
+      row.type = line.kind ?? 'generic';
+      row.primary = <><span className="sign font-default-medium color-text-lightest">×</span><span className="value">{line.quantity}</span></>;
+      row.inspect = slots.inventoryItemSheet ? () => setInspecting(id) : undefined;
+      const use = canEdit && line.use != null && slots.itemUseForm;
+      const charges = canEdit && (line.charges != null || line.spells != null) && slots.itemChargesControl;
+      row.use = canEdit && line.scroll?.spell != null ? () => { void actions.readItem(id); } :
+        use || charges ? () => toggleOpen(pin.id) : undefined;
+      if (visible && opened === pin.id && (use || charges)) row.after = <div className="tidy5e-embedded-panel">
+        <button type="button" className="button button-borderless button-icon-only" aria-label="Fechar uso de item" onClick={() => setOpened(null)}><i className="fas fa-times" /></button>
+        {charges && slots.itemChargesControl?.({ ctx, line })}
+        {use && slots.itemUseForm?.({ ctx, line, onDone: () => setOpened(null) })}
+      </div>;
+    } else if (pin.kind === 'feature') {
+      const feature = sheet.features.find(entry => 'feature:' + entry.source.id + ':' + entry.feature.id === pin.id);
+      if (!feature) continue;
+      row.inspect = () => ctx.setDetail({ title: feature.feature.name, text: feature.feature.description });
+    } else {
+      const castable = sheet.spellcasting.castable?.some(spell => spell.spellId === id);
+      const canCast = canEdit && castable && sheet.spellcasting.canCast !== false && !!slots.castSpellForm;
+      row.use = canCast ? () => toggleOpen(pin.id) : undefined;
+      row.inspect = () => ctx.setDetail({ title: pin.name, text: sheetView.details?.[id] ?? 'Descrição não disponibilizada pelo Host.' });
+      if (visible && opened === pin.id && canCast) row.after = <InlineSpellCasting spellName={pin.name} onClose={() => setOpened(null)}>
+        {slots.castSpellForm?.({ ctx, spellId: id })}
+      </InlineSpellCasting>;
+    }
+    rows.set(row.id, row);
+  }
+  for (const skill of ctx.skills) {
+    const id = 'skill:' + skill.key;
+    rows.set(id, { id, type: 'skill', name: skill.label, icon: 'feature', subtitle: skill.abilityAbbr,
+      use: canEdit ? () => actions.rollSkill(skill.key) : undefined,
+      inspect: () => ctx.setDetail({ title: skill.label, stat: skill.stat, signedTotal: true }),
+      primary: <Modifier total={skill.stat.total} />, secondary: <span className="passive">({skill.passive})</span> });
+  }
+  for (const tool of sheet.proficiencies.tools) {
+    const id = 'tool:' + tool.id;
+    rows.set(id, { id, type: 'tool', name: nameOf(tool.id, sheetView.names), icon: 'tool',
+      subtitle: tool.level === 'expertise' ? 'Especialização' : 'Proficiente' });
+  }
+  for (const condition of TABLE_CONDITIONS) {
+    const id = 'condition:' + condition;
+    const active = character.conditions.active.some(entry => entry.condition === condition);
+    rows.set(id, { id, type: 'effect', name: CONDITION_LABEL[condition], icon: condition,
+      subtitle: 'Condição', disabledEffect: !active,
+      primary: <FieldToggle checked={active} disabled={!canEdit} label={CONDITION_LABEL[condition]}
+        onChange={() => { if (canEdit && visible) void actions.toggleCondition(condition, active); }} /> });
+  }
+  for (const pool of spellSlotPools(sheet.spellcasting, character.spellSlotsSpent)) {
+    const id = 'slot:' + pool.key;
+    rows.set(id, { id, type: 'slot', name: pool.slot === 'pact' ? 'Magia de Pacto' : pool.level + 'º círculo',
+      icon: 'spell', subtitle: pool.slot === 'pact' ? pool.level + 'º círculo' : 'Espaços compartilhados',
+      primary: <SpellSlotTracker pool={pool} canEdit={canEdit && visible} busy={busy.has(pool.key)}
+        onChange={change => { void changeSlot(pool, change); }} /> });
+  }
+  const favorites = [...ctx.favorites].flatMap(id => { const row = rows.get(id); return row ? [row] : []; });
+  const inspectLine = visible && inspecting !== null && ctx.favorites.has('item:' + inspecting)
+    ? sheet.inventory.find(line => line.instanceId === inspecting) : undefined;
+  return <>
+    <div className="favorites list">
+      {favorites.length === 0 && <div className="empty-state-container empty-state-description">Fixe itens, ataques, magias, perícias, ferramentas, condições ou espaços de magia nos favoritos.</div>}
+      {favorites.map(row => {
+        const menu = (event: Parameters<typeof openMenu>[0]) => openMenu(event, [
+          ...buildFavoriteContextMenu({ onUse: row.use, onRemoveFavorite: () => ctx.toggleFavorite(row.id) }),
+          ...(row.inspect ? [{ id: 'inspect-favorite', label: 'Ver detalhes', icon: 'fas fa-book-open', group: 'info', onSelect: row.inspect }] : []),
+        ], ctx.theme);
+        return <Fragment key={row.id}>
+          <div className={`list-entry favorite${row.disabledEffect ? ' effect-disabled' : ''}`}
+            data-favorite-id={row.id} data-favorite-type={row.type} data-tidy-sheet-part="favorite-entry"
+            onContextMenu={menu}>
+            <FavoriteRollButton row={row} />
+            {(row.primary || row.secondary) && <div className="favorite-context stacked">
+              {row.primary && <span className="primary">{row.primary}</span>}
+              {row.secondary && <span className="secondary font-default-medium">{row.secondary}</span>}
+            </div>}
+            {menusEnabled ? <button type="button" className="button button-borderless button-icon-only" title="Opções" aria-label={'Opções de ' + row.name}
+              onClick={menu}><i className="fas fa-ellipsis-vertical" aria-hidden="true" /></button> : <FavoriteAction active toggle={() => ctx.toggleFavorite(row.id)} /> }
+          </div>
+          {row.after}
+        </Fragment>;
+      })}
+    </div>
+    {inspectLine && slots.inventoryItemSheet?.({ ctx, line: inspectLine, onClose: () => setInspecting(null) })}
+  </>;
+}

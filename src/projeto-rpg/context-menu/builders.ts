@@ -149,6 +149,8 @@ export function buildSkillRollContextMenu(params: {
   onRollAdvantage?: () => void;
   onRollDisadvantage?: () => void;
   onInspect?: () => void;
+  isFavorite?: boolean;
+  onToggleFavorite?: () => void;
 }): ContextMenuItem[] {
   const items: ContextMenuItem[] = [
     {
@@ -189,6 +191,7 @@ export function buildSkillRollContextMenu(params: {
       onSelect: params.onInspect,
     });
   }
+  if (params.onToggleFavorite) items.push({ id: 'favorite', label: params.isFavorite ? 'Remover dos Favoritos' : 'Fixar nos Favoritos', icon: params.isFavorite ? 'fas fa-star' : 'far fa-star', group: 'organize', onSelect: params.onToggleFavorite });
   return items;
 }
 
