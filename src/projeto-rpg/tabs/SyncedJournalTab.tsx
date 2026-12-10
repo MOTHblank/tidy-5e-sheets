@@ -1,5 +1,11 @@
-import { useTabPanelAttributes } from '../components/TidyPersistentTab';
+import { useTabPanelAttributes, useTabPanelActive } from '../components/TidyPersistentTab';
 import { useEffect, useRef, useState } from 'react';
+import { DescriptionControls } from '../components/DescriptionControls';
+import { GoldHeaderUnderline } from '../components/GoldHeaderUnderline';
+import { useTidyContextMenu } from '../context-menu/FloatingContextMenu';
+import { useTidySetting } from '../settings/store';
+import { buildJournalContextMenu } from '../context-menu/builders';
+import { journalSelection } from '../features/journal-selection';
 import { SearchActionBar } from '../components/QuadronePrimitives';
 import type { CharacterJournalEntry, JournalDraft } from '../host-api';
 import type { TidyCharacterContext } from '../types';
@@ -56,6 +62,9 @@ function blank(): EditDraft {
 export function SyncedJournalTab({ ctx }: { ctx: TidyCharacterContext }) {
   const panel = useTabPanelAttributes('journal');
   const { character, adapter, canEdit } = ctx;
+  const panelActive = useTabPanelActive();
+  const { openMenu } = useTidyContextMenu();
+  const [menusEnabled] = useTidySetting('useContextMenu');
   const scope = { campaignId: ctx.view.state.campaign.id, playerId: ctx.view.info.playerId };
   const key = scopedStorageKey('vtt:tidy5e:journal-draft', scope, character.id);
   const legacyKey = scopedStorageKey('vtt:tidy5e:journal', scope, character.id);
@@ -69,7 +78,12 @@ export function SyncedJournalTab({ ctx }: { ctx: TidyCharacterContext }) {
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
   const filtered = entries.filter((entry) => (entry.title + '\n' + entry.content).toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
-  const active = entries.find((entry) => entry.id === selectedId) ?? filtered[0];
+  const { active, previous, next } = journalSelection(filtered, selectedId);
+  const canNavigate = panelActive && !busy && (!canEdit || draft === null);
+  const create = () => { if (canEdit && canNavigate && entries.length < MAX_ENTRIES) { setDraft(blank()); setError(null); } };
+  const select = (id: string) => { if (canNavigate && filtered.some(entry => entry.id === id)) { setSelectedId(id); setError(null); } };
+  const edit = (entry: CharacterJournalEntry) => { if (canEdit && canNavigate) { setDraft({ id: entry.id, revision: entry.revision, entry: fields(entry) }); setError(null); } };
+  const remove = (entry: CharacterJournalEntry) => { if (canEdit && canNavigate && window.confirm('Excluir esta anotação do Host?')) void run(() => adapter.removeJournalEntry(character.id, entry.id, entry.revision), () => setSelectedId(null)); };
   const current = draft?.id ? entries.find((entry) => entry.id === draft.id) : undefined;
   const conflict = draft !== null && draft.id !== null && current?.revision !== draft.revision;
 
@@ -82,7 +96,7 @@ export function SyncedJournalTab({ ctx }: { ctx: TidyCharacterContext }) {
   }, [canEdit, draft, key]);
 
   async function run(operation: () => Promise<string | null>, applied: () => void) {
-    if (!canEdit || pending.current) return;
+    if (!canEdit || !panelActive || pending.current) return;
     pending.current = true;
     setBusy(true);
     setError(null);
@@ -95,12 +109,12 @@ export function SyncedJournalTab({ ctx }: { ctx: TidyCharacterContext }) {
   }
 
   function update(entry: Partial<JournalDraft>) {
-    if (!canEdit || pending.current) return;
+    if (!canEdit || !panelActive || pending.current) return;
     setDraft((prev) => prev ? { ...prev, entry: { ...prev.entry, ...entry } } : prev);
   }
 
   function save() {
-    if (!draft || conflict || pending.current) return;
+    if (!canEdit || !panelActive || !draft || conflict || pending.current) return;
     const entry = { ...draft.entry, title: draft.entry.title.trim() };
     if (!entry.title || !isDraft(entry)) { setError('Informe um título válido e respeite os limites de texto.'); return; }
     if (draft.id === null && entries.length >= MAX_ENTRIES) { setError('Limite de anotações atingido.'); return; }
@@ -114,7 +128,7 @@ export function SyncedJournalTab({ ctx }: { ctx: TidyCharacterContext }) {
   }
 
   function importLocal() {
-    if (!canEdit || draft || pending.current || entries.length >= MAX_ENTRIES) return;
+    if (!canEdit || !panelActive || draft || pending.current || entries.length >= MAX_ENTRIES) return;
     const note = legacy.find((entry) => entry.id === legacyId);
     if (!note) return;
     if (note.title.length > MAX_TITLE || note.content.length > MAX_CONTENT) {
@@ -126,11 +140,11 @@ export function SyncedJournalTab({ ctx }: { ctx: TidyCharacterContext }) {
     setLegacyId('');
   }
 
-  return <div {...panel}>
+  return <div {...panel}><div className="flexcol flex1" style={{ minWidth: 0, minHeight: 0 }}>
     <SearchActionBar value={search} placeholder="Buscar no diário…" onChange={setSearch} trailing={canEdit ?
       <button type="button" className="button button-primary button-small" disabled={busy || draft !== null || entries.length >= MAX_ENTRIES}
-        onClick={() => { setDraft(blank()); setError(null); }}>Nova anotação</button> : null} />
-    <div className="tab-content flexcol" style={{ gap: '0.6rem', minHeight: 0 }}>
+        onClick={create}>Nova anotação</button> : null} />
+    <div className="flexcol" style={{ gap: '0.6rem', minHeight: 0 }}>
       <p className="color-text-lighter">Privada: dono e mestre. Compartilhada: leitura por todos na mesa. {canEdit && `${entries.length}/${MAX_ENTRIES} entradas.`}</p>
       {canEdit && legacy.length > 0 && <div className="flexrow" style={{ gap: '0.35rem' }}>
         <select aria-label="Anotação local" value={legacyId} disabled={busy || draft !== null} onChange={(e) => setLegacyId(e.target.value)}>
@@ -141,17 +155,30 @@ export function SyncedJournalTab({ ctx }: { ctx: TidyCharacterContext }) {
         <button type="button" disabled={busy || draft !== null} onClick={() => setLegacy(localNotes(legacyKey))}>Atualizar lista local</button>
       </div>}
       {error && <p role="alert" className="color-text-warning">{error}</p>}
-      <div className="flexrow" style={{ gap: '0.75rem', minHeight: 0, alignItems: 'flex-start' }}>
-        <section className="tidy-table" style={{ width: '14rem', flexShrink: 0, overflowY: 'auto' }} aria-label="Entradas do diário">
-          <header className="tidy-table-header-row"><h3>Entradas</h3></header>
-          {filtered.length === 0 && <p className="color-text-lighter">Nenhuma anotação.</p>}
-          {filtered.map((entry) => <div key={entry.id} className="tidy-table-row">
-            <button type="button" className="unbutton flex1" disabled={busy || draft !== null} onClick={() => { setSelectedId(entry.id); setError(null); }} aria-pressed={active?.id === entry.id && !draft}>
-              <i className={entry.visibility === 'shared' ? 'fas fa-users' : 'fas fa-lock'} /> {entry.title}
-            </button>
-          </div>)}
-        </section>
-        <section className="flexcol flex1" style={{ gap: '0.5rem', minWidth: 0 }}>
+      <div className="tab-content" style={{ minHeight: 0 }}>
+        {entries.length === 0 && !draft && canEdit ? <div className="journal-empty empty-state-container">
+          <button type="button" className="button button-tertiary" disabled={!canNavigate} onClick={create}><i className="fas fa-plus" aria-hidden="true" /> Nova anotação</button>
+        </div> : <>
+        <div className="journal-entry-selector">
+          <nav className="tidy-vertical-tab-strip" aria-label="Entradas do diário">
+            <ol className="tidy-vertical-tabs flexcol include-numbers">
+              {filtered.map(entry => <li key={entry.id} className={'vertical-tab' + (active?.id === entry.id && !draft ? ' selected' : '')} data-tidy-journal-id={entry.id}
+                onContextMenu={menusEnabled && canNavigate ? event => openMenu(event, buildJournalContextMenu({ canEdit,
+                  onOpen: () => select(entry.id), onEdit: () => edit(entry), onDelete: () => remove(entry) }), ctx.theme) : undefined}>
+                <button type="button" className="unbutton" disabled={!canNavigate} aria-current={active?.id === entry.id && !draft ? 'page' : undefined} onClick={() => select(entry.id)}>
+                  <i className={entry.visibility === 'shared' ? 'fas fa-users' : 'fas fa-lock'} aria-hidden="true" /> {entry.title}
+                </button>
+              </li>)}
+            </ol>
+          </nav>
+          {!filtered.length && <p className="color-text-lighter">Nenhuma anotação corresponde à busca.</p>}
+          <div className="action-buttons">
+            <button type="button" className="button button-icon-only" aria-label="Página anterior" disabled={!canNavigate || !previous} onClick={() => { if (previous) select(previous.id); }}><i className="fas fa-chevron-left" aria-hidden="true" /></button>
+            {canEdit && <button type="button" className="button add" disabled={!canNavigate || entries.length >= MAX_ENTRIES} onClick={create}><i className="fas fa-file-circle-plus" aria-hidden="true" /> Nova</button>}
+            <button type="button" className="button button-icon-only" aria-label="Próxima página" disabled={!canNavigate || !next} onClick={() => { if (next) select(next.id); }}><i className="fas fa-chevron-right" aria-hidden="true" /></button>
+          </div>
+        </div>
+        <section className="journal-entry-viewer" aria-label="Leitor do diário" data-prop={active ? 'journal.' + active.id + '.content' : undefined}>
           {draft && canEdit ? <>
             {conflict && <div role="alert" className="flexcol">
               <p>A anotação foi alterada ou removida em outra ficha. Revise a versão atual ou salve o rascunho como uma nova anotação privada.</p>
@@ -172,18 +199,16 @@ export function SyncedJournalTab({ ctx }: { ctx: TidyCharacterContext }) {
               </div>
             </form>
           </> : active ? <>
-            <h3>{active.title}</h3>
+            <div className="title-container"><h2 className="title flexrow"><span className="flex1">{active.title}</span>
+              <DescriptionControls label={active.title} value={active.content} theme={ctx.theme} active={panelActive} onError={setError}
+                onEdit={canEdit && canNavigate ? () => edit(active) : undefined} />
+            </h2><GoldHeaderUnderline /></div>
             <span className="color-text-lighter">{active.visibility === 'shared' ? 'Compartilhada' : 'Privada'} · {new Date(active.updatedAt).toLocaleString('pt-BR')}</span>
-            <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{active.content || '—'}</p>
-            {canEdit && <div className="flexrow">
-              <button type="button" disabled={busy} onClick={() => { setDraft({ id: active.id, revision: active.revision, entry: fields(active) }); setError(null); }}>Editar</button>
-              <button type="button" disabled={busy} onClick={() => {
-                if (window.confirm('Excluir esta anotação do Host?')) void run(() => adapter.removeJournalEntry(character.id, active.id, active.revision), () => setSelectedId(null));
-              }}>Excluir</button>
-            </div>}
+            <div className="editor"><div className="user-select-text" data-target={'journal.' + active.id + '.content'} style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{active.content || '—'}</div></div>
+            {canEdit && <button type="button" className="button button-secondary" disabled={!canNavigate} onClick={() => remove(active)}>Excluir</button>}
           </> : <p>Selecione ou crie uma anotação.</p>}
-        </section>
+        </section></>}
       </div>
     </div>
-  </div>;
+  </div></div>;
 }

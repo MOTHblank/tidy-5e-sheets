@@ -1,6 +1,7 @@
-import { useTabPanelAttributes } from '../components/TidyPersistentTab';
+import { useTabPanelAttributes, useTabPanelActive } from '../components/TidyPersistentTab';
 import { useId, useState } from 'react';
 import { biographyLimit } from '../biography';
+import { DescriptionControls } from '../components/DescriptionControls';
 import { GoldHeaderUnderline } from '../components/GoldHeaderUnderline';
 import type { TidyBiographyStub, TidyCharacterContext } from '../types';
 
@@ -41,7 +42,12 @@ export function BiographyTab({ ctx }: { ctx: TidyCharacterContext }) {
   const panel = useTabPanelAttributes('biography');
   const { bioStub, setBioStubField, unlocked, setUnlocked, canEdit, biographyEditor: editor } = ctx;
   const idPrefix = useId();
-  const editing = unlocked && canEdit && !editor?.busy;
+  const panelActive = useTabPanelActive();
+  const editing = panelActive && unlocked && canEdit && !editor?.busy;
+  const [field, setField] = useState<keyof TidyBiographyStub | null>(null);
+  if (field !== null && (!panelActive || !unlocked || !canEdit)) setField(null);
+  const currentField = field !== null && panelActive && unlocked && canEdit ? [...DESCRIPTION_ENTRIES, ...PERSONALITY_ENTRIES].find(entry => entry.field === field) : undefined;
+  const [copyError, setCopyError] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const hasDescriptions = DESCRIPTION_ENTRIES.some(({ field }) => bioStub[field] !== '');
   const hasPersonalityEntries = PERSONALITY_ENTRIES.some(({ field }) => bioStub[field] !== '');
@@ -77,28 +83,14 @@ export function BiographyTab({ ctx }: { ctx: TidyCharacterContext }) {
               <span className="flex1">{entry.label}</span>
               {value !== '' && <i className={`fas fa-angle-right fa-fw expand-indicator${isExpanded ? ' expanded' : ''}`} />}
             </button>
+            <DescriptionControls label={entry.label} value={value} theme={ctx.theme} active={panelActive} onError={setCopyError}
+              onEdit={canEdit && !editor?.busy ? () => { setUnlocked(true); setField(entry.field); } : undefined} />
           </h3>
           <GoldHeaderUnderline />
         </div>
         {isExpanded && (
           <div className="editor">
-            {editing ? (
-              <textarea
-                rows={3}
-                aria-label={entry.label}
-                maxLength={biographyLimit(entry.field)}
-                className="flex1"
-                placeholder={`Escrever ${entry.label.toLowerCase()}…`}
-                value={value}
-                onChange={(e) => {
-                  setBioStubField(entry.field, e.target.value);
-                }}
-              />
-            ) : (
-              <div data-target={entry.field} className="user-select-text" style={{ whiteSpace: 'pre-wrap' }}>
-                {value}
-              </div>
-            )}
+            <div data-target={entry.field} className="user-select-text" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{value}</div>
           </div>
         )}
       </article>
@@ -124,6 +116,13 @@ export function BiographyTab({ ctx }: { ctx: TidyCharacterContext }) {
           </div>
         ) : canEdit ? <div className="tidy5e-stub-banner">Host anterior: alterações ficam apenas neste navegador.</div> : <p className="color-text-lighter">Biografia privada indisponível.</p>}
 
+        {copyError && <p role="alert">{copyError}</p>}
+        {currentField ? <article className="flexible-editor-container singleton">
+          <label htmlFor={idPrefix + '-long'}>{currentField.label}</label>
+          <textarea id={idPrefix + '-long'} rows={12} maxLength={biographyLimit(currentField.field)} disabled={!editing}
+            value={bioStub[currentField.field]} onChange={event => { if (editing) setBioStubField(currentField.field, event.target.value); }} />
+          <button type="button" className="button button-secondary" disabled={editor?.busy} onClick={() => setField(null)}>Voltar à biografia</button>
+        </article> : <>
         {isEmpty && !unlocked && canEdit && (
           <div className="biography-empty empty-state-container">
             <button type="button" className="button button-tertiary" onClick={() => setUnlocked(true)}>
@@ -165,6 +164,7 @@ export function BiographyTab({ ctx }: { ctx: TidyCharacterContext }) {
                       type="text"
                       className="biography-entry-value"
                       disabled={!editing}
+                      onFocus={event => event.currentTarget.select()}
                       value={bioStub[field]}
                       onChange={(e) => {
                         setBioStubField(field, e.target.value);
@@ -177,6 +177,7 @@ export function BiographyTab({ ctx }: { ctx: TidyCharacterContext }) {
           </div>}
         </div>
 
+        </>}
         {canEdit && !unlocked && (
           <div className="sheet-footer flexrow biography-footer">
             <div className="footer-content-right flexrow">

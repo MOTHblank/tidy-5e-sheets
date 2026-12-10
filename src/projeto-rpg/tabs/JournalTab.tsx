@@ -95,7 +95,7 @@ function LegacyJournalTab({ ctx }: { ctx: TidyCharacterContext }) {
       e.title.toLowerCase().includes(query) ||
       e.content.toLowerCase().includes(query),
   );
-  const activeEntry = entries.find((e) => e.id === selectedId) ?? filtered[0] ?? null;
+  const activeEntry = filtered.find((e) => e.id === selectedId) ?? filtered[0] ?? null;
 
   return (
     <div {...panel}>
