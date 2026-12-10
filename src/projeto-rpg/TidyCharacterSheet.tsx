@@ -31,6 +31,7 @@ import {
 import type { CharacterSheetView, RollState, TableView } from './host-api';
 import { signed } from './labels';
 import { scopedStorageKey, themeScopeAttribute } from './persistence-scope';
+import { moveFavorite } from './features/favorite-order';
 import { TidySettingsScope, useTidySetting } from './settings/store';
 import { TidyContextMenuProvider } from './context-menu/FloatingContextMenu';
 import { tidyThemeEngine, useTidyTheme } from './theme/engine';
@@ -264,6 +265,15 @@ function CharacterSheetInstance({
     [favStorageKey],
   );
 
+  const reorderFavorite = useCallback((id: string, targetId: string, position: 'before' | 'after') => {
+    setFavorites(previous => {
+      const next = moveFavorite(previous, id, targetId, position);
+      if (next === previous) return previous;
+      try { window.localStorage.setItem(favStorageKey, JSON.stringify([...next])); } catch { /* local preference only */ }
+      return next;
+    });
+  }, [favStorageKey]);
+
   const setBioStubField = useCallback(
     (field: keyof TidyBiographyStub, value: string): void => {
       setBioStub((prev) => {
@@ -342,6 +352,7 @@ function CharacterSheetInstance({
       setErrorBanner,
       favorites,
       toggleFavorite,
+      moveFavorite: reorderFavorite,
       biographyEditor,
       bioStub: biographyEditor.supported ? biographyEditor.values : canEdit ? bioStub : EMPTY_BIO_STUB,
       setBioStubField: biographyEditor.supported ? biographyEditor.change : setBioStubField,
@@ -371,6 +382,7 @@ function CharacterSheetInstance({
     errorBanner,
     favorites,
     toggleFavorite,
+    reorderFavorite,
     bioStub,
     setBioStubField,
     biographyEditor,
