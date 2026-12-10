@@ -448,6 +448,14 @@ export interface CreatureTrait {
 }
 
 export interface CreatureAction {
+  /** Existing published action metadata, not contextual combat calculations. */
+  kind?: 'attack' | 'save' | 'spellcasting' | 'text';
+  toHit?: number;
+  dc?: number;
+  ability?: Ability;
+  damage?: readonly { dice: string; type: DamageType }[];
+  reach?: number;
+  range?: number;
   id: string;
   name: string;
   activation?: 'action' | 'bonus_action' | 'reaction' | 'legendary' | string;
@@ -500,7 +508,8 @@ export interface MonsterSpellEntry {
   concentration?: boolean;
   structured?: boolean;
   note?: string;
-  action?: { id: string; name: string; limit?: MonsterUseLimit };
+  action?: { id: string; name: string; limit?: MonsterUseLimit; count?: number };
+  replaces?: true;
   use?: { id: string; perDay: number };
 }
 
