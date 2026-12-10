@@ -28,13 +28,13 @@ export function hasLairResources(creature: CreatureData): boolean {
 
 /** NpcScoreTrackerCard.svelte sidebar variant; host-owned maxima and single
  * use mutations replace Foundry's writable resource inputs. */
-function NpcScoreTrackerCard({ pool, canEdit, pending, onChange }: {
-  pool: LegendaryPool; canEdit: boolean; pending: boolean;
+function NpcScoreTrackerCard({ pool, canEdit, pending, onChange, showFiligree }: {
+  pool: LegendaryPool; canEdit: boolean; pending: boolean; showFiligree: boolean;
   onChange: (id: string, change: 'spend' | 'restore') => void;
 }) {
-  return <div className="npc-score-tracker list-entry" data-resource-id={pool.id}>
-    <h4 className="font-label-medium bordered"><i className={`fa-solid ${pool.icon} color-icon-button`} aria-hidden="true" /> {pool.label}</h4>
-    <div className="flexrow">
+  return <div className={`npc-score-tracker ${showFiligree ? 'card' : 'list-entry'}`} data-resource-id={pool.id}>
+    {showFiligree ? <div className="card-header flexrow"><h3>{pool.label}</h3></div> : <h4 className="font-label-medium bordered"><i className={`fa-solid ${pool.icon} color-icon-button`} aria-hidden="true" /> {pool.label}</h4>}
+    <div className={showFiligree ? "card-content flexrow" : "flexrow"}>
       {canEdit && <button type="button" className="button button-icon-only button-borderless flexshrink decrementer"
         aria-label={'Gastar um uso: ' + pool.label} disabled={pending || pool.remaining === undefined || pool.remaining <= 0}
         onClick={() => onChange(pool.id, 'spend')}><i className="fa-solid fa-circle-minus" aria-hidden="true" /></button>}
@@ -52,16 +52,16 @@ function NpcScoreTrackerCard({ pool, canEdit, pending, onChange }: {
 
 /** Legendaries.svelte, modern-rules inside-lair switch. No fake lair
  * initiative, custom maximum, or independent per-action counter. */
-export function NpcLegendaries({ creature, uses, canEdit, canSetLair, pending, onChange, onLair }: {
-  creature: CreatureData; uses?: Uses; canEdit: boolean; canSetLair: boolean; pending: boolean;
+export function NpcLegendaries({ creature, uses, canEdit, canSetLair, pending, onChange, onLair, showFiligree = false }: {
+  creature: CreatureData; uses?: Uses; canEdit: boolean; canSetLair: boolean; pending: boolean; showFiligree?: boolean;
   onChange: (id: string, change: 'spend' | 'restore') => void;
   onLair: (inside: boolean) => void;
 }) {
   const pools = legendaryPools(creature, uses);
   return <>
-    {pools.map(pool => <NpcScoreTrackerCard key={pool.id} pool={pool} canEdit={canEdit && !!uses} pending={pending} onChange={onChange} />)}
+    {pools.map(pool => <NpcScoreTrackerCard key={pool.id} pool={pool} canEdit={canEdit && !!uses} pending={pending} onChange={onChange} showFiligree={showFiligree} />)}
     {hasLairResources(creature) && <div className="npc-score-tracker card lair-tracker">
-      <h3 className="font-label-medium bordered"><i className="fa-solid fa-dungeon color-icon-button" aria-hidden="true" /> No covil</h3>
+      {showFiligree ? <div className="card-header flexrow"><h4>No covil</h4></div> : <h3 className="font-label-medium bordered"><i className="fa-solid fa-dungeon color-icon-button" aria-hidden="true" /> No covil</h3>}
       <span className="card-content value">{uses ? <FieldToggle checked={uses.lair} label="No covil"
         disabled={!canSetLair || pending} onChange={() => onLair(!uses.lair)} /> : '—'}</span>
     </div>}
