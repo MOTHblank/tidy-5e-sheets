@@ -8,8 +8,9 @@ import { TidyActorPortrait } from '../components/TidyActorPortrait';
 import { resolveNpcHitPoints, parseNpcHpAmount } from './npc-hit-points';
 import { scopedStorageKey, type PersistenceScope } from '../persistence-scope';
 import { TidySettingsScope, useTidySettingsStore } from '../settings/store';
-import { TidyContextMenuProvider, useTidyContextMenu } from '../context-menu/FloatingContextMenu';
-import { buildSkillRollContextMenu } from '../context-menu/builders';
+import { TidyContextMenuProvider } from '../context-menu/FloatingContextMenu';
+import { NpcSkillsCard } from '../components/NpcSkillsCard';
+import { NpcLegendaries, legendaryPools, LEGENDARY_ACTIONS_ID } from '../components/NpcLegendaries';
 import type {
   CreatureAction,
   CreatureTrait,
@@ -24,8 +25,6 @@ import {
   MAX_EXHAUSTION_LEVEL,
   SKILL_LABEL,
   TABLE_CONDITIONS,
-  humanizeId,
-  signed,
   sizeLabel,
 } from '../labels';
 import { useTidyTheme } from '../theme/engine';
@@ -133,7 +132,8 @@ function NpcSheetInstance({
   const headerRef = useRef<HTMLElement>(null);
   const [hpInput, setHpInput] = useState<string | null>(null);
   const [hpEdit, setHpEdit] = useState<{ kind: 'max' | 'temp'; text: string } | null>(null);
-  const { openMenu } = useTidyContextMenu();
+  const resourcePending = useRef(false);
+  const [resourceBusy, setResourceBusy] = useState(false);
   const sheetId = token?.id ?? providedBlock?.creature.id ?? 'npc';
   const themeSettings = useTidyTheme({ id: sheetId, documentName: 'Actor', type: 'npc' });
   const journalKey = scope
@@ -184,6 +184,8 @@ function NpcSheetInstance({
 
   const canEdit = canControlToken && tokenId !== undefined;
   const canEditHp = canEdit && token?.hp != null;
+  const resourceUses = token?.characterId === null && !token.form && !token.shift ? token.uses : undefined;
+  const legendaryActionPool = creature && resourceUses ? legendaryPools(creature, resourceUses).find(pool => pool.id === LEGENDARY_ACTIONS_ID) : undefined;
   const portraitSrc = token?.image ? `vtt-asset://${token.image}` : null;
   const title = token?.name ?? creature?.name ?? 'PdM / Monstro';
 
@@ -208,6 +210,26 @@ function NpcSheetInstance({
     void promise.then((err) => {
       setErrorBanner(err);
     }, (error: unknown) => setErrorBanner(error instanceof Error ? error.message : String(error)));
+  };
+
+  // Serialize resource corrections from both sidebar and action rows.
+  const runResourceAction = (action: () => Promise<string | null>): void => {
+    if (resourcePending.current) return;
+    resourcePending.current = true;
+    setResourceBusy(true);
+    void Promise.resolve().then(action).then(setErrorBanner, (error: unknown) =>
+      setErrorBanner(error instanceof Error ? error.message : String(error))).finally(() => {
+      resourcePending.current = false;
+      setResourceBusy(false);
+    });
+  };
+  const changeResource = (id: string, change: 'spend' | 'restore') => {
+    if (!canEdit || !tokenId) return;
+    runResourceAction(() => api.adapter.monsterUse(tokenId, id, change));
+  };
+  const setLair = (inside: boolean) => {
+    if (!isGm || !tokenId) return;
+    runResourceAction(() => api.adapter.monsterSetLair(tokenId, inside));
   };
 
   const commitHp = (): void => {
@@ -275,9 +297,9 @@ function NpcSheetInstance({
               <button
                 type="button"
                 className="button button-secondary button-small"
-                disabled={limitInfo !== null && limitInfo.available === 0}
+                disabled={resourceBusy || (limitInfo !== null && limitInfo.available === 0) || (isLegendary && legendaryActionPool?.remaining === 0)}
                 onClick={() => {
-                  runAction(api.adapter.monsterUse(tokenId, feature.id, 'spend'));
+                  changeResource(feature.id, 'spend');
                 }}
               >
                 Usar
@@ -286,8 +308,9 @@ function NpcSheetInstance({
                 <button
                   type="button"
                   className="button button-borderless button-small"
+                  disabled={resourceBusy}
                   onClick={() => {
-                    runAction(api.adapter.monsterUse(tokenId, feature.id, 'restore'));
+                    changeResource(feature.id, 'restore');
                   }}
                 >
                   Recuperar
@@ -363,8 +386,9 @@ function NpcSheetInstance({
                             type="button"
                             className={`button button-small ${uses.lair ? 'button-primary' : 'button-secondary'}`}
                             title="Alternar modo no covil (ajusta usos lendários)"
+                            disabled={resourceBusy}
                             onClick={() => {
-                              runAction(api.adapter.monsterSetLair(tokenId, !uses.lair));
+                              setLair(!uses.lair);
                             }}
                           >
                             <i className="fas fa-dungeon" /> Covil
@@ -374,8 +398,9 @@ function NpcSheetInstance({
                             className="button button-icon-only button-gold"
                             title="Descanso curto do monstro"
                             aria-label="Descanso curto"
+                            disabled={resourceBusy}
                             onClick={() => {
-                              runAction(api.adapter.monsterRest(tokenId, 'short'));
+                              runResourceAction(() => api.adapter.monsterRest(tokenId, 'short'));
                             }}
                           >
                             <i className="fas fa-utensils" />
@@ -385,8 +410,9 @@ function NpcSheetInstance({
                             className="button button-icon-only button-gold"
                             title="Descanso longo do monstro"
                             aria-label="Descanso longo"
+                            disabled={resourceBusy}
                             onClick={() => {
-                              runAction(api.adapter.monsterRest(tokenId, 'long'));
+                              runResourceAction(() => api.adapter.monsterRest(tokenId, 'long'));
                             }}
                           >
                             <i className="fas fa-campground" />
@@ -573,54 +599,13 @@ function NpcSheetInstance({
               <div className={`sidebar flexcol${sidebar.expanded ? ' expanded' : ''}`} inert={!sidebar.expanded} data-tidy-sheet-part="sidebar-container">
                 <div className="sidebar-tab-contents flexcol">
                   <NpcTraits creature={creature} base={loadedBlock?.defenses} effective={effectiveDefenses} status={effectiveDefensesStatus} />
-                  {creature.skills && Object.keys(creature.skills).length > 0 && (
-                    <div className="skills card">
-                      <div className="use-ability-header flexrow">
-                        <h3 className="font-label-medium flexrow">
-                          <i className="fas fa-briefcase" /> Perícias
-                        </h3>
-                        <span className="modifier-label color-text-lightest font-default-medium">Mod.</span>
-                      </div>
-                      <ul className="skill-list unlist use-ability-list">
-                        {Object.entries(creature.skills).map(([skillKey, bonus]) => {
-                          if (bonus === undefined) return null;
-                          const label =
-                            (SKILL_LABEL as Record<string, string>)[skillKey] ?? humanizeId(skillKey);
-                          return (
-                            <li key={skillKey} className="skill-list-item">
-                              <button
-                                type="button"
-                                className="button button-borderless use-ability-roll-button"
-                                disabled={!canEdit}
-                                onClick={() => {
-                                  if (!canEdit) return;
-                                  runAction(api.adapter.rollAbilityCheck(title, label, bonus));
-                                }}
-                                onContextMenu={(e) => {
-                                  openMenu(
-                                    e,
-                                    buildSkillRollContextMenu({
-                                      label,
-                                      canRoll: canEdit,
-                                      onRollNormal: () => {
-                                        if (!canEdit) return;
-                                        runAction(api.adapter.rollAbilityCheck(title, label, bonus));
-                                      },
-                                    }),
-                                    theme,
-                                  );
-                                }}
-                              >
-                                {label}
-                              </button>
-                              <span className="modifier font-data-medium">{signed(bonus)}</span>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    </div>
-                  )}
-
+                  {loadedBlock && <NpcSkillsCard block={loadedBlock} sheetId={sheetId} theme={theme}
+                    canRoll={canEdit} onRoll={(key, bonus) => {
+                      if (canEdit) runAction(api.adapter.rollAbilityCheck(title, SKILL_LABEL[key], bonus));
+                    }} />}
+                  <NpcLegendaries creature={creature} uses={resourceUses}
+                    canEdit={canEdit && !!resourceUses} canSetLair={isGm && !!resourceUses}
+                    pending={resourceBusy} onChange={changeResource} onLair={setLair} />
 
                 </div>
               </div>
