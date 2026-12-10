@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { activityCreatesCycle } from './effect-dependencies';
 import { AdvancementConfigurationFields } from './AdvancementConfigurationFields';
 import { validAdvancementConfiguration, hitDieLabels } from './advancement-configuration';
 import { ActivityConfigurationFields } from './ActivityConfigurationFields';
@@ -37,6 +38,7 @@ export function ActivityEditor({ entries, entry, effects = [], onSave, onCancel 
       if (configuration && Object.keys(configuration).length) linked.configuration = configuration;
       else delete linked.configuration;
     }
+    if (activityCreatesCycle(entries, effects, linked)) { setError('O vínculo criaria uma dependência circular.'); return; }
     const result = replaceEntry(entries, before, linked);
     if (!result) { setError(conflict); return; }
     onSave(result);

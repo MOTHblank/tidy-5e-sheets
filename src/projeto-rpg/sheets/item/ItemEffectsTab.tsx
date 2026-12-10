@@ -36,7 +36,7 @@ export function ItemEffectsTab(props: Props) {
     setError(''); setEditing(previous => previous?.entry?.id === entry.id ? null : previous);
     current.onChange?.({ effects: next });
   };
-  const editor = editable && editing && <ItemEffectEditor key={editing.entry?.id ?? 'new'} entry={editing.entry}
+  const editor = editable && editing && <ItemEffectEditor key={editing.entry?.id ?? 'new'} item={item} entry={editing.entry}
     linked={editing.entry !== undefined && effectActivityLinked(item, editing.entry.id)} onCancel={() => setEditing(null)}
     onSave={next => {
       const current = latest.current;
@@ -91,6 +91,11 @@ export function ItemEffectsTab(props: Props) {
                 {duration && <p>Duração declarada: {duration}</p>}
                 {config.statuses?.length ? <p>Estados: {config.statuses.join(', ')}</p> : null}
                 {config.condition && <p>Condição: {config.condition.type}{config.condition.level === undefined ? '' : ' · nível ' + config.condition.level}</p>}
+                {config.riders && <div className="flexcol" data-tidy-sheet-part="enchantment-riders">
+                  {config.riders.activities?.map(id => <p key={'activity:' + id}>Atividade vinculada: {(item.activities ?? []).find(row => row.id === id)?.name ?? id + ' (indisponível)'}</p>)}
+                  {config.riders.effects?.map(id => <p key={'effect:' + id}>Efeito vinculado: {(item.effects ?? []).find(row => row.id === id)?.name ?? id + ' (indisponível)'}</p>)}
+                  {config.riders.items?.map(id => <p key={'item:' + id}>Item vinculado: {id}</p>)}
+                </div>}
                 {config.changes.map(row => <p key={row.id}>{row.key} · {row.type} · {row.value}{row.priority === undefined ? '' : ' · prioridade ' + row.priority}</p>)}
               </>}
               {referenced && <p className="color-text-lighter">Referenciado por outra definição deste item.</p>}

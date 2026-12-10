@@ -12,6 +12,7 @@ import { calculateRowActionWidthRems } from '../../features/row-actions';
 import { activityTypeLabel } from './definition-editing';
 import { activityUsesLabel } from './activity-uses';
 import { activityConfigurationLabels } from './activity-configuration';
+import { activityRiderReferenced } from './effect-dependencies';
 import { resolveForwardTarget, hasForwardReferences } from './activity-forward-links';
 import type { TidyItemActivity, TidyItemSheetData, TidyItemEffect } from '../../host-api';
 import type { TidyTheme } from '../../types';
@@ -76,10 +77,10 @@ export function ItemActivitiesTab(props: Props) {
   const mutate = (entry: TidyItemActivity, operation: 'duplicate' | 'delete') => {
     if (!mounted.current || !latest.current.unlocked || !latest.current.onChange) return;
     if (entry.type === 'order') return;
-    if (operation === 'delete' && hasForwardReferences(latest.current.entries, entry.id)) { setError('Remova os vínculos de encaminhamento antes de excluir a atividade.'); return; }
+    if (operation === 'delete' && (hasForwardReferences(latest.current.entries, entry.id) || activityRiderReferenced(latest.current.effects ?? [], entry.id))) { setError('Remova os vínculos de encaminhamento ou encantamento antes de excluir a atividade.'); return; }
     if (operation === 'delete' && !window.confirm('Remover esta atividade?')) return;
     const current = latest.current;
-    const next = changeActivity(current.entries, entry, operation, current.unlocked, operation === 'duplicate' ? crypto.randomUUID() : undefined);
+    const next = changeActivity(current.entries, entry, operation, current.unlocked, operation === 'duplicate' ? crypto.randomUUID() : undefined, current.effects ?? []);
     if (!next) { setError('A atividade mudou. Abra novamente.'); return; }
     setError('');
     if (editing?.entry?.id === entry.id) setEditing(null);

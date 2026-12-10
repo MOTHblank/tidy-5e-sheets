@@ -1,5 +1,7 @@
 import type { TidyEffectConfiguration as Config, TidyItemEffect, TidyItemSheetData } from '../../host-api';
 
+import { effectRiderReferenced, validEffectRiders } from './effect-dependencies';
+
 export const EFFECT_KINDS = { base: 'Base', enchantment: 'Encantamento', condition: 'Condição' } as const;
 const text = (value: string | undefined): boolean => typeof value === 'string' && !!value.trim() && value.length <= 512;
 const integer = (value: number | undefined, min = 0): boolean => value === undefined || (Number.isSafeInteger(value) && value >= min);
@@ -18,6 +20,7 @@ export function validEffectConfiguration(config: Config | undefined): boolean {
   if (!config) return true;
   if (!Object.hasOwn(EFFECT_KINDS, config.kind) || !flag(config.transfer) || !flag(config.magical) || !ids(config.statuses) ||
     !validEffectFilter(config.conditions) || !ids(config.riderStatuses)) return false;
+  if (config.riders && (config.kind !== 'enchantment' || !ids(config.riders.activities) || !ids(config.riders.effects) || !ids(config.riders.items))) return false;
   if (config.kind !== 'base' && (config.conditions !== undefined || config.riderStatuses !== undefined)) return false;
   if (config.kind === 'condition' ? !config.condition || !text(config.condition.type) || !integer(config.condition.level, 1) : config.condition !== undefined) return false;
   const duration = config.duration;
@@ -33,7 +36,7 @@ export function effectActivityLinked(item: TidyItemSheetData, id: string): boole
   return (item.activities ?? []).some(activity => activity.configuration?.appliedEffects?.some(row => row.effectId === id));
 }
 export function effectReferenced(item: TidyItemSheetData, id: string): boolean {
-  return effectActivityLinked(item, id) || (item.advancements ?? []).some(row => row.configuration?.kind === 'ModifyItem' && row.configuration.changes.some(change => change.effectId === id));
+  return effectRiderReferenced(item.effects ?? [], id) || effectActivityLinked(item, id) || (item.advancements ?? []).some(row => row.configuration?.kind === 'ModifyItem' && row.configuration.changes.some(change => change.effectId === id));
 }
 function currentEffect(item: TidyItemSheetData, expected: TidyItemEffect): TidyItemEffect | undefined {
   const matches = (item.effects ?? []).filter(row => row.id === expected.id);
@@ -44,7 +47,8 @@ export function saveEffect(item: TidyItemSheetData, before: TidyItemEffect | und
   const entries = item.effects ?? [];
   if (!unlocked || !text(next.id) || !text(next.name) || (before && (!currentEffect(item, before) || before.id !== next.id)) ||
     (!before && entries.some(row => row.id === next.id))) return undefined;
-  if ((!before || JSON.stringify(before.configuration) !== JSON.stringify(next.configuration)) && !validEffectConfiguration(next.configuration)) return undefined;
+  const changed = !before || JSON.stringify(before.configuration) !== JSON.stringify(next.configuration);
+  if (changed && (!validEffectConfiguration(next.configuration) || !validEffectRiders(item, next))) return undefined;
   if (effectActivityLinked(item, next.id) && (next.disabled || next.configuration?.transfer)) return undefined;
   return before ? entries.map(row => row.id === next.id ? next : row) : [...entries, next];
 }
