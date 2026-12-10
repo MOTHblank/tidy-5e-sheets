@@ -10,7 +10,7 @@ import { scopedStorageKey, type PersistenceScope } from '../persistence-scope';
 import { TidySettingsScope, useTidySettingsStore } from '../settings/store';
 import { TidyContextMenuProvider } from '../context-menu/FloatingContextMenu';
 import { NpcSkillsCard } from '../components/NpcSkillsCard';
-import { NpcStatblockContents, NpcSpellbookContents } from '../components/NpcStatblockTables';
+import { NpcStatblockContents, NpcSpellbookContents, type NpcCombatActions } from '../components/NpcStatblockTables';
 import { NpcLegendaries } from '../components/NpcLegendaries';
 import type {
   MonsterBlockView,
@@ -46,6 +46,8 @@ export interface TidyNpcSheetProps {
   canControlToken?: boolean;
   /** Host-owned persistent inventory; statblock gear remains a separate reference. */
   inventoryPanel?: ReactNode;
+  /** Existing host combat controls for explicitly supported action IDs. */
+  combatActions?: NpcCombatActions;
   /** Current token defenses, derived by the host from visible state; never used to mutate the statblock. */
   effectiveDefenses?: NpcEffectiveDefenses;
   effectiveDefensesStatus?: 'loading' | 'unavailable';
@@ -88,6 +90,7 @@ function NpcSheetInstance({
   isGm = false,
   canControlToken = isGm,
   inventoryPanel,
+  combatActions,
   effectiveDefenses,
   effectiveDefensesStatus,
   floating = false,
@@ -533,7 +536,8 @@ function NpcSheetInstance({
                 <TidyPersistentTab active={tabSelection.isTabActive('statblock')} available={tabSelection.isTabAvailable('statblock')}>
                   <div {...tabPanelAttributes('statblock', tabSelection.isTabActive('statblock'), 'tidy-tab statblock')}>
                     <NpcStatblockContents creature={creature} spells={spells} sheetId={sheetId}
-                      resources={resources} onCast={castSpell} canSetLair={isGm && !!resourceUses} onLair={setLair} />
+                      resources={resources} onCast={castSpell} canSetLair={isGm && !!resourceUses} onLair={setLair}
+                      combatActions={canEdit && resourceUses ? combatActions : undefined} execute={runResourceAction} />
                   </div>
                 </TidyPersistentTab>
 

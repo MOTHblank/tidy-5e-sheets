@@ -1,4 +1,6 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
+import { SafeExtension } from './ExtensionBoundary';
+import { useTabPanelActive } from './TidyPersistentTab';
 import type { CreatureData, CreatureAction, CreatureTrait, MonsterSpellEntry, MonsterUseLimit, SessionToken } from '../host-api';
 import { ABILITY_LABEL, damageLabel, signed } from '../labels';
 import { ItemsActionBar, TidyItemRow, TidyItemTable, matchesItem, sortItems, useItemTableControls, type ItemTableControls, type ItemColumn } from './TidyItemTable';
@@ -7,6 +9,16 @@ import { NpcLegendaries, legendaryPools, hasLairResources, LEGENDARY_ACTIONS_ID 
 type Uses = NonNullable<SessionToken['uses']>;
 type Change = 'spend' | 'restore';
 type Cast = (spellId: string, actionId?: string, extraSpellIds?: readonly string[]) => void;
+export interface NpcCombatActionRequest {
+  actionId: string;
+  pending: boolean;
+  legendaryExhausted: boolean;
+  execute: (action: () => Promise<string | null>) => void;
+}
+export interface NpcCombatActions {
+  actionIds: readonly string[];
+  render: (request: NpcCombatActionRequest) => ReactNode;
+}
 interface ResourceProps {
   uses?: Uses;
   canEdit: boolean;
@@ -68,9 +80,13 @@ function publishedDetails(feature: Feature): string {
   ].filter(Boolean).join(' · ');
 }
 
-function NpcFeatureRow({ feature, sectionKey, columns, resources, sharedLegendary }: {
+function NpcFeatureRow({ feature, sectionKey, columns, resources, sharedLegendary, combatActions, execute, activeAction, selectAction }: {
   feature: Feature; sectionKey: string; columns: readonly ItemColumn[]; resources: ResourceProps;
   sharedLegendary?: number;
+  combatActions?: NpcCombatActions;
+  execute: NpcCombatActionRequest['execute'];
+  activeAction: string | null;
+  selectAction: (id: string | null) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
   const action = featureAction(feature);
@@ -82,22 +98,38 @@ function NpcFeatureRow({ feature, sectionKey, columns, resources, sharedLegendar
     info?.available !== 0 && (!isLegendary || sharedLegendary !== 0);
   const canRestore = canChange && !!info?.spent && !resources.pending;
   const structured = action?.kind === 'attack' || action?.kind === 'save' || action?.kind === 'spellcasting';
+  const panelActive = useTabPanelActive();
+  const hasCombat = !!action && canChange && combatActions?.actionIds.includes(feature.id) === true;
+  const legendaryExhausted = !!isLegendary && sharedLegendary === 0;
+  const canExecute = hasCombat && !resources.pending && info?.available !== 0 && !legendaryExhausted;
+  const combatOpen = panelActive && hasCombat && activeAction === feature.id;
+  const openCombat = () => { if (canExecute) selectAction(combatOpen ? null : feature.id); };
   const useLabel = structured ? 'Registrar gasto (sem executar ação)' : 'Gastar uso (sem resolver efeitos)';
   return <TidyItemRow id={sectionKey + ':' + feature.id} kind="feat" name={feature.name}
     icon={action?.kind === 'attack' ? 'weapon' : action?.kind === 'spellcasting' ? 'spell' : 'feature'}
     subtitle={[details, info?.text].filter(Boolean).join(' · ')}
-    expanded={expanded} onExpand={() => setExpanded(value => !value)}
-    summary={<>{feature.description || 'Descrição não publicada.'}{structured && <p>Para resolver a ação com alvos, use os controles de combate do Host.</p>}</>}
+    expanded={expanded} onExpand={() => setExpanded(value => !value)} onUse={canExecute ? openCombat : undefined}
+    summary={<>{feature.description || 'Descrição não publicada.'}{structured && !hasCombat && <p>Para resolver a ação com alvos, use os controles de combate do Host.</p>}</>}
     columns={columns} cell={key => key === 'roll' ? publishedRoll(feature) || '—' : info?.text ?? '—'}
-    actionWidthRems={canChange ? 4 : 0}
+    actionWidthRems={canChange ? 6 : 0}
     actions={canChange && <>
+      {hasCombat && <button type="button" className="button button-borderless button-icon-only"
+        aria-expanded={combatOpen} disabled={!canExecute && !combatOpen} title="Executar ação pelo Host" aria-label={'Executar ' + feature.name}
+        onClick={() => { if (combatOpen) selectAction(null); else openCombat(); }}><i className="fas fa-dice-d20" aria-hidden="true" /></button>}
       {(info || isLegendary) && <button type="button" className="button button-borderless button-icon-only"
         disabled={!canSpend} title={useLabel} aria-label={useLabel + ': ' + feature.name}
         onClick={() => resources.onChange(feature.id, 'spend')}><i className="fas fa-circle-minus" aria-hidden="true" /></button>}
       {info && <button type="button" className="button button-borderless button-icon-only"
         disabled={!canRestore} title="Recuperar um uso" aria-label={'Recuperar um uso: ' + feature.name}
         onClick={() => resources.onChange(feature.id, 'restore')}><i className="fas fa-circle-plus" aria-hidden="true" /></button>}
-    </>} />;
+    </>}
+    afterRow={combatOpen && combatActions && <div className="tidy5e-embedded-panel" data-action-id={feature.id}>
+      <div className="flexrow"><strong className="flex1">{feature.name}</strong>
+        <button type="button" className="button button-borderless button-icon-only" aria-label="Fechar ação" onClick={() => selectAction(null)}><i className="fas fa-times" aria-hidden="true" /></button>
+      </div>
+      <SafeExtension id={'npc-combat:' + feature.id} context={null}
+        render={() => combatActions.render({ actionId: feature.id, pending: resources.pending, legendaryExhausted, execute })} />
+    </div>} />;
 }
 
 type SpellRow = { key: string; name: string; entries: readonly MonsterSpellEntry[]; level: number; multi: boolean };
@@ -180,11 +212,15 @@ function filteredSpells(spells: readonly MonsterSpellEntry[], controls: ItemTabl
 
 /** NpcStatblockTab.svelte + StatblockTables.svelte. Catalog rows are not
  * embedded documents: no add/delete/drag actions or fictional item activities. */
-export function NpcStatblockContents({ creature, spells, sheetId, resources, onCast, canSetLair, onLair }: {
+export function NpcStatblockContents({ creature, spells, sheetId, resources, onCast, canSetLair, onLair, combatActions, execute }: {
   creature: CreatureData; spells: readonly MonsterSpellEntry[]; sheetId: string; resources: ResourceProps; onCast: Cast;
   canSetLair: boolean; onLair: (inside: boolean) => void;
+  combatActions?: NpcCombatActions; execute: NpcCombatActionRequest['execute'];
 }) {
   const controls = useItemTableControls(sheetId, 'statblock');
+  const panelActive = useTabPanelActive();
+  const [activeAction, selectAction] = useState<string | null>(null);
+  if (!panelActive && activeAction !== null) selectAction(null);
   const allFeatures = featureSections(creature);
   const allSpells = spellSections(spells);
   const showLegendary = legendaryPools(creature).length > 0 || hasLairResources(creature);
@@ -197,12 +233,15 @@ export function NpcStatblockContents({ creature, spells, sheetId, resources, onC
   const entries = [
     ...features.map(section => ({ key: section.key, render: () => <TidyItemTable
       sectionKey={section.key} title={section.title} rows={section.rows} controls={controls} columns={FEATURE_COLUMNS}
-      actionWidthRems={resources.canEdit && resources.uses ? 4 : 0}
+      actionWidthRems={resources.canEdit && resources.uses ? 6 : 0}
       renderRow={(feature, columns) => <NpcFeatureRow key={feature.id} feature={feature} sectionKey={section.key}
-        columns={columns} resources={resources} sharedLegendary={sharedLegendary} />} /> })),
+        columns={columns} resources={resources} sharedLegendary={sharedLegendary}
+        combatActions={combatActions} execute={execute} activeAction={activeAction} selectAction={selectAction} />} /> })),
     ...spellGroups.map(section => ({ key: section.key, render: () => <SpellTable section={section} controls={controls} resources={resources} onCast={onCast} /> })),
   ];
   const visible = controls.orderSections(entries);
+  if (activeAction !== null && (!combatActions?.actionIds.includes(activeAction) || !resources.canEdit || !features.some(section =>
+    !controls.collapsed.has(section.key) && !controls.layout.sections.hidden.includes(section.key) && section.rows.some(row => row.id === activeAction)))) selectAction(null);
   return <>
     <ItemsActionBar controls={controls} sectionKeys={entries.map(section => section.key)}
       configSections={[...(showLegendary ? [{ key: LEGENDARIES_SECTION, label: 'Recursos lendários' }] : []),

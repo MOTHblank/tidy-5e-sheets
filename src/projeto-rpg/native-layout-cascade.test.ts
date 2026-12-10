@@ -328,3 +328,22 @@ describe('native NPC statblock tables', () => {
     expect(sheet).toContain('runResourceAction(() => api.adapter.monsterCast(tokenId, spellId, actionId, extraSpellIds))');
   });
 });
+
+
+describe('NPC host combat action rows', () => {
+  it('only exposes actions supplied by the host and keeps spending separate from execution', () => {
+    const rows = source('./components/NpcStatblockTables.tsx');
+    expect(rows).toContain('combatActions?.actionIds.includes(feature.id) === true');
+    expect(rows).toContain('onUse={canExecute ? openCombat : undefined}');
+    expect(rows).toContain('!resources.pending && info?.available !== 0 && !legendaryExhausted');
+    expect(rows).toContain('Registrar gasto (sem executar ação)');
+    expect(rows).toContain('combatActions.render({ actionId: feature.id, pending: resources.pending, legendaryExhausted, execute })');
+  });
+  it('dismisses the inline action when hidden or no longer eligible', () => {
+    const rows = source('./components/NpcStatblockTables.tsx');
+    expect(rows).toContain('if (!panelActive && activeAction !== null) selectAction(null)');
+    expect(rows).toContain('!controls.collapsed.has(section.key)');
+    expect(rows).toContain('!controls.layout.sections.hidden.includes(section.key)');
+    expect(source('./sheets/TidyNpcSheet.tsx')).toContain('combatActions={canEdit && resourceUses ? combatActions : undefined} execute={runResourceAction}');
+  });
+});
