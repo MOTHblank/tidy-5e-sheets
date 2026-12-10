@@ -1,5 +1,6 @@
 import type { TidyActivityConfiguration, TidyItemEffect } from '../../host-api';
 import { validRollConfiguration, rollConfigurationLabels } from './activity-roll-configuration';
+import { validSpecialConfiguration, specialConfigurationLabels } from './activity-special-configuration';
 
 // Canonical configuration keys from DND5E config at 1e7d2d8.
 export const ACTIVATION = { action: 'Ação', bonus: 'Ação bônus', reaction: 'Reação', minute: 'Minuto', hour: 'Hora', day: 'Dia', longRest: 'Descanso longo', shortRest: 'Descanso curto', encounter: 'Encontro', turnStart: 'Início do turno', turnEnd: 'Fim do turno', legendary: 'Ação lendária', mythic: 'Ação mítica', lair: 'Ação de covil', crew: 'Tripulação', special: 'Especial' } as const;
@@ -37,7 +38,7 @@ export function availableEffectDefinitions(effects: readonly TidyItemEffect[]): 
 
 export function validActivityConfiguration(configuration: TidyActivityConfiguration | undefined, type: string, effects?: readonly TidyItemEffect[]): boolean {
   if (!configuration) return true;
-  if (!validRollConfiguration(configuration.roll, type)) return false;
+  if (!validRollConfiguration(configuration.roll, type) || !validSpecialConfiguration(configuration.special, type)) return false;
   const { activation, range, target, consumption, consumptionScaling, limitedUses, duration, visibility, appliedEffects } = configuration;
   if (activation && (!Object.hasOwn(ACTIVATION, activation.type) ||
     (scalarActivation(activation.type) ? !Number.isSafeInteger(activation.value) || (activation.value ?? -1) < 0 : activation.value !== undefined))) return false;
@@ -80,7 +81,7 @@ export function validActivityConfiguration(configuration: TidyActivityConfigurat
 
 export function activityConfigurationLabels(config: TidyActivityConfiguration | undefined, effects: readonly TidyItemEffect[] = []): string[] {
   if (!config) return [];
-  const result: string[] = rollConfigurationLabels(config.roll);
+  const result: string[] = [...rollConfigurationLabels(config.roll), ...specialConfigurationLabels(config.special)];
   if (config.activation) {
     const a = config.activation;
     result.push(['Ativação: ' + label(ACTIVATION, a.type), a.value, a.condition].filter(value => value !== undefined && value !== '').join(' · '));

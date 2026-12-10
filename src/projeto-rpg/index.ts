@@ -342,6 +342,8 @@ export {
   type TidyActivityUses,
   type TidyActivityConfiguration,
   type TidyActivityRollConfiguration,
+  type TidySpecialActivityConfiguration,
+  type TidyCreatureProfile,
   type TidyActivityRollPart,
   type TidyActivityDC,
   type TidyItemAdvancement,

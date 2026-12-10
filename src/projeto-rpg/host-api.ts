@@ -587,7 +587,28 @@ export type TidyActivityRollConfiguration =
   | { kind: 'heal'; part?: TidyActivityRollPart }
   | { kind: 'check'; ability?: string; associated?: readonly string[]; bonus?: string; dc?: TidyActivityDC; visible?: boolean };
 
+/** Host-owned references are opaque identifiers, not executable documents. */
+export interface TidyCreatureProfile {
+  id: string;
+  name: string;
+  actorId?: string;
+  cr?: string;
+  count?: string;
+  minLevel?: number;
+  maxLevel?: number;
+  types?: readonly string[];
+  sizes?: readonly string[];
+  movement?: readonly string[];
+}
+export type TidySpecialActivityConfiguration =
+  | { kind: 'cast'; spellId?: string; ability?: string; level?: number; properties?: readonly string[]; spellbook?: boolean; challenge?: { override: boolean; attack?: string; save?: string } }
+  | { kind: 'summon'; mode: 'direct' | 'cr'; profiles: readonly TidyCreatureProfile[]; sizes?: readonly string[]; types?: readonly string[]; prompt?: boolean; match?: { ability?: string; attacks?: boolean; disposition?: boolean; proficiency?: boolean; saves?: boolean }; bonuses?: Partial<Record<'ac' | 'hd' | 'hp' | 'attackDamage' | 'saveDamage' | 'healing', string>>; tempHP?: string }
+  | { kind: 'transform'; mode: 'direct' | 'cr' | 'form'; profiles: readonly TidyCreatureProfile[]; preset?: string; customize?: boolean; formless?: boolean }
+  | { kind: 'enchant'; self?: boolean; allowMagical?: boolean; itemType?: string; categories?: readonly string[]; properties?: readonly string[] }
+  | { kind: 'teleport'; override: boolean; units?: string; value?: string };
+
 export interface TidyActivityConfiguration {
+  special?: TidySpecialActivityConfiguration;
   /** Type-specific roll declarations; never evaluated by the sheet. */
   roll?: TidyActivityRollConfiguration;
   activation?: { type: string; value?: number; condition?: string };
