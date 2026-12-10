@@ -697,7 +697,10 @@ export interface TidyVehicleSheetData {
   cargoCapacity?: { value: number; max: number; units?: string };
   crewCapacity?: number;
   passengerCapacity?: number;
-  abilities?: Record<Ability, number>;
+  abilities?: Partial<Record<Ability, number>>;
+  /** Explicit statblock saves only; registered travel vehicles do not supply these. */
+  saves?: Partial<Record<Ability, number>>;
+  saveProficiencies?: readonly Ability[];
   traits?: readonly CreatureTrait[];
   actions?: readonly TidyVehicleStation[];
   crewAndPassengers?: readonly TidyVehiclePassenger[];
