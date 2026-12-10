@@ -17,6 +17,7 @@ import { NpcFormControl, type NpcFormControls } from '../components/NpcFormContr
 import { NpcLegendaries } from '../components/NpcLegendaries';
 import type {
   MonsterBlockView,
+  CharacterBiography,
   SessionToken,
   NpcRollRequest,
   NpcRollPreview,
@@ -40,6 +41,8 @@ import { TidyTabs } from '../components/TidyTabs';
 import { useActorTabs } from '../components/useActorTabs';
 import { ActorSidebarToggle, useActorSidebarPreference } from '../components/ActorSidebarToggle';
 import { TidyPersistentTab, tabPanelAttributes } from '../components/TidyPersistentTab';
+import { NpcBiography } from '../components/NpcBiography';
+import { normalizeBiography, useBiographyEditor } from '../biography';
 import { NpcJournalEditor } from '../components/NpcJournalEditor';
 import { GameIcon } from '../components/GameIcon';
 import { FieldToggle } from '../components/FieldToggle';
@@ -68,6 +71,8 @@ export interface TidyNpcSheetProps {
   /** Host computes the current token's modifier, effects and dice; never pass a statblock bonus. */
   onNpcRoll?: (request: NpcRollRequest) => Promise<string | null>;
   rollPreviews?: readonly NpcRollPreview[];
+  /** Present only for an authorized NPC; absence is not an empty biography. */
+  npcBiography?: CharacterBiography;
   /** Current token defenses, derived by the host from visible state; never used to mutate the statblock. */
   effectiveDefenses?: NpcEffectiveDefenses;
   effectiveDefensesStatus?: 'loading' | 'unavailable';
@@ -118,6 +123,7 @@ function NpcSheetInstance({
   formControls,
   onNpcRoll,
   rollPreviews,
+  npcBiography,
   effectiveDefenses,
   effectiveDefensesStatus,
   floating = false,
@@ -190,6 +196,9 @@ function NpcSheetInstance({
 
   const canEdit = canControlToken && tokenId !== undefined;
   const canEditHp = canEdit && token?.hp != null;
+  const biographyEditor = useBiographyEditor(journalKey + ':biography-draft', tokenId ?? '',
+    canEdit && token?.characterId === null && token.monsterId !== null ? npcBiography ?? token.npcBiography : undefined,
+    normalizeBiography(undefined), canEdit, api.adapter, 'npc');
   const resourceUses = token?.characterId === null && !!loadedBlock && (!transformed || !!resolvedBlockKey) ? token.uses : undefined;
   const portraitSrc = token?.image ? `vtt-asset://${token.image}` : null;
   const title = token?.name ?? creature?.name ?? 'PdM / Monstro';
@@ -206,7 +215,7 @@ function NpcSheetInstance({
     { id: 'inventory', title: 'Equipamento', iconClass: 'fas fa-box-open' },
     { id: 'spellbook', title: 'Magias', iconClass: 'fas fa-wand-sparkles' },
     { id: 'effects', title: 'Efeitos', iconClass: 'fas fa-bolt' },
-    { id: 'biography', title: 'Notas', iconClass: 'fas fa-book-open' },
+    { id: 'biography', title: 'Biografia', iconClass: 'fas fa-book-open' },
     { id: 'journal', title: 'Diário', iconClass: 'fas fa-feather' },
   ], customTabs, 'statblock');
   const sidebar = useActorSidebarPreference('npc', tabSelection.selectedTabId);
@@ -704,25 +713,8 @@ function NpcSheetInstance({
                 </TidyPersistentTab>
 
                 <TidyPersistentTab active={tabSelection.isTabActive('biography')} available={tabSelection.isTabAvailable('biography')}>
-                  <div {...tabPanelAttributes('biography', tabSelection.isTabActive('biography'), 'tidy-tab')}>
-                    <div className="tab-content">
-                      {creature.notes && creature.notes.length > 0 ? (
-                        <div className="tidy5e-embedded-panel">
-                          <h4 className="font-title-small color-text-gold">Notas do Bloco</h4>
-                          <ul className="unlist" style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                            {creature.notes.map((note, idx) => (
-                              <li key={idx} className="font-default-longform color-text-default">
-                                {note}
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      ) : (
-                        <p className="color-text-lighter font-default-medium">
-                          Nenhuma nota adicional para esta criatura.
-                        </p>
-                      )}
-                    </div>
+                  <div {...tabPanelAttributes('biography', tabSelection.isTabActive('biography'), 'tidy-tab biography')}>
+                    <NpcBiography creature={creature} editor={biographyEditor} canEdit={canEdit} theme={theme} />
                   </div>
                 </TidyPersistentTab>
 
