@@ -46,20 +46,22 @@ export function ActorTraitPills({ entries, pillClass = '' }: { entries: readonly
 /** ActorTraitConfigurableListEntry.svelte: label-side configuration in the
  * sidebar and end-side configuration on Attributes. A supported host editor
  * is required before empty editable groups or configuration buttons appear. */
-export function ActorTraitListEntry({ ctx, label, icon, entries, pillClass, configButtonLocation,
+export function ActorTraitListEntry({ ctx, label, icon, entries, pillClass, traitClass, configButtonLocation,
   config, trait, preferAdjustments = false, visible = true }: {
-  ctx: TidyCharacterContext;
+  /** Omit for read-only NPC and other statblock rows. */
+  ctx?: TidyCharacterContext;
   label: string;
   icon: string;
   entries: readonly TraitPill[];
   pillClass?: string;
+  traitClass?: string;
   configButtonLocation: 'label' | 'end';
   config?: string;
   trait?: string;
   preferAdjustments?: boolean;
   visible?: boolean;
 }) {
-  const target = config || trait ? traitEditor(ctx, preferAdjustments) : undefined;
+  const target = ctx && (config || trait) ? traitEditor(ctx, preferAdjustments) : undefined;
   if (!entries.length && !target) return null;
   const destination = target === 'effects' ? 'ajustes do mestre' : 'construção do personagem';
   const button = target && visible ? <button type="button"
@@ -67,10 +69,10 @@ export function ActorTraitListEntry({ ctx, label, icon, entries, pillClass, conf
     aria-label={`Configurar ${label} — abrir ${destination}`}
     title={`Configurar ${label} — abrir ${destination}`}
     data-action="showConfiguration" data-config={config} data-trait={trait}
-    onClick={() => { if (ctx.canEdit && ctx.unlocked) ctx.selectTab?.(target); }}>
+    onClick={() => { if (ctx?.canEdit && ctx.unlocked) ctx.selectTab?.(target); }}>
     <i className="fa-solid fa-cog" aria-hidden="true" />
   </button> : null;
-  return <div className={`list-entry aux-config${entries.length ? '' : ' empty'}`}>
+  return <div className={`list-entry aux-config${entries.length ? '' : ' empty'}${traitClass ? ' ' + traitClass : ''}`}>
     <div className="list-label flexrow">
       <h4 className="font-weight-label"><i className={icon} aria-hidden="true" /> {label}</h4>
       {configButtonLocation === 'label' && button}
