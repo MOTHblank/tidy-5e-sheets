@@ -173,7 +173,7 @@ describe('native proficiency indicators and configuration', () => {
     expect(indicator).toContain('0 | 0.5 | 1 | 2');
     expect(indicator).toContain('button button-borderless button-icon-only proficiency');
     expect(indicator).toContain('data-proficiency={String(value)} disabled');
-    expect(source('./tabs/AttributesTab.tsx')).toContain('<ProficiencyIndicator value={ability.saveProficient ? 1 : 0}');
+    expect(source('./components/SavingThrowsCard.tsx')).toContain('<ProficiencyIndicator value={ability.saveProficient ? 1 : 0}');
   });
   it('uses existing editors only when available and permitted', () => {
     const config = source('./components/SkillConfiguration.tsx');
@@ -222,5 +222,21 @@ describe('native identity progression rows', () => {
     expect(source('./tabs/FeaturesTab.tsx')).toContain('progressionRequest: panelActive ? ctx.progressionRequest : undefined');
     expect(source('./TidyCharacterSheet.tsx')).toContain('previous === request ? undefined : previous');
     expect(source('./TidyCharacterSheet.tsx')).toContain("selectTab('features')");
+  });
+});
+
+
+describe('native saving throw card', () => {
+  it('preserves native column ordering, roll metadata and active concentration', () => {
+    const card = source('./components/SavingThrowsCard.tsx');
+    expect(card).toContain('order={2 * index + 1}');
+    expect(card).toContain('order={2 * index + 2}');
+    expect(card).toContain('style={{ order: 50 }}');
+    expect(card).toContain('active-concentration-icon');
+    expect(card).toContain('data-tidy-sheet-part="ability-save-roller"');
+    expect(card).toContain('ctx.roller?.rollWithMode');
+    expect(card).toContain('ctx.actions.rollConcentration()');
+    expect(card).toContain('Rolagem manual de Constituição');
+    expect(source('./tabs/AttributesTab.tsx')).toContain('<SavingThrowsCard ctx={ctx} />');
   });
 });
