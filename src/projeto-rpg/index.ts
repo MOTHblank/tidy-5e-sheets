@@ -38,6 +38,7 @@ export { SpellbookTab } from './tabs/SpellbookTab';
 
 export { SheetWindow, type SheetWindowProps } from './sheets/SheetWindow';
 export { TidyNpcSheet, type TidyNpcSheetProps } from './sheets/TidyNpcSheet';
+export type { NpcCombatActions, NpcCombatActionRequest } from './components/NpcStatblockTables';
 export { TidyItemSheet, type TidyItemSheetProps } from './sheets/TidyItemSheet';
 export {
   ITEM_SUBTYPE_FIELDS,
