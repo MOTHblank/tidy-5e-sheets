@@ -1,5 +1,5 @@
 import { GameIcon } from './components/GameIcon';
-import { useState } from 'react';
+import { useTidySetting, useTidySettingsStore } from './settings/store';
 import { FiligreeCard } from './components/FiligreeCard';
 import { useTidyContextMenu } from './context-menu/FloatingContextMenu';
 import { buildFavoriteContextMenu, buildSkillRollContextMenu } from './context-menu/builders';
@@ -74,7 +74,16 @@ function TraitPillList({
 
 /** SkillsCard and ToolsCard use filigree on Attributes, but not in sidebar tabs. */
 export function CharacterSkillsCards({ ctx, showFiligree = false }: { ctx: TidyCharacterContext; showFiligree?: boolean }) {
-  const [onlyProficient, setOnlyProficient] = useState(false);
+  const [skillsExpanded] = useTidySetting('characterSkillsExpanded');
+  const store = useTidySettingsStore();
+  const characterId = ctx.character.id;
+  const readExpanded = (state: Record<string, boolean>) =>
+    Object.hasOwn(state, characterId) ? state[characterId] !== false : true;
+  const onlyProficient = !readExpanded(skillsExpanded);
+  const toggleSkills = () => {
+    const current = store.get('characterSkillsExpanded');
+    store.set('characterSkillsExpanded', { ...current, [characterId]: !readExpanded(current) });
+  };
   const { openMenu } = useTidyContextMenu();
   const { sheet, sheetView, canEdit, actions, setDetail, theme } = ctx;
   const { names } = sheetView;
@@ -87,9 +96,7 @@ export function CharacterSkillsCards({ ctx, showFiligree = false }: { ctx: TidyC
                   className="button button-borderless skill-expand-button"
                   aria-expanded={!onlyProficient}
                   title={onlyProficient ? 'Mostrar todas as perícias' : 'Mostrar só perícias proficientes'}
-                  onClick={() => {
-                    setOnlyProficient((v) => !v);
-                  }}
+                  onClick={toggleSkills}
                 >
                   <i className="fa-solid fa-briefcase" />
                   <h3 className="font-label-medium">
