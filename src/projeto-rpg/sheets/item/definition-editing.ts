@@ -59,7 +59,7 @@ export function parseActivity(id: string, draft: ActivityDraft, before?: TidyIte
 
 export function parseAdvancement(id: string, draft: AdvancementDraft, before?: TidyItemAdvancement): TidyItemAdvancement | undefined {
   const title = draft.title.trim(), type = draft.type.trim(), level = Number(draft.level);
-  if (!id || !title || !type || !/^\\d+$/.test(draft.level.trim()) || !Number.isInteger(level) || level < 0 || level > 20 || (before && before.id !== id)) return undefined;
+  if (!id || !title || !type || !/^\d+$/.test(draft.level.trim()) || !Number.isInteger(level) || level < 0 || level > 20 || (before && before.id !== id)) return undefined;
   const next: TidyItemAdvancement = { ...before, id, title, type, level };
   if (draft.summary.trim()) next.summary = draft.summary.trim(); else delete next.summary;
   return next;
