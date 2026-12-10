@@ -10,12 +10,10 @@ import { scopedStorageKey, type PersistenceScope } from '../persistence-scope';
 import { TidySettingsScope, useTidySettingsStore } from '../settings/store';
 import { TidyContextMenuProvider } from '../context-menu/FloatingContextMenu';
 import { NpcSkillsCard } from '../components/NpcSkillsCard';
-import { NpcLegendaries, legendaryPools, LEGENDARY_ACTIONS_ID } from '../components/NpcLegendaries';
+import { NpcStatblockContents, NpcSpellbookContents } from '../components/NpcStatblockTables';
+import { NpcLegendaries } from '../components/NpcLegendaries';
 import type {
-  CreatureAction,
-  CreatureTrait,
   MonsterBlockView,
-  MonsterUseLimit,
   SessionToken,
 } from '../host-api';
 import {
@@ -57,21 +55,6 @@ export interface TidyNpcSheetProps {
 }
 
 
-const ACTION_GROUPS = [
-  { activation: 'action', title: 'Ações', icon: 'fas fa-dice-d20' },
-  { activation: 'bonus_action', title: 'Ações Bônus', icon: 'fas fa-bolt' },
-  { activation: 'reaction', title: 'Reações', icon: 'fas fa-shield-halved' },
-  { activation: 'legendary', title: 'Ações Lendárias', icon: 'fas fa-crown' },
-] as const;
-
-const PER_LABEL: Record<string, string> = {
-  day: 'por dia',
-  short_rest: 'por descanso curto/longo',
-  long_rest: 'por descanso longo',
-  turn: 'por turno',
-  round: 'por rodada',
-};
-
 function formatCr(cr: number): string {
   if (cr === 0.125) return '1/8';
   if (cr === 0.25) return '1/4';
@@ -81,17 +64,6 @@ function formatCr(cr: number): string {
 
 function abilityMod(score: number): number {
   return Math.floor((score - 10) / 2);
-}
-
-function formatUses(limit: MonsterUseLimit, spent: number, lair: boolean): { text: string; available: number } {
-  if ('recharge' in limit) {
-    const available = spent > 0 ? 0 : 1;
-    const range = limit.recharge === 6 ? '6' : `${limit.recharge}–6`;
-    return { text: `Recarga ${range}${available === 0 ? ' · gasta' : ''}`, available };
-  }
-  const max = lair && limit.lairCount !== undefined ? limit.lairCount : limit.count;
-  const available = Math.max(0, max - spent);
-  return { text: `${available}/${max} ${PER_LABEL[limit.per] ?? limit.per}`, available };
 }
 
 /**
@@ -126,7 +98,6 @@ function NpcSheetInstance({
   const { scope } = useTidySettingsStore();
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
-  const [search, setSearch] = useState('');
   const [gearSearch, setGearSearch] = useState('');
   const [gearSort, setGearSort] = useState<NpcGearSort>('name');
   const headerRef = useRef<HTMLElement>(null);
@@ -185,7 +156,6 @@ function NpcSheetInstance({
   const canEdit = canControlToken && tokenId !== undefined;
   const canEditHp = canEdit && token?.hp != null;
   const resourceUses = token?.characterId === null && !token.form && !token.shift ? token.uses : undefined;
-  const legendaryActionPool = creature && resourceUses ? legendaryPools(creature, resourceUses).find(pool => pool.id === LEGENDARY_ACTIONS_ID) : undefined;
   const portraitSrc = token?.image ? `vtt-asset://${token.image}` : null;
   const title = token?.name ?? creature?.name ?? 'PdM / Monstro';
 
@@ -270,62 +240,10 @@ function NpcSheetInstance({
     }
   };
 
-  const query = search.trim().toLowerCase();
-  const matchesQuery = (name: string, desc?: string): boolean =>
-    query === '' ||
-    name.toLowerCase().includes(query) ||
-    (desc?.toLowerCase().includes(query) ?? false);
-
-  const renderFeatureRow = (feature: CreatureTrait | CreatureAction) => {
-    const spent = uses.spent[feature.id] ?? 0;
-    const limitInfo = feature.limit ? formatUses(feature.limit, spent, uses.lair) : null;
-    const isLegendary = 'activation' in feature && feature.activation === 'legendary';
-
-    return (
-      <div
-        key={feature.id}
-        className="tidy-table-row flexcol"
-        style={{ padding: '0.45rem 0.65rem', gap: '0.25rem' }}
-      >
-        <div className="flexrow" style={{ gap: '0.5rem', width: '100%' }}>
-          <strong className="font-label-medium color-text-default flex1">{feature.name}</strong>
-          {limitInfo && (
-            <span className="pill pill-small color-text-gold">{limitInfo.text}</span>
-          )}
-          {canEdit && (limitInfo || isLegendary) && (
-            <div className="flexrow" style={{ gap: '0.25rem' }}>
-              <button
-                type="button"
-                className="button button-secondary button-small"
-                disabled={resourceBusy || (limitInfo !== null && limitInfo.available === 0) || (isLegendary && legendaryActionPool?.remaining === 0)}
-                onClick={() => {
-                  changeResource(feature.id, 'spend');
-                }}
-              >
-                Usar
-              </button>
-              {spent > 0 && (
-                <button
-                  type="button"
-                  className="button button-borderless button-small"
-                  disabled={resourceBusy}
-                  onClick={() => {
-                    changeResource(feature.id, 'restore');
-                  }}
-                >
-                  Recuperar
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-        {feature.description && (
-          <p className="font-default-longform color-text-lighter" style={{ margin: 0, whiteSpace: 'pre-wrap' }}>
-            {feature.description}
-          </p>
-        )}
-      </div>
-    );
+  const resources = { uses: resourceUses, canEdit: canEdit && !!resourceUses, pending: resourceBusy, onChange: changeResource };
+  const castSpell = (spellId: string, actionId?: string, extraSpellIds?: readonly string[]) => {
+    if (!canEdit || !tokenId || !resourceUses) return;
+    runResourceAction(() => api.adapter.monsterCast(tokenId, spellId, actionId, extraSpellIds));
   };
 
   const speedParts: string[] = [];
@@ -614,62 +532,8 @@ function NpcSheetInstance({
               <div className={tabSelection.contentsClass} style={tabSelection.contentsStyle}>
                 <TidyPersistentTab active={tabSelection.isTabActive('statblock')} available={tabSelection.isTabAvailable('statblock')}>
                   <div {...tabPanelAttributes('statblock', tabSelection.isTabActive('statblock'), 'tidy-tab statblock')}>
-                    <div className="action-bar">
-                      <div className="search-container flex1">
-                        <i className="fas fa-search" />
-                        <input
-                          type="search"
-                          className="search uninput"
-                          placeholder="Filtrar traços e ações…"
-                          value={search}
-                          onChange={(e) => {
-                            setSearch(e.target.value);
-                          }}
-                        />
-                      </div>
-                    </div>
-                    <div className="tab-content">
-                      <div className="tidy-table-container">
-                        {creature.traits && creature.traits.length > 0 && (
-                          <section className="tidy-table">
-                            <header className="tidy-table-header-row theme-dark">
-                              <div className="tidy-table-header-cell header-label-cell primary">
-                                <h3>Traços</h3>
-                                <span className="table-header-count">{creature.traits.length}</span>
-                              </div>
-                            </header>
-                            <div className="item-table-body">
-                              {creature.traits
-                                .filter((t) => matchesQuery(t.name, t.description))
-                                .map(renderFeatureRow)}
-                            </div>
-                          </section>
-                        )}
-
-                        {ACTION_GROUPS.map(({ activation, title: groupTitle, icon }) => {
-                          const groupActions = (creature.actions ?? []).filter(
-                            (a) =>
-                              (a.activation ?? 'action') === activation &&
-                              matchesQuery(a.name, a.description),
-                          );
-                          if (groupActions.length === 0) return null;
-                          return (
-                            <section key={activation} className="tidy-table">
-                              <header className="tidy-table-header-row theme-dark">
-                                <div className="tidy-table-header-cell header-label-cell primary flexrow" style={{ gap: '0.4rem' }}>
-                                  <i className={icon} />
-                                  <h3>{groupTitle}</h3>
-                                  <span className="table-header-count">{groupActions.length}</span>
-                                </div>
-                              </header>
-                              <div className="item-table-body">
-                                {groupActions.map(renderFeatureRow)}
-                              </div>
-                            </section>
-                          );
-                        })}
-                      </div>
-                    </div>
+                    <NpcStatblockContents creature={creature} spells={spells} sheetId={sheetId}
+                      resources={resources} onCast={castSpell} canSetLair={isGm && !!resourceUses} onLair={setLair} />
                   </div>
                 </TidyPersistentTab>
 
@@ -716,53 +580,7 @@ function NpcSheetInstance({
 
                 <TidyPersistentTab active={tabSelection.isTabActive('spellbook')} available={tabSelection.isTabAvailable('spellbook')}>
                   <div {...tabPanelAttributes('spellbook', tabSelection.isTabActive('spellbook'), 'tidy-tab')}>
-                    <div className="tab-content">
-                      <section className="tidy-table">
-                        <header className="tidy-table-header-row theme-dark">
-                          <div className="tidy-table-header-cell header-label-cell primary">
-                            <h3>Magias</h3>
-                            <span className="table-header-count">{spells.length}</span>
-                          </div>
-                        </header>
-                        <div className="item-table-body">
-                          {spells.length === 0 ? (
-                            <div className="empty-state-container" style={{ padding: '1rem' }}>
-                              <span className="color-text-lighter font-default-medium">
-                                Esta criatura não possui magias listadas.
-                              </span>
-                            </div>
-                          ) : (
-                            spells.map((s) => (
-                              <div
-                                key={`${s.action?.id ?? ''}:${s.spellId}`}
-                                className="tidy-table-row flexrow"
-                                style={{ padding: '0.4rem 0.65rem', gap: '0.5rem' }}
-                              >
-                                <div className="flexcol flex1">
-                                  <span className="font-label-medium color-text-default">{s.name}</span>
-                                  <span className="font-default-small color-text-lighter">
-                                    {s.level === 0 ? 'Truque' : `${s.level}º círculo`}
-                                    {s.concentration ? ' · Concentração' : ''}
-                                    {s.note ? ` · ${s.note}` : ''}
-                                  </span>
-                                </div>
-                                {canEdit && (
-                                  <button
-                                    type="button"
-                                    className="button button-primary button-small"
-                                    onClick={() => {
-                                      runAction(api.adapter.monsterCast(tokenId, s.spellId, s.action?.id));
-                                    }}
-                                  >
-                                    Conjurar
-                                  </button>
-                                )}
-                              </div>
-                            ))
-                          )}
-                        </div>
-                      </section>
-                    </div>
+                    <NpcSpellbookContents spells={spells} sheetId={sheetId} resources={resources} onCast={castSpell} />
                   </div>
                 </TidyPersistentTab>
 

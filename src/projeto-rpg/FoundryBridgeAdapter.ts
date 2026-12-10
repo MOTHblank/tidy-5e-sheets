@@ -396,10 +396,10 @@ export class FoundryBridgeAdapter {
     });
   }
 
-  monsterCast(tokenId: string, spellId: string, actionId?: string): Promise<string | null> {
+  monsterCast(tokenId: string, spellId: string, actionId?: string, extraSpellIds?: readonly string[]): Promise<string | null> {
     return this.dispatch({
       kind: 'monster.cast',
-      data: { tokenId, spellId, ...(actionId ? { actionId } : {}) },
+      data: { tokenId, spellId, ...(actionId ? { actionId } : {}), ...(extraSpellIds?.length ? { extraSpellIds: [...extraSpellIds] } : {}) },
     });
   }
 

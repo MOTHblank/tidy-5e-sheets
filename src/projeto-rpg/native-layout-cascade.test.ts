@@ -298,8 +298,33 @@ describe('native NPC skills and legendary resources', () => {
     expect(tracker).toContain('spent === undefined ? undefined');
     expect(tracker).toContain("pool.remaining ?? '—'");
     const npc = source('./sheets/TidyNpcSheet.tsx');
-    expect(npc).toContain('isLegendary && legendaryActionPool?.remaining === 0');
+    expect(source('./components/NpcStatblockTables.tsx')).toContain('(!isLegendary || sharedLegendary !== 0)');
     expect(npc).toContain('if (resourcePending.current) return');
     expect(npc).toContain('canSetLair={isGm && !!resourceUses}');
+  });
+});
+
+
+describe('native NPC statblock tables', () => {
+  it('uses the shared action bar and native item rows rather than a parallel statblock layout', () => {
+    const tables = source('./components/NpcStatblockTables.tsx');
+    expect(tables).toContain("useItemTableControls(sheetId, 'statblock')");
+    expect(tables).toContain('controls.orderSections(entries)');
+    expect(tables).toContain('<TidyItemRow');
+    expect(tables).toContain('legendaries cards-container flexrow');
+    expect(tables).toContain('controls.layout.sections.hidden.includes(LEGENDARIES_SECTION)');
+    expect(tables).toContain('spent === undefined ? undefined');
+    expect(tables).toContain('Registrar gasto (sem executar ação)');
+    expect(tables).toContain('feature.description');
+  });
+  it('shares spell tables between statblock and spellbook and groups multi-cast actions', () => {
+    const tables = source('./components/NpcStatblockTables.tsx');
+    expect(tables).toContain("'multi:' + spell.action!.id");
+    expect(tables).toContain('choices.filter(spell => spell?.replaces).length <= 1');
+    expect(tables).toContain('onCast(spellId, entry.action?.id, extra)');
+    const sheet = source('./sheets/TidyNpcSheet.tsx');
+    expect(sheet).toContain('<NpcStatblockContents');
+    expect(sheet).toContain('<NpcSpellbookContents');
+    expect(sheet).toContain('runResourceAction(() => api.adapter.monsterCast(tokenId, spellId, actionId, extraSpellIds))');
   });
 });
