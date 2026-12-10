@@ -1,3 +1,4 @@
+import { TidyPersistentTab, tabPanelAttributes } from '../components/TidyPersistentTab';
 import { type ReactNode, useState } from 'react';
 import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
 import { TidyContextMenuProvider, useTidyContextMenu } from '../context-menu/FloatingContextMenu';
@@ -99,9 +100,9 @@ function ItemSheetInstance({
     ...(showAdvancement ? [{ id: 'advancement', title: 'Progressão', iconClass: 'fas fa-arrow-up-right-dots', itemCount: () => item.advancements?.length ?? 0 }] : []),
     { id: 'effects', title: 'Efeitos', iconClass: 'fas fa-bolt', itemCount: () => item.effects?.length ?? 0 },
   ];
-  const tabs = [...builtInTabs, ...customTabs.filter(tab => !builtInTabs.some(builtIn => builtIn.id === tab.id))];
+  const tabs = [...builtInTabs, ...customTabs.filter(tab => tab.id !== 'advancement' && !builtInTabs.some(builtIn => builtIn.id === tab.id))];
   const selectedTab = tabs.some(tab => tab.id === activeTab) ? activeTab : 'description';
-  const activeCustomTab = tabs.find(tab => tab.id === selectedTab && !builtInTabs.some(builtIn => builtIn.id === tab.id));
+  const availableCustomTabs = tabs.filter(tab => !builtInTabs.some(builtIn => builtIn.id === tab.id));
 
   return (
     <SheetWindow
@@ -183,8 +184,8 @@ function ItemSheetInstance({
             cssClass="item-tabs" label="Seções do item" tabContext={sheetCtx} />
         <hr className="golden-fade" />
         <div className="tidy-tab-contents">
-            {selectedTab === 'description' && (
-              <div className="tidy-tab description active" data-tab="description">
+            <TidyPersistentTab active={selectedTab === 'description'}>
+              <div {...tabPanelAttributes('description', selectedTab === 'description', 'tidy-tab description')}>
                 <div className="tab-content item-descriptions">
                   {instancePanel != null && <div className="tidy5e-embedded-panel">{instancePanel}</div>}
                   <div>
@@ -254,10 +255,10 @@ function ItemSheetInstance({
                   )}
                 </div>
               </div>
-            )}
+            </TidyPersistentTab>
 
-            {selectedTab === 'details' && (
-              <div className="tidy-tab details active" data-tab="details">
+            <TidyPersistentTab active={selectedTab === 'details'}>
+              <div {...tabPanelAttributes('details', selectedTab === 'details', 'tidy-tab details')}>
                 <div className="tab-content">
                   <section className="tidy-table">
                     <header className="tidy-table-header-row theme-dark">
@@ -280,25 +281,25 @@ function ItemSheetInstance({
                   </section>
                 </div>
               </div>
-            )}
+            </TidyPersistentTab>
 
-            {selectedTab === 'activities' && (
+            <TidyPersistentTab active={selectedTab === 'activities'}>
               <ItemActivitiesTab itemId={item.id} entries={item.activities ?? []}
                 unlocked={unlocked} theme={theme} onChange={onChange} onUseActivity={onUseActivity}
                 renderActivityControls={renderActivityControls} />
-            )}
+            </TidyPersistentTab>
 
-            {selectedTab === 'advancement' && showAdvancement && (
-              <div className="tidy-tab advancement active" data-tab="advancement">
+            <TidyPersistentTab active={selectedTab === 'advancement'} available={showAdvancement}>
+              <div {...tabPanelAttributes('advancement', selectedTab === 'advancement', 'tidy-tab advancement')}>
                 <div className="tab-content">
                   {advancementPanel != null && <div className="tidy5e-embedded-panel">{advancementPanel}</div>}
                   <ItemAdvancementTab subtype={item.subtype} entries={item.advancements ?? []} unlocked={unlocked} theme={theme} onChange={onChange} />
                 </div>
               </div>
-            )}
+            </TidyPersistentTab>
 
-            {selectedTab === 'effects' && (
-              <div className="tidy-tab effects active" data-tab="effects">
+            <TidyPersistentTab active={selectedTab === 'effects'}>
+              <div {...tabPanelAttributes('effects', selectedTab === 'effects', 'tidy-tab effects')}>
                 <div className="tab-content">
                   <section className="tidy-table">
                     <header className="tidy-table-header-row theme-dark">
@@ -362,15 +363,17 @@ function ItemSheetInstance({
                   </section>
                 </div>
               </div>
-            )}
+            </TidyPersistentTab>
 
-            {activeCustomTab && (
-              <div className="tidy-tab active" data-tab={activeCustomTab.id}>
+            {availableCustomTabs.map(tab => (
+              <TidyPersistentTab key={tab.id} active={selectedTab === tab.id}>
+              <div {...tabPanelAttributes(tab.id, selectedTab === tab.id)} aria-label={tab.title}>
                 <div className="tab-content">
-                  <SafeExtension id={activeCustomTab.id} render={activeCustomTab.render} context={sheetCtx} />
+                  <SafeExtension id={tab.id} render={tab.render} context={sheetCtx} />
                 </div>
               </div>
-            )}
+              </TidyPersistentTab>
+            ))}
         </div>
       </main>
     </SheetWindow>
