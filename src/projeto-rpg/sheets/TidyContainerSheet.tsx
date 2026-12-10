@@ -96,7 +96,7 @@ function ContainerSheetInstance({
     .getRegisteredContainerTabs()
     .filter((t) => extensionEnabled(t.id, t.enabled, sheetCtx));
   const builtInTabs = [
-    { id: 'contents', title: 'Conteúdo', iconClass: 'fas fa-box-open' },
+    { id: 'contents', title: `Conteúdo (${container.items.length})`, iconClass: 'fas fa-box-open' },
     { id: 'details', title: 'Detalhes', iconClass: 'fas fa-sliders' },
   ];
   const availableCustomTabs = customTabs.filter(tab => !builtInTabs.some(builtIn => builtIn.id === tab.id));
