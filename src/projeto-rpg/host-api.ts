@@ -742,8 +742,12 @@ export type SheetRollTarget =
   | { kind: 'skill'; skill: Skill }
   | { kind: 'attack'; instanceId: string };
 
+export type DeclaredRollMode = 'normal' | 'advantage' | 'disadvantage';
+
 export interface Roller {
   roll: (target: SheetRollTarget) => void;
+  /** Optional one-shot declaration; the host still resolves all rules and visibility. */
+  rollWithMode?: (target: SheetRollTarget, mode: DeclaredRollMode) => void;
   attack: (attack: WeaponAttack) => void;
   damage: (instanceId: string, critical: boolean) => void;
 }

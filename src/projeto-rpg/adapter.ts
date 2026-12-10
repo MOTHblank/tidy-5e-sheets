@@ -225,6 +225,13 @@ export function createDefaultRoller(
         }),
       );
     },
+    rollWithMode: (target, mode) => {
+      report(adapter.dispatch({
+        kind: 'roll.d20',
+        data: { characterId, target, visibility: 'public',
+          ...(mode === 'advantage' ? { advantage: true } : mode === 'disadvantage' ? { disadvantage: true } : {}) },
+      }));
+    },
     attack: (attack) => {
       report(adapter.rollAttack(characterId, attack.instanceId));
     },
