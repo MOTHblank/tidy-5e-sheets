@@ -1,10 +1,10 @@
 import { type CSSProperties, type ReactNode, useRef, useState } from 'react';
 import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
-import { splitModifier } from '../adapter';
+import { SecondaryAbilityScore } from '../components/SecondaryAbilityScore';
 import { TidyContextMenuProvider, useTidyContextMenu } from '../context-menu/FloatingContextMenu';
 import { buildVehicleMemberContextMenu } from '../context-menu/builders';
-import type { TidyVehicleSheetData } from '../host-api';
-import { ABILITIES, ABILITY_LABEL, conditionLabel, sizeLabel } from '../labels';
+import type { Ability, TidyVehicleSheetData } from '../host-api';
+import { ABILITIES, conditionLabel, sizeLabel } from '../labels';
 import { useTidyTheme } from '../theme/engine';
 import { OccupantSummaryTooltip } from '../tooltips/QuadroneTooltips';
 import { TidyTooltip } from '../tooltips/TooltipPortal';
@@ -22,6 +22,9 @@ import { useTidySettingsStore } from '../settings/store';
 export interface TidyVehicleSheetProps {
   vehicle: TidyVehicleSheetData;
   isGm?: boolean;
+  /** Optional host-provided roll actions; no generic vehicle roll is assumed. */
+  onRollAbility?: (ability: Ability) => void;
+  onRollSave?: (ability: Ability) => void;
   onSwitchMemberRole?: (memberId: string) => void;
   onRemoveMember?: (memberId: string) => void;
   hiredCrew?: number;
@@ -47,6 +50,8 @@ export function TidyVehicleSheet(props: TidyVehicleSheetProps) {
 function VehicleSheetInstance({
   vehicle,
   isGm = false,
+  onRollAbility,
+  onRollSave,
   onSwitchMemberRole,
   onRemoveMember,
   hiredCrew = 0,
@@ -59,7 +64,7 @@ function VehicleSheetInstance({
   api = tidy5eProjetoRpgApi,
 }: TidyVehicleSheetProps) {
   const headerRef = useRef<HTMLElement>(null);
-  const abilityLayout = useCharacterAbilityLayout(headerRef, ABILITIES.length, vehicle.abilities !== undefined);
+  const abilityLayout = useCharacterAbilityLayout(headerRef, ABILITIES.length, vehicle.abilities !== undefined || vehicle.saves !== undefined);
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
   const { openMenu } = useTidyContextMenu();
   useTidyTheme({ id: vehicle.id, documentName: 'Actor', type: 'vehicle' });
@@ -143,8 +148,8 @@ function VehicleSheetInstance({
               )}
             </div>
 
-            {!vehicle.abilities && <span className="font-label-medium">CA {vehicle.ac}</span>}
-            {vehicle.abilities && (
+            {!vehicle.abilities && !vehicle.saves && <span className="font-label-medium">CA {vehicle.ac}</span>}
+            {(vehicle.abilities || vehicle.saves) && (
               <div className={`abilities-container ${abilityLayout}`}>
                 <div className="abilities-container-inner">
                   <div className="ac-container flexcol">
@@ -153,24 +158,11 @@ function VehicleSheetInstance({
                       <span className="ac-label font-label-medium color-text-gold">CA</span>
                     </div>
                   </div>
-                  {ABILITIES.map((ab) => {
-                    const score = vehicle.abilities?.[ab] ?? 10;
-                    const mod = splitModifier(Math.floor((score - 10) / 2));
-                    return (
-                      <div key={ab} className={`ability ${ab}`}>
-                        <div className="ability-bonus-container">
-                          <span className="ability-abbr color-text-gold">{ABILITY_LABEL[ab].short}</span>
-                          <span className="ability-label-container">
-                            <span className="modifier font-label-xlarge color-text-lightest">{mod.sign}</span>
-                            <span className="value bonus font-data-xlarge color-text-default">{mod.value}</span>
-                          </span>
-                        </div>
-                        <div className="ability-score-container">
-                          <span className="ability-score font-title-small color-text-default">{score}</span>
-                        </div>
-                      </div>
-                    );
-                  })}
+                  {ABILITIES.map(ab => <SecondaryAbilityScore key={ab} ability={ab}
+                    score={vehicle.abilities?.[ab]} save={vehicle.saves?.[ab]}
+                    proficient={vehicle.saveProficiencies?.includes(ab) === true}
+                    onCheck={isGm && onRollAbility && vehicle.abilities?.[ab] !== undefined ? () => onRollAbility(ab) : undefined}
+                    onSave={isGm && onRollSave && vehicle.saves?.[ab] !== undefined ? () => onRollSave(ab) : undefined} />)}
                 </div>
               </div>
             )}
