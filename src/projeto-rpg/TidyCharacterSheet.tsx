@@ -6,7 +6,7 @@ import {
   type ProjetoRpgTidyApi,
   tidy5eProjetoRpgApi,
 } from './ProjetoRpgTidyApi';
-import { TidyHeader } from './TidyHeader';
+import { CHARACTER_TABS, TidyHeader } from './TidyHeader';
 import { TidySidebar } from './TidySidebar';
 import {
   EMPTY_BIO_STUB,
@@ -26,7 +26,7 @@ import {
 import type { CharacterSheetView, RollState, TableView } from './host-api';
 import { signed } from './labels';
 import { scopedStorageKey, themeScopeAttribute } from './persistence-scope';
-import { TidySettingsScope } from './settings/store';
+import { TidySettingsScope, useTidySetting } from './settings/store';
 import { TidyContextMenuProvider } from './context-menu/FloatingContextMenu';
 import { tidyThemeEngine, useTidyTheme } from './theme/engine';
 import { ActionsTab } from './tabs/ActionsTab';
@@ -156,6 +156,18 @@ function CharacterSheetInstance({
   const load = useSheet(api, characterId, revision);
 
   const [activeTab, setActiveTab] = useState<TidyTabId>('actions');
+  const [truesight] = useTidySetting('truesight');
+  const [extraTabs, setExtraTabs] = useState<ReadonlySet<string>>(() => new Set());
+  const selectTab = useCallback((id: TidyTabId) => {
+    setActiveTab(id);
+    setExtraTabs(new Set());
+  }, []);
+  const addExtraTab = useCallback((id: TidyTabId) => {
+    setExtraTabs(previous => previous.has(id) ? previous : new Set([...previous, id]));
+  }, []);
+  useEffect(() => {
+    if (!truesight) setExtraTabs(previous => previous.size === 0 ? previous : new Set());
+  }, [truesight]);
   const [sidebarExpanded, setSidebarExpanded] = useState(true);
   const [unlocked, setUnlocked] = useState(false);
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
@@ -349,7 +361,13 @@ function CharacterSheetInstance({
   const registeredContent = ctx
     ? api.getRegisteredCharacterContent().filter((c) => extensionEnabled(c.id, c.enabled, ctx))
     : [];
-  const activeCustomTab = registeredTabs.find((t) => t.id === activeTab);
+  const builtInIds = new Set<string>(CHARACTER_TABS.map(tab => tab.id));
+  const customTabs = registeredTabs.filter(tab => !builtInIds.has(tab.id));
+  const tabIds = [...CHARACTER_TABS.map(tab => tab.id), ...customTabs.map(tab => tab.id)];
+  const selectedTabId = tabIds.includes(activeTab) ? activeTab : 'actions';
+  const visibleExtraTabs = new Set(truesight && selectedTabId === activeTab ? tabIds.filter(id => id !== selectedTabId && extraTabs.has(id)) : []);
+  const isTabActive = (id: string) => id === selectedTabId || visibleExtraTabs.has(id);
+  const activeCustomTabs = customTabs.filter(tab => isTabActive(tab.id));
 
   const handleDelete = (): void => {
     if (!window.confirm(`Excluir ${record.name}? Isso não pode ser desfeito.`)) return;
@@ -504,8 +522,10 @@ function CharacterSheetInstance({
               <TidyHeader
                 ctx={ctx}
                 activeTab={activeTab}
-                onSelectTab={setActiveTab}
-                customTabs={registeredTabs}
+                onSelectTab={selectTab}
+                extraTabs={visibleExtraTabs}
+                onExtraTab={truesight ? addExtraTab : undefined}
+                customTabs={customTabs}
                 sidebarExpanded={sidebarExpanded}
                 onToggleSidebar={() => {
                   setSidebarExpanded((s) => !s);
@@ -519,23 +539,23 @@ function CharacterSheetInstance({
                 <div className="main-content">
                   <TidySidebar ctx={ctx} expanded={sidebarExpanded} />
 
-                  <div className={`tidy-tab-contents${activeTab === 'attributes' ? ' attributes' : ''}`}>
-                    {activeTab === 'actions' && <ActionsTab ctx={ctx} />}
-                    {activeTab === 'attributes' && <AttributesTab ctx={ctx} />}
-                    {activeTab === 'inventory' && <InventoryTab ctx={ctx} />}
-                    {activeTab === 'spellbook' && <SpellbookTab ctx={ctx} />}
-                    {activeTab === 'features' && <FeaturesTab ctx={ctx} />}
-                    {activeTab === 'effects' && <EffectsTab ctx={ctx} />}
-                    {activeTab === 'biography' && <BiographyTab ctx={ctx} />}
-                    {activeTab === 'journal' && <JournalTab ctx={ctx} />}
-                    {activeTab === 'bastion' && <BastionTab ctx={ctx} />}
-                    {activeCustomTab && (
-                      <div className="tidy-tab active" data-tab={activeCustomTab.id}>
+                  <div className={`tidy-tab-contents${isTabActive('attributes') ? ' attributes' : ''}${visibleExtraTabs.size > 0 ? ' tidy-multi-tab-contents' : ''}`}>
+                    {isTabActive('actions') && <ActionsTab ctx={ctx} />}
+                    {isTabActive('attributes') && <AttributesTab ctx={ctx} />}
+                    {isTabActive('inventory') && <InventoryTab ctx={ctx} />}
+                    {isTabActive('spellbook') && <SpellbookTab ctx={ctx} />}
+                    {isTabActive('features') && <FeaturesTab ctx={ctx} />}
+                    {isTabActive('effects') && <EffectsTab ctx={ctx} />}
+                    {isTabActive('biography') && <BiographyTab ctx={ctx} />}
+                    {isTabActive('journal') && <JournalTab ctx={ctx} />}
+                    {isTabActive('bastion') && <BastionTab ctx={ctx} />}
+                    {activeCustomTabs.map(activeCustomTab => (
+                      <div key={activeCustomTab.id} className="tidy-tab active" data-tab={activeCustomTab.id} role="tabpanel" aria-label={activeCustomTab.title}>
                         <div className="tab-content">
                           <SafeExtension id={activeCustomTab.id} render={activeCustomTab.render} context={ctx} />
                         </div>
                       </div>
-                    )}
+                    ))}
                     {registeredContent.length > 0 && (
                       <div className="tidy5e-custom-content">
                         {registeredContent.map((entry) => (
