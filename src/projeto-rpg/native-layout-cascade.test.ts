@@ -240,3 +240,24 @@ describe('native saving throw card', () => {
     expect(source('./tabs/AttributesTab.tsx')).toContain('<SavingThrowsCard ctx={ctx} />');
   });
 });
+
+
+describe('native secondary actor saving throws', () => {
+  it('shares native header cells and retains unknown saves as unknown', () => {
+    const cell = source('./components/SecondaryAbilityScore.tsx');
+    expect(cell).toContain('data-tidy-sheet-part="ability-save-roller"');
+    expect(cell).toContain("useTidySetting('swapAbilityScoreAndBonus')");
+    expect(cell).toContain("saveParts?.value ?? '—'");
+    expect(cell).toContain('disabled={!onSave || !saveParts}');
+    expect(cell).toContain('fas fa-shield-heart');
+  });
+  it('uses NPC statblock saves and token control, and does not invent vehicle saves', () => {
+    const npc = source('./sheets/TidyNpcSheet.tsx');
+    const vehicle = source('./sheets/TidyVehicleSheet.tsx');
+    expect(npc).toContain('creature.saves?.[ab] ?? mod');
+    expect(npc).toContain('onSave={canEdit ?');
+    expect(vehicle).toContain('save={vehicle.saves?.[ab]}');
+    expect(vehicle).toContain('isGm && onRollSave && vehicle.saves?.[ab] !== undefined');
+    expect(vehicle).not.toContain('vehicle.abilities?.[ab] ?? 10');
+  });
+});
