@@ -11,6 +11,7 @@ import { EncumbranceBar, formatWeight } from '../components/EncumbranceBar';
 import { CompendiumBrowser } from '../components/CompendiumBrowser';
 import { InlineContainerTables, containerForest, filterContainerForest, containerSectionKeys, containerSectionOptions } from '../components/InlineContainerTables';
 import type { InventoryLine } from '../host-api';
+import { canEquip } from '../features/favorite-item-context';
 import type { TidyCharacterContext } from '../types';
 import { type ContainerCurrencyDraft } from '../sheets/container-currency';
 
@@ -25,8 +26,7 @@ const KIND_GROUPS: readonly { kind: NonNullable<InventoryLine['kind']> | 'other'
 
 
 
-const canEquip = (line: InventoryLine): boolean =>
-  line.kind === 'weapon' || line.kind === 'armor' || line.kind === 'magic_item';
+
 
 export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
   const panel = useTabPanelAttributes('inventory');
