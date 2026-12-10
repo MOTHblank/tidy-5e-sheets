@@ -75,7 +75,7 @@ function GroupSheetInstance({
     { id: 'inventory', title: 'Inventário', iconClass: 'fas fa-box-open' },
     { id: 'bastions', title: 'Bastiões', iconClass: 'fas fa-chess-rook', available: supportsBastions },
     { id: 'description', title: 'Descrição', iconClass: 'fas fa-book-open' },
-  ], customTabs, 'members');
+  ], customTabs, 'members', { documentName: 'Actor', type: 'group', id: group.id });
 
   const triggerPartyRest = async (kind: 'short' | 'long'): Promise<void> => {
     if (!isGm || characterIds.length === 0 || restDisabled || restLock.current) return;

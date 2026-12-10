@@ -217,7 +217,7 @@ function NpcSheetInstance({
     { id: 'effects', title: 'Efeitos', iconClass: 'fas fa-bolt' },
     { id: 'biography', title: 'Biografia', iconClass: 'fas fa-book-open' },
     { id: 'journal', title: 'Diário', iconClass: 'fas fa-feather' },
-  ], customTabs, 'statblock');
+  ], customTabs, 'statblock', { documentName: 'Actor', type: 'npc', id: sheetId });
   const sidebar = useActorSidebarPreference('npc', tabSelection.selectedTabId);
 
   const runAction = (promise: Promise<string | null>): void => {

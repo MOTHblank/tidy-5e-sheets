@@ -89,7 +89,7 @@ function VehicleSheetInstance({
     { id: 'cargo', title: 'Carga', iconClass: 'fas fa-boxes-stacked' },
     { id: 'effects', title: 'Efeitos', iconClass: 'fas fa-bolt', available: supportsEffects },
     { id: 'description', title: 'Descrição', iconClass: 'fas fa-book-open' },
-  ], customTabs, 'statblock');
+  ], customTabs, 'statblock', { documentName: 'Actor', type: 'vehicle', id: vehicle.id });
   const sidebar = useActorSidebarPreference('vehicle', tabSelection.selectedTabId);
 
   return (

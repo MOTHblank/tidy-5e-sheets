@@ -1,3 +1,4 @@
+import { useConfiguredTabs } from './settings/sheet-configuration';
 import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import '../css/foundry-bridge.css';
 import { useSheetEscape } from './sheets/window-escape';
@@ -377,8 +378,9 @@ function CharacterSheetInstance({
     : [];
   const builtInIds = new Set<string>(CHARACTER_TABS.map(tab => tab.id));
   const customTabs = registeredTabs.filter(tab => !builtInIds.has(tab.id));
-  const tabIds = [...CHARACTER_TABS.map(tab => tab.id), ...customTabs.map(tab => tab.id)];
-  const selectedTabId = tabIds.includes(activeTab) ? activeTab : 'actions';
+  const configuredTabs = useConfiguredTabs([...CHARACTER_TABS.map(tab => ({ id: tab.id, title: tab.label, iconClass: tab.icon })), ...customTabs], { documentName: 'Actor', type: 'character', id: characterId });
+  const tabIds = configuredTabs.map(tab => tab.id);
+  const selectedTabId = tabIds.includes(activeTab) ? activeTab : tabIds[0] ?? 'actions';
   const { expanded: sidebarExpanded, toggle: toggleSidebar } = useActorSidebarPreference('character', selectedTabId);
   const visibleExtraTabs = new Set(truesight && selectedTabId === activeTab ? tabIds.filter(id => id !== selectedTabId && extraTabs.has(id)) : []);
   const isTabActive = (id: string) => id === selectedTabId || visibleExtraTabs.has(id);
@@ -541,7 +543,8 @@ function CharacterSheetInstance({
             <>
               <TidyHeader
                 ctx={ctx}
-                activeTab={activeTab}
+                activeTab={selectedTabId}
+                configuredTabs={configuredTabs}
                 onSelectTab={selectTab}
                 extraTabs={visibleExtraTabs}
                 onExtraTab={truesight ? addExtraTab : undefined}
@@ -559,16 +562,16 @@ function CharacterSheetInstance({
 
                   <div className={`tidy-tab-contents${isTabActive('attributes') ? ' attributes' : ''}${visibleExtraTabs.size > 0 ? ' tidy-multi-tab-contents' : ''}`}
                     style={visibleExtraTabs.size > 0 ? { gridTemplateColumns: `repeat(${visibleExtraTabs.size + 1}, minmax(0, 1fr))` } : undefined}>
-                    <TidyPersistentTab active={isTabActive('actions')}><ActionsTab ctx={ctx} /></TidyPersistentTab>
-                    <TidyPersistentTab active={isTabActive('attributes')}><AttributesTab ctx={ctx} /></TidyPersistentTab>
-                    <TidyPersistentTab active={isTabActive('inventory')}><InventoryTab ctx={ctx} /></TidyPersistentTab>
-                    <TidyPersistentTab active={isTabActive('spellbook')}><SpellbookTab ctx={ctx} /></TidyPersistentTab>
-                    <TidyPersistentTab active={isTabActive('features')}><FeaturesTab ctx={ctx} /></TidyPersistentTab>
-                    <TidyPersistentTab active={isTabActive('effects')}><EffectsTab ctx={ctx} /></TidyPersistentTab>
-                    <TidyPersistentTab active={isTabActive('biography')}><BiographyTab ctx={ctx} /></TidyPersistentTab>
-                    <TidyPersistentTab active={isTabActive('journal')}><JournalTab ctx={ctx} /></TidyPersistentTab>
-                    <TidyPersistentTab active={isTabActive('bastion')}><BastionTab ctx={ctx} /></TidyPersistentTab>
-                    {customTabs.map(tab => (
+                    <TidyPersistentTab active={isTabActive('actions')} available={tabIds.includes('actions')}><ActionsTab ctx={ctx} /></TidyPersistentTab>
+                    <TidyPersistentTab active={isTabActive('attributes')} available={tabIds.includes('attributes')}><AttributesTab ctx={ctx} /></TidyPersistentTab>
+                    <TidyPersistentTab active={isTabActive('inventory')} available={tabIds.includes('inventory')}><InventoryTab ctx={ctx} /></TidyPersistentTab>
+                    <TidyPersistentTab active={isTabActive('spellbook')} available={tabIds.includes('spellbook')}><SpellbookTab ctx={ctx} /></TidyPersistentTab>
+                    <TidyPersistentTab active={isTabActive('features')} available={tabIds.includes('features')}><FeaturesTab ctx={ctx} /></TidyPersistentTab>
+                    <TidyPersistentTab active={isTabActive('effects')} available={tabIds.includes('effects')}><EffectsTab ctx={ctx} /></TidyPersistentTab>
+                    <TidyPersistentTab active={isTabActive('biography')} available={tabIds.includes('biography')}><BiographyTab ctx={ctx} /></TidyPersistentTab>
+                    <TidyPersistentTab active={isTabActive('journal')} available={tabIds.includes('journal')}><JournalTab ctx={ctx} /></TidyPersistentTab>
+                    <TidyPersistentTab active={isTabActive('bastion')} available={tabIds.includes('bastion')}><BastionTab ctx={ctx} /></TidyPersistentTab>
+                    {customTabs.filter(tab => tabIds.includes(tab.id)).map(tab => (
                       <TidyPersistentTab key={tab.id} active={isTabActive(tab.id)}>
                         <div {...tabPanelAttributes(tab.id, isTabActive(tab.id))} aria-label={tab.title}>
                           <div className="tab-content">

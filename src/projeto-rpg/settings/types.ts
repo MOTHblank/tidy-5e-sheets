@@ -49,6 +49,8 @@ export interface TidySettingsState {
   defaultGroupSheetTabs: string[];
   defaultEncounterSheetTabs: string[];
   tabConfiguration: TabConfiguration;
+  /** Per-document presentation override, keyed by category, subtype and ID. */
+  documentTabConfiguration: Record<string, SheetTabsConfiguration>;
   headerControlConfiguration: HeaderControlConfiguration;
   useGroupSheetMemberSecurity: boolean;
   defaultDeathSaveRoll: 'normal' | 'advantage' | 'disadvantage';
