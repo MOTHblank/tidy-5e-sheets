@@ -10,6 +10,8 @@ import type { TidyTheme } from '../types';
 import { SheetWindow } from './SheetWindow';
 import { SecondaryActorPortrait } from './SecondaryActorPortrait';
 import { extensionEnabled, SafeExtension } from '../components/ExtensionBoundary';
+import { TidyTabs } from '../components/TidyTabs';
+import { useActorTabs } from '../components/useActorTabs';
 import { useTidySettingsStore } from '../settings/store';
 
 export interface TidyGroupSheetProps {
@@ -27,7 +29,6 @@ export interface TidyGroupSheetProps {
   api?: ProjetoRpgTidyApi;
 }
 
-type GroupTabId = 'members' | 'inventory' | 'bastions' | 'description' | (string & {});
 
 /**
  * React port of `Tidy5eGroupSheetQuadrone` (`GroupSheet.svelte`).
@@ -53,12 +54,10 @@ function GroupSheetInstance({
   onClose,
   api = tidy5eProjetoRpgApi,
 }: TidyGroupSheetProps) {
-  const [activeTab, setActiveTab] = useState<GroupTabId>('members');
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [restPending, setRestPending] = useState(false);
   const restLock = useRef(false);
-  const visibleTab = activeTab === 'bastions' && !supportsBastions ? 'members' : activeTab;
   const { openMenu } = useTidyContextMenu();
   useTidyTheme({ id: group.id, documentName: 'Actor', type: 'group' });
 
@@ -70,7 +69,12 @@ function GroupSheetInstance({
   const customTabs = api
     .getRegisteredGroupTabs()
     .filter((t) => extensionEnabled(t.id, t.enabled, sheetCtx));
-  const activeCustomTab = customTabs.find((t) => t.id === activeTab);
+  const tabSelection = useActorTabs([
+    { id: 'members', title: `Membros (${group.members.length})`, iconClass: 'fas fa-users' },
+    { id: 'inventory', title: 'Inventário', iconClass: 'fas fa-box-open' },
+    { id: 'bastions', title: 'Bastiões', iconClass: 'fas fa-chess-rook', available: supportsBastions },
+    { id: 'description', title: 'Descrição', iconClass: 'fas fa-book-open' },
+  ], customTabs, 'members');
 
   const triggerPartyRest = async (kind: 'short' | 'long'): Promise<void> => {
     if (!isGm || characterIds.length === 0 || restDisabled || restLock.current) return;
@@ -159,50 +163,17 @@ function GroupSheetInstance({
         </div>
 
         <div className="tabs-row">
-          <nav className="tidy-tabs actor-tabs" role="tablist" aria-label="Seções do grupo">
-            {[
-              { id: 'members', label: `Membros (${group.members.length})`, icon: 'fas fa-users' },
-              { id: 'inventory', label: 'Inventário', icon: 'fas fa-box-open' },
-              { id: 'bastions', label: 'Bastiões', icon: 'fas fa-chess-rook' },
-              { id: 'description', label: 'Descrição', icon: 'fas fa-book-open' },
-            ].filter((tab) => tab.id !== 'bastions' || supportsBastions).map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={visibleTab === tab.id}
-                className={`tab-option item${visibleTab === tab.id ? ' active' : ''}`}
-                onClick={() => {
-                  setActiveTab(tab.id);
-                }}
-              >
-                <i className={tab.icon} />
-                <span className="tab-title">{tab.label}</span>
-              </button>
-            ))}
-            {customTabs.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={visibleTab === tab.id}
-                className={`tab-option item${visibleTab === tab.id ? ' active' : ''}`}
-                onClick={() => {
-                  setActiveTab(tab.id);
-                }}
-              >
-                {tab.iconClass && <i className={tab.iconClass} />}
-                <span className="tab-title">{tab.title}</span>
-              </button>
-            ))}
-          </nav>
+          <TidyTabs tabs={tabSelection.tabs} selectedTabId={tabSelection.selectedTabId}
+              extraTabs={tabSelection.extraTabs} onTabSelected={tabSelection.selectTab}
+              onExtraTab={tabSelection.onExtraTab} cssClass="actor-tabs"
+              label="Seções do grupo" tabContext={sheetCtx} />
         </div>
       </header>
 
       <div className="sheet-body">
         <div className="main-content">
-          <div className="tidy-tab-contents">
-            {visibleTab === 'members' && (
+          <div className={tabSelection.contentsClass} style={tabSelection.contentsStyle}>
+            {tabSelection.isTabActive('members') && (
               <div className="tidy-tab members active" data-tab="members">
                 <div className="tab-content">
                   <section className="tidy-table">
@@ -317,7 +288,7 @@ function GroupSheetInstance({
               </div>
             )}
 
-            {visibleTab === 'inventory' && (
+            {tabSelection.isTabActive('inventory') && (
               <div className="tidy-tab inventory active" data-tab="inventory">
                 <div className="tab-content">
                   <section className="tidy-table">
@@ -355,7 +326,7 @@ function GroupSheetInstance({
               </div>
             )}
 
-            {visibleTab === 'bastions' && (
+            {tabSelection.isTabActive('bastions') && (
               <div className="tidy-tab bastions active" data-tab="bastions">
                 <div className="tab-content">
                   {!group.bastions || group.bastions.length === 0 ? (
@@ -390,7 +361,7 @@ function GroupSheetInstance({
               </div>
             )}
 
-            {visibleTab === 'description' && (
+            {tabSelection.isTabActive('description') && (
               <div className="tidy-tab description active" data-tab="description">
                 <div className="tab-content">
                   <p className="font-default-longform color-text-default" style={{ whiteSpace: 'pre-wrap' }}>
@@ -402,13 +373,13 @@ function GroupSheetInstance({
               </div>
             )}
 
-            {activeCustomTab && (
-              <div className="tidy-tab active" data-tab={activeCustomTab.id}>
+            {tabSelection.activeCustomTabs.map(activeCustomTab => (
+              <div key={activeCustomTab.id} className="tidy-tab active" data-tab={activeCustomTab.id} role="tabpanel" aria-label={activeCustomTab.title}>
                 <div className="tab-content">
                   <SafeExtension id={activeCustomTab.id} render={activeCustomTab.render} context={sheetCtx} />
                 </div>
               </div>
-            )}
+            ))}
           </div>
         </div>
       </div>
