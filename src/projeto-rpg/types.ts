@@ -258,6 +258,8 @@ export interface TidyCharacterContext {
   setErrorBanner: (msg: string | null) => void;
   favorites: ReadonlySet<string>;
   toggleFavorite: (id: string) => void;
+  /** Local, scoped favorite ordering; optional for older integrations. */
+  moveFavorite?: (id: string, targetId: string, position: 'before' | 'after') => void;
   biographyEditor?: BiographyEditor;
   /** @deprecated Local-only compatibility fields. */
   bioStub: TidyBiographyStub;

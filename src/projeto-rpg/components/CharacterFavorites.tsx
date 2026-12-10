@@ -14,6 +14,7 @@ import { canEquip, favoriteCharges, favoriteWeaponAttack } from '../features/fav
 import { InlineSpellCasting } from './InlineSpellCasting';
 import { useTidySetting } from '../settings/store';
 import { FavoriteAction } from './TidyItemTable';
+import { FAVORITE_SORT_MIME, favoriteDropPosition } from '../features/favorite-order';
 
 interface FavoriteRow {
   id: string;
@@ -70,6 +71,8 @@ export function CharacterFavorites({ ctx, visible }: { ctx: TidyCharacterContext
   const [inspecting, setInspecting] = useState<string | null>(null);
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
   const pending = useRef(new Set<string>());
+  const dragging = useRef<string | null>(null);
+  useEffect(() => { if (!visible) dragging.current = null; return () => { dragging.current = null; }; }, [visible]);
   // Close host forms and portals when the sidebar or its tab is hidden.
   if (!visible && (opened !== null || inspecting !== null)) {
     setOpened(null);
@@ -187,19 +190,58 @@ export function CharacterFavorites({ ctx, visible }: { ctx: TidyCharacterContext
         onChange={change => { void changeSlot(pool, change); }} /> });
   }
   const favorites = [...ctx.favorites].flatMap(id => { const row = rows.get(id); return row ? [row] : []; });
+  const canSort = visible && !!ctx.moveFavorite && favorites.length > 1;
+  const move = (id: string, targetId: string, position: 'before' | 'after') => {
+    if (!canSort || !rows.has(id) || !rows.has(targetId) || !ctx.favorites.has(id) || !ctx.favorites.has(targetId)) return;
+    ctx.moveFavorite?.(id, targetId, position);
+  };
   const inspectLine = visible && inspecting !== null && ctx.favorites.has('item:' + inspecting)
     ? sheet.inventory.find(line => line.instanceId === inspecting) : undefined;
   return <>
     <div className="favorites list">
       {favorites.length === 0 && <div className="empty-state-container empty-state-description">Fixe itens, ataques, magias, perícias, ferramentas, condições, efeitos ou espaços de magia nos favoritos.</div>}
-      {favorites.map(row => {
-        const menu = (event: Parameters<typeof openMenu>[0]) => { if (!visible || !menusEnabled) return; openMenu(event, row.menu ?? [
+      {favorites.map((row, index) => {
+        const previous = favorites[index - 1];
+        const next = favorites[index + 1];
+        const orderMenu: ContextMenuItem[] = canSort ? [
+          ...(previous ? [{ id: 'favorite-up', label: 'Mover para cima', icon: 'fas fa-arrow-up', group: 'organize', onSelect: () => move(row.id, previous.id, 'before') }] : []),
+          ...(next ? [{ id: 'favorite-down', label: 'Mover para baixo', icon: 'fas fa-arrow-down', group: 'organize', onSelect: () => move(row.id, next.id, 'after') }] : []),
+        ] : [];
+        const menu = (event: Parameters<typeof openMenu>[0]) => { if (!visible || !menusEnabled) return; openMenu(event, [...(row.menu ?? [
           ...buildFavoriteContextMenu({ onUse: row.use, onRemoveFavorite: () => ctx.toggleFavorite(row.id) }),
           ...(row.inspect ? [{ id: 'inspect-favorite', label: 'Ver detalhes', icon: 'fas fa-book-open', group: 'info', onSelect: row.inspect }] : []),
-        ], ctx.theme); };
+        ]), ...orderMenu], ctx.theme); };
         return <Fragment key={row.id}>
           <div className={`list-entry favorite${row.disabledEffect ? ' effect-disabled' : ''}`}
             data-favorite-id={row.id} data-favorite-type={row.type} data-tidy-sheet-part="favorite-entry"
+            draggable={canSort} data-tidy-draggable={canSort ? '' : undefined}
+            tabIndex={canSort ? 0 : undefined} aria-label={canSort ? row.name + ' — Alt+seta para reordenar' : undefined}
+            aria-keyshortcuts={canSort ? 'Alt+ArrowUp Alt+ArrowDown' : undefined}
+            onKeyDown={event => {
+              if (!canSort || event.target !== event.currentTarget || !event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+              if (event.key === 'ArrowUp' && previous) { event.preventDefault(); event.stopPropagation(); move(row.id, previous.id, 'before'); }
+              if (event.key === 'ArrowDown' && next) { event.preventDefault(); event.stopPropagation(); move(row.id, next.id, 'after'); }
+            }}
+            onDragStart={event => {
+              if (!canSort) { event.preventDefault(); return; }
+              dragging.current = row.id;
+              event.stopPropagation();
+              event.dataTransfer.effectAllowed = 'move';
+              event.dataTransfer.setData(FAVORITE_SORT_MIME, row.id);
+            }}
+            onDragEnd={() => { dragging.current = null; }}
+            onDragOver={event => {
+              if (!canSort || !dragging.current || dragging.current === row.id || !Array.from(event.dataTransfer.types).includes(FAVORITE_SORT_MIME)) return;
+              event.preventDefault(); event.stopPropagation(); event.dataTransfer.dropEffect = 'move';
+            }}
+            onDrop={event => {
+              if (!canSort || !dragging.current || !Array.from(event.dataTransfer.types).includes(FAVORITE_SORT_MIME)) return;
+              const source = event.dataTransfer.getData(FAVORITE_SORT_MIME);
+              if (source !== dragging.current) return;
+              event.preventDefault(); event.stopPropagation(); dragging.current = null;
+              const rect = event.currentTarget.getBoundingClientRect();
+              move(source, row.id, favoriteDropPosition(event.clientY, rect.top, rect.height));
+            }}
             onContextMenu={menu}>
             <FavoriteRollButton row={row} />
             {(row.primary || row.secondary) && <div className="favorite-context stacked">
@@ -213,6 +255,7 @@ export function CharacterFavorites({ ctx, visible }: { ctx: TidyCharacterContext
         </Fragment>;
       })}
     </div>
+    {favorites.length > 0 && canSort && <div className="empty-state-container empty-state-description">Arraste os favoritos para reordenar ou use Alt + ↑/↓.</div>}
     {inspectLine && slots.inventoryItemSheet?.({ ctx, line: inspectLine, onClose: () => setInspecting(null) })}
   </>;
 }
