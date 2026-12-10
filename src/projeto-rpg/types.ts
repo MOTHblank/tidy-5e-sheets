@@ -139,6 +139,8 @@ export interface TidySheetActions {
 export interface ProgressionRequest {
   kind: ProgressionSourceKind;
   id: string;
+  /** Open the host's explicit confirmation for a single adjacent level. */
+  levelDelta?: -1 | 1;
 }
 
 export interface TidyHostSlots {
