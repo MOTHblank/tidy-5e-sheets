@@ -1,0 +1,90 @@
+import type { TidyActivityConfiguration as Config } from '../../host-api';
+import { ACTIVATION, RANGE, DISTANCE, AFFECTS, AREA, CONSUMPTION, scalarActivation, scalarRange, areaWidth, areaHeight } from './activity-configuration';
+
+type Cost = NonNullable<Config['consumption']>[number];
+function Choice({ label, value, choices, onChange, empty = true }: {
+  label: string; value: string; choices: Readonly<Record<string, string>>; onChange: (value: string) => void; empty?: boolean;
+}) {
+  return <label className="flexcol">{label}<select value={value} onChange={e => onChange(e.target.value)}>
+    {empty && <option value="">Não configurado</option>}
+    {value && !Object.hasOwn(choices, value) && <option value={value} disabled>{value} (importado)</option>}
+    {Object.entries(choices).map(([id, text]) => <option key={id} value={id}>{text}</option>)}
+  </select></label>;
+}
+function Expression({ label, value, onChange }: { label: string; value: string | undefined; onChange: (value: string) => void }) {
+  return <label className="flexcol">{label}<input value={value ?? ''} onChange={e => onChange(e.target.value)} /></label>;
+}
+
+export function ActivityConfigurationFields({ type, value, onChange }: {
+  type: string; value: Config | undefined; onChange: (value: Config) => void;
+}) {
+  const config = value ?? {};
+  const update = <K extends keyof Config,>(key: K, next: Config[K]) => {
+    const result = { ...config };
+    if (next === undefined) delete result[key]; else result[key] = next;
+    onChange(result);
+  };
+  const activation = config.activation, range = config.range, target = config.target, affects = target?.affects, area = target?.template;
+  const updateTarget = <K extends keyof NonNullable<Config['target']>,>(key: K, next: NonNullable<Config['target']>[K]) => {
+    const result = { ...target };
+    if (next === undefined) delete result[key]; else result[key] = next;
+    update('target', Object.keys(result).length ? result : undefined);
+  };
+  const costs = config.consumption ?? [];
+  const changeCost = (index: number, next: Cost) => update('consumption', costs.map((cost, i) => i === index ? next : cost));
+  return <details className="flexcol">
+    <summary>Configuração de ativação, alvos e consumo</summary>
+    <p className="color-text-lighter font-default-small">Metadados da definição. O Host valida fórmulas, referências, permissões e gastos. Não alteram recursos atuais nem executam ações.</p>
+    <fieldset className="flexcol">
+      <legend>Ativação</legend>
+      <Choice label="Tipo de ativação" choices={ACTIVATION} value={activation?.type ?? ''} onChange={id => update('activation', id ? { type: id, ...(scalarActivation(id) ? { value: 1 } : {}), ...(activation?.condition === undefined ? {} : { condition: activation.condition }) } : undefined)} />
+      {activation && <>
+        {scalarActivation(activation.type) && <label className="flexcol">Quantidade<input type="number" min={0} step={1} value={Number.isFinite(activation.value) ? activation.value : ''} onChange={e => update('activation', { ...activation, value: e.target.value === '' ? NaN : Number(e.target.value) })} /></label>}
+        <Expression label="Condição" value={activation.condition} onChange={text => update('activation', { ...activation, condition: text })} />
+      </>}
+    </fieldset>
+    {type !== 'forward' && <>
+      <fieldset className="flexcol">
+        <legend>Alcance</legend>
+        <Choice label="Unidade de alcance" choices={RANGE} value={range?.units ?? ''} onChange={units => update('range', units ? { units, ...(scalarRange(units) ? { value: range?.value ?? '5' } : {}) } : undefined)} />
+        {range && <>
+          {scalarRange(range.units) && <Expression label="Distância (valor ou fórmula)" value={range.value} onChange={text => update('range', { ...range, value: text })} />}
+          <Expression label="Condição especial" value={range.special} onChange={text => update('range', { ...range, special: text })} />
+        </>}
+      </fieldset>
+      <fieldset className="flexcol">
+        <legend>Alvos e área</legend>
+        <Choice label="Tipo de alvo" choices={AFFECTS} value={affects?.type ?? ''} onChange={id => updateTarget('affects', id ? { type: id } : undefined)} />
+        {affects && <>
+          {affects.type !== 'self' && <Expression label="Quantidade de alvos (opcional)" value={affects.count} onChange={text => {
+            const next = { ...affects }; if (text.trim()) next.count = text; else delete next.count; updateTarget('affects', next);
+          }} />}
+          <Expression label="Restrição de alvo" value={affects.special} onChange={text => updateTarget('affects', { ...affects, special: text })} />
+        </>}
+        <Choice label="Forma da área" choices={AREA} value={area?.type ?? ''} onChange={id => updateTarget('template', id ? { type: id, units: area?.units ?? 'ft', size: area?.size ?? '5', ...(areaWidth(id) ? { width: area?.width ?? '5' } : {}), ...(areaHeight(id) ? { height: area?.height ?? '5' } : {}) } : undefined)} />
+        {area && <>
+          <Choice label="Unidade da área" choices={DISTANCE} value={area.units} empty={false} onChange={units => updateTarget('template', { ...area, units })} />
+          <Expression label="Dimensão principal (valor ou fórmula)" value={area.size} onChange={text => updateTarget('template', { ...area, size: text })} />
+          {areaWidth(area.type) && <Expression label="Largura / espessura" value={area.width} onChange={text => updateTarget('template', { ...area, width: text })} />}
+          {areaHeight(area.type) && <Expression label="Altura" value={area.height} onChange={text => updateTarget('template', { ...area, height: text })} />}
+        </>}
+        <label className="flexcol">Solicitar seleção de alvos<select value={target?.prompt === undefined ? '' : String(target.prompt)} onChange={e => updateTarget('prompt', e.target.value === '' ? undefined : e.target.value === 'true')}>
+          <option value="">Padrão do Host</option><option value="true">Sim</option><option value="false">Não</option>
+        </select></label>
+      </fieldset>
+    </>}
+    <fieldset className="flexcol">
+      <legend>Consumo declarado</legend>
+      {costs.map((cost, i) => <div key={i} className="flexcol">
+        <Choice label={'Tipo de consumo ' + (i + 1)} value={cost.type} choices={CONSUMPTION} empty={false} onChange={id => changeCost(i, { type: id, value: cost.value })} />
+        <Expression label="Quantidade ou fórmula" value={cost.value} onChange={text => changeCost(i, { ...cost, value: text })} />
+        <Expression label="Referência do recurso (opcional; ID do Host)" value={cost.target} onChange={text => {
+          const next = { ...cost }; if (text.trim()) next.target = text; else delete next.target; changeCost(i, next);
+        }} />
+        <button type="button" className="button button-borderless" onClick={() => update('consumption', costs.length === 1 ? undefined : costs.filter((_, index) => index !== i))}>Remover consumo {i + 1}</button>
+      </div>)}
+      <button type="button" className="button button-borderless" onClick={() => update('consumption', [...costs, { type: 'activityUses', value: '1' }])}>Adicionar consumo</button>
+    </fieldset>
+    {value && <button type="button" className="button button-borderless" onClick={() => onChange({})}>Limpar configuração declarada</button>}
+  </details>;
+}

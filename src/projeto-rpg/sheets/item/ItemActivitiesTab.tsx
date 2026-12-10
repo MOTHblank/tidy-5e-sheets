@@ -11,6 +11,7 @@ import { useTidySettings } from '../../settings/store';
 import { calculateRowActionWidthRems } from '../../features/row-actions';
 import { activityTypeLabel } from './definition-editing';
 import { activityUsesLabel } from './activity-uses';
+import { activityConfigurationLabels } from './activity-configuration';
 import { resolveForwardTarget, hasForwardReferences } from './activity-forward-links';
 import type { TidyItemActivity, TidyItemSheetData } from '../../host-api';
 import type { TidyTheme } from '../../types';
@@ -127,6 +128,7 @@ export function ItemActivitiesTab(props: Props) {
             const menuItems = buildActivityContextMenu({ canEdit: rowEditable, onUse: use, onEdit: () => edit(entry), onDuplicate: () => mutate(entry, 'duplicate'), onDelete: () => mutate(entry, 'delete') });
             const menu = (event: Parameters<typeof openMenu>[0]) => openMenu(event, menuItems, theme);
             const usage = activityUsesLabel(entry.uses);
+            const configurationLabels = activityConfigurationLabels(entry.configuration);
             const data: Record<string, string | undefined> = { time: entry.activation, formulas: entry.damage, uses: usage?.text };
             const rowEditing = editing?.entry?.id === entry.id;
             return <div key={entry.id} className="tidy-table-row-container activity" data-item-id={itemId} data-activity-id={entry.id} data-configurable={rowEditable} tabIndex={-1}>
@@ -151,12 +153,13 @@ export function ItemActivitiesTab(props: Props) {
                 </div>}
               </div>
               {/* Preserve supplied information even when the matching column is hidden. */}
-              {(entry.description || entry.save || (usage && !columns.some(col => col.key === 'uses')) || (entry.activation && !columns.some(col => col.key === 'time')) || (entry.damage && !columns.some(col => col.key === 'formulas'))) && <div className="editor-rendered-content" data-tidy-sheet-part="activity-details">
+              {(entry.description || entry.save || configurationLabels.length > 0 || (usage && !columns.some(col => col.key === 'uses')) || (entry.activation && !columns.some(col => col.key === 'time')) || (entry.damage && !columns.some(col => col.key === 'formulas'))) && <div className="editor-rendered-content" data-tidy-sheet-part="activity-details">
                 {usage && !columns.some(col => col.key === 'uses') && <span title={usage.title}>Usos: {usage.text} · </span>}
                 {entry.activation && !columns.some(col => col.key === 'time') && <span>Tempo: {entry.activation} · </span>}
                 {entry.damage && !columns.some(col => col.key === 'formulas') && <span>Fórmula: {entry.damage} · </span>}
                 {entry.save && <span>Salvaguarda: {entry.save}</span>}
                 {entry.description && <p className="user-select-text">{entry.description}</p>}
+                {configurationLabels.length > 0 && <div data-tidy-sheet-part="activity-configuration"><span className="color-text-lighter">Configuração declarada (Host valida)</span>{configurationLabels.map((label, index) => <p key={index}>{label}</p>)}</div>}
               </div>}
               {entry.type === 'forward' && <div className="editor-rendered-content" data-tidy-sheet-part="activity-forward-link">
                 {target ? <button type="button" className="button button-borderless" onClick={openTarget}>Abrir atividade vinculada: {target.name}</button> : <span className="color-text-disabled">Atividade vinculada indisponível.</span>}
