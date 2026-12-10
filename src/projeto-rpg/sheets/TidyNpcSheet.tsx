@@ -42,6 +42,10 @@ export interface TidyNpcSheetProps {
   persistenceScope?: PersistenceScope;
   /** Pre-loaded `MonsterBlockView` (if omitted, loads via `api.loadMonsterBlock(token.monsterId)`). */
   block?: MonsterBlockView | null;
+  /** Host-confirmed current form identity; never infer transformed data from the catalog. */
+  resolvedBlockKey?: string;
+  formLabel?: string;
+  blockStatus?: 'loading' | 'unavailable';
   isGm?: boolean;
   canControlToken?: boolean;
   /** Host-owned persistent inventory; statblock gear remains a separate reference. */
@@ -80,13 +84,16 @@ export function TidyNpcSheet(props: TidyNpcSheetProps) {
 
 function ScopedNpcSheet(props: TidyNpcSheetProps) {
   const { scope } = useTidySettingsStore();
-  const identity = JSON.stringify([scope?.campaignId, scope?.playerId, props.token?.id, props.token?.monsterId, props.block?.creature.id, props.isGm ?? false, props.canControlToken ?? props.isGm ?? false]);
+  const identity = JSON.stringify([scope?.campaignId, scope?.playerId, props.token?.id, props.token?.monsterId, props.token ? undefined : props.block?.creature.id, props.isGm ?? false, props.canControlToken ?? props.isGm ?? false]);
   return <TidyContextMenuProvider key={identity}><NpcSheetInstance {...props} /></TidyContextMenuProvider>;
 }
 
 function NpcSheetInstance({
   token,
   block: providedBlock,
+  resolvedBlockKey,
+  formLabel,
+  blockStatus,
   isGm = false,
   canControlToken = isGm,
   inventoryPanel,
@@ -123,11 +130,12 @@ function NpcSheetInstance({
 
   const monsterId = token?.monsterId ?? null;
   const current = loaded?.api === api && loaded.monsterId === monsterId ? loaded : null;
-  const loadedBlock = providedBlock !== undefined ? providedBlock : current?.block ?? null;
-  const loading = providedBlock === undefined && monsterId !== null && current === null;
+  const transformed = !!(token?.form || token?.shift);
+  const loadedBlock = transformed && !resolvedBlockKey ? null : providedBlock !== undefined ? providedBlock : current?.block ?? null;
+  const loading = !loadedBlock && (blockStatus === 'loading' || (!transformed && providedBlock === undefined && monsterId !== null && current === null));
 
   useEffect(() => {
-    if (providedBlock !== undefined || !monsterId) return;
+    if (providedBlock !== undefined || !monsterId || transformed) return;
     let alive = true;
     const finish = (block: MonsterBlockView | null, error: string | null) => {
       if (!alive) return;
@@ -141,7 +149,7 @@ function NpcSheetInstance({
       (error: unknown) => finish(null, error instanceof Error ? error.message : String(error)),
     );
     return () => { alive = false; };
-  }, [api, monsterId, providedBlock]);
+  }, [api, monsterId, providedBlock, transformed]);
 
   const creature = loadedBlock?.creature ?? null;
   const gearRows = npcGearRows(creature?.gear ?? [], gearSearch, gearSort);
@@ -158,7 +166,7 @@ function NpcSheetInstance({
 
   const canEdit = canControlToken && tokenId !== undefined;
   const canEditHp = canEdit && token?.hp != null;
-  const resourceUses = token?.characterId === null && !token.form && !token.shift ? token.uses : undefined;
+  const resourceUses = token?.characterId === null && !!loadedBlock && (!transformed || !!resolvedBlockKey) ? token.uses : undefined;
   const portraitSrc = token?.image ? `vtt-asset://${token.image}` : null;
   const title = token?.name ?? creature?.name ?? 'PdM / Monstro';
 
@@ -197,11 +205,11 @@ function NpcSheetInstance({
     });
   };
   const changeResource = (id: string, change: 'spend' | 'restore') => {
-    if (!canEdit || !tokenId) return;
+    if (!canEdit || !tokenId || !resourceUses) return;
     runResourceAction(() => api.adapter.monsterUse(tokenId, id, change));
   };
   const setLair = (inside: boolean) => {
-    if (!isGm || !tokenId) return;
+    if (!isGm || !tokenId || !resourceUses) return;
     runResourceAction(() => api.adapter.monsterSetLair(tokenId, inside));
   };
 
@@ -286,7 +294,7 @@ function NpcSheetInstance({
 
       {!loading && !creature && (
         <div style={{ padding: '1.5rem' }}>
-          <p className="color-text-lighter">Nenhum dado de criatura disponível.</p>
+          <p className="color-text-lighter">{transformed ? "Bloco da forma atual indisponível. O bloco original não representa este token." : "Nenhum dado de criatura disponível."}</p>
         </div>
       )}
 
@@ -301,7 +309,7 @@ function NpcSheetInstance({
                       <h1 className="actor-name flex1">
                         <span>{title}</span>
                       </h1>
-                      {isGm && tokenId !== undefined && (
+                      {isGm && tokenId !== undefined && resourceUses && (
                         <div className="sheet-header-actions flexrow">
                           <button
                             type="button"
@@ -347,6 +355,7 @@ function NpcSheetInstance({
                         <span className="font-label-medium color-text-gold">
                           {creature.size.map(sizeLabel).join(' / ')} · {npcCreatureTypeLabel(creature)}
                         </span>
+                        {formLabel && <><div className="divider-dot" /><span className="font-label-medium color-text-lighter">Forma: {formLabel}</span></>}
                         {creature.alignment && (
                           <>
                             <div className="divider-dot" />
@@ -535,7 +544,7 @@ function NpcSheetInstance({
               <div className={tabSelection.contentsClass} style={tabSelection.contentsStyle}>
                 <TidyPersistentTab active={tabSelection.isTabActive('statblock')} available={tabSelection.isTabAvailable('statblock')}>
                   <div {...tabPanelAttributes('statblock', tabSelection.isTabActive('statblock'), 'tidy-tab statblock')}>
-                    <NpcStatblockContents creature={creature} spells={spells} sheetId={sheetId}
+                    <NpcStatblockContents key={resolvedBlockKey ?? creature.id} creature={creature} spells={spells} sheetId={sheetId}
                       resources={resources} onCast={castSpell} canSetLair={isGm && !!resourceUses} onLair={setLair}
                       combatActions={canEdit && resourceUses ? combatActions : undefined} execute={runResourceAction} />
                   </div>
@@ -584,7 +593,7 @@ function NpcSheetInstance({
 
                 <TidyPersistentTab active={tabSelection.isTabActive('spellbook')} available={tabSelection.isTabAvailable('spellbook')}>
                   <div {...tabPanelAttributes('spellbook', tabSelection.isTabActive('spellbook'), 'tidy-tab')}>
-                    <NpcSpellbookContents spells={spells} sheetId={sheetId} resources={resources} onCast={castSpell} />
+                    <NpcSpellbookContents key={resolvedBlockKey ?? creature.id} spells={spells} sheetId={sheetId} resources={resources} onCast={castSpell} />
                   </div>
                 </TidyPersistentTab>
 
