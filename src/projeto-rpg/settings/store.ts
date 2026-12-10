@@ -40,6 +40,7 @@ export const DEFAULT_TIDY_SETTINGS: TidySettingsState = {
   swapAbilityScoreAndBonus: false,
   characterSidebarTabs: {},
   characterSidebarSelection: {},
+  characterSkillsExpanded: {},
   sidebarExpansionState: {},
   sectionExpansionState: {},
   characterSheetTabOrganization: 'default',
@@ -77,6 +78,7 @@ function validSetting(key: TidySettingKey, value: unknown): boolean {
     case 'performanceMode': return typeof value === 'number' && Number.isSafeInteger(value);
     case 'characterSidebarTabs': return isMapOf(value, isStringList);
     case 'characterSidebarSelection': return isMapOf(value, (entry) => typeof entry === 'string');
+    case 'characterSkillsExpanded': return isMapOf(value, (entry) => typeof entry === 'boolean');
     case 'sidebarExpansionState':
     case 'sectionExpansionState':
       return isMapOf(value, (scope) => isMapOf(scope, (entry) => typeof entry === 'boolean'));
