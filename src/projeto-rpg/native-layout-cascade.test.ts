@@ -73,7 +73,7 @@ describe('native character tab strip and vitals', () => {
     expect(sheet).toContain("useTidySetting('truesight')");
     expect(sheet).toContain('onExtraTab={truesight ? addExtraTab : undefined}');
     expect(sheet).toContain('setExtraTabs(new Set())');
-    expect(sheet).toContain('activeCustomTabs.map');
+    expect(sheet).toContain('customTabs.map(tab => (');
   });
   it('renders positive counters for actual item entries and extension callbacks', () => {
     const item = source('./sheets/TidyItemSheet.tsx');
@@ -92,5 +92,23 @@ describe('native character tab strip and vitals', () => {
     expect(header).toContain('Math.min(3, character.deathSaves.successes + 1)');
     expect(header).toContain('exhaustionBarFocused && canEdit && ctx.api.config.showExhaustionBar');
     expect(header).toContain('aria-pressed={i === ctx.exhaustion}');
+  });
+});
+
+
+describe('retained tab lifecycle', () => {
+  it('keeps visited panels in Activity and destroys unavailable panels', () => {
+    const panel = source('./components/TidyPersistentTab.tsx');
+    expect(panel).toContain('available ? <RetainedTab');
+    expect(panel).toContain('if (!visited && !active) return null');
+    expect(panel).toContain("<Activity mode={active ? 'visible' : 'hidden'}>");
+    expect(panel).toContain('hidden: !active');
+    expect(panel).toContain('inert: !active');
+  });
+  it('keeps hidden inventory panels out of the visible layout', () => {
+    const css = source('../css/foundry-bridge.css');
+    expect(css).toContain('.tidy-tab[hidden]');
+    expect(css).toContain(':has(> .tidy-tab.inventory.active)');
+    expect(source('./tabs/InventoryTab.tsx')).toContain('panelActive && inspectedItem');
   });
 });
