@@ -339,6 +339,7 @@ export {
   type TidyGroupMember,
   type TidyGroupSheetData,
   type TidyItemActivity,
+  type TidyActivityUses,
   type TidyItemAdvancement,
   type TidyItemEffect,
   type TidyItemSheetData,
