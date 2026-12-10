@@ -11,7 +11,10 @@ import {
   senseLabel,
   signed,
 } from './labels';
-import type { TidyCharacterContext, TidySidebarTabId } from './types';
+import type { TidyCharacterContext } from './types';
+import { CharacterSidebarConfiguration, useCharacterSidebarTabs } from './components/CharacterSidebarTabs';
+import { TidyTabs } from './components/TidyTabs';
+import { TidyPersistentTab, tabPanelAttributes } from './components/TidyPersistentTab';
 
 interface TidySidebarProps {
   ctx: TidyCharacterContext;
@@ -101,7 +104,8 @@ export function CharacterSkillsCards({ ctx, showFiligree = false }: { ctx: TidyC
                 {visibleSkills.map((skill) => {
                   const prof = proficiencyIcon(skill.proficiency);
                   return (
-                    <li key={skill.key} className="skill-list-item aux-config" data-key={skill.key}>
+                    <li key={skill.key} className="skill-list-item aux-config" data-key={skill.key}
+                      data-tidy-sheet-part="skill-container" data-tooltip-direction={showFiligree ? undefined : "RIGHT"}>
                       <span
                         className="proficiency"
                         data-proficiency={prof.value}
@@ -131,6 +135,7 @@ export function CharacterSkillsCards({ ctx, showFiligree = false }: { ctx: TidyC
                       <button
                         type="button"
                         className="button button-borderless use-ability-roll-button"
+                        data-tidy-sheet-part="skill-roller" data-key={skill.key}
                         disabled={!canEdit}
                         aria-label={`Rolar ${skill.label}`}
                         title={`Rolar ${skill.label} (clique direito para ver a conta)`}
@@ -178,7 +183,7 @@ export function CharacterSkillsCards({ ctx, showFiligree = false }: { ctx: TidyC
   const toolsContent = <>
     <div className="use-ability-header flexrow">
                   <div className="button button-borderless skill-expand-button view-only">
-                    <i className="fa-solid fa-hammer" />
+                    <i className={`fa-solid fa-hammer${showFiligree ? '' : ' color-icon-diminished'}`} />
                     <h3 className="font-label-medium"><span>Ferramentas</span></h3>
                     <span className="modifier-label color-text-lightest font-default-medium">Mod.</span>
                   </div>
@@ -296,7 +301,7 @@ export function CharacterTraitPills({ ctx, includeIdentity = false }: { ctx: Tid
 }
 
 export function TidySidebar({ ctx, expanded }: TidySidebarProps) {
-  const [sidebarTab, setSidebarTab] = useState<TidySidebarTabId>('skills');
+  const { tabs, ids, selectedTabId, select, configure } = useCharacterSidebarTabs(ctx.character.id);
   const { openMenu } = useTidyContextMenu();
 
   const { sheet, setDetail, theme } = ctx;
@@ -309,76 +314,24 @@ export function TidySidebar({ ctx, expanded }: TidySidebarProps) {
     <div className={`sidebar flexcol${expanded ? ' expanded' : ''}`} data-tidy-sheet-part="sidebar-container" inert={!expanded}>
       <div className="sidebar-header" data-tidy-sheet-part="sidebar-header">
         <div className="flexrow">
-          <div className="sidebar-tab-strip button-group wrap flexrow flex1" role="tablist" aria-label="Barra lateral">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={sidebarTab === 'skills'}
-              className={`button button-secondary button-toggle${sidebarTab === 'skills' ? ' active' : ''}`}
-              onClick={() => {
-                setSidebarTab('skills');
-              }}
-            >
-              Perícias
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={sidebarTab === 'traits'}
-              className={`button button-secondary button-toggle${sidebarTab === 'traits' ? ' active' : ''}`}
-              onClick={() => {
-                setSidebarTab('traits');
-              }}
-            >
-              Traços
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={sidebarTab === 'skills-and-traits'}
-              className={`button button-secondary button-toggle${sidebarTab === 'skills-and-traits' ? ' active' : ''}`}
-              title="Perícias & Traços combinados"
-              onClick={() => {
-                setSidebarTab('skills-and-traits');
-              }}
-            >
-              Tudo
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={sidebarTab === 'favorites'}
-              aria-label="Favoritos"
-              title="Favoritos"
-              className={`button button-secondary button-toggle${sidebarTab === 'favorites' ? ' active' : ''}`}
-              onClick={() => {
-                setSidebarTab('favorites');
-              }}
-            >
-              Favoritos
-            </button>
-          </div>
+          <TidyTabs tabs={tabs} selectedTabId={selectedTabId} onTabSelected={select}
+            cssClass="sidebar-tab-strip button-group wrap" tabCssClass="button button-secondary button-toggle"
+            showIcons={tabs.length < 3} label="Barra lateral" tabContext={ctx} />
+          {ctx.canEdit && ctx.unlocked && <CharacterSidebarConfiguration ids={ids} onSave={configure} />}
         </div>
       </div>
 
-      <div className="sidebar-tab-contents flexcol">
-        {(sidebarTab === 'skills' || sidebarTab === 'skills-and-traits') && (
-          <>
-            <CharacterSkillsCards ctx={ctx} />
-          </>
-        )}
-
-        {(sidebarTab === 'traits' || sidebarTab === 'skills-and-traits') && (
-          <CharacterTraitPills ctx={ctx} />
-        )}
-
-        {sidebarTab === 'favorites' && (
-          <div className="list favorites" style={{ padding: '0.25rem 0.5rem' }}>
+      {tabs.map(tab => (
+        <TidyPersistentTab key={tab.id} active={selectedTabId === tab.id}>
+          <div {...tabPanelAttributes(tab.id, selectedTabId === tab.id, `tidy-tab ${tab.id} sidebar-tab-contents flexcol`)} aria-label={tab.title}>
+            {(tab.id === 'skills' || tab.id === 'skills-and-traits') && <CharacterSkillsCards ctx={ctx} />}
+            {(tab.id === 'traits' || tab.id === 'skills-and-traits') && <CharacterTraitPills ctx={ctx} />}
+            {tab.id === 'favorites' && (
+          <div className="favorites list">
             {favoriteAttacks.length === 0 && favoriteItems.length === 0 && favoriteFeatures.length === 0 ? (
-              <p className="color-text-lighter font-default-small" style={{ padding: '0.5rem' }}>
+              <div className="empty-state-container empty-state-description">
                 Clique na estrela em ataques, itens ou características para fixá-los aqui.
-                {/* TODO(projeto_rpg): Persist favorites on Host once character flags exist in protocol. */}
-              </p>
+              </div>
             ) : (
               <ul className="unlist" style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
                 {favoriteAttacks.map((a) => (
@@ -435,8 +388,10 @@ export function TidySidebar({ ctx, expanded }: TidySidebarProps) {
               </ul>
             )}
           </div>
-        )}
-      </div>
+            )}
+          </div>
+        </TidyPersistentTab>
+      ))}
     </div>
   );
 }
