@@ -175,6 +175,9 @@ export interface SessionToken {
   hp?: ({ max: number; temp: number } & ({ damage: number; current?: number } | { current: number; damage?: number })) | null;
   conditions?: ConditionState;
   uses?: { spent: Readonly<Record<string, number>>; lair: boolean };
+  /** Changed forms can have different resource maxima from the catalog block. */
+  form?: object | null;
+  shift?: object | null;
 }
 
 export const BASTION_ORDERS = ['Craft', 'Empower', 'Harvest', 'Maintain', 'Recruit', 'Research', 'Trade'] as const;
@@ -518,8 +521,17 @@ export interface NpcDefenseTraits {
   reminders?: readonly string[];
 }
 
+export interface NpcSkillEntry {
+  key: Skill;
+  ability?: Ability;
+  bonus: number;
+  listed: boolean;
+  passive?: number;
+}
+
 export interface MonsterBlockView {
   creature: CreatureData;
+  skillEntries?: readonly NpcSkillEntry[];
   spells: readonly MonsterSpellEntry[];
   defenses?: NpcDefenseTraits;
 }

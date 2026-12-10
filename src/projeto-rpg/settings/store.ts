@@ -41,6 +41,7 @@ export const DEFAULT_TIDY_SETTINGS: TidySettingsState = {
   characterSidebarTabs: {},
   characterSidebarSelection: {},
   characterSkillsExpanded: {},
+  npcSkillsExpanded: {},
   sidebarExpansionState: {},
   sectionExpansionState: {},
   characterSheetTabOrganization: 'default',
@@ -78,6 +79,7 @@ function validSetting(key: TidySettingKey, value: unknown): boolean {
     case 'performanceMode': return typeof value === 'number' && Number.isSafeInteger(value);
     case 'characterSidebarTabs': return isMapOf(value, isStringList);
     case 'characterSidebarSelection': return isMapOf(value, (entry) => typeof entry === 'string');
+    case 'npcSkillsExpanded':
     case 'characterSkillsExpanded': return isMapOf(value, (entry) => typeof entry === 'boolean');
     case 'sidebarExpansionState':
     case 'sectionExpansionState':

@@ -276,6 +276,30 @@ describe('native NPC trait hierarchy', () => {
     expect(traits).not.toContain('data-action="showConfiguration"');
     const npc = source('./sheets/TidyNpcSheet.tsx');
     expect(npc).toContain('base={loadedBlock?.defenses} effective={effectiveDefenses}');
-    expect(npc.indexOf('<NpcTraits creature=')).toBeLessThan(npc.indexOf('{creature.skills &&'));
+    expect(npc.indexOf('<NpcTraits creature=')).toBeLessThan(npc.indexOf('<NpcSkillsCard block='));
+  });
+});
+
+
+describe('native NPC skills and legendary resources', () => {
+  it('uses host skill entries and only published rows by default', () => {
+    const card = source('./components/NpcSkillsCard.tsx');
+    expect(card).toContain('block.skillEntries ?? SKILLS.flatMap');
+    expect(card).toContain('rows.filter(row => row.listed)');
+    expect(card).toContain("useTidySetting('npcSkillsExpanded')");
+    expect(card).toContain('data-tidy-sheet-part="skill-roller"');
+    expect(card).toContain("row.passive ?? '—'");
+  });
+  it('uses shared resource identifiers and never fabricates remaining uses', () => {
+    const tracker = source('./components/NpcLegendaries.tsx');
+    expect(tracker).toContain("'legendary_actions'");
+    expect(tracker).toContain("'legendary_resistance'");
+    expect(tracker).toContain('limit.lairCount ?? limit.count');
+    expect(tracker).toContain('spent === undefined ? undefined');
+    expect(tracker).toContain("pool.remaining ?? '—'");
+    const npc = source('./sheets/TidyNpcSheet.tsx');
+    expect(npc).toContain('isLegendary && legendaryActionPool?.remaining === 0');
+    expect(npc).toContain('if (resourcePending.current) return');
+    expect(npc).toContain('canSetLair={isGm && !!resourceUses}');
   });
 });
