@@ -562,7 +562,25 @@ export interface TidyActivityUses {
 }
 
 /** Declarative configuration, not an executable activity or a live resource balance. */
+export interface TidyActivityRollPart {
+  formula: string;
+  types: readonly string[];
+  scaling?: { mode: 'whole' | 'half'; dice?: number; formula?: string };
+}
+export interface TidyActivityDC {
+  calculation: string;
+  formula?: string;
+}
+export type TidyActivityRollConfiguration =
+  | { kind: 'attack'; ability?: string; attackType?: string; classification?: string; bonus?: string; flat?: boolean; criticalThreshold?: number; criticalBonus?: string; includeBase?: boolean; parts: readonly TidyActivityRollPart[] }
+  | { kind: 'save'; abilities: readonly string[]; bonus?: string; dc?: TidyActivityDC; visible?: boolean; onSave?: string; parts: readonly TidyActivityRollPart[] }
+  | { kind: 'damage'; critical?: boolean; criticalBonus?: string; parts: readonly TidyActivityRollPart[] }
+  | { kind: 'heal'; part?: TidyActivityRollPart }
+  | { kind: 'check'; ability?: string; associated?: readonly string[]; bonus?: string; dc?: TidyActivityDC; visible?: boolean };
+
 export interface TidyActivityConfiguration {
+  /** Type-specific roll declarations; never evaluated by the sheet. */
+  roll?: TidyActivityRollConfiguration;
   activation?: { type: string; value?: number; condition?: string };
   range?: { units: string; value?: string; special?: string };
   target?: {
