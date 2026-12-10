@@ -1,3 +1,4 @@
+import { useTabPanelAttributes } from '../../components/TidyPersistentTab';
 import { useEffect, useRef, useState, type ReactNode, type CSSProperties } from 'react';
 import { ActivityEditor } from './DefinitionEditors';
 import { changeActivity } from './activity-management';
@@ -34,6 +35,7 @@ interface Props {
 /** Quadrone ItemActivitiesTab / TidyActivityTableRow. The host supplies
  * executable controls and display strings, not Foundry Activity documents. */
 export function ItemActivitiesTab(props: Props) {
+  const panel = useTabPanelAttributes('activities');
   const { itemId, entries, unlocked, theme, onChange, onUseActivity, renderActivityControls } = props;
   const editable = unlocked && onChange !== undefined;
   const { openMenu, closeMenu } = useTidyContextMenu();
@@ -82,7 +84,7 @@ export function ItemActivitiesTab(props: Props) {
   const editor = editable && editing && <ActivityEditor key={editing.entry?.id ?? 'new'} entries={entries} entry={editing.entry}
     onSave={activities => { if (mounted.current && latest.current.unlocked) latest.current.onChange?.({ activities }); setEditing(null); }} onCancel={() => setEditing(null)} />;
   const add = <button type="button" className="button button-primary" onClick={() => edit()}><i className="fas fa-plus" aria-hidden="true" /> Criar atividade</button>;
-  return <div className="tidy-tab activities active" data-tab="activities">
+  return <div {...panel}>
     <div ref={ref} className="tab-content">
       {error && <p role="alert">{error}</p>}
       {!entries.length ? <>
