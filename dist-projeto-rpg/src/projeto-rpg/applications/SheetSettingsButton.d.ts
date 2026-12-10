@@ -1,2 +1,4 @@
 import type { TidySheetSettingsDialogProps } from './SettingsDialogs';
-export declare function SheetSettingsButton(props: Omit<TidySheetSettingsDialogProps, 'onClose'>): import("react").JSX.Element;
+export declare function SheetSettingsButton({ onOpenChange, ...props }: Omit<TidySheetSettingsDialogProps, 'onClose'> & {
+    onOpenChange?: (open: boolean) => void;
+}): import("react").JSX.Element;

@@ -1,3 +1,5 @@
+import { type ReactNode } from 'react';
+import type { TidyCharacterContext } from '../types';
 import { type ProjetoRpgTidyApi } from '../ProjetoRpgTidyApi';
 import type { ConfigurableControl, ConfigurableTab } from '../settings/sheet-configuration';
 import type { SyncedSheetPreferences, SyncedSheetPreferenceRecord } from '../host-api';
@@ -15,6 +17,7 @@ export interface TidySheetSettingsDialogProps {
     api?: ProjetoRpgTidyApi;
     tabs?: readonly ConfigurableTab[];
     controls?: readonly ConfigurableControl[];
+    characterContext?: TidyCharacterContext;
 }
 export declare function TidySheetSettingsDialog(props: TidySheetSettingsDialogProps): import("react").JSX.Element;
 /**
@@ -25,10 +28,11 @@ interface PreferenceSync {
     record: SyncedSheetPreferenceRecord | null;
     save: (expectedRevision: number, settings: SyncedSheetPreferences) => Promise<string | null>;
 }
-interface WorldSettingsProps {
+export interface WorldSettingsProps {
     onClose: () => void;
     persistenceScope?: PersistenceScope;
     preferenceSync?: PreferenceSync;
+    homebrewPanel?: ReactNode;
 }
 export declare function TidyWorldSettingsDialog(props: WorldSettingsProps): import("react").JSX.Element;
 export {};
