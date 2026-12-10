@@ -141,16 +141,17 @@ export class TidyThemeEngine {
     if (!doc) return worldDefault;
 
     for (const entry of themes) {
-      if (entry.isWorldDefault) continue;
+      // Foundry filters cannot be evaluated in the standalone host. A filtered
+      // import must not silently become an unrestricted theme.
+      if (entry.isWorldDefault || entry.filterMode === 'advanced' || entry.filter) continue;
       if (
         entry.documentNames &&
         entry.documentNames.length > 0 &&
-        doc.documentName &&
-        !entry.documentNames.includes(doc.documentName)
+        (!doc.documentName || !entry.documentNames.includes(doc.documentName))
       ) {
         continue;
       }
-      if (entry.types && entry.types.length > 0 && doc.type && !entry.types.includes(doc.type)) {
+      if (entry.types && entry.types.length > 0 && (!doc.type || !entry.types.includes(doc.type))) {
         continue;
       }
       return mergeThemeSettings(worldDefault, entry.settings);

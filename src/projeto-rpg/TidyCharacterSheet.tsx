@@ -2,7 +2,9 @@ import { useConfiguredTabs } from './settings/sheet-configuration';
 import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import '../css/foundry-bridge.css';
 import { useSheetEscape } from './sheets/window-escape';
-import { extensionEnabled, invokeExtension, SafeExtension } from './components/ExtensionBoundary';
+import { extensionEnabled, SafeExtension } from './components/ExtensionBoundary';
+import { ConfiguredHeaderControls } from './components/ConfiguredHeaderControls';
+import { SheetSettingsButton } from './applications/SheetSettingsButton';
 import {
   type ProjetoRpgTidyApi,
   tidy5eProjetoRpgApi,
@@ -425,21 +427,8 @@ function CharacterSheetInstance({
           </div>
 
           <div className="window-controls">
-            {registeredHeaderControls.map((control) => (
-              <button
-                key={control.id}
-                type="button"
-                className="header-control"
-                title={control.label}
-                aria-label={control.label}
-                onClick={() => {
-                  invokeExtension(control.id, control.onClick, ctx, setErrorBanner);
-                }}
-              >
-                <i className={control.icon} />
-                <span>{control.label}</span>
-              </button>
-            ))}
+            <ConfiguredHeaderControls controls={registeredHeaderControls} target={{documentName:'Actor',type:'character',id:characterId}} context={ctx} onError={setErrorBanner}/>
+            <SheetSettingsButton doc={{documentName:'Actor',type:'character',id:characterId,scope}} sheetTitle={record.name} api={api} controls={registeredHeaderControls} tabs={[...CHARACTER_TABS.map(tab=>({id:tab.id,title:tab.label,iconClass:tab.icon})),...customTabs]}/>
 
 
             <button
