@@ -5,7 +5,8 @@ const source = (path: string) => readFileSync(new URL(path, import.meta.url), 'u
 describe('CharacterBiographyTab upstream structure', () => {
   it('activates native responsive biography styles and restores native section structure', () => {
     const bio = source('./tabs/BiographyTab.tsx');
-    expect(bio).toContain('tidy-tab biography active');
+    expect(bio).toContain("const panel = useTabPanelAttributes('biography')");
+    expect(bio).toContain('<div {...panel}>');
     expect(bio).toContain('className="tidy-tab-row flexrow"');
     expect(bio).toContain('className="biography-entries"');
     expect(bio.match(/<GoldHeaderUnderline \/>/g)).toHaveLength(2);

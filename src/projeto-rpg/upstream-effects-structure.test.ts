@@ -5,7 +5,8 @@ const source = (path: string) => readFileSync(new URL(path, import.meta.url), 'u
 describe('Upstream Effects structure', () => {
   it('uses native condition switches and the inline exhaustion tracker with host actions', () => {
     const effects = source('./tabs/EffectsTab.tsx');
-    expect(effects).toContain('tidy-tab effects active');
+    expect(effects).toContain("const panel = useTabPanelAttributes('effects')");
+    expect(effects).toContain('<div {...panel}>');
     expect(effects).toContain('condition-toggle-label effect-toggle');
     expect(effects).toContain('<FieldToggle checked={isActive}');
     expect(effects).toContain('actions.toggleCondition(condition, isActive)');

@@ -7,7 +7,8 @@ describe('secondary actor Quadrone parity', () => {
     const sheet = source(`./sheets/Tidy${name}Sheet.tsx`);
     expect(sheet).toContain('secondary-actor-portrait');
     expect(sheet).toContain('secondary-member-name-cell');
-    expect(sheet).toContain('tidy-tab members active');
+    expect(sheet).toContain("<TidyPersistentTab active={tabSelection.isTabActive('members')}");
+    expect(sheet).toContain("<div {...tabPanelAttributes('members', tabSelection.isTabActive('members'), 'tidy-tab members')}>");
   });
   it('uses compact member HP meters without revealing unknown HP', () => {
     const group = source('./sheets/TidyGroupSheet.tsx');
@@ -25,6 +26,7 @@ describe('secondary actor Quadrone parity', () => {
     const vehicle = source('./sheets/TidyVehicleSheet.tsx');
     expect(vehicle).toContain('useCharacterAbilityLayout(headerRef');
     expect(vehicle).toContain('vehicle-sidebar flexcol');
-    expect(vehicle).toContain('tidy-tab crew-and-passengers active');
+    expect(vehicle).toContain("<TidyPersistentTab active={tabSelection.isTabActive('crew')}");
+    expect(vehicle).toContain("<div {...tabPanelAttributes('crew', tabSelection.isTabActive('crew'), 'tidy-tab crew-and-passengers')}>");
   });
 });
