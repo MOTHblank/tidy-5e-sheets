@@ -1,0 +1,21 @@
+import type { CSSProperties } from 'react';
+import { capacityPresentation, type ContainerCapacity } from '../sheets/container-capacity';
+
+/** CapacityBar.svelte / CapacityTracker.svelte; original meter and label CSS. */
+export function ContainerCapacityBar({ capacity }: { capacity: ContainerCapacity }) {
+  const display = capacityPresentation(capacity);
+  if (!display) return <span className="color-text-lighter">Capacidade não informada</span>;
+  const { percent, severity, current, maximum, units, empty, label, note } = display;
+  return <div className={'meter progress capacity theme-dark ' + severity + (empty ? ' empty' : '')}
+    role={percent === undefined ? undefined : 'meter'} aria-label="Capacidade do recipiente"
+    aria-valuemin={percent === undefined ? undefined : 0} aria-valuemax={percent === undefined ? undefined : 100}
+    aria-valuenow={percent} aria-valuetext={percent === undefined ? undefined : label + (note ? '. ' + note : '')}
+    title={label + (note ? '. ' + note : '')} data-tooltip-direction="UP"
+    style={{ '--bar-percentage': (percent ?? 0) + '%' } as CSSProperties}>
+    <div className="label">
+      <i className={capacity.type === 'weight' ? 'fas fa-weight-hanging text-label-icon' : 'fas fa-box text-label-icon'} aria-hidden="true" />
+      <span className="row"><span className="value font-weight-label">{current}</span><span className="separator">/</span><span className="max color-text-default">{maximum}</span></span>
+      <span><span className="units color-text-lightest">{units}</span></span>
+    </div>
+  </div>;
+}

@@ -1,5 +1,7 @@
 import { Fragment, useState } from 'react';
 import { useTabPanelActive } from './TidyPersistentTab';
+import { ContainerCapacityBar } from './ContainerCapacityBar';
+import { childContainer, containerCapacity, containerPreview } from '../sheets/container-preview';
 import { TidyItemTable, TidyItemRow, matchesItem, sortItems, type ItemTableControls, type ItemColumn } from './TidyItemTable';
 import { GameIcon } from './GameIcon';
 import { formatWeight } from './EncumbranceBar';
@@ -66,10 +68,12 @@ export function containerSectionKeys(nodes: readonly ContainerNode[], parent = '
  * permissions, capacity validation and partial quantity operations. */
 export function InlineContainerTables({ ctx, controls, nodes }: { ctx: TidyCharacterContext; controls: ItemTableControls; nodes: ContainerNode[] }) {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
-  const [selected, setSelected] = useState<string | null>(null);
+  const [navigation, setNavigation] = useState<readonly string[]>([]);
   const panelActive = useTabPanelActive();
-  if (!panelActive && selected !== null) setSelected(null);
-  const current = panelActive ? ctx.sheet.containers?.find(entry => entry.id === selected) : undefined;
+  const allContainers = ctx.sheet.containers ?? [];
+  if (!panelActive && navigation.length) setNavigation([]);
+  const current = panelActive ? allContainers.find(entry => entry.id === navigation.at(-1)) : undefined;
+  const preview = current ? containerPreview(ctx.character.id, current, allContainers) : undefined;
   const searching = controls.search.trim() !== '';
   function renderContainers(entries: readonly ContainerNode[], parent: string) {
     if (!entries.length) return null;
@@ -81,8 +85,9 @@ export function InlineContainerTables({ ctx, controls, nodes }: { ctx: TidyChara
         return <TidyItemRow key={c.id} id={c.id} kind="container" name={c.name} icon="other"
           subtitle={formatWeight(c.contentWeight) + (c.unknownItems ? '+' : '') + (c.capacity === undefined ? '' : ' / ' + formatWeight(c.capacity)) + ' lb'}
           columns={visible} cell={key => key === 'quantity' ? '1' : formatWeight(c.carriedWeight) + (c.carriedUnknown ? '+' : '')}
-          expanded={open} onExpand={toggle} onOpen={() => setSelected(c.id)}
+          expanded={open} onExpand={toggle} onOpen={() => setNavigation([c.id])}
           afterRow={open && <div className="inline-content-view full-height" data-item-id={c.id}>
+            {c.capacity !== undefined && <ContainerCapacityBar capacity={containerCapacity(c)!} />}
             <div role="region" aria-label={c.name} className="flex-column extra-small-gap flex-1 inline-container-view" data-tidy-container-id={c.id}>
               {controls.orderSections([
                 ...KINDS.flatMap(kind => {
@@ -109,13 +114,12 @@ export function InlineContainerTables({ ctx, controls, nodes }: { ctx: TidyChara
   }
   return <>
     {renderContainers(nodes, 'root')}
-    {current && <TidyContainerSheet key={current.id} canEdit={false} onClose={() => setSelected(null)} container={{
-      id: JSON.stringify([ctx.character.id, current.id]), name: current.name,
-      description: current.description, currency: current.currency, weightlessContents: current.weightlessContents,
-      ...(current.capacity === undefined ? {} : {capacity: {type: 'weight' as const, value: current.contentWeight, max: current.capacity, units: 'lb'}}),
-      items: [...current.items, ...(ctx.sheet.containers ?? []).filter(child => child.parentId === current.id).map(child => ({
-        id: child.id, name: child.name, kind: 'container', quantity: 1, ...(child.carriedUnknown ? {} : {weight: child.carriedWeight}),
-      }))],
-    }} />}
+    {current && preview && <TidyContainerSheet key={current.id} canEdit={false} container={preview} onClose={() => setNavigation([])}
+      canOpenItem={id => !!childContainer(current, id, allContainers, navigation)}
+      onOpenItem={id => {
+        const child = childContainer(current, id, allContainers, navigation);
+        if (child) setNavigation(path => [...path, child.id]);
+      }}
+      onBack={navigation.length > 1 ? () => setNavigation(path => path.slice(0, -1)) : undefined} />}
   </>;
 }

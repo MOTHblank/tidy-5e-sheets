@@ -760,7 +760,7 @@ export interface TidyContainerSheetData {
   name: string;
   image?: string | null;
   description?: string;
-  capacity?: { type: 'weight' | 'items'; value: number; max: number; units?: string };
+  capacity?: { type: 'weight' | 'items'; value: number; max: number; units?: string; unknownItems?: number; coinWeight?: number };
   weightlessContents?: boolean;
   currency: Currency;
   items: readonly TidyContainerItem[];
