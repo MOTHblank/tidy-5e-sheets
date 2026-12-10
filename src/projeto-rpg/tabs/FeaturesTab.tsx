@@ -1,4 +1,4 @@
-import { useTabPanelAttributes } from '../components/TidyPersistentTab';
+import { useTabPanelAttributes, useTabPanelActive } from '../components/TidyPersistentTab';
 import { applyCustomSections } from '../features/custom-item-sections';
 import { SectionAssignmentAction } from '../components/SectionAssignmentAction';
 import { RowActionsColumn } from '../components/RowActionsColumn';
@@ -46,6 +46,7 @@ export function FeatureTables({ ctx, controls, sections }: { ctx: TidyCharacterC
 }
 export function FeaturesTab({ ctx }: { ctx: TidyCharacterContext }) {
   const panel = useTabPanelAttributes('features');
+  const panelActive = useTabPanelActive();
   const { sheet, canEdit, slots } = ctx;
   const controls = useItemTableControls(ctx.character.id, 'features');
   const sections = featureSections(ctx, controls);
@@ -81,7 +82,7 @@ export function FeaturesTab({ ctx }: { ctx: TidyCharacterContext }) {
         {/* Build / Level-up Panel (projeto_rpg derived choices) */}
         {canEdit && slots.buildPanel && (
           <div className="tidy5e-embedded-panel">
-            {slots.buildPanel({ ctx })}
+            {slots.buildPanel({ ctx, progressionRequest: panelActive ? ctx.progressionRequest : undefined, onProgressionRequestHandled: ctx.onProgressionRequestHandled, panelActive })}
           </div>
         )}
 

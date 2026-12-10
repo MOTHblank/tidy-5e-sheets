@@ -132,6 +132,7 @@ export interface SessionCharacter {
   /** The Host filters this list for the current viewer. */
   journal?: readonly CharacterJournalEntry[];
   baseScores: { method: string; scores: Record<Ability, number> } | null;
+  steps?: readonly { kind: string; classId?: string }[];
   hp: { damage: number; temp: number };
   hitDiceSpent: Readonly<Partial<Record<string, number>>>;
   deathSaves: DeathSaves;
@@ -409,11 +410,22 @@ export interface TidySpellPresentation {
   range?: string;
   roll?: string;
 }
+export type ProgressionSourceKind = 'class' | 'subclass' | 'species' | 'background';
+export interface TidyProgressionSource {
+  kind: ProgressionSourceKind;
+  id: string;
+  name: string;
+  description?: string;
+  level: number;
+  parentClassId?: string;
+  advancements: readonly { id: string; level: number; title: string; type: string; summary?: string; choiceId?: string }[];
+}
 export interface CharacterSheetView {
   sheet: ProjetoRpgDerivedSheet | null;
   names: Record<string, string>;
   details?: Record<string, string>;
   spellDetails?: Readonly<Record<string, TidySpellPresentation>>;
+  progressionSources?: readonly TidyProgressionSource[];
 }
 
 // --- NPC / Monster Sheet Types (aligned with projeto_rpg CreatureSchema & MonsterBlockView) ---

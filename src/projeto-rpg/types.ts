@@ -8,6 +8,7 @@ import type {
   InventoryLine,
   ProjetoRpgDerivedSheet,
   RollState,
+  ProgressionSourceKind,
   Roller,
   SessionCharacter,
   Skill,
@@ -135,6 +136,11 @@ export interface TidySheetActions {
  * its specialized sub-panels into the Tidy Quadrone sheet without creating circular
  * or relative-path dependencies inside `tidy-5e-sheets`.
  */
+export interface ProgressionRequest {
+  kind: ProgressionSourceKind;
+  id: string;
+}
+
 export interface TidyHostSlots {
   abilityScoresEditor?: (props: {
     character: SessionCharacter;
@@ -172,7 +178,7 @@ export interface TidyHostSlots {
   spellSlotsControl?: (props: { ctx: TidyCharacterContext }) => ReactNode;
   /** Optional spell selection opens the existing host casting workflow. */
   castSpellForm?: (props: { ctx: TidyCharacterContext; spellId?: string }) => ReactNode;
-  buildPanel?: (props: { ctx: TidyCharacterContext }) => ReactNode;
+  buildPanel?: (props: { ctx: TidyCharacterContext; progressionRequest?: ProgressionRequest; onProgressionRequestHandled?: (request: ProgressionRequest) => void; panelActive?: boolean }) => ReactNode;
   conditionsControl?: (props: {
     ctx: TidyCharacterContext;
     combatants: readonly { tokenId: string; name: string }[];
@@ -195,6 +201,9 @@ export interface TidyCharacterContext {
   setUnlocked: (next: boolean) => void;
   /** Navigate to existing host-backed editors without creating duplicate panels. */
   selectTab?: (tab: TidyTabId) => void;
+  progressionRequest?: ProgressionRequest;
+  openProgression?: (request: ProgressionRequest) => void;
+  onProgressionRequestHandled?: (request: ProgressionRequest) => void;
   theme: TidyTheme;
   setTheme: (next: TidyTheme) => void;
   portraitSrc: string | null;

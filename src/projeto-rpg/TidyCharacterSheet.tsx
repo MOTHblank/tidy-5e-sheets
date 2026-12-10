@@ -43,6 +43,7 @@ import { JournalTab } from './tabs/JournalTab';
 import { SpellbookTab } from './tabs/SpellbookTab';
 import type {
   PortraitShape,
+  ProgressionRequest,
   SheetDetail,
   TidyBiographyStub,
   TidyCharacterContext,
@@ -160,9 +161,19 @@ function CharacterSheetInstance({
   const [activeTab, setActiveTab] = useState<TidyTabId>('actions');
   const [truesight] = useTidySetting('truesight');
   const [extraTabs, setExtraTabs] = useState<ReadonlySet<string>>(() => new Set());
+  const [progressionRequest, setProgressionRequest] = useState<ProgressionRequest>();
   const selectTab = useCallback((id: TidyTabId) => {
+    setProgressionRequest(undefined);
     setActiveTab(id);
     setExtraTabs(new Set());
+  }, []);
+  const openProgression = useCallback((request: ProgressionRequest) => {
+    if (!canEdit || !slots.buildPanel) return;
+    selectTab('features');
+    setProgressionRequest({ ...request });
+  }, [canEdit, slots.buildPanel, selectTab]);
+  const onProgressionRequestHandled = useCallback((request: ProgressionRequest) => {
+    setProgressionRequest(previous => previous === request ? undefined : previous);
   }, []);
   const addExtraTab = useCallback((id: TidyTabId) => {
     setExtraTabs(previous => previous.has(id) ? previous : new Set([...previous, id]));
@@ -287,6 +298,9 @@ function CharacterSheetInstance({
       unlocked,
       setUnlocked,
       selectTab,
+      progressionRequest,
+      openProgression,
+      onProgressionRequestHandled,
       theme,
       setTheme,
       portraitSrc: resolveCharacterPortrait(view, characterId),
@@ -334,6 +348,9 @@ function CharacterSheetInstance({
     canEdit,
     unlocked,
     selectTab,
+    progressionRequest,
+    openProgression,
+    onProgressionRequestHandled,
     theme,
     portraitShape,
     setPortraitShape,
