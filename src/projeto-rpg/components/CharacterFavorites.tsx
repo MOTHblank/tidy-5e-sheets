@@ -150,6 +150,15 @@ export function CharacterFavorites({ ctx, visible }: { ctx: TidyCharacterContext
       primary: <FieldToggle checked={active} disabled={!canEdit} label={CONDITION_LABEL[condition]}
         onChange={() => { if (canEdit && visible) void actions.toggleCondition(condition, active); }} /> });
   }
+  // Resolve favorites against the current host projection, not stored effect data.
+  const effectEntries = slots.actorEffectFavorites?.({ ctx }) ?? [];
+  for (const effect of effectEntries) {
+    if (!effect.id || effectEntries.filter(row => row.id === effect.id).length !== 1) continue;
+    const id = 'effect:' + effect.id;
+    const subtitle = [effect.source, effect.duration].filter(Boolean).join(' · ');
+    rows.set(id, { id, type: 'effect', name: effect.name, icon: 'spell',
+      subtitle, inspect: () => ctx.setDetail({ title: effect.name, text: [subtitle, effect.description].filter(Boolean).join('\n') || 'Efeito ativo gerenciado pelo Host.' }) });
+  }
   for (const pool of spellSlotPools(sheet.spellcasting, character.spellSlotsSpent)) {
     const id = 'slot:' + pool.key;
     rows.set(id, { id, type: 'slot', name: pool.slot === 'pact' ? 'Magia de Pacto' : pool.level + 'º círculo',
@@ -162,7 +171,7 @@ export function CharacterFavorites({ ctx, visible }: { ctx: TidyCharacterContext
     ? sheet.inventory.find(line => line.instanceId === inspecting) : undefined;
   return <>
     <div className="favorites list">
-      {favorites.length === 0 && <div className="empty-state-container empty-state-description">Fixe itens, ataques, magias, perícias, ferramentas, condições ou espaços de magia nos favoritos.</div>}
+      {favorites.length === 0 && <div className="empty-state-container empty-state-description">Fixe itens, ataques, magias, perícias, ferramentas, condições, efeitos ou espaços de magia nos favoritos.</div>}
       {favorites.map(row => {
         const menu = (event: Parameters<typeof openMenu>[0]) => openMenu(event, [
           ...buildFavoriteContextMenu({ onUse: row.use, onRemoveFavorite: () => ctx.toggleFavorite(row.id) }),

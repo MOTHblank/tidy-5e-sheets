@@ -143,7 +143,17 @@ export interface ProgressionRequest {
   levelDelta?: -1 | 1;
 }
 
+/** Current authorized actor-effect summaries. IDs exclude the effect: prefix.
+ * Inspect only: removal/expiry remains in the host effect panel. */
+export interface TidyHostEffectFavorite {
+  id: string;
+  name: string;
+  source?: string;
+  duration?: string;
+  description?: string;
+}
 export interface TidyHostSlots {
+  actorEffectFavorites?: (props: { ctx: TidyCharacterContext }) => readonly TidyHostEffectFavorite[];
   abilityScoresEditor?: (props: {
     character: SessionCharacter;
     isGm: boolean;
