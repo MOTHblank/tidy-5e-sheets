@@ -11,6 +11,7 @@ import { TidySettingsScope, useTidySettingsStore } from '../settings/store';
 import { TidyContextMenuProvider } from '../context-menu/FloatingContextMenu';
 import { NpcSkillsCard } from '../components/NpcSkillsCard';
 import { NpcStatblockContents, NpcSpellbookContents, type NpcCombatActions } from '../components/NpcStatblockTables';
+import { NpcFormControl, type NpcFormControls } from '../components/NpcFormControl';
 import { NpcLegendaries } from '../components/NpcLegendaries';
 import type {
   MonsterBlockView,
@@ -52,6 +53,8 @@ export interface TidyNpcSheetProps {
   inventoryPanel?: ReactNode;
   /** Existing host combat controls for explicitly supported action IDs. */
   combatActions?: NpcCombatActions;
+  /** Host-advertised form selection/reversion, independent of block loading. */
+  formControls?: NpcFormControls;
   /** Current token defenses, derived by the host from visible state; never used to mutate the statblock. */
   effectiveDefenses?: NpcEffectiveDefenses;
   effectiveDefensesStatus?: 'loading' | 'unavailable';
@@ -98,6 +101,7 @@ function NpcSheetInstance({
   canControlToken = isGm,
   inventoryPanel,
   combatActions,
+  formControls,
   effectiveDefenses,
   effectiveDefensesStatus,
   floating = false,
@@ -279,6 +283,8 @@ function NpcSheetInstance({
         setTheme((t) => (t === 'theme-dark' ? 'theme-light' : 'theme-dark'));
       }}
       headerControls={headerControls}
+      extraHeaderActions={canEdit && token?.characterId === null && formControls ?
+        <NpcFormControl controls={formControls} pending={resourceBusy} execute={runResourceAction} /> : undefined}
       controlContext={sheetCtx}
       errorBanner={errorBanner}
       onDismissError={() => {
