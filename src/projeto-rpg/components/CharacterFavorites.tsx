@@ -1,4 +1,4 @@
-import { Fragment, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { TidyCharacterContext } from '../types';
 import { liveSheetPins } from './SheetPins';
 import { GameIcon } from './GameIcon';
@@ -9,6 +9,8 @@ import { CONDITION_LABEL, TABLE_CONDITIONS, nameOf } from '../labels';
 import { useTidyContextMenu } from '../context-menu/FloatingContextMenu';
 import { buildFavoriteContextMenu } from '../context-menu/builders';
 import { InlineSpellCasting } from './InlineSpellCasting';
+import { useTidySetting } from '../settings/store';
+import { FavoriteAction } from './TidyItemTable';
 
 interface FavoriteRow {
   id: string;
@@ -33,12 +35,12 @@ function FavoriteRollButton({ row }: { row: FavoriteRow }) {
       {row.image ? <img src={row.image} alt="" className="item-image" /> : <GameIcon name={row.icon} className="item-image" />}
       {action && row.type !== 'effect' && <span className="roll-prompt"><i className={row.use ? 'fa fa-dice-d20' : 'fas fa-book-open'} aria-hidden="true" /></span>}
     </span>
-    <div className="item-name-container">
-      <div className="item-name stacked">
+    <span className="item-name-container">
+      <span className="item-name stacked">
         <span className="title">{row.name}</span>
         <span className={`subtitle flexrow color-text-lighter font-default-small${row.subtitle ? '' : ' hidden'}`}>{row.subtitle}</span>
-      </div>
-    </div>
+      </span>
+    </span>
   </>;
   return action ? <button type="button" className={classes} onClick={action}
     aria-label={(row.use ? 'Usar ' : 'Ver ') + row.name} title={[row.name, row.subtitle].filter(Boolean).join(' · ')}>{contents}</button>
@@ -54,7 +56,12 @@ function Modifier({ total }: { total: number }) {
  * identifiers against the current authorized sheet, never cached rules data. */
 export function CharacterFavorites({ ctx, visible }: { ctx: TidyCharacterContext; visible: boolean }) {
   const { sheet, sheetView, character, canEdit, slots, actions } = ctx;
-  const { openMenu } = useTidyContextMenu();
+  const { openMenu, closeMenu } = useTidyContextMenu();
+  const [menusEnabled] = useTidySetting('useContextMenu');
+  useEffect(() => {
+    if (!visible) return;
+    return closeMenu;
+  }, [visible, closeMenu]);
   const [opened, setOpened] = useState<string | null>(null);
   const [inspecting, setInspecting] = useState<string | null>(null);
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
@@ -170,8 +177,8 @@ export function CharacterFavorites({ ctx, visible }: { ctx: TidyCharacterContext
               {row.primary && <span className="primary">{row.primary}</span>}
               {row.secondary && <span className="secondary font-default-medium">{row.secondary}</span>}
             </div>}
-            <button type="button" className="button button-borderless button-icon-only" title="Opções" aria-label={'Opções de ' + row.name}
-              onClick={menu}><i className="fas fa-ellipsis-vertical" aria-hidden="true" /></button>
+            {menusEnabled ? <button type="button" className="button button-borderless button-icon-only" title="Opções" aria-label={'Opções de ' + row.name}
+              onClick={menu}><i className="fas fa-ellipsis-vertical" aria-hidden="true" /></button> : <FavoriteAction active toggle={() => ctx.toggleFavorite(row.id)} /> }
           </div>
           {row.after}
         </Fragment>;
