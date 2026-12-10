@@ -5,8 +5,10 @@ import { useTabPanelActive } from './TidyPersistentTab';
 /** Foundry opens a skill configuration app. This host owns progression and
  * GM adjustments in existing tabs; route there instead of duplicating them
  * (the progression editor can open its own portals). */
-export function SkillConfiguration({ ctx, skill, ability, visible = true }: {
+export function SkillConfiguration({ ctx, skill, ability, visible = true, toolHeader }: {
   ctx: TidyCharacterContext; skill?: TidySkillEntry; ability?: TidyAbilityEntry; visible?: boolean;
+  /** ToolsCard.svelte uses the full header as its configuration trigger. */
+  toolHeader?: { showFiligree: boolean };
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useId();
@@ -29,23 +31,36 @@ export function SkillConfiguration({ ctx, skill, ability, visible = true }: {
     }
     return () => { node?.close(); setOpen(false); };
   }, [enabled]);
-  if (!enabled) return null;
+  if (!enabled && !toolHeader) return null;
   const title = ability ? 'Configurar salvaguarda de ' + ability.label : skill ? 'Configurar ' + skill.label : 'Configurar ferramentas';
   const navigate = (tab: 'features' | 'effects') => {
     close();
     ctx.selectTab?.(tab);
   };
+  const openConfiguration = () => {
+    if (enabled && dialog.current && !dialog.current.open) { dialog.current.showModal(); setOpen(true); }
+  };
   return <>
-    <button type="button"
+    {toolHeader ? <div className="use-ability-header flexrow">
+      <button type="button" className={'button button-borderless skill-expand-button' + (enabled ? '' : ' view-only')}
+        disabled={!enabled} data-action={enabled ? 'showConfiguration' : undefined} data-trait="tool"
+        title={enabled ? title : undefined} aria-label={enabled ? title : 'Ferramentas'}
+        aria-haspopup={enabled ? 'dialog' : undefined} aria-expanded={enabled ? open : undefined}
+        onClick={openConfiguration}>
+        <i className={'fa-solid fa-hammer' + (toolHeader.showFiligree ? '' : ' color-icon-diminished')} aria-hidden="true" />
+        <h3 className="font-label-medium"><span>Ferramentas</span>{enabled && <i className="fa-solid fa-cog button-config" aria-hidden="true" />}</h3>
+        <span className="modifier-label color-text-lightest font-default-medium">Mod.</span>
+      </button>
+    </div> : <button type="button"
       className={skill || ability ? 'button button-borderless button-icon-only aux-config-target' : 'button button-borderless button-icon-only button-config'}
       title={title} aria-label={title} aria-haspopup="dialog" aria-expanded={open}
       data-action="showConfiguration" data-config={ability ? 'ability' : skill ? 'skill' : undefined}
       data-ability={ability?.key}
       data-key={skill?.key} data-trait={skill || ability ? undefined : 'tool'}
-      onClick={() => { if (!dialog.current?.open) { dialog.current?.showModal(); setOpen(true); } }}>
+      onClick={openConfiguration}>
       <i className="fa-solid fa-cog" aria-hidden="true" />
-    </button>
-    <dialog ref={dialog} className="tidy-skill-config" aria-labelledby={heading}
+    </button>}
+    {enabled && <dialog ref={dialog} className="tidy-skill-config" aria-labelledby={heading}
       onClose={() => setOpen(false)}
       onCancel={e => { e.preventDefault(); e.stopPropagation(); close(); }}
       onKeyDown={e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } }}>
@@ -58,6 +73,6 @@ export function SkillConfiguration({ ctx, skill, ability, visible = true }: {
         {canAdjust && <button type="button" className="button button-secondary" onClick={() => navigate('effects')}>Abrir ajustes do mestre</button>}
         <button type="button" className="button button-secondary" onClick={close}>Fechar</button>
       </div>
-    </dialog>
+    </dialog>}
   </>;
 }
