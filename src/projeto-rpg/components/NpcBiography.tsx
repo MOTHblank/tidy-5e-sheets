@@ -1,9 +1,10 @@
 import { useId, useState, type MouseEvent } from 'react';
-import type { BiographyField, CreatureData } from '../host-api';
+import type { BiographyField, CharacterBiography, CreatureData } from '../host-api';
 import type { BiographyEditor } from '../biography';
 import { biographyLimit } from '../biography';
 import { GoldHeaderUnderline } from './GoldHeaderUnderline';
 import { useTidyContextMenu } from '../context-menu/FloatingContextMenu';
+import { useTidySetting } from '../settings/store';
 import type { TidyTheme } from '../types';
 
 type Entry = { field: BiographyField; label: string; icon: string };
@@ -37,9 +38,10 @@ export function EnrichedNpcDescription({ value }: { value: string }) {
   </div>;
 }
 
-export function NpcBiography({ creature, editor, canEdit, theme }: {
+export function NpcBiography({ creature, editor, committed, canEdit, theme }: {
   creature: CreatureData;
   editor: BiographyEditor;
+  committed?: CharacterBiography;
   canEdit: boolean;
   theme: TidyTheme;
 }) {
@@ -49,6 +51,7 @@ export function NpcBiography({ creature, editor, canEdit, theme }: {
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const [copyError, setCopyError] = useState<string | null>(null);
   const { openMenu } = useTidyContextMenu();
+  const [menusEnabled] = useTidySetting('useContextMenu');
   const editable = canEdit && editor.supported;
   const editing = editable && unlocked && !editor.busy;
   const values = editor.values;
@@ -78,7 +81,7 @@ export function NpcBiography({ creature, editor, canEdit, theme }: {
             <i className={`fa-solid ${icon} flexshrink`} aria-hidden="true" /><span className="flex1">{label}</span>
             {value && <i className={`fas fa-angle-right fa-fw expand-indicator${expanded ? ' expanded' : ''}`} aria-hidden="true" />}
           </button>
-          <button type="button" className="button button-borderless button-icon-only flexshrink menu" aria-label={'Opções: ' + label} onClick={menu}><i className="fa-solid fa-ellipsis-vertical fa-fw" /></button>
+          {menusEnabled && <button type="button" className="button button-borderless button-icon-only flexshrink menu" aria-label={'Opções: ' + label} onClick={menu}><i className="fa-solid fa-ellipsis-vertical fa-fw" /></button>}
           <button type="button" className="button button-borderless button-icon-only flexshrink copy" aria-label={'Copiar: ' + label} disabled={!value} onClick={() => copy(value)}><i className="fa-solid fa-copy fa-fw" /></button>
           {edit && <button type="button" className="button button-borderless button-icon-only flexshrink edit" aria-label={'Editar: ' + label} onClick={edit}><i className="fa-solid fa-feather fa-fw" /></button>}
         </h3>
@@ -93,7 +96,8 @@ export function NpcBiography({ creature, editor, canEdit, theme }: {
     {editor.supported && <div className="flexcol">
       <p className="color-text-lighter">Biografia privada deste token, sincronizada com o Host. Apenas o mestre e seus donos têm acesso.</p>
       {editor.conflicts.length > 0 && <div role="alert">
-        <p>Outro editor alterou: {editor.conflicts.join(', ')}. Revise antes de salvar.</p>
+        <p>Outro editor alterou os campos abaixo. Revise antes de salvar.</p>
+        {editor.conflicts.map(key => <details key={key}><summary>{[...privateEntries, ...CHARACTERISTICS].find(entry => entry.field === key)?.label ?? key}: texto atual</summary><EnrichedNpcDescription value={committed?.[key] ?? ''} /></details>)}
         <button type="button" disabled={editor.busy || !editable} onClick={editor.rebase}>Manter rascunho sobre a versão atual</button>
       </div>}
       {editor.error && <p role="alert">{editor.error}</p>}
