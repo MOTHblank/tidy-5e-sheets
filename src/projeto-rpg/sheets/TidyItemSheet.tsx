@@ -1,8 +1,8 @@
 import { TidyPersistentTab, tabPanelAttributes } from '../components/TidyPersistentTab';
 import { type ReactNode, useState } from 'react';
 import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
-import { TidyContextMenuProvider, useTidyContextMenu } from '../context-menu/FloatingContextMenu';
-import { buildEffectContextMenu } from '../context-menu/builders';
+import { TidyContextMenuProvider } from '../context-menu/FloatingContextMenu';
+import { ItemEffectsTab } from './item/ItemEffectsTab';
 import type { TidyItemActivity, TidyItemSheetData, TidyItemSubtype } from '../host-api';
 import { ItemAdvancementTab } from './item/ItemAdvancementTab';
 import { ItemActivitiesTab } from './item/ItemActivitiesTab';
@@ -80,7 +80,6 @@ function ItemSheetInstance({
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
   const [editMode, setUnlocked] = useState(false);
   const unlocked = canEdit && onChange !== undefined && editMode;
-  const { openMenu } = useTidyContextMenu();
   useTidyTheme({ id: item.id, documentName: 'Item', type: item.subtype });
 
   const meta = SUBTYPE_META[item.subtype];
@@ -301,66 +300,7 @@ function ItemSheetInstance({
             <TidyPersistentTab active={selectedTab === 'effects'}>
               <div {...tabPanelAttributes('effects', selectedTab === 'effects', 'tidy-tab effects')}>
                 <div className="tab-content">
-                  <section className="tidy-table">
-                    <header className="tidy-table-header-row theme-dark">
-                      <div className="tidy-table-header-cell header-label-cell primary">
-                        <h3>Efeitos</h3>
-                        <span className="table-header-count">{item.effects?.length ?? 0}</span>
-                      </div>
-                    </header>
-                    <div className="item-table-body">
-                      {!item.effects || item.effects.length === 0 ? (
-                        <div className="empty-state-container" style={{ padding: '1rem' }}>
-                          <span className="color-text-lighter font-default-medium">
-                            Nenhum efeito ativo associado a este item.
-                          </span>
-                        </div>
-                      ) : (
-                        item.effects.map((eff) => (
-                          <div
-                            key={eff.id}
-                            className="tidy-table-row flexrow"
-                            style={{ padding: '0.4rem 0.65rem', gap: '0.5rem' }}
-                            onContextMenu={(e) => {
-                              openMenu(
-                                e,
-                                buildEffectContextMenu({
-                                  canEdit,
-                                  disabled: eff.disabled,
-                                  onToggle: canEdit && onChange
-                                    ? () => {
-                                        onChange({
-                                          effects: (item.effects ?? []).map((x) =>
-                                            x.id === eff.id ? { ...x, disabled: !x.disabled } : x,
-                                          ),
-                                        });
-                                      }
-                                    : undefined,
-                                  onDelete: canEdit && onChange && !(item.activities ?? []).some(activity => activity.configuration?.appliedEffects?.some(row => row.effectId === eff.id))
-                                    ? () => {
-                                        onChange({
-                                          effects: (item.effects ?? []).filter((x) => x.id !== eff.id),
-                                        });
-                                      }
-                                    : undefined,
-                                }),
-                                theme,
-                              );
-                            }}
-                          >
-                            <i className={`fas fa-bolt ${eff.disabled ? 'color-text-lightest' : 'color-text-gold'}`} />
-                            <div className="flexcol flex1">
-                              <strong className="font-label-medium color-text-default">{eff.name}</strong>
-                              {eff.summary && (
-                                <span className="font-default-small color-text-lighter">{eff.summary}</span>
-                              )}
-                            </div>
-                            {eff.disabled && <span className="pill pill-small">Desativado</span>}
-                          </div>
-                        ))
-                      )}
-                    </div>
-                  </section>
+                  <ItemEffectsTab item={item} unlocked={unlocked} theme={theme} onChange={onChange} />
                 </div>
               </div>
             </TidyPersistentTab>

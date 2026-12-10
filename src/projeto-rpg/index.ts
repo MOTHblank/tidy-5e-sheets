@@ -351,6 +351,8 @@ export {
   type TidyAdvancementConfiguration,
   type TidyAdvancementSpellConfiguration,
   type TidyItemEffect,
+  type TidyEffectConfiguration,
+  type TidyEffectChange,
   type TidyItemSheetData,
   type TidyItemSubtype,
   type TidyVehiclePassenger,

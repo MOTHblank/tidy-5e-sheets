@@ -670,11 +670,34 @@ export interface TidyItemAdvancement {
   configuration?: TidyAdvancementConfiguration;
 }
 
+/** Host-owned change types, paths and expressions; never evaluated by Tidy. */
+export interface TidyEffectChange {
+  id: string;
+  key: string;
+  type: string;
+  value: string;
+  priority?: number;
+  replacement?: 'origin' | 'target';
+  conditions?: string;
+}
+export interface TidyEffectConfiguration {
+  kind: 'base' | 'enchantment' | 'condition';
+  description?: string;
+  transfer?: boolean;
+  magical?: boolean;
+  statuses?: readonly string[];
+  conditions?: string;
+  duration?: { seconds?: number; rounds?: number; turns?: number; expiry?: string };
+  changes: readonly TidyEffectChange[];
+  condition?: { type: string; level?: number };
+  riderStatuses?: readonly string[];
+}
 export interface TidyItemEffect {
   id: string;
   name: string;
   disabled?: boolean;
   summary?: string;
+  configuration?: TidyEffectConfiguration;
 }
 
 export interface TidyItemSheetData {

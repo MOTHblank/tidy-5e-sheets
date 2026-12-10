@@ -1,0 +1,98 @@
+import { useState } from 'react';
+import type { TidyEffectConfiguration as Config, TidyEffectChange as Change, TidyItemEffect } from '../../host-api';
+import { EFFECT_KINDS } from './effect-configuration';
+
+function Field({ label, value, change }: { label: string; value: string | undefined; change: (value: string) => void }) {
+  return <label className="flexcol">{label}<input value={value ?? ''} onChange={e => change(e.target.value)} /></label>;
+}
+function Area({ label, value, change }: { label: string; value: string | undefined; change: (value: string) => void }) {
+  return <label className="flexcol">{label}<textarea value={value ?? ''} onChange={e => change(e.target.value)} /></label>;
+}
+function NumberField({ label, value, min = 0, change }: { label: string; value: number | undefined; min?: number; change: (value: number | undefined) => void }) {
+  return <label className="flexcol">{label}<input type="number" min={min} step={1} value={value ?? ''} onChange={e => change(e.target.value === '' ? undefined : Number(e.target.value))} /></label>;
+}
+function set<T extends object, K extends keyof T>(row: T, key: K, value: T[K]): T {
+  const next = { ...row };
+  if (value === undefined || value === '') delete next[key]; else next[key] = value;
+  return next;
+}
+function IDs({ label, values, change }: { label: string; values: readonly string[]; change: (ids: string[]) => void }) {
+  return <div className="flexcol"><span>{label} (IDs do Host)</span>
+    {values.map((id, i) => <div className="flexrow" key={i}><Field label={label + ' ' + (i + 1)} value={id} change={value => change(values.map((row, index) => i === index ? value : row))} />
+      <button type="button" className="button button-borderless" onClick={() => change(values.filter((_, index) => index !== i))}>Remover</button></div>)}
+    <button type="button" className="button button-borderless" onClick={() => change([...values, ''])}>Adicionar</button></div>;
+}
+export function ItemEffectEditor({ entry, linked, onSave, onCancel }: { entry?: TidyItemEffect | undefined; linked: boolean; onSave: (next: TidyItemEffect) => boolean; onCancel: () => void }) {
+  const [draft, setDraft] = useState<TidyItemEffect>(() => entry ? structuredClone(entry) : { id: crypto.randomUUID(), name: '', configuration: { kind: 'base', changes: [] } });
+  const [error, setError] = useState('');
+  const config = draft.configuration;
+  const update = (configuration: Config | undefined) => setDraft(previous => set(previous, 'configuration', configuration));
+  const changeRow = (index: number, next: Change) => { if (config) update({ ...config, changes: config.changes.map((row, i) => i === index ? next : row) }); };
+  return <div className="inline-content-view flexcol" style={{ gap: '0.5rem', padding: '0.5rem' }}>
+    <strong>{entry ? 'Editar efeito' : 'Novo efeito'}</strong>
+    <Field label="Nome" value={draft.name} change={name => setDraft({ ...draft, name })} />
+    <Area label="Resumo" value={draft.summary} change={summary => setDraft(set(draft, 'summary', summary))} />
+    <label><input type="checkbox" disabled={linked && !draft.disabled} checked={draft.disabled ?? false} onChange={e => setDraft({ ...draft, disabled: e.target.checked })} /> Desativado</label>
+    {linked && <p className="color-text-lighter font-default-small">Vinculado a uma atividade. A transferência automática e desativação não podem ser ativadas enquanto houver vínculo. Desmarque valores importados incompatíveis antes de salvar.</p>}
+    {!config ? <button type="button" className="button button-borderless" onClick={() => update({ kind: 'base', changes: [] })}>Configurar efeito</button> : <>
+      <fieldset className="flexcol">
+        <legend>Detalhes</legend>
+        <label className="flexcol">Tipo<select value={config.kind} onChange={e => {
+          const kind = e.target.value;
+          if (kind !== 'base' && kind !== 'enchantment' && kind !== 'condition') return;
+          const next = { ...config, kind };
+          if (kind !== 'base') { delete next.conditions; delete next.riderStatuses; }
+          if (kind === 'condition') next.condition = config.condition ?? { type: '' }; else delete next.condition;
+          update(next);
+        }}>{Object.entries(EFFECT_KINDS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
+        <Area label="Descrição" value={config.description} change={description => update(set(config, 'description', description))} />
+        <label><input type="checkbox" disabled={linked && !config.transfer} checked={config.transfer ?? false} onChange={e => update({ ...config, transfer: e.target.checked })} /> Transferência automática declarada</label>
+        <label><input type="checkbox" checked={config.magical ?? false} onChange={e => update({ ...config, magical: e.target.checked })} /> Mágico</label>
+        <IDs label="Estado" values={config.statuses ?? []} change={statuses => update({ ...config, statuses })} />
+        {config.kind === 'base' && <>
+          <Area label="Condições de aplicação (objeto JSON)" value={config.conditions} change={conditions => update(set(config, 'conditions', conditions))} />
+          <IDs label="Estado adicional" values={config.riderStatuses ?? []} change={riderStatuses => update({ ...config, riderStatuses })} />
+        </>}
+        {config.kind === 'condition' && <>
+          <Field label="Condição (ID do Host)" value={config.condition?.type} change={type => update({ ...config, condition: { ...config.condition, type } })} />
+          <NumberField label="Nível da condição" min={1} value={config.condition?.level} change={level => { if (config.condition) update({ ...config, condition: set(config.condition, 'level', level) }); }} />
+        </>}
+      </fieldset>
+      <fieldset className="flexcol">
+        <legend>Duração declarada</legend>
+        <NumberField label="Segundos" value={config.duration?.seconds} change={seconds => {
+          const next = set({ ...config.duration }, 'seconds', seconds); if (seconds !== undefined) { delete next.rounds; delete next.turns; } update({ ...config, duration: next });
+        }} />
+        <NumberField label="Rodadas" value={config.duration?.rounds} change={rounds => { const next = set({ ...config.duration }, 'rounds', rounds); if (rounds !== undefined) delete next.seconds; update({ ...config, duration: next }); }} />
+        <NumberField label="Turnos" value={config.duration?.turns} change={turns => { const next = set({ ...config.duration }, 'turns', turns); if (turns !== undefined) delete next.seconds; update({ ...config, duration: next }); }} />
+        <Field label="Evento de expiração (ID do Host)" value={config.duration?.expiry} change={expiry => update({ ...config, duration: set({ ...config.duration }, 'expiry', expiry) })} />
+        <button type="button" className="button button-borderless" onClick={() => update(set(config, 'duration', undefined))}>Limpar duração</button>
+      </fieldset>
+      <fieldset className="flexcol">
+        <legend>Modificações declaradas</legend>
+        {config.changes.map((row, index) => <fieldset className="flexcol" key={row.id}>
+          <legend>Modificação {index + 1}</legend>
+          <Field label="Chave do atributo (caminho)" value={row.key} change={key => changeRow(index, { ...row, key })} />
+          <Field label="Tipo de modificação (ID do Host)" value={row.type} change={type => changeRow(index, { ...row, type })} />
+          <Area label="Valor ou fórmula" value={row.value} change={value => changeRow(index, { ...row, value })} />
+          <NumberField label="Prioridade" min={Number.MIN_SAFE_INTEGER} value={row.priority} change={priority => changeRow(index, set(row, 'priority', priority))} />
+          <label className="flexcol">Substituição<select value={row.replacement ?? ''} onChange={e => {
+            const value = e.target.value; changeRow(index, set(row, 'replacement', value === 'origin' || value === 'target' ? value : undefined));
+          }}><option value="">Padrão</option><option value="origin">Origem</option><option value="target">Alvo</option></select></label>
+          <Area label="Condições (objeto JSON)" value={row.conditions} change={conditions => changeRow(index, set(row, 'conditions', conditions))} />
+          <button type="button" className="button button-borderless" onClick={() => update({ ...config, changes: config.changes.filter((_, i) => i !== index) })}>Remover modificação</button>
+        </fieldset>)}
+        <button type="button" className="button button-borderless" onClick={() => update({ ...config, changes: [...config.changes, { id: crypto.randomUUID(), key: '', type: '', value: '' }] })}>Adicionar modificação</button>
+      </fieldset>
+      <button type="button" className="button button-borderless" onClick={() => update(undefined)}>Limpar configuração declarada</button>
+    </>}
+    <p className="color-text-lighter font-default-small">O Host resolve tipos, atributos, filtros, referências, duração e aplicação. A ficha não executa fórmulas nem altera atributos.</p>
+    {error && <p role="alert">{error}</p>}
+    <div className="flexrow">
+      <button type="button" className="button button-primary" disabled={!draft.name.trim()} onClick={() => {
+        if (!onSave({ ...draft, name: draft.name.trim() })) setError('Revise a configuração ou reabra o efeito: os dados podem ter mudado.');
+      }}>Salvar efeito</button>
+      <button type="button" className="button button-secondary" onClick={onCancel}>Cancelar</button>
+    </div>
+  </div>;
+}
