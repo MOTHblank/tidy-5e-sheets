@@ -5,6 +5,7 @@ import { useTidySetting } from './settings/store';
 import { useCharacterAbilityLayout } from './components/character-ability-layout';
 import { TidyAbilityScore } from './components/TidyAbilityScore';
 import { TidyActorPortrait } from './components/TidyActorPortrait';
+import { TidyHitDice } from './components/TidyHitDice';
 import type { Ability } from './host-api';
 import type { TidyCharacterContext, TidyTabId } from './types';
 
@@ -760,28 +761,7 @@ export function TidyHeader({
                 </div>
               ) : (
                 <>
-                  <div className="hd-row-container aux-config">
-                    <button
-                      type="button"
-                      className="unbutton hd-row aux-config-target"
-                      title="Dados de Vida — clique para ver a conta de PV máximos"
-                      onClick={() => {
-                        setDetail({ title: 'Pontos de Vida máximos', stat: sheet.hpMax, signedTotal: false });
-                      }}
-                    >
-                      <div
-                        className={`meter progress hit-die view-only${ctx.hd.pct === 0 ? ' empty' : ''}`}
-                        style={{ '--bar-percentage': `${ctx.hd.pct}%` } as CSSProperties}
-                      >
-                        <span className="label">
-                          <div className="value" title="Dados de Vida disponíveis">{ctx.hd.current}</div>
-                          <div className="separator color-text-gold">/</div>
-                          <div className="max" title="Dados de Vida máximos">{ctx.hd.max}</div>
-                          <div className="hd-label" title="Dados de Vida">DV</div>
-                        </span>
-                      </div>
-                    </button>
-                  </div>
+                  <TidyHitDice ctx={ctx} />
 
                   {ctx.api.config.showExhaustionBar && (canEdit || ctx.exhaustion > 0) && (
                     <div className={`exhaustion${ctx.exhaustion > 0 ? ' exhausted' : ''}`}>
