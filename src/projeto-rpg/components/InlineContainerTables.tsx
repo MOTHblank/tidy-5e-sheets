@@ -1,4 +1,5 @@
 import { Fragment, useState } from 'react';
+import { useTabPanelActive } from './TidyPersistentTab';
 import { TidyItemTable, TidyItemRow, matchesItem, sortItems, type ItemTableControls, type ItemColumn } from './TidyItemTable';
 import { GameIcon } from './GameIcon';
 import { formatWeight } from './EncumbranceBar';
@@ -66,7 +67,9 @@ export function containerSectionKeys(nodes: readonly ContainerNode[], parent = '
 export function InlineContainerTables({ ctx, controls, nodes }: { ctx: TidyCharacterContext; controls: ItemTableControls; nodes: ContainerNode[] }) {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const [selected, setSelected] = useState<string | null>(null);
-  const current = ctx.sheet.containers?.find(entry => entry.id === selected);
+  const panelActive = useTabPanelActive();
+  if (!panelActive && selected !== null) setSelected(null);
+  const current = panelActive ? ctx.sheet.containers?.find(entry => entry.id === selected) : undefined;
   const searching = controls.search.trim() !== '';
   function renderContainers(entries: readonly ContainerNode[], parent: string) {
     if (!entries.length) return null;

@@ -269,6 +269,9 @@ export interface InventoryLine {
   equipped: boolean;
   attuned: boolean;
   requiresAttunement: boolean;
+  /** Native derived activation state and summon offer; absent on older bridges. */
+  active?: boolean;
+  summon?: unknown;
   use?: unknown;
   charges?: unknown;
   spells?: readonly unknown[];

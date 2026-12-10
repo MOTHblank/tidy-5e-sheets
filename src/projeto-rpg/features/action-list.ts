@@ -23,7 +23,7 @@ export function spellActivation(time?: string): Activation {
 
 export function actionInventory(lines: readonly InventoryLine[], details: CharacterSheetView['inventoryDetails'], includeConsumables: boolean): InventoryLine[] {
   return lines.filter(line => {
-    if (line.use == null && line.scroll?.spell == null && line.charges == null && line.spells == null) return false;
+    if (line.use == null && line.scroll?.spell == null && line.charges == null && line.spells == null && line.summon == null) return false;
     const definition = details?.[line.instanceId]?.definition;
     const consumable = line.scroll != null || (typeof definition === 'object' && definition !== null &&
       'consumable' in definition && definition.consumable === true);
