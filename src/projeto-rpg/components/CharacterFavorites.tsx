@@ -10,6 +10,7 @@ import { useTidyContextMenu } from '../context-menu/FloatingContextMenu';
 import { buildFavoriteContextMenu, buildItemContextMenu } from '../context-menu/builders';
 import { characterSkillMenu } from '../context-menu/character-skill-menu';
 import type { ContextMenuItem } from '../context-menu/FloatingContextMenu';
+import { inventoryActivityRoute } from '../features/inventory-activity';
 import { canEquip, favoriteCharges, favoriteWeaponAttack } from '../features/favorite-item-context';
 import { InlineSpellCasting } from './InlineSpellCasting';
 import { useTidySetting } from '../settings/store';
@@ -121,8 +122,9 @@ export function CharacterFavorites({ ctx, visible }: { ctx: TidyCharacterContext
       row.inspect = slots.inventoryItemSheet ? () => setInspecting(id) : undefined;
       const use = canEdit && line.use != null && slots.itemUseForm;
       const charges = canEdit && (line.charges != null || line.spells != null) && slots.itemChargesControl;
-      row.use = canEdit && line.scroll?.spell != null ? () => { void actions.readItem(id); } :
-        use || charges ? () => toggleOpen(pin.id) : canEdit && attack && ctx.roller ? () => ctx.roller?.attack(attack) : undefined;
+      const route = inventoryActivityRoute(line, { canEdit: canEdit && visible, useForm: !!slots.itemUseForm, chargesForm: !!slots.itemChargesControl, itemSheet: !!slots.inventoryItemSheet });
+      row.use = route === 'scroll' ? () => { void actions.readItem(id); } : route === 'sheet' ? row.inspect :
+        route === 'inline' ? () => toggleOpen(pin.id) : canEdit && attack && ctx.roller ? () => ctx.roller?.attack(attack) : undefined;
       row.menu = buildItemContextMenu({ canEdit: canEdit && visible, equipped: line.equipped, attuned: line.attuned,
         requiresAttunement: line.requiresAttunement, isFavorite: true,
         onUse: row.use, onInspect: row.inspect,

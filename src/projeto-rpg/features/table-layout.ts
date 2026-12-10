@@ -62,7 +62,7 @@ export function sectionDomain(key: string): TableDomain {
 export const DOMAIN_LABELS: Record<TableDomain, string> = {attack:'Ataques',inventory:'Inventário',spell:'Magias',feature:'Características',container:'Recipientes'};
 export const COLUMN_OPTIONS: Record<TableDomain, LayoutEntry[]> = {
   attack: [{key:'roll',label:'Acerto'},{key:'formula',label:'Dano'},{key:'range',label:'Alcance'}],
-  inventory: [{key:'quantity',label:'Quantidade'},{key:'weight',label:'Peso'}],
+  inventory: [{key:'quantity',label:'Quantidade'},{key:'weight',label:'Peso'},{key:'uses',label:'Usos'}],
   container: [{key:'quantity',label:'Quantidade'},{key:'weight',label:'Peso'}],
   spell: [{key:'components',label:'Componentes'},{key:'school',label:'Escola'},{key:'castingTime',label:'Tempo'},{key:'target',label:'Alvo'},{key:'range',label:'Alcance'},{key:'roll',label:'Rolagem'}],
   feature: [],

@@ -1,4 +1,7 @@
 import { spellDescription } from '../spellbook';
+import { inventoryActivityRoute } from '../features/inventory-activity';
+import { favoriteCharges } from '../features/favorite-item-context';
+import { useTabPanelActive } from './TidyPersistentTab';
 import { useState } from 'react';
 import { GameIcon } from './GameIcon';
 import { matchesItem } from './TidyItemTable';
@@ -25,7 +28,8 @@ export function liveSheetPins(ctx: Pick<TidyCharacterContext, 'sheet' | 'sheetVi
     candidates.push({ id: 'attack:' + attack.instanceId, kind: 'attack', name: attack.name, icon: 'weapon', value: signed(attack.attack.total) });
   }
   if (tab === 'actions' || tab === 'inventory') for (const line of sheet.inventory) {
-    candidates.push({ id: 'item:' + line.instanceId, kind: 'item', name: line.name, icon: line.kind ?? 'other', value: line.quantity });
+    const charges = favoriteCharges(line.charges);
+    candidates.push({ id: 'item:' + line.instanceId, kind: 'item', name: line.name, icon: line.kind ?? 'other', value: charges ? charges.available + '/' + charges.max : line.quantity });
   }
   if (tab === 'actions' || tab === 'features') for (const entry of sheet.features) {
     candidates.push({ id: 'feature:' + entry.source.id + ':' + entry.feature.id, kind: 'feature', name: entry.feature.name, icon: 'feature', subtitle: entry.source.name });
@@ -57,8 +61,12 @@ export function SheetPins({ ctx, tab, search, onCast }: {
   const { openMenu } = useTidyContextMenu();
   const pins = liveSheetPins(ctx, tab, search);
   const { sheet, slots, canEdit, actions } = ctx;
-  const inspectLine = sheet.inventory.find(line => line.instanceId === inspectId);
-  const useLine = sheet.inventory.find(line => line.instanceId === useId);
+  const panelActive = useTabPanelActive();
+  const live = (id: string) => panelActive && pins.some(pin => pin.id === 'item:' + id);
+  if (inspectId !== null && !live(inspectId)) setInspectId(null);
+  if (useId !== null && (!canEdit || !live(useId))) setUseId(null);
+  const inspectLine = inspectId !== null && live(inspectId) ? sheet.inventory.find(line => line.instanceId === inspectId) : undefined;
+  const useLine = useId !== null && live(useId) ? sheet.inventory.find(line => line.instanceId === useId) : undefined;
   function command(pin: LiveSheetPin): { use?: () => void; inspect?: () => void;  } {
     const id = pin.id.slice(pin.kind.length + 1);
     if (pin.kind === 'attack') {
@@ -68,11 +76,12 @@ export function SheetPins({ ctx, tab, search, onCast }: {
     }
     if (pin.kind === 'item') {
       const line = sheet.inventory.find(entry => entry.instanceId === id);
-      if (line) return {
-        use: canEdit && line.scroll?.spell != null ? () => { void actions.readItem(id); } :
-          canEdit && line.use !== undefined && slots.itemUseForm ? () => setUseId(previous => previous === id ? null : id) : undefined,
-        inspect: slots.inventoryItemSheet ? () => setInspectId(id) : undefined,
-      };
+      if (line) {
+        const inspect = slots.inventoryItemSheet ? () => setInspectId(id) : undefined;
+        const route = inventoryActivityRoute(line, { canEdit: canEdit && panelActive, useForm: !!slots.itemUseForm, chargesForm: !!slots.itemChargesControl, itemSheet: !!slots.inventoryItemSheet });
+        return { inspect, use: route === 'scroll' ? () => { void actions.readItem(id); } : route === 'sheet' ? inspect :
+          route === 'inline' ? () => setUseId(previous => previous === id ? null : id) : undefined };
+      }
     }
     if (pin.kind === 'feature') {
       const entry = sheet.features.find(feature => 'feature:' + feature.source.id + ':' + feature.feature.id === pin.id);
@@ -110,9 +119,10 @@ export function SheetPins({ ctx, tab, search, onCast }: {
         </div>;
       })}
     </div>}
-    {canEdit && useLine && slots.itemUseForm && <div className="tidy5e-embedded-panel">
+    {canEdit && panelActive && useLine && <div className="tidy5e-embedded-panel">
       <button type="button" className="button button-borderless button-icon-only" aria-label="Fechar uso de item" onClick={() => setUseId(null)}><i className="fas fa-times" /></button>
-      {slots.itemUseForm({ ctx, line: useLine, onDone: () => setUseId(null) })}
+      {(useLine.charges != null || useLine.spells != null) && slots.itemChargesControl?.({ ctx, line: useLine })}
+      {useLine.use != null && slots.itemUseForm?.({ ctx, line: useLine, onDone: () => setUseId(null) })}
     </div>}
     {inspectLine && slots.inventoryItemSheet?.({ ctx, line: inspectLine, onClose: () => setInspectId(null) })}
   </>;

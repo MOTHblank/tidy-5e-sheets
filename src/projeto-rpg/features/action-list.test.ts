@@ -14,6 +14,11 @@ describe('native action list projection', () => {
     expect(actionInventory(lines, details, false).map(i => i.instanceId)).toEqual(['wand', 'unknown']);
     expect(actionInventory(lines, undefined, false).map(i => i.instanceId)).toEqual(['potion', 'wand', 'unknown']);
   });
+  it('includes summon-only items without inventing use metadata', () => {
+    const summon = line('summon', { summon: {} });
+    expect(actionInventory([summon], undefined, true)).toEqual([summon]);
+    expect(actionInventory([summon], { summon: { definition: { consumable: true } } }, false)).toEqual([]);
+  });
   it('recognizes native activation labels, not duration or mixed casting times', () => {
     expect(spellActivation('Action')).toBe('action');
     expect(spellActivation('Bonus Action, which you take immediately after hitting a target')).toBe('bonus');
