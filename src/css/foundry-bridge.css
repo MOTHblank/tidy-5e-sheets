@@ -486,7 +486,7 @@
   pointer-events: none;
 }
 
-.tidy5e-sheet :is(.tidy-portrait-popout, .tidy-hit-dice-config, .tidy-sidebar-config) {
+.tidy5e-sheet :is(.tidy-portrait-popout, .tidy-hit-dice-config, .tidy-sidebar-config, .tidy-skill-config) {
   max-inline-size: min(90vw, 60rem);
   max-block-size: 90vh;
   overflow: auto;
@@ -495,7 +495,7 @@
   border: var(--t5e-size-1) solid var(--t5e-color-gold);
 }
 
-.tidy5e-sheet :is(.tidy-portrait-popout, .tidy-hit-dice-config, .tidy-sidebar-config):not([open]) {
+.tidy5e-sheet :is(.tidy-portrait-popout, .tidy-hit-dice-config, .tidy-sidebar-config, .tidy-skill-config):not([open]) {
   display: none;
 }
 
