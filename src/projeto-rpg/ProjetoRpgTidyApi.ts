@@ -17,6 +17,8 @@ export interface ProjetoRpgTabDefinition {
   id: string;
   title: string;
   iconClass?: string;
+  /** Optional count of visible entries; zero or unavailable counts are omitted. */
+  itemCount?: (context: unknown) => number;
   enabled?: (context: unknown) => boolean;
   /** Optional custom render callback (React node or HTML string) for host extensions. */
   render?: (context: unknown) => unknown;
