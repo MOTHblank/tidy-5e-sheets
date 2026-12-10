@@ -1,12 +1,13 @@
 import type { MouseEvent } from 'react';
-import type { Ability } from '../host-api';
+import { NpcRollIndicator, npcRollTooltip } from './NpcRollDetails';
+import type { Ability, NpcRollPreview } from '../host-api';
 import { ABILITY_LABEL } from '../labels';
 import { splitModifier } from '../adapter';
 import { useTidySetting } from '../settings/store';
 
 /** Read-only source data variant of AbilityScore.svelte. The caller supplies
  * only supported rolls. No score edit, inferred proficiency or fake save. */
-export function SecondaryAbilityScore({ ability, score, save, proficient = false, onCheck, onSave, onCheckMenu, onSaveMenu, contextual = false }: {
+export function SecondaryAbilityScore({ ability, score, save, proficient = false, onCheck, onSave, onCheckMenu, onSaveMenu, contextual = false, checkPreview, savePreview }: {
   ability: Ability;
   score?: number;
   save?: number;
@@ -16,6 +17,8 @@ export function SecondaryAbilityScore({ ability, score, save, proficient = false
   onCheckMenu?: (event: MouseEvent<HTMLButtonElement>) => void;
   onSaveMenu?: (event: MouseEvent<HTMLButtonElement>) => void;
   contextual?: boolean;
+  checkPreview?: NpcRollPreview;
+  savePreview?: NpcRollPreview;
 }) {
   const [swap] = useTidySetting('swapAbilityScoreAndBonus');
   const label = ABILITY_LABEL[ability].long;
@@ -32,20 +35,21 @@ export function SecondaryAbilityScore({ ability, score, save, proficient = false
         <span className="ability-label-container"><span className="value bonus font-data-xlarge color-text-default" data-tidy-sheet-part="ability-value">{score ?? '—'}</span></span>
       </div> : <button type="button" className="button-borderless ability-roll-button"
         data-action="roll" data-type="ability" data-ability={ability} data-tidy-sheet-part="ability-roller"
-        disabled={!onCheck || !mod} title={checkTitle} onClick={onCheck} onContextMenu={onCheckMenu}>
+        disabled={!onCheck || !mod} title={npcRollTooltip(checkPreview, checkTitle)} onClick={onCheck} onContextMenu={onCheckMenu}>
         <span className="ability-abbr color-text-gold">{ABILITY_LABEL[ability].short}</span>
         <span className="ability-label-container">
           <span className="modifier font-label-xlarge color-text-lightest" data-tidy-sheet-part="ability-mod">{mod?.sign}</span>
           <span className="value bonus font-data-xlarge color-text-default" data-tidy-sheet-part="ability-value">{mod?.value ?? '—'}</span>
+          <NpcRollIndicator preview={checkPreview} base={score === undefined ? undefined : Math.floor((score - 10) / 2)} />
         </span>
       </button>}
     </div>
     <div className={`ability-score-container${swap ? ' modifier-swapped' : ''}`}>
       {swap ? <button type="button" className="button-borderless ability-score modifier-swapped"
         data-action="roll" data-type="ability" data-ability={ability} data-tidy-sheet-part="ability-roller"
-        title={checkTitle} disabled={!onCheck || !mod} onClick={onCheck} onContextMenu={onCheckMenu}>
+        title={npcRollTooltip(checkPreview, checkTitle)} disabled={!onCheck || !mod} onClick={onCheck} onContextMenu={onCheckMenu}>
         <span className="modifier font-default-large color-text-lightest" data-tidy-sheet-part="ability-mod">{mod?.sign}</span>
-        <span className="font-label-large color-text-default" data-tidy-sheet-part="ability-value">{mod?.value ?? '—'}</span>{indicator}
+        <span className="font-label-large color-text-default" data-tidy-sheet-part="ability-value">{mod?.value ?? '—'}</span>{indicator}<NpcRollIndicator preview={checkPreview} base={score === undefined ? undefined : Math.floor((score - 10) / 2)} />
       </button> : <div className="ability-score" data-tidy-sheet-part="ability-score" title={label}>
         <span className="font-title-small color-text-default">{score ?? '—'}</span>{indicator}
       </div>}
@@ -53,9 +57,10 @@ export function SecondaryAbilityScore({ ability, score, save, proficient = false
     <div className="ability-save-container">
       <button type="button" className="button-borderless ability-save flexrow saving-throw"
         data-action="roll" data-type="ability" data-ability={ability} data-tidy-sheet-part="ability-save-roller"
-        title={saveTitle} aria-label={saveTitle} disabled={!onSave || !saveParts} onClick={onSave} onContextMenu={onSaveMenu}>
+        title={npcRollTooltip(savePreview, saveTitle)} aria-label={npcRollTooltip(savePreview, saveTitle)} disabled={!onSave || !saveParts} onClick={onSave} onContextMenu={onSaveMenu}>
         <span className="modifier font-label-medium color-text-lightest">{saveParts?.sign}</span>
         <span className="value save font-data-medium color-text-default">{saveParts?.value ?? '—'}</span>
+        <NpcRollIndicator preview={savePreview} base={save} />
         <span className="icon"><i className="fas fa-shield-heart" aria-hidden="true" /></span>
       </button>
     </div>
