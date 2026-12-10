@@ -64,6 +64,8 @@ export interface TidySettingsState {
   enableBankedInspiration: boolean;
   bankedInspirationGmOnly: boolean;
   swapAbilityScoreAndBonus: boolean;
+  /** Per-viewer, per-actor-type and primary-tab sidebar state. */
+  sidebarExpansionState: Record<string, Record<string, boolean>>;
   sectionExpansionState: Record<string, Record<string, boolean>>;
   characterSheetTabOrganization: CharacterSheetTabOrganization;
   characterSheetTabAutomaticallyIncludeUsableItems: boolean;
