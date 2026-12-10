@@ -120,20 +120,15 @@ export function CharacterSkillsCards({ ctx, showFiligree = false, visible = true
               </ul>}
   </>;
   const toolsContent = <>
-    <div className="use-ability-header flexrow">
-                  <div className="button button-borderless skill-expand-button view-only">
-                    <i className={`fa-solid fa-hammer${showFiligree ? '' : ' color-icon-diminished'}`} />
-                    <h3 className="font-label-medium"><span>Ferramentas</span></h3>
-                    <span className="modifier-label color-text-lightest font-default-medium">Mod.</span>
-                  </div>
-                  <SkillConfiguration ctx={ctx} visible={visible} />
-                </div>
+    <SkillConfiguration ctx={ctx} visible={visible} toolHeader={{ showFiligree }} />
                 {proficiencies.tools.length > 0 ? <ul className="tool-list unlist use-ability-list">
                   {proficiencies.tools.map((tool) => (
                     <li key={tool.id} className="aux-config" data-key={tool.id} data-tooltip-direction="RIGHT">
                       <ProficiencyIndicator value={proficiencyValue(tool.level)} name={nameOf(tool.id, names)} />
-                      <span className="use-ability-roll-button" title="O host não disponibiliza rolagem de ferramenta">{nameOf(tool.id, names)}</span>
-                      <span className="modifier color-text-lighter" title="Modificador de ferramenta não disponibilizado pelo host">—</span>
+                      <span className="skill-ability font-label-medium color-text-gold-emphasis" title="Atributo de ferramenta não disponibilizado pelo Host" aria-label="Atributo desconhecido">—</span>
+                      <button type="button" disabled className="button button-borderless use-ability-roll-button" data-tidy-sheet-part="tool-roller"
+                        title="O Host não disponibiliza rolagem de ferramenta">{nameOf(tool.id, names)}</button>
+                      <span className="modifier color-text-lighter" title="Modificador de ferramenta não disponibilizado pelo host" aria-label="Modificador desconhecido">—</span>
                       <FavoriteAction active={ctx.favorites.has('tool:' + tool.id)} toggle={() => ctx.toggleFavorite('tool:' + tool.id)} />
                     </li>
                   ))}

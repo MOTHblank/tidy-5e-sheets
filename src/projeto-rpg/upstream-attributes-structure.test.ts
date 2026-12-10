@@ -27,3 +27,27 @@ describe('Upstream skill card interaction structure', () => {
     expect(sidebar).toContain('if (!menusEnabled) { event.preventDefault(); inspectSkill(skill); return; }');
   });
 });
+
+describe('Upstream tool card structure', () => {
+  it('uses one native header trigger with an inline cog only when host configuration is available', () => {
+    const sidebar = source('./TidySidebar.tsx');
+    const config = source('./components/SkillConfiguration.tsx');
+    expect(sidebar).toContain('<SkillConfiguration ctx={ctx} visible={visible} toolHeader={{ showFiligree }} />');
+    expect(sidebar).not.toContain('skill-expand-button view-only">');
+    expect(config).toContain("{toolHeader ? <div className=\"use-ability-header flexrow\">");
+    expect(config).toContain("skill-expand-button' + (enabled ? '' : ' view-only')");
+    expect(config).toContain('disabled={!enabled} data-action={enabled ? \'showConfiguration\' : undefined} data-trait="tool"');
+    expect(config).toContain('{enabled && <i className="fa-solid fa-cog button-config"');
+    expect(config).toContain('if (enabled && dialog.current && !dialog.current.open)');
+    expect(config).toContain('ctx.canEdit && ctx.unlocked && visible && panelActive && (canBuild || canAdjust)');
+    expect(config).toContain('{enabled && <dialog');
+  });
+  it('retains the original proficiency / ability / roll / modifier ordering without inventing host data', () => {
+    const sidebar = source('./TidySidebar.tsx');
+    const row = sidebar.slice(sidebar.indexOf('proficiencies.tools.map'));
+    expect(row).toMatch(/<ProficiencyIndicator[\s\S]*?className="skill-ability font-label-medium color-text-gold-emphasis"[\s\S]*?disabled className="button button-borderless use-ability-roll-button" data-tidy-sheet-part="tool-roller"[\s\S]*?className="modifier color-text-lighter"/);
+    expect(row).toContain('aria-label="Atributo desconhecido">—');
+    expect(row).toContain('aria-label="Modificador desconhecido">—');
+    expect(row).toContain('Nenhuma ferramenta proficiente.');
+  });
+});
