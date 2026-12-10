@@ -196,8 +196,8 @@ function NpcSheetInstance({
 
   const canEdit = canControlToken && tokenId !== undefined;
   const canEditHp = canEdit && token?.hp != null;
-  const biographyEditor = useBiographyEditor(journalKey + ':biography-draft', tokenId ?? '',
-    canEdit && token?.characterId === null && token.monsterId !== null ? npcBiography ?? token.npcBiography : undefined,
+  const committedBiography = canEdit && token?.characterId === null && token.monsterId !== null ? npcBiography ?? token.npcBiography : undefined;
+  const biographyEditor = useBiographyEditor(journalKey + ':biography-draft', tokenId ?? '', committedBiography,
     normalizeBiography(undefined), canEdit, api.adapter, 'npc');
   const resourceUses = token?.characterId === null && !!loadedBlock && (!transformed || !!resolvedBlockKey) ? token.uses : undefined;
   const portraitSrc = token?.image ? `vtt-asset://${token.image}` : null;
@@ -714,7 +714,7 @@ function NpcSheetInstance({
 
                 <TidyPersistentTab active={tabSelection.isTabActive('biography')} available={tabSelection.isTabAvailable('biography')}>
                   <div {...tabPanelAttributes('biography', tabSelection.isTabActive('biography'), 'tidy-tab biography')}>
-                    <NpcBiography creature={creature} editor={biographyEditor} canEdit={canEdit} theme={theme} />
+                    <NpcBiography creature={creature} editor={biographyEditor} committed={committedBiography} canEdit={canEdit} theme={theme} />
                   </div>
                 </TidyPersistentTab>
 
