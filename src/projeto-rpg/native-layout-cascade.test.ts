@@ -347,3 +347,17 @@ describe('NPC host combat action rows', () => {
     expect(source('./sheets/TidyNpcSheet.tsx')).toContain('combatActions={canEdit && resourceUses ? combatActions : undefined} execute={runResourceAction}');
   });
 });
+
+
+describe('host-resolved NPC forms', () => {
+  it('requires a matched block instead of loading the original creature for a transformation', () => {
+    const npc = source('./sheets/TidyNpcSheet.tsx');
+    expect(npc).toContain('transformed && !resolvedBlockKey ? null');
+    expect(npc).toContain('if (providedBlock !== undefined || !monsterId || transformed) return');
+    expect(npc).toContain('(!transformed || !!resolvedBlockKey) ? token.uses : undefined');
+    expect(npc).toContain('Forma: {formLabel}');
+    expect(npc).toContain('props.token ? undefined : props.block?.creature.id');
+    expect(npc).toContain('<NpcStatblockContents key={resolvedBlockKey ?? creature.id}');
+    expect(npc).toContain('<NpcSpellbookContents key={resolvedBlockKey ?? creature.id}');
+  });
+});
