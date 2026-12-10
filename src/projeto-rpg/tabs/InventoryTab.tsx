@@ -1,3 +1,4 @@
+import { useTabPanelAttributes, useTabPanelActive } from '../components/TidyPersistentTab';
 import { applyCustomSections } from '../features/custom-item-sections';
 import { SectionAssignmentAction } from '../components/SectionAssignmentAction';
 import { RowActionsColumn } from '../components/RowActionsColumn';
@@ -28,6 +29,7 @@ const canEquip = (line: InventoryLine): boolean =>
   line.kind === 'weapon' || line.kind === 'armor' || line.kind === 'magic_item';
 
 export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
+  const panel = useTabPanelAttributes('inventory');
   const { sheet, canEdit, slots } = ctx;
   const controls = useItemTableControls(ctx.character.id, 'inventory');
   const [showAddDrawer, setShowAddDrawer] = useState(false);
@@ -42,7 +44,7 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
 
 
   return (
-    <div className="tidy-tab inventory active" role="region" aria-label="Inventário" data-tab="inventory">
+    <div {...panel} aria-label="Inventário">
       <ItemsActionBar controls={controls} sectionKeys={sectionKeys} configSections={[...inventorySections(ctx, {...controls,search:''}).map(section => ({key:section.key,label:section.title})), ...containerSectionOptions(containerForest(sheet.containers ?? []))]} placeholder="Filtrar inventário…">
         <div className="button-group" role="group" aria-label="Filtros de inventário">
           <button type="button" className={`button button-secondary button-toggle${filter === 'equipped' ? ' active' : ''}`} aria-pressed={filter === 'equipped'} onClick={() => setFilter(value => value === 'equipped' ? 'all' : 'equipped')}>Equipados</button>
@@ -91,7 +93,9 @@ export function inventorySections(ctx: TidyCharacterContext, controls: ItemTable
 export function InventoryTables({ ctx, controls, sections }: { ctx: TidyCharacterContext; controls: ItemTableControls; sections: ReturnType<typeof inventorySections> }) {
   const { character, sheet, canEdit, actions, slots } = ctx;
   const canDrag = canEdit && slots.inventoryContainers !== undefined && ctx.view.state.combat === null && !character.form;
+  const panelActive = useTabPanelActive();
   const [inspectingId, setInspectingId] = useState<string | null>(null);
+  if (!panelActive && inspectingId !== null) setInspectingId(null);
   const inspectedItem = sheet.inventory.find(line => line.instanceId === inspectingId);
   const [usingId, setUsingId] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
@@ -192,6 +196,6 @@ export function InventoryTables({ ctx, controls, sections }: { ctx: TidyCharacte
             </>} />;
         }} />;
     })}
-      {inspectedItem && slots.inventoryItemSheet?.({ ctx, line: inspectedItem, onClose: () => setInspectingId(null) })}
+      {panelActive && inspectedItem && slots.inventoryItemSheet?.({ ctx, line: inspectedItem, onClose: () => setInspectingId(null) })}
   </>;
 }
