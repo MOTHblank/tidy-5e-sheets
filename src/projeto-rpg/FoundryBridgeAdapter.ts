@@ -129,6 +129,10 @@ export class FoundryBridgeAdapter {
     return this.dispatch({ kind: 'character.biography', data: { characterId, edits } });
   }
 
+  updateNpcBiography(tokenId: string, edits: readonly BiographyEdit[]): Promise<string | null> {
+    return this.dispatch({ kind: 'npc.biography', data: { tokenId, edits } });
+  }
+
   updateNpcJournal(tokenId: string, expectedRevision: number, text: string): Promise<string | null> {
     return this.dispatch({ kind: 'token.journal', data: { tokenId, expectedRevision, text } });
   }

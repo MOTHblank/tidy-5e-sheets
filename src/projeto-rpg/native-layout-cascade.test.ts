@@ -412,3 +412,23 @@ describe('contextual NPC modifier previews', () => {
     expect(source('./components/NpcSkillsCard.tsx')).toContain('splitModifier(row.bonus)');
   });
 });
+
+
+describe('native NPC biography', () => {
+  it('keeps catalog notes separate from private synchronized fields and journals', () => {
+    const npc = source('./sheets/TidyNpcSheet.tsx');
+    const biography = source('./components/NpcBiography.tsx');
+    expect(npc).toContain('const committedBiography = canEdit && token?.characterId === null');
+    expect(npc).toContain("journalKey + ':biography-draft'");
+    expect(npc).toContain("api.adapter, 'npc'");
+    expect(npc).toContain('<NpcBiography creature={creature}');
+    expect(npc).toContain('<NpcJournalEditor');
+    expect(biography).toContain('biography-editor-container collapsible-editor');
+    expect(biography).toContain('flexible-editor-container singleton');
+    expect(biography).toContain('Notas do bloco (compêndio)');
+    expect(biography).toContain('editor.conflicts.length > 0');
+    expect(biography).toContain('committed?.[key]');
+    expect(biography).not.toContain('dangerouslySetInnerHTML');
+    expect(source('./biography.ts')).toContain("target === 'npc' ? adapter.updateNpcBiography");
+  });
+});
