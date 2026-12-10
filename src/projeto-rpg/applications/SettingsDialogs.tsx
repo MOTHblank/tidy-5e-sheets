@@ -29,6 +29,9 @@ export interface TidySheetSettingsDialogProps {
   controls?: readonly ConfigurableControl[];
 }
 export function TidySheetSettingsDialog(props: TidySheetSettingsDialogProps) {
+  return props.doc.scope ? <TidySettingsScope scope={props.doc.scope}><ScopedSheetSettingsDialog {...props}/></TidySettingsScope> : <ScopedSheetSettingsDialog {...props}/>;
+}
+function ScopedSheetSettingsDialog(props: TidySheetSettingsDialogProps) {
   const { scope } = useTidySettingsStore();
   const doc = { ...props.doc, scope: props.doc.scope ?? scope };
   return <SheetSettingsInstance key={JSON.stringify([doc.scope?.campaignId, doc.scope?.playerId,doc.documentName,doc.type,doc.id])} {...props} doc={doc} />;
@@ -109,6 +112,15 @@ function WorldSettingsInstance({ onClose, preferenceSync }: WorldSettingsProps) 
     setWorldThemes(Object.values(tidyThemeEngine.getWorldThemes(scope)).sort((a, b) => a.sort - b.sort));
   };
 
+  const moveWorldTheme = (id:string, delta:number):void => {
+    const all=tidyThemeEngine.getWorldThemes(scope);
+    const ordered=Object.values(all).sort((a,b)=>a.sort-b.sort);
+    const i=ordered.findIndex(t=>t.id===id),j=i+delta;
+    const a=ordered[i],b=ordered[j];if(!a||!b)return;
+    ordered[i]=b;ordered[j]=a;
+    tidyThemeEngine.saveWorldThemes(Object.fromEntries(ordered.map((t,sort)=>[t.id,{...t,sort}])),scope);
+    refreshThemes();
+  };
   const addWorldTheme = (): void => {
     const name = newThemeName.trim() || `Tema ${worldThemes.length + 1}`;
     const theme: WorldThemeSetting = {
@@ -119,9 +131,7 @@ function WorldSettingsInstance({ onClose, preferenceSync }: WorldSettingsProps) 
       filterMode: 'basic',
       settings: { accentColor: newThemeAccent },
     };
-    tidyThemeEngine.upsertWorldTheme(theme, scope);
     setNewThemeName('');
-    refreshThemes();
     setEditingTheme(theme);
   };
 
@@ -276,7 +286,7 @@ function WorldSettingsInstance({ onClose, preferenceSync }: WorldSettingsProps) 
                     </span>
                   </div>
                 ) : (
-                  worldThemes.map((t) => (
+                  worldThemes.map((t,index) => (
                     <div
                       key={t.id}
                       className="tidy-table-row flexrow"
@@ -320,7 +330,9 @@ function WorldSettingsInstance({ onClose, preferenceSync }: WorldSettingsProps) 
                       {t.isWorldDefault && (
                         <span className="pill pill-small color-text-gold">Padrão</span>
                       )}
-                      <button type="button" className="button button-borderless button-icon-only" aria-label="Duplicar tema" onClick={()=>{const copy={...structuredClone(t),id:crypto.randomUUID(),name:t.name+' (cópia)',isWorldDefault:false,sort:worldThemes.length};tidyThemeEngine.upsertWorldTheme(copy,scope);refreshThemes();setEditingTheme(copy);}}><i className="fas fa-copy" /></button>
+                      <button type="button" className="button button-borderless button-icon-only" aria-label="Mover tema para cima" disabled={index===0} onClick={()=>moveWorldTheme(t.id,-1)}><i className="fas fa-arrow-up" /></button>
+                      <button type="button" className="button button-borderless button-icon-only" aria-label="Mover tema para baixo" disabled={index===worldThemes.length-1} onClick={()=>moveWorldTheme(t.id,1)}><i className="fas fa-arrow-down" /></button>
+                      <button type="button" className="button button-borderless button-icon-only" aria-label="Duplicar tema" onClick={()=>{const copy={...structuredClone(t),id:crypto.randomUUID(),name:t.name+' (cópia)',isWorldDefault:false,sort:worldThemes.length};setEditingTheme(copy);}}><i className="fas fa-copy" /></button>
                       <button
                         type="button"
                         className="button button-borderless button-icon-only"
