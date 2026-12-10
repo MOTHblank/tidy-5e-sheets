@@ -1,5 +1,5 @@
-import type { TidyActivityConfiguration as Config } from '../../host-api';
-import { ACTIVATION, RANGE, DISTANCE, AFFECTS, AREA, CONSUMPTION, scalarActivation, scalarRange, areaWidth, areaHeight, RECOVERY_PERIOD, RECOVERY_TYPE, SCALING_MODE, RECHARGE_THRESHOLD } from './activity-configuration';
+import type { TidyActivityConfiguration as Config, TidyItemEffect } from '../../host-api';
+import { ACTIVATION, RANGE, DISTANCE, AFFECTS, AREA, CONSUMPTION, scalarActivation, scalarRange, areaWidth, areaHeight, RECOVERY_PERIOD, RECOVERY_TYPE, SCALING_MODE, RECHARGE_THRESHOLD, DURATION, scalarDuration, availableEffectDefinitions } from './activity-configuration';
 
 type Cost = NonNullable<Config['consumption']>[number];
 type Recovery = NonNullable<Config['limitedUses']>['recovery'][number];
@@ -16,8 +16,8 @@ function Expression({ label, value, onChange }: { label: string; value: string |
   return <label className="flexcol">{label}<input value={value ?? ''} onChange={e => onChange(e.target.value)} /></label>;
 }
 
-export function ActivityConfigurationFields({ type, value, onChange }: {
-  type: string; value: Config | undefined; onChange: (value: Config) => void;
+export function ActivityConfigurationFields({ type, value, effects, onChange }: {
+  type: string; value: Config | undefined; effects: readonly TidyItemEffect[]; onChange: (value: Config) => void;
 }) {
   const config = value ?? {};
   const update = <K extends keyof Config,>(key: K, next: Config[K]) => {
@@ -34,6 +34,19 @@ export function ActivityConfigurationFields({ type, value, onChange }: {
   const costs = config.consumption ?? [];
   const limited = config.limitedUses;
   const scaling = config.consumptionScaling;
+  const duration = config.duration, visibility = config.visibility;
+  const applied = config.appliedEffects ?? [];
+  const candidates = availableEffectDefinitions(effects);
+  const effectChoices = Object.fromEntries(candidates.map(effect => [effect.id, effect.name]));
+  const changeApplied = (index: number, next: NonNullable<Config['appliedEffects']>[number]) =>
+    update('appliedEffects', applied.map((row, i) => i === index ? next : row));
+  const setLevel = <T extends { minLevel?: number; maxLevel?: number },>(row: T, key: 'minLevel' | 'maxLevel', text: string): T => {
+    const next = { ...row };
+    if (text === '') delete next[key]; else next[key] = Number(text);
+    return next;
+  };
+  const levelField = (label: string, value: number | undefined, change: (text: string) => void) =>
+    <label className="flexcol">{label}<input type="number" min={0} step={1} value={value ?? ''} onChange={e => change(e.target.value)} /></label>;
   const changeRecovery = (index: number, next: Recovery) => {
     if (limited) update('limitedUses', { ...limited, recovery: limited.recovery.map((row, i) => i === index ? next : row) });
   };
@@ -50,6 +63,23 @@ export function ActivityConfigurationFields({ type, value, onChange }: {
       </>}
     </fieldset>
     {type !== 'forward' && <>
+      <fieldset className="flexcol">
+        <legend>Duração</legend>
+        <Choice label="Unidade de duração" choices={DURATION} value={duration?.units ?? ''} onChange={units => {
+          if (!units) { update('duration', undefined); return; }
+          const next = { ...duration, units };
+          if (scalarDuration(units)) next.value = duration?.value ?? '1'; else delete next.value;
+          update('duration', next);
+        }} />
+        {duration && <>
+          {scalarDuration(duration.units) && <Expression label="Duração (valor ou fórmula)" value={duration.value} onChange={text => update('duration', { ...duration, value: text })} />}
+          <Expression label="Duração especial" value={duration.special} onChange={text => update('duration', { ...duration, special: text })} />
+          <label className="flexcol">Concentração<select value={duration.concentration === undefined ? '' : String(duration.concentration)} onChange={e => {
+            const next = { ...duration }; if (e.target.value === '') delete next.concentration; else next.concentration = e.target.value === 'true'; update('duration', next);
+          }}><option value="">Padrão do Host</option><option value="true">Sim</option><option value="false">Não</option></select></label>
+          <label><input type="checkbox" checked={duration.override ?? false} onChange={e => update('duration', { ...duration, override: e.target.checked })} /> Sobrescrever duração do item</label>
+        </>}
+      </fieldset>
       <fieldset className="flexcol">
         <legend>Alcance</legend>
         <Choice label="Unidade de alcance" choices={RANGE} value={range?.units ?? ''} onChange={units => update('range', units ? { units, ...(scalarRange(units) ? { value: range?.value ?? '5' } : {}) } : undefined)} />
@@ -79,6 +109,34 @@ export function ActivityConfigurationFields({ type, value, onChange }: {
         </select></label>
       </fieldset>
     </>}
+    <fieldset className="flexcol">
+      <legend>Visibilidade declarada</legend>
+      {!visibility ? <button type="button" className="button button-borderless" onClick={() => update('visibility', {})}>Configurar restrições</button> : <>
+        <Expression label="Identificador de classe (opcional)" value={visibility.identifier} onChange={text => {
+          const next = { ...visibility }; if (text.trim()) next.identifier = text; else delete next.identifier; update('visibility', next);
+        }} />
+        {levelField('Nível mínimo', visibility.minLevel, text => update('visibility', setLevel(visibility, 'minLevel', text)))}
+        {levelField('Nível máximo', visibility.maxLevel, text => update('visibility', setLevel(visibility, 'maxLevel', text)))}
+        {([['requireAttunement', 'Exigir sintonização'], ['requireIdentification', 'Exigir identificação'], ['requireMagic', 'Exigir magia']] as const).map(([key, label]) =>
+          <label key={key}><input type="checkbox" checked={visibility[key] ?? false} onChange={e => update('visibility', { ...visibility, [key]: e.target.checked })} /> {label}</label>)}
+        <button type="button" className="button button-borderless" onClick={() => update('visibility', undefined)}>Limpar restrições declaradas</button>
+      </>}
+      <p className="color-text-lighter font-default-small">A visibilidade efetiva e as permissões são calculadas pelo Host.</p>
+    </fieldset>
+    {type !== 'forward' && <fieldset className="flexcol">
+      <legend>Efeitos aplicados declarados</legend>
+      {applied.map((row, i) => <div className="flexcol" key={i}>
+        <Choice label={'Efeito ' + (i + 1)} value={row.effectId} choices={Object.fromEntries(Object.entries(effectChoices).filter(([id]) => id === row.effectId || !applied.some(other => other.effectId === id)))} empty={false} onChange={effectId => changeApplied(i, { ...row, effectId })} />
+        {levelField('Nível mínimo do efeito', row.minLevel, text => changeApplied(i, setLevel(row, 'minLevel', text)))}
+        {levelField('Nível máximo do efeito', row.maxLevel, text => changeApplied(i, setLevel(row, 'maxLevel', text)))}
+        <button type="button" className="button button-borderless" onClick={() => update('appliedEffects', applied.length === 1 ? undefined : applied.filter((_, index) => index !== i))}>Remover vínculo de efeito {i + 1}</button>
+      </div>)}
+      <button type="button" className="button button-borderless" disabled={!candidates.some(effect => !applied.some(row => row.effectId === effect.id))} onClick={() => {
+        const effect = candidates.find(entry => !applied.some(row => row.effectId === entry.id));
+        if (effect) update('appliedEffects', [...applied, { effectId: effect.id }]);
+      }}>Adicionar efeito do item</button>
+      <p className="color-text-lighter font-default-small">Somente efeitos deste item. O vínculo não aplica nem ativa efeitos.</p>
+    </fieldset>}
     <fieldset className="flexcol">
       <legend>Consumo declarado</legend>
       {costs.map((cost, i) => <div key={i} className="flexcol">
