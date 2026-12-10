@@ -33,6 +33,7 @@ import { SheetWindow } from './SheetWindow';
 import { extensionEnabled, SafeExtension } from '../components/ExtensionBoundary';
 import { TidyTabs } from '../components/TidyTabs';
 import { useActorTabs } from '../components/useActorTabs';
+import { ActorSidebarToggle, useActorSidebarPreference } from '../components/ActorSidebarToggle';
 import { TidyPersistentTab, tabPanelAttributes } from '../components/TidyPersistentTab';
 import { NpcJournalEditor } from '../components/NpcJournalEditor';
 
@@ -209,6 +210,7 @@ function NpcSheetInstance({
     { id: 'biography', title: 'Notas', iconClass: 'fas fa-book-open' },
     { id: 'journal', title: 'Diário', iconClass: 'fas fa-feather' },
   ], customTabs, 'statblock');
+  const sidebar = useActorSidebarPreference('npc', tabSelection.selectedTabId);
 
   const runAction = (promise: Promise<string | null>): void => {
     void promise.then((err) => {
@@ -624,6 +626,7 @@ function NpcSheetInstance({
 
             {/* Tabs Row */}
             <div className="tabs-row">
+              <ActorSidebarToggle expanded={sidebar.expanded} onToggle={sidebar.toggle} />
               <TidyTabs tabs={tabSelection.tabs} selectedTabId={tabSelection.selectedTabId}
               extraTabs={tabSelection.extraTabs} onTabSelected={tabSelection.selectTab}
               onExtraTab={tabSelection.onExtraTab} cssClass="actor-tabs"
@@ -634,7 +637,7 @@ function NpcSheetInstance({
           <div className="sheet-body">
             <div className="main-content">
               {/* NPC Sidebar: Skills, Defenses, Languages */}
-              <div className="sidebar flexcol expanded">
+              <div className={`sidebar flexcol${sidebar.expanded ? ' expanded' : ''}`} inert={!sidebar.expanded} data-tidy-sheet-part="sidebar-container">
                 <div className="sidebar-tab-contents flexcol">
                   {creature.skills && Object.keys(creature.skills).length > 0 && (
                     <div className="skills card">

@@ -1,3 +1,4 @@
+import { ActorSidebarToggle } from './components/ActorSidebarToggle';
 import { Fragment, type CSSProperties, useEffect, useRef, useState } from 'react';
 import type { ProjetoRpgTabDefinition } from './ProjetoRpgTidyApi';
 import { MAX_EXHAUSTION_LEVEL } from './labels';
@@ -811,26 +812,7 @@ export function TidyHeader({
 
       {/* Tabs Row */}
       <div className="tabs-row">
-        <button
-          type="button"
-          className="sidebar-toggle button button-borderless"
-          title={sidebarExpanded ? 'Recolher barra lateral' : 'Expandir barra lateral'}
-          aria-label={sidebarExpanded ? 'Recolher barra lateral' : 'Expandir barra lateral'}
-          aria-expanded={sidebarExpanded}
-          onClick={onToggleSidebar}
-        >
-          {sidebarExpanded ? (
-            <>
-              <i className="fa-solid fa-caret-left" />
-              <i className="fa-solid fa-sidebar-flip" />
-            </>
-          ) : (
-            <>
-              <i className="fa-solid fa-sidebar" />
-              <i className="fa-solid fa-caret-right" />
-            </>
-          )}
-        </button>
+        <ActorSidebarToggle expanded={sidebarExpanded} onToggle={onToggleSidebar} />
 
         <TidyTabs tabs={tabs} selectedTabId={activeTab} extraTabs={extraTabs}
           onTabSelected={onSelectTab} onExtraTab={onExtraTab}

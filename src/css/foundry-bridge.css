@@ -291,7 +291,7 @@
 
 /* Use the upstream sidebar width and single scroll surface. Long translated
  * labels may wrap into another row rather than clip or shrink to zero. */
-.tidy5e-sheet.application.quadrone.character .sidebar {
+.tidy5e-sheet.application.quadrone:is(.character, .npc, .vehicle) .sidebar {
   box-sizing: border-box;
   flex-shrink: 0;
   min-width: 0;
@@ -1007,19 +1007,6 @@
 }
 .tidy5e-sheet.application.quadrone.vehicle .actor-image.round {
   position: relative;
-}
-.tidy5e-sheet.application.quadrone.vehicle .vehicle-statblock-layout {
-  display: flex;
-  flex-direction: row;
-  gap: 0;
-}
-.tidy5e-sheet.application.quadrone.vehicle .vehicle-statblock-layout > .sidebar {
-  flex: 0 0 var(--sidebar-expanded-width, 12rem);
-  overflow-y: auto;
-  padding: var(--t5e-size-3x);
-}
-.tidy5e-sheet.application.quadrone.vehicle .vehicle-statblock-layout > .tab-content {
-  min-width: 0;
 }
 .tidy5e-sheet.application.quadrone.vehicle .vehicle-sidebar .list-entry {
   display: flex;

@@ -15,6 +15,7 @@ import { useCharacterAbilityLayout } from '../components/character-ability-layou
 import { extensionEnabled, SafeExtension } from '../components/ExtensionBoundary';
 import { TidyTabs } from '../components/TidyTabs';
 import { useActorTabs } from '../components/useActorTabs';
+import { ActorSidebarToggle, useActorSidebarPreference } from '../components/ActorSidebarToggle';
 import { TidyPersistentTab, tabPanelAttributes } from '../components/TidyPersistentTab';
 import { useTidySettingsStore } from '../settings/store';
 
@@ -84,6 +85,7 @@ function VehicleSheetInstance({
     { id: 'effects', title: 'Efeitos', iconClass: 'fas fa-bolt', available: supportsEffects },
     { id: 'description', title: 'Descrição', iconClass: 'fas fa-book-open' },
   ], customTabs, 'statblock');
+  const sidebar = useActorSidebarPreference('vehicle', tabSelection.selectedTabId);
 
   return (
     <SheetWindow
@@ -201,6 +203,7 @@ function VehicleSheetInstance({
         </div>
 
         <div className="tabs-row">
+          <ActorSidebarToggle expanded={sidebar.expanded} onToggle={sidebar.toggle} />
           <TidyTabs tabs={tabSelection.tabs} selectedTabId={tabSelection.selectedTabId}
               extraTabs={tabSelection.extraTabs} onTabSelected={tabSelection.selectTab}
               onExtraTab={tabSelection.onExtraTab} cssClass="actor-tabs"
@@ -210,22 +213,22 @@ function VehicleSheetInstance({
 
       <div className="sheet-body">
         <div className="main-content">
+          <div className={`sidebar flexcol${sidebar.expanded ? ' expanded' : ''}`} inert={!sidebar.expanded} data-tidy-sheet-part="sidebar-container">
+            <div className="vehicle-sidebar flexcol">
+              <div className="traits list">
+                {vehicle.speed && <div className="list-entry trait-horizontal"><h4 className="list-label">Deslocamento</h4><span className="trait-values">{vehicle.speed}</span></div>}
+                <div className="list-entry trait-horizontal"><h4 className="list-label">CA</h4><span className="trait-values">{vehicle.ac}</span></div>
+                {vehicle.damageThreshold !== undefined && <div className="list-entry trait-horizontal"><h4 className="list-label">Limiar de dano</h4><span className="trait-values">{vehicle.damageThreshold}</span></div>}
+                {vehicle.mishapThreshold !== undefined && <div className="list-entry trait-horizontal"><h4 className="list-label">Avaria</h4><span className="trait-values">{vehicle.mishapThreshold}</span></div>}
+                {vehicle.crewCapacity !== undefined && <div className="list-entry trait-horizontal"><h4 className="list-label">Tripulação</h4><span className="trait-values">{crew.length + hiredCrew}/{vehicle.crewCapacity}</span></div>}
+                {vehicle.passengerCapacity !== undefined && <div className="list-entry trait-horizontal"><h4 className="list-label">Passageiros</h4><span className="trait-values">{passengers.length}/{vehicle.passengerCapacity}</span></div>}
+                {vehicle.cargoCapacity && <div className="list-entry"><h4 className="list-label">Carga</h4><span className="trait-values">{vehicle.cargoCapacity.value}/{vehicle.cargoCapacity.max} {vehicle.cargoCapacity.units ?? 'ton'}</span></div>}
+              </div>
+            </div>
+          </div>
           <div className={tabSelection.contentsClass} style={tabSelection.contentsStyle}>
             <TidyPersistentTab active={tabSelection.isTabActive('statblock')} available={tabSelection.isTabAvailable('statblock')}>
-              <div {...tabPanelAttributes('statblock', tabSelection.isTabActive('statblock'), 'tidy-tab statblock vehicle-statblock-layout')}>
-                <aside className="sidebar flexcol expanded">
-                  <div className="vehicle-sidebar flexcol">
-                    <div className="traits list">
-                      {vehicle.speed && <div className="list-entry trait-horizontal"><h4 className="list-label">Deslocamento</h4><span className="trait-values">{vehicle.speed}</span></div>}
-                      <div className="list-entry trait-horizontal"><h4 className="list-label">CA</h4><span className="trait-values">{vehicle.ac}</span></div>
-                      {vehicle.damageThreshold !== undefined && <div className="list-entry trait-horizontal"><h4 className="list-label">Limiar de dano</h4><span className="trait-values">{vehicle.damageThreshold}</span></div>}
-                      {vehicle.mishapThreshold !== undefined && <div className="list-entry trait-horizontal"><h4 className="list-label">Avaria</h4><span className="trait-values">{vehicle.mishapThreshold}</span></div>}
-                      {vehicle.crewCapacity !== undefined && <div className="list-entry trait-horizontal"><h4 className="list-label">Tripulação</h4><span className="trait-values">{crew.length + hiredCrew}/{vehicle.crewCapacity}</span></div>}
-                      {vehicle.passengerCapacity !== undefined && <div className="list-entry trait-horizontal"><h4 className="list-label">Passageiros</h4><span className="trait-values">{passengers.length}/{vehicle.passengerCapacity}</span></div>}
-                      {vehicle.cargoCapacity && <div className="list-entry"><h4 className="list-label">Carga</h4><span className="trait-values">{vehicle.cargoCapacity.value}/{vehicle.cargoCapacity.max} {vehicle.cargoCapacity.units ?? 'ton'}</span></div>}
-                    </div>
-                  </div>
-                </aside>
+              <div {...tabPanelAttributes('statblock', tabSelection.isTabActive('statblock'), 'tidy-tab statblock')}>
                 <div className="tab-content">
                   <div className="tidy-table-container">
                     {statusPanel && <div className="tidy5e-embedded-panel">{statusPanel}</div>}
