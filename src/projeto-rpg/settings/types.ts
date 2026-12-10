@@ -69,6 +69,7 @@ export interface TidySettingsState {
   characterSidebarTabs: Record<string, string[]>;
   characterSidebarSelection: Record<string, string>;
   characterSkillsExpanded: Record<string, boolean>;
+  npcSkillsExpanded: Record<string, boolean>;
   sidebarExpansionState: Record<string, Record<string, boolean>>;
   sectionExpansionState: Record<string, Record<string, boolean>>;
   characterSheetTabOrganization: CharacterSheetTabOrganization;
