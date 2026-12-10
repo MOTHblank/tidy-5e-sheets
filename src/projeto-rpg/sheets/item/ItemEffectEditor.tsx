@@ -41,7 +41,7 @@ export function ItemEffectEditor({ item, entry, linked, onSave, onCancel }: { it
         <label className="flexcol">Tipo<select value={config.kind} onChange={e => {
           const kind = e.target.value;
           if (kind !== 'base' && kind !== 'enchantment' && kind !== 'condition') return;
-          const next = { ...config, kind };
+          const next: Config = { ...config, kind };
           if (kind !== 'base') { delete next.conditions; delete next.riderStatuses; }
           if (kind !== 'enchantment' && next.riders) {
             if (!window.confirm('Alterar o tipo remove os vínculos de encantamento. Continuar?')) return;
