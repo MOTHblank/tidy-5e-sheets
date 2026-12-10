@@ -1,5 +1,6 @@
 import type { TidyActivityConfiguration as Config, TidyItemEffect } from '../../host-api';
 import { ActivityRollFields } from './ActivityRollFields';
+import { ActivitySpecialFields } from './ActivitySpecialFields';
 import { ACTIVATION, RANGE, DISTANCE, AFFECTS, AREA, CONSUMPTION, scalarActivation, scalarRange, areaWidth, areaHeight, RECOVERY_PERIOD, RECOVERY_TYPE, SCALING_MODE, RECHARGE_THRESHOLD, DURATION, scalarDuration, availableEffectDefinitions } from './activity-configuration';
 
 type Cost = NonNullable<Config['consumption']>[number];
@@ -56,6 +57,7 @@ export function ActivityConfigurationFields({ type, value, effects, onChange }: 
     <summary>Configuração de ativação, alvos e consumo</summary>
     <p className="color-text-lighter font-default-small">Metadados da definição. O Host valida fórmulas, referências, permissões e gastos. Não alteram recursos atuais nem executam ações.</p>
     <ActivityRollFields type={type} value={config.roll} onChange={next => update('roll', next)} />
+    <ActivitySpecialFields type={type} value={config.special} onChange={next => update('special', next)} />
     <fieldset className="flexcol">
       <legend>Ativação</legend>
       <Choice label="Tipo de ativação" choices={ACTIVATION} value={activation?.type ?? ''} onChange={id => update('activation', id ? { type: id, ...(scalarActivation(id) ? { value: 1 } : {}), ...(activation?.condition === undefined ? {} : { condition: activation.condition }) } : undefined)} />
