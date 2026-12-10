@@ -35,6 +35,8 @@ import { useActorTabs } from '../components/useActorTabs';
 import { ActorSidebarToggle, useActorSidebarPreference } from '../components/ActorSidebarToggle';
 import { TidyPersistentTab, tabPanelAttributes } from '../components/TidyPersistentTab';
 import { NpcJournalEditor } from '../components/NpcJournalEditor';
+import { GameIcon } from '../components/GameIcon';
+import { FieldToggle } from '../components/FieldToggle';
 
 export interface TidyNpcSheetProps {
   /** Linked map token (optional for compendium-only previews). */
@@ -51,6 +53,8 @@ export interface TidyNpcSheetProps {
   canControlToken?: boolean;
   /** Host-owned persistent inventory; statblock gear remains a separate reference. */
   inventoryPanel?: ReactNode;
+  /** Existing host-owned effects and duration controls for the linked token. */
+  actorEffectsPanel?: ReactNode;
   /** Existing host combat controls for explicitly supported action IDs. */
   combatActions?: NpcCombatActions;
   /** Host-advertised form selection/reversion, independent of block loading. */
@@ -100,6 +104,7 @@ function NpcSheetInstance({
   isGm = false,
   canControlToken = isGm,
   inventoryPanel,
+  actorEffectsPanel,
   combatActions,
   formControls,
   effectiveDefenses,
@@ -606,7 +611,8 @@ function NpcSheetInstance({
                 <TidyPersistentTab active={tabSelection.isTabActive('effects')} available={tabSelection.isTabAvailable('effects')}>
                   <div {...tabPanelAttributes('effects', tabSelection.isTabActive('effects'), 'tidy-tab')}>
                     <div className="tab-content">
-                      <section className="tidy-table">
+                      {tokenId && actorEffectsPanel != null && <div className="tidy5e-embedded-panel">{actorEffectsPanel}</div>}
+                      <section className="tidy-table" data-tidy-section-key="conditions">
                         <header className="tidy-table-header-row theme-dark">
                           <div className="tidy-table-header-cell header-label-cell primary">
                             <h3>Condições</h3>
@@ -616,55 +622,28 @@ function NpcSheetInstance({
                           {TABLE_CONDITIONS.map((cond) => {
                             const isActive = activeConditionSet.has(cond);
                             return (
-                              <li key={cond} className={`condition${isActive ? ' active' : ''}`}>
-                                <button
-                                  type="button"
-                                  className="unbutton flexrow"
-                                  style={{ width: '100%', gap: '0.45rem', padding: '0.35rem 0.5rem' }}
-                                  disabled={!canEdit}
-                                  aria-pressed={isActive}
-                                  onClick={() => {
-                                    if (tokenId) {
-                                      runAction(api.adapter.toggleTokenCondition(tokenId, cond, isActive));
-                                    }
-                                  }}
-                                >
-                                  <i className={`fas ${isActive ? 'fa-circle-check color-text-gold' : 'fa-circle color-text-lightest'}`} />
-                                  <span className="font-label-medium">{CONDITION_LABEL[cond]}</span>
-                                </button>
+                              <li key={cond} className={`condition${isActive ? ' active' : ''}`} data-condition-id={cond}>
+                                <div className="condition-toggle-label effect-toggle" data-tidy-sheet-part="condition-toggle">
+                                  <GameIcon name={cond} />
+                                  <span className="flex1 truncate">{CONDITION_LABEL[cond]}</span>
+                                  <FieldToggle checked={isActive} disabled={!canEdit} label={CONDITION_LABEL[cond]} onChange={() => {
+                                    if (tokenId) runAction(api.adapter.toggleTokenCondition(tokenId, cond, isActive));
+                                  }} />
+                                </div>
                               </li>
                             );
                           })}
-                          <li className={`condition exhaustion${conditions.exhaustion > 0 ? ' active' : ''}`}>
-                            <div className="flexrow" style={{ width: '100%', gap: '0.35rem', padding: '0.35rem 0.5rem' }}>
-                              <i className="fas fa-heart-pulse color-text-gold" />
-                              <span className="font-label-medium flex1">
-                                Exaustão ({conditions.exhaustion}/{MAX_EXHAUSTION_LEVEL})
-                              </span>
-                              {canEdit && (
-                                <>
-                                  <button
-                                    type="button"
-                                    className="button button-borderless button-icon-only"
-                                    disabled={conditions.exhaustion <= 0}
-                                    onClick={() => {
-                                      runAction(api.adapter.setTokenExhaustion(tokenId, conditions.exhaustion - 1));
-                                    }}
-                                  >
-                                    <i className="fas fa-minus" />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="button button-borderless button-icon-only"
-                                    disabled={conditions.exhaustion >= MAX_EXHAUSTION_LEVEL}
-                                    onClick={() => {
-                                      runAction(api.adapter.setTokenExhaustion(tokenId, conditions.exhaustion + 1));
-                                    }}
-                                  >
-                                    <i className="fas fa-plus" />
-                                  </button>
-                                </>
-                              )}
+                          <li className={`condition exhaustion${conditions.exhaustion > 0 ? ' active' : ''}`} data-condition-id="exhaustion">
+                            <div className="condition-toggle-label effect-toggle" data-tidy-sheet-part="condition-toggle">
+                              <GameIcon name="exhaustion" />
+                              <span className="flex1 truncate">{CONDITION_LABEL.exhaustion}</span>
+                              <article className={`tidy-inline-quantity-tracker${!canEdit ? ' disabled' : ''}`}>
+                                <button type="button" className="unbutton command decrementer" disabled={!canEdit || conditions.exhaustion <= 0} aria-label="Diminuir exaustão"
+                                  onClick={() => { if (tokenId) runAction(api.adapter.setTokenExhaustion(tokenId, conditions.exhaustion - 1)); }}><i className="fa-solid fa-minus" /></button>
+                                <span className="quantity-tracker-input-wrapper"><input type="text" className="uninput quantity-tracker-input" aria-label="Exaustão" value={conditions.exhaustion} readOnly disabled={!canEdit} /></span>
+                                <button type="button" className="unbutton command incrementer" disabled={!canEdit || conditions.exhaustion >= MAX_EXHAUSTION_LEVEL} aria-label="Aumentar exaustão"
+                                  onClick={() => { if (tokenId) runAction(api.adapter.setTokenExhaustion(tokenId, conditions.exhaustion + 1)); }}><i className="fa-solid fa-plus" /></button>
+                              </article>
                             </div>
                           </li>
                         </ul>
