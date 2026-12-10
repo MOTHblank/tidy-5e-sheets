@@ -219,7 +219,13 @@ export interface SyncedSheetPreferences {
   referenceTooltipProperty: boolean;
 }
 export interface SyncedSheetPreferenceRecord { revision: number; settings: SyncedSheetPreferences }
+export interface BankedInspiration {
+  enabled: boolean;
+  gmOnly: boolean;
+  sources: Readonly<Record<string, string>>;
+}
 export interface SessionState {
+  bankedInspiration?: BankedInspiration;
   campaign: { id: string; name: string };
   players: Readonly<Record<string, { displayName: string; role: Role; connected: boolean }>>;
   characters: Readonly<Record<string, SessionCharacter>>;
@@ -1013,6 +1019,8 @@ export type ProjetoRpgIntent =
   | { kind: 'spell.prepare_wizard'; data: { characterId: string; expectedRevision: number; spellIds: readonly string[] } }
   | { kind: 'death.set'; data: { characterId: string; deathSaves: DeathSaves } }
   | { kind: 'heroic.set'; data: { characterId: string; value: boolean } }
+  | { kind: 'banked_inspiration.source'; data: { characterId: string; resourceId: string | null } }
+  | { kind: 'banked_inspiration.change'; data: { characterId: string; resourceId: string; direction: 'spend' | 'restore'; expectedAvailable: number } }
   | { kind: 'rest.start'; data: { kind: 'short' | 'long'; characterIds: readonly string[] } }
   | { kind: 'hit_dice.spend'; data: { characterId: string; die: 6 | 8 | 10 | 12 } }
   | {
