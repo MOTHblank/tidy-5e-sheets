@@ -57,10 +57,12 @@ export function parseActivity(id: string, draft: ActivityDraft, before?: TidyIte
   return next;
 }
 
-export function parseAdvancement(id: string, draft: AdvancementDraft): TidyItemAdvancement | undefined {
+export function parseAdvancement(id: string, draft: AdvancementDraft, before?: TidyItemAdvancement): TidyItemAdvancement | undefined {
   const title = draft.title.trim(), type = draft.type.trim(), level = Number(draft.level);
-  if (!title || !type || !draft.level.trim() || !Number.isInteger(level) || level < 0 || level > 20) return undefined;
-  return { id, title, type, level, ...(draft.summary.trim() ? { summary: draft.summary.trim() } : {}) };
+  if (!id || !title || !type || !/^\\d+$/.test(draft.level.trim()) || !Number.isInteger(level) || level < 0 || level > 20 || (before && before.id !== id)) return undefined;
+  const next: TidyItemAdvancement = { ...before, id, title, type, level };
+  if (draft.summary.trim()) next.summary = draft.summary.trim(); else delete next.summary;
+  return next;
 }
 
 /** Apply only to the entry that was opened, preserving other concurrent edits. */

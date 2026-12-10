@@ -2,8 +2,8 @@ import { type ReactNode, useState } from 'react';
 import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
 import { TidyContextMenuProvider, useTidyContextMenu } from '../context-menu/FloatingContextMenu';
 import { buildEffectContextMenu } from '../context-menu/builders';
-import type { TidyItemActivity, TidyItemAdvancement, TidyItemSheetData, TidyItemSubtype } from '../host-api';
-import { AdvancementEditor } from './item/DefinitionEditors';
+import type { TidyItemActivity, TidyItemSheetData, TidyItemSubtype } from '../host-api';
+import { ItemAdvancementTab } from './item/ItemAdvancementTab';
 import { ItemActivitiesTab } from './item/ItemActivitiesTab';
 import { humanizeId } from '../labels';
 import { useTidyTheme } from '../theme/engine';
@@ -76,7 +76,6 @@ function ItemSheetInstance({
   const [activeTab, setActiveTab] = useState<ItemTabId>(initialTab === 'advancement' && (SUBTYPE_META[item.subtype].hasAdvancement || !!item.advancements?.length || advancementPanel != null) ? 'advancement' : 'description');
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
   const [editMode, setUnlocked] = useState(false);
-  const [advancementEdit, setAdvancementEdit] = useState<{ entry?: TidyItemAdvancement } | null>(null);
   const unlocked = canEdit && onChange !== undefined && editMode;
   const { openMenu } = useTidyContextMenu();
   useTidyTheme({ id: item.id, documentName: 'Item', type: item.subtype });
@@ -109,7 +108,6 @@ function ItemSheetInstance({
       canEdit={canEdit && onChange !== undefined}
       unlocked={unlocked}
       onToggleUnlocked={() => {
-        setAdvancementEdit(null);
         setUnlocked((u) => !u);
       }}
       headerControls={headerControls}
@@ -360,46 +358,7 @@ function ItemSheetInstance({
               <div className="tidy-tab advancement active" data-tab="advancement">
                 <div className="tab-content">
                   {advancementPanel != null && <div className="tidy5e-embedded-panel">{advancementPanel}</div>}
-                  <section className="tidy-table">
-                    <header className="tidy-table-header-row theme-dark">
-                      <div className="tidy-table-header-cell header-label-cell primary">
-                        <h3>Progressão por Nível</h3>
-                        <span className="table-header-count">{item.advancements?.length ?? 0}</span>
-                      </div>
-                      {unlocked && <button type="button" className="button button-small" onClick={() => setAdvancementEdit({})}>+ Progressão</button>}
-                    </header>
-                    <div className="item-table-body">
-                      {unlocked && advancementEdit && <AdvancementEditor key={advancementEdit.entry?.id ?? 'new'} entries={item.advancements ?? []} entry={advancementEdit.entry}
-                        onSave={advancements => { onChange?.({ advancements }); setAdvancementEdit(null); }} onCancel={() => setAdvancementEdit(null)} />}
-                      {!item.advancements || item.advancements.length === 0 ? (
-                        <div className="empty-state-container" style={{ padding: '1rem' }}>
-                          <span className="color-text-lighter font-default-medium">
-                            Nenhuma etapa de progressão listada.
-                          </span>
-                        </div>
-                      ) : (
-                        [...item.advancements]
-                          .sort((a, b) => a.level - b.level)
-                          .map((adv) => (
-                            <div key={adv.id} className="tidy-table-row flexrow" style={{ padding: '0.4rem 0.65rem', gap: '0.5rem' }}>
-                              <span className="pill pill-small color-text-gold">Nv. {adv.level}</span>
-                              <div className="flexcol flex1">
-                                <strong className="font-label-medium color-text-default">{adv.title}</strong>
-                                {adv.summary && (
-                                  <span className="font-default-small color-text-lighter">{adv.summary}</span>
-                                )}
-                              </div>
-                              <span className="font-default-small color-text-lighter">{humanizeId(adv.type)}</span>
-                              {unlocked && <>
-                                <button type="button" className="button button-small" onClick={() => setAdvancementEdit({ entry: adv })} aria-label={`Editar ${adv.title}`}>Editar</button>
-                                <button type="button" className="button button-small" onClick={() => { onChange?.({ advancements: [...(item.advancements ?? []), { ...adv, id: crypto.randomUUID(), title: `${adv.title} (cópia)` }] }); }} aria-label={`Duplicar ${adv.title}`}>Duplicar</button>
-                                <button type="button" className="button button-small" onClick={() => { if (window.confirm('Remover esta progressão?')) onChange?.({ advancements: (item.advancements ?? []).filter(x => x.id !== adv.id) }); }} aria-label={`Remover ${adv.title}`}>Remover</button>
-                              </>}
-                            </div>
-                          ))
-                      )}
-                    </div>
-                  </section>
+                  <ItemAdvancementTab entries={item.advancements ?? []} unlocked={unlocked} theme={theme} onChange={onChange} />
                 </div>
               </div>
             )}

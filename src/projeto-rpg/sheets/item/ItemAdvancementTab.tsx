@@ -1,0 +1,111 @@
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { AdvancementEditor } from './DefinitionEditors';
+import { advancementSections, changeAdvancement } from './advancement-management';
+import { useResizeWidth } from '../../components/QuadronePrimitives';
+import { visibleItemColumns, type ItemColumn } from '../../components/TidyItemTable';
+import { GameIcon } from '../../components/GameIcon';
+import { calculateRowActionWidthRems } from '../../features/row-actions';
+import { useTidyContextMenu, type ContextMenuItem } from '../../context-menu/FloatingContextMenu';
+import { useTidySettings } from '../../settings/store';
+import { humanizeId } from '../../labels';
+import type { TidyItemAdvancement, TidyItemSheetData } from '../../host-api';
+import type { TidyTheme } from '../../types';
+
+const COLUMNS: readonly ItemColumn[] = [{ key: 'value', label: 'Valor', widthRems: 4, priority: 250 }];
+const widthStyle = (width: number): CSSProperties => ({ '--tidy-table-column-width': width + 'rem' } as CSSProperties);
+interface Props {
+  entries: readonly TidyItemAdvancement[];
+  unlocked: boolean;
+  theme: TidyTheme;
+  onChange?: ((patch: Partial<TidyItemSheetData>) => void) | undefined;
+}
+
+/** ItemAdvancementTab.svelte / TidyAdvancementTableRow.svelte. The host's
+ * separate progression panel owns all actual character changes. */
+export function ItemAdvancementTab(props: Props) {
+  const { entries, unlocked, theme, onChange } = props;
+  const editable = unlocked && onChange !== undefined;
+  const { openMenu, closeMenu } = useTidyContextMenu();
+  const { useContextMenu } = useTidySettings();
+  const ref = useRef<HTMLDivElement>(null);
+  const width = useResizeWidth(ref);
+  const [editing, setEditing] = useState<{ entry?: TidyItemAdvancement; level?: number } | null>(null);
+  const [error, setError] = useState('');
+  const latest = useRef(props);
+  latest.current = props;
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; closeMenu(); };
+  }, [closeMenu]);
+  useEffect(() => { if (!editable) setEditing(null); }, [editable]);
+  const sections = advancementSections(entries);
+  const actionWidth = editable ? calculateRowActionWidthRems(3) : 0;
+  const rootFont = typeof document === 'undefined' ? 16 : parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  const columns = visibleItemColumns(COLUMNS, width, rootFont, actionWidth);
+  const edit = (entry?: TidyItemAdvancement, level = 1) => {
+    const current = latest.current;
+    if (!mounted.current || !current.unlocked || !current.onChange) return;
+    if (entry && !current.entries.some(row => row.id === entry.id && JSON.stringify(row) === JSON.stringify(entry))) {
+      setError('A progressão mudou. Abra novamente.'); return;
+    }
+    setError(''); setEditing(entry ? { entry } : { level });
+  };
+  const mutate = (entry: TidyItemAdvancement, operation: 'duplicate' | 'delete') => {
+    if (!mounted.current || !latest.current.unlocked || !latest.current.onChange) return;
+    if (operation === 'delete' && !window.confirm('Remover esta progressão?')) return;
+    const current = latest.current;
+    const next = changeAdvancement(current.entries, entry, operation, current.unlocked, operation === 'duplicate' ? crypto.randomUUID() : undefined);
+    if (!next) { setError('A progressão mudou. Abra novamente.'); return; }
+    setError(''); setEditing(previous => previous?.entry?.id === entry.id ? null : previous);
+    current.onChange?.({ advancements: next });
+  };
+  const editor = editable && editing && <AdvancementEditor key={editing.entry?.id ?? 'new:' + editing.level} entries={entries} entry={editing.entry}
+    initialLevel={editing.level ?? 1} onSave={advancements => {
+      if (mounted.current && latest.current.unlocked) latest.current.onChange?.({ advancements });
+      setEditing(null);
+    }} onCancel={() => setEditing(null)} />;
+  return <div ref={ref} className="tidy-table-container" data-tidy-sheet-part="advancement-tables">
+    {error && <p role="alert">{error}</p>}
+    {editable && !sections.length && <button type="button" className="button button-primary" onClick={() => edit()}><i className="fas fa-plus" aria-hidden="true" /> Criar progressão</button>}
+    {!editable && !sections.length && <div className="empty-state-container">Nenhuma etapa de progressão listada.</div>}
+    {editing && !editing.entry && editor}
+    {sections.map(section => <section className="tidy-table" key={section.key} data-tidy-section-key={section.key}>
+      <header className="tidy-table-header-row theme-dark" data-tidy-sheet-part="table-header-row">
+        <div className="tidy-table-header-cell header-label-cell primary"><h3>{section.label}</h3></div>
+        {columns.map(column => <div key={column.key} className="tidy-table-header-cell" data-tidy-column-key={column.key} style={widthStyle(column.widthRems)}>{column.label}</div>)}
+        {editable && <div className="tidy-table-header-cell header-cell-actions" data-tidy-column-key="row-actions" style={widthStyle(actionWidth)}>
+          <button type="button" className="tidy-table-button button button-borderless button-icon-only" title="Criar progressão" aria-label={'Criar progressão: ' + section.label} onClick={() => edit(undefined, section.level ?? 1)}><i className="fas fa-plus" aria-hidden="true" /></button>
+        </div>}
+      </header>
+      <div className="item-table-body">{section.rows.map(entry => {
+        const items: ContextMenuItem[] = editable ? [
+          { id: 'edit', label: 'Editar progressão', icon: 'fas fa-pen-to-square', onSelect: () => edit(entry) },
+          { id: 'duplicate', label: 'Duplicar progressão', icon: 'fas fa-copy', onSelect: () => mutate(entry, 'duplicate') },
+          { id: 'delete', label: 'Remover progressão', icon: 'fas fa-trash', group: 'danger', danger: true, onSelect: () => mutate(entry, 'delete') },
+        ] : [];
+        const menu = (event: Parameters<typeof openMenu>[0]) => openMenu(event, items, theme);
+        return <div className="tidy-table-row-container activity" data-id={entry.id} key={entry.id}>
+          <div className="tidy-table-row tidy-table-row-v2 advancement-item" data-tidy-table-row="" data-tidy-sheet-part="advancement-table-row" onContextMenu={menu}>
+            <div className="highlight" />
+            <button type="button" className="tidy-table-row-use-button" disabled={!editable} aria-label={'Editar ' + entry.title} onClick={() => edit(entry)}>
+              <GameIcon name="feature" className="item-image" /><span className="roll-prompt"><i className="fas fa-pen-to-square" aria-hidden="true" /></span>
+            </button>
+            <div className="tidy-table-cell primary item-label text-cell"><div className="item-name"><div className="cell-text">
+              <div className="cell-name">{entry.title}</div>
+              <div className="advancement-cell-context">{humanizeId(entry.type)}{entry.summary && <> · {entry.summary}</>}</div>
+            </div></div></div>
+            {columns.map(column => <div key={column.key} className="tidy-table-cell" data-tidy-column-key={column.key} style={widthStyle(column.widthRems)}><span className="color-text-disabled">—</span></div>)}
+            {editable && <div className="tidy-table-cell tidy-table-actions" data-tidy-column-key="row-actions" style={widthStyle(actionWidth)}>
+              <button type="button" className="tidy-table-button button button-borderless button-icon-only" aria-label={'Editar ' + entry.title} onClick={() => edit(entry)}><i className="fas fa-pen-to-square" aria-hidden="true" /></button>
+              <button type="button" className="tidy-table-button button button-borderless button-icon-only" aria-label={'Remover ' + entry.title} onClick={() => mutate(entry, 'delete')}><i className="fas fa-trash" aria-hidden="true" /></button>
+              {useContextMenu ? <button type="button" className="tidy-table-button button button-borderless button-icon-only" aria-label={'Opções de ' + entry.title} onClick={menu}><i className="fas fa-ellipsis-vertical" aria-hidden="true" /></button> :
+                <button type="button" className="tidy-table-button button button-borderless button-icon-only" aria-label={'Duplicar ' + entry.title} onClick={() => mutate(entry, 'duplicate')}><i className="fas fa-copy" aria-hidden="true" /></button>}
+            </div>}
+          </div>
+          {editing?.entry?.id === entry.id && editor}
+        </div>;
+      })}</div>
+    </section>)}
+  </div>;
+}

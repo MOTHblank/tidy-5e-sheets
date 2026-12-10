@@ -48,15 +48,15 @@ export function ActivityEditor({ entries, entry, onSave, onCancel }: EditorProps
   );
 }
 
-export function AdvancementEditor({ entries, entry, onSave, onCancel }: EditorProps<TidyItemAdvancement>) {
+export function AdvancementEditor({ entries, entry, initialLevel = 1, onSave, onCancel }: EditorProps<TidyItemAdvancement> & { initialLevel?: number }) {
   const [before] = useState(entry);
-  const [draft, setDraft] = useState(() => advancementDraft(entry));
+  const [draft, setDraft] = useState(() => ({ ...advancementDraft(entry), ...(entry ? {} : { level: String(initialLevel) }) }));
   const [error, setError] = useState('');
   const field = (key: keyof AdvancementDraft, label: string) => (
     <label className="flexcol">{label}<input value={draft[key]} onChange={e => setDraft(d => ({ ...d, [key]: e.target.value }))} /></label>
   );
   const save = () => {
-    const next = parseAdvancement(before?.id ?? crypto.randomUUID(), draft);
+    const next = parseAdvancement(before?.id ?? crypto.randomUUID(), draft, before);
     if (!next) { setError('Informe o título, o tipo e um nível inteiro de 0 a 20.'); return; }
     const result = replaceEntry(entries, before, next);
     if (!result) { setError(conflict); return; }
