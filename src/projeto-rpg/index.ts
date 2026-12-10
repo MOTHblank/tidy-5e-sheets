@@ -325,6 +325,8 @@ export {
   type SessionState,
   type SessionToken,
   type SheetRollTarget,
+  type NpcRollTarget,
+  type NpcRollRequest,
   type Size,
   type Skill,
   type Stat,

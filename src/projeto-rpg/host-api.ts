@@ -893,6 +893,16 @@ export type SheetRollTarget =
   | { kind: 'attack'; instanceId: string };
 
 export type DeclaredRollMode = 'normal' | 'advantage' | 'disadvantage';
+export type NpcRollTarget =
+  | { kind: 'ability'; ability: Ability }
+  | { kind: 'save'; ability: Ability }
+  | { kind: 'skill'; skill: Skill }
+  | { kind: 'initiative' };
+export interface NpcRollRequest {
+  target: NpcRollTarget;
+  mode: DeclaredRollMode;
+  visibility: 'public' | 'gm';
+}
 
 export interface Roller {
   roll: (target: SheetRollTarget) => void;
