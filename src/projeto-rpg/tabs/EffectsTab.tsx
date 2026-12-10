@@ -6,6 +6,7 @@ import {
   TABLE_CONDITIONS,
   combatantOptions,
 } from '../labels';
+import { FavoriteAction } from '../components/TidyItemTable';
 import { FieldToggle } from '../components/FieldToggle';
 import { AdjustmentPanel } from '../components/AdjustmentPanel';
 import type { TidyCharacterContext } from '../types';
@@ -47,6 +48,7 @@ export function EffectsTab({ ctx }: { ctx: TidyCharacterContext }) {
                       <span className="flex1 truncate">{CONDITION_LABEL[condition]}</span>
                       <FieldToggle checked={isActive} disabled={!canEdit} label={CONDITION_LABEL[condition]}
                         onChange={() => { void actions.toggleCondition(condition, isActive); }} />
+                      <FavoriteAction active={ctx.favorites.has('condition:' + condition)} toggle={() => ctx.toggleFavorite('condition:' + condition)} />
                     </div>
                   </li>
                 );
