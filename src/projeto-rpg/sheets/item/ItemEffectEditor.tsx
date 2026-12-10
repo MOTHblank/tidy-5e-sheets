@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import type { TidyEffectConfiguration as Config, TidyEffectChange as Change, TidyItemEffect } from '../../host-api';
+import type { TidyEffectConfiguration as Config, TidyEffectChange as Change, TidyItemEffect, TidyItemSheetData } from '../../host-api';
 import { EFFECT_KINDS } from './effect-configuration';
+import { riderOptions } from './effect-dependencies';
 
 function Field({ label, value, change }: { label: string; value: string | undefined; change: (value: string) => void }) {
   return <label className="flexcol">{label}<input value={value ?? ''} onChange={e => change(e.target.value)} /></label>;
@@ -22,7 +23,7 @@ function IDs({ label, values, change }: { label: string; values: readonly string
       <button type="button" className="button button-borderless" onClick={() => change(values.filter((_, index) => index !== i))}>Remover</button></div>)}
     <button type="button" className="button button-borderless" onClick={() => change([...values, ''])}>Adicionar</button></div>;
 }
-export function ItemEffectEditor({ entry, linked, onSave, onCancel }: { entry?: TidyItemEffect | undefined; linked: boolean; onSave: (next: TidyItemEffect) => boolean; onCancel: () => void }) {
+export function ItemEffectEditor({ item, entry, linked, onSave, onCancel }: { item: TidyItemSheetData; entry?: TidyItemEffect | undefined; linked: boolean; onSave: (next: TidyItemEffect) => boolean; onCancel: () => void }) {
   const [draft, setDraft] = useState<TidyItemEffect>(() => entry ? structuredClone(entry) : { id: crypto.randomUUID(), name: '', configuration: { kind: 'base', changes: [] } });
   const [error, setError] = useState('');
   const config = draft.configuration;
@@ -42,6 +43,10 @@ export function ItemEffectEditor({ entry, linked, onSave, onCancel }: { entry?: 
           if (kind !== 'base' && kind !== 'enchantment' && kind !== 'condition') return;
           const next = { ...config, kind };
           if (kind !== 'base') { delete next.conditions; delete next.riderStatuses; }
+          if (kind !== 'enchantment' && next.riders) {
+            if (!window.confirm('Alterar o tipo remove os vínculos de encantamento. Continuar?')) return;
+            delete next.riders;
+          }
           if (kind === 'condition') next.condition = config.condition ?? { type: '' }; else delete next.condition;
           update(next);
         }}>{Object.entries(EFFECT_KINDS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
@@ -58,6 +63,23 @@ export function ItemEffectEditor({ entry, linked, onSave, onCancel }: { entry?: 
           <NumberField label="Nível da condição" min={1} value={config.condition?.level} change={level => { if (config.condition) update({ ...config, condition: set(config.condition, 'level', level) }); }} />
         </>}
       </fieldset>
+      {config.kind === 'enchantment' && <fieldset className="flexcol">
+        <legend>Dependências do encantamento</legend>
+        {(['activities', 'effects'] as const).map(kind => {
+          const values = config.riders?.[kind] ?? [];
+          const options = riderOptions(item, draft.id, kind);
+          const known = new Set(options.map(option => option.id));
+          return <label key={kind} className="flexcol">{kind === 'activities' ? 'Atividades vinculadas' : 'Efeitos vinculados'}
+            <select multiple value={[...values]} onChange={e => update({ ...config, riders: { ...config.riders, [kind]: Array.from(e.target.selectedOptions, option => option.value) } })}>
+              {options.map(option => <option key={option.id} value={option.id}>{option.name}</option>)}
+              {values.filter(id => !known.has(id)).map(id => <option key={id} value={id}>{id} (indisponível)</option>)}
+            </select>
+          </label>;
+        })}
+        <IDs label="Item vinculado" values={config.riders?.items ?? []} change={items => update({ ...config, riders: { ...config.riders, items } })} />
+        <button type="button" className="button button-borderless" onClick={() => update(set(config, 'riders', undefined))}>Limpar dependências</button>
+        <p className="color-text-lighter font-default-small">Referências locais únicas, sem ciclos. Itens externos são IDs do Host; nenhuma cópia é criada nesta ficha.</p>
+      </fieldset>}
       <fieldset className="flexcol">
         <legend>Duração declarada</legend>
         <NumberField label="Segundos" value={config.duration?.seconds} change={seconds => {

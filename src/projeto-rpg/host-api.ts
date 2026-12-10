@@ -691,6 +691,8 @@ export interface TidyEffectConfiguration {
   changes: readonly TidyEffectChange[];
   condition?: { type: string; level?: number };
   riderStatuses?: readonly string[];
+  /** Same-item activity/effect IDs and opaque host item references. */
+  riders?: { activities?: readonly string[]; effects?: readonly string[]; items?: readonly string[] };
 }
 export interface TidyItemEffect {
   id: string;
