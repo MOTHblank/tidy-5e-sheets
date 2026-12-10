@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest';
+import type { TidyItemSheetData, TidyItemEffect } from '../../host-api';
+import { changeEffect, saveEffect, effectReferenced, validEffectConfiguration, validEffectFilter, effectDurationLabel } from './effect-configuration';
+const effect: TidyItemEffect = { id: 'a', name: 'Shield', configuration: { kind: 'base', changes: [{ id: 'c', key: 'system.attributes.ac', type: 'add', value: '@prof' }] } };
+const item: TidyItemSheetData = { id: 'item', name: 'Shield', subtype: 'equipment', effects: [effect] };
+describe('item effect definitions', () => {
+  it('validates opaque change definitions, priorities and filter JSON without evaluation', () => {
+    expect(validEffectConfiguration(effect.configuration)).toBe(true);
+    expect(validEffectFilter('{"k":"roll.test"}')).toBe(true);
+    expect(validEffectFilter('[]')).toBe(false);
+    expect(validEffectFilter('not JSON')).toBe(false);
+    expect(validEffectConfiguration({ kind: 'base', changes: [{ id: 'c', key: '', type: 'add', value: '1' }] })).toBe(false);
+    expect(validEffectConfiguration({ kind: 'base', changes: [{ id: 'c', key: 'x', type: 'add', value: '1', priority: 1.5 }] })).toBe(false);
+    expect(validEffectConfiguration({ kind: 'base', changes: [{ id: 'c', key: 'x', type: 'add', value: '1', priority: -1 }] })).toBe(true);
+  });
+  it('checks durations and condition-level restrictions', () => {
+    expect(validEffectConfiguration({ kind: 'base', changes: [], duration: { seconds: 0 } })).toBe(true);
+    expect(effectDurationLabel({ kind: 'base', changes: [], duration: { seconds: 0 } })).toBe('0 s');
+    expect(validEffectConfiguration({ kind: 'base', changes: [], duration: { seconds: 60, rounds: 1 } })).toBe(false);
+    expect(validEffectConfiguration({ kind: 'condition', changes: [], condition: { type: 'exhaustion', level: 1 } })).toBe(true);
+    expect(validEffectConfiguration({ kind: 'condition', changes: [], condition: { type: 'exhaustion', level: 0 } })).toBe(false);
+    expect(validEffectConfiguration({ kind: 'enchantment', changes: [], conditions: '{}' })).toBe(false);
+  });
+  it('protects linked effects from deletion, transfer and toggle', () => {
+    const linked: TidyItemSheetData = { ...item, activities: [{ id: 'attack', name: 'Attack', type: 'attack', configuration: { appliedEffects: [{ effectId: 'a' }] } }] };
+    expect(effectReferenced(linked, 'a')).toBe(true);
+    expect(changeEffect(linked, effect, 'delete', true)).toBeUndefined();
+    expect(changeEffect(linked, effect, 'toggle', true)).toBeUndefined();
+    expect(saveEffect(linked, effect, { ...effect, configuration: { kind: 'base', changes: [], transfer: true } }, true)).toBeUndefined();
+    const modified: TidyItemSheetData = { ...item, advancements: [{ id: 'adv', level: 1, title: 'Mod', type: 'ModifyItem', configuration: { kind: 'ModifyItem', changes: [{ id: 'x', effectId: 'a', identifiers: ['weapon'] }] } }] };
+    expect(changeEffect(modified, effect, 'delete', true)).toBeUndefined();
+  });
+  it('requires latest unlocked snapshot and clones change identities', () => {
+    expect(saveEffect(item, effect, { ...effect, name: 'New' }, false)).toBeUndefined();
+    expect(saveEffect(item, { ...effect, name: 'Stale' }, { ...effect, name: 'New' }, true)).toBeUndefined();
+    expect(saveEffect(item, effect, { ...effect, name: 'New' }, true)?.[0]?.name).toBe('New');
+    expect(changeEffect(item, effect, 'duplicate', true, 'b')?.[1]?.configuration?.changes[0]?.id).toBe('b:0');
+    expect(changeEffect(item, effect, 'delete', true)).toEqual([]);
+    expect(changeEffect({ ...item, effects: [effect, effect] }, effect, 'toggle', true)).toBeUndefined();
+  });
+});
