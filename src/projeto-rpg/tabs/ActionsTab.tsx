@@ -1,3 +1,4 @@
+import { useTabPanelAttributes } from '../components/TidyPersistentTab';
 import { applyCustomSections } from '../features/custom-item-sections';
 import { SectionAssignmentAction } from '../components/SectionAssignmentAction';
 import { RowActionsColumn } from '../components/RowActionsColumn';
@@ -62,6 +63,7 @@ function AttackTable({ ctx, controls, section }: { ctx: TidyCharacterContext; co
  * spell tables. Activation groups require host activity metadata; the port
  * groups by known origin/type and keeps existing combat panels. */
 export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
+  const panel = useTabPanelAttributes('actions');
   const { character, sheet, view, canEdit, slots } = ctx;
   const controls = useItemTableControls(ctx.character.id, 'actions');
   const [filter, setFilter] = useState<'all' | 'attacks' | 'inventory' | 'spells' | 'features'>('all');
@@ -81,7 +83,7 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
   const features = filter === 'all' || filter === 'features' ? featureSections(ctx, controls) : [];
   const keys = [...attacks.map(section=>section.key), ...inventory.map(s => s.key), ...spells.map(s => s.key), ...features.map(s => s.key)];
   const filters = [{ key: 'attacks', label: 'Ataques' }, { key: 'inventory', label: 'Itens' }, { key: 'spells', label: 'Magias' }, { key: 'features', label: 'Características' }] as const;
-  return <div className="tidy-tab actions active" data-tab="actions">
+  return <div {...panel}>
     <ItemsActionBar controls={controls} sectionKeys={keys} configSections={[
       ...attackSections(ctx,{...controls,search:''}).map(section=>({key:section.key,label:section.title})),
       ...inventorySections(ctx, {...controls,search:''}, sheet.inventory.filter(line => line.use !== undefined || line.scroll?.spell != null || line.charges !== undefined || line.spells !== undefined)).map(section => ({key:section.key,label:section.title})),

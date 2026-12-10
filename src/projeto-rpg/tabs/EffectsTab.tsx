@@ -1,3 +1,4 @@
+import { useTabPanelAttributes } from '../components/TidyPersistentTab';
 import { GameIcon } from '../components/GameIcon';
 import {
   CONDITION_LABEL,
@@ -10,12 +11,13 @@ import { AdjustmentPanel } from '../components/AdjustmentPanel';
 import type { TidyCharacterContext } from '../types';
 
 export function EffectsTab({ ctx }: { ctx: TidyCharacterContext }) {
+  const panel = useTabPanelAttributes('effects');
   const { character, view, canEdit, actions, slots } = ctx;
   const activeSet = new Set(character.conditions.active.map((a) => a.condition));
   const combatants = combatantOptions(view.state);
 
   return (
-    <div className="tidy-tab effects active" data-tab="effects">
+    <div {...panel}>
       <div className="tab-content">
         <div className="tidy-table-container">
           {/* GM Adjustments (Active Effects equivalent in projeto_rpg) */}

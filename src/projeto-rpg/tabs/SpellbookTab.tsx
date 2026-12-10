@@ -1,3 +1,4 @@
+import { useTabPanelAttributes } from '../components/TidyPersistentTab';
 import { applyCustomSections } from '../features/custom-item-sections';
 import { SectionAssignmentAction } from '../components/SectionAssignmentAction';
 import { RowActionsColumn } from '../components/RowActionsColumn';
@@ -56,6 +57,7 @@ function SpellCellValue({ column, value, concentration, ritual }: {
 }
 
 export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
+  const panel = useTabPanelAttributes('spellbook');
   const { sheet, sheetView, canEdit, setDetail, slots } = ctx;
   const { names } = sheetView;
   const controls = useItemTableControls(ctx.character.id, 'spellbook');
@@ -80,7 +82,7 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
   const hasPreparation = classes.some(sc => sc.preparedSpellIds !== undefined);
 
   return (
-    <div className="tidy-tab spellbook active" data-tab="spellbook">
+    <div {...panel}>
       <ItemsActionBar controls={controls} sectionKeys={sections.map(section => section.key)} configSections={characterSpellSections(ctx, {...controls,search:''}, 'all', sort).map(section => ({key:section.key,label:section.title}))} placeholder="Filtrar magias…">
         <div className="button-group flexrow spellbook-filters" role="group" aria-label="Filtrar tipo de magia">
           <button type="button" className={`button button-secondary button-toggle${filter === 'all' ? ' active' : ''}`} aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>Todas</button>

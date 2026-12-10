@@ -10,6 +10,7 @@ import { SecondaryActorPortrait } from './SecondaryActorPortrait';
 import { extensionEnabled, SafeExtension } from '../components/ExtensionBoundary';
 import { TidyTabs } from '../components/TidyTabs';
 import { useActorTabs } from '../components/useActorTabs';
+import { TidyPersistentTab, tabPanelAttributes } from '../components/TidyPersistentTab';
 import { useTidySettingsStore } from '../settings/store';
 
 export interface TidyFactionSheetProps {
@@ -108,8 +109,8 @@ function FactionSheetInstance({
       <div className="sheet-body">
         <div className="main-content">
           <div className={tabSelection.contentsClass} style={tabSelection.contentsStyle}>
-            {tabSelection.isTabActive('members') && (
-              <div className="tidy-tab members active" data-tab="members">
+            <TidyPersistentTab active={tabSelection.isTabActive('members')} available={tabSelection.isTabAvailable('members')}>
+              <div {...tabPanelAttributes('members', tabSelection.isTabActive('members'), 'tidy-tab members')}>
                 <div className="tab-content">
                   <section className="tidy-table">
                     <header className="tidy-table-header-row theme-dark">
@@ -177,10 +178,10 @@ function FactionSheetInstance({
                   {isGm && managementPanel != null && <div className="tidy5e-embedded-panel">{managementPanel}</div>}
                 </div>
               </div>
-            )}
+            </TidyPersistentTab>
 
-            {tabSelection.isTabActive('description') && (
-              <div className="tidy-tab description active" data-tab="description">
+            <TidyPersistentTab active={tabSelection.isTabActive('description')} available={tabSelection.isTabAvailable('description')}>
+              <div {...tabPanelAttributes('description', tabSelection.isTabActive('description'), 'tidy-tab description')}>
                 <div className="tab-content">
                   <p className="font-default-longform color-text-default" style={{ whiteSpace: 'pre-wrap' }}>
                     {faction.description && faction.description.trim() !== ''
@@ -189,20 +190,38 @@ function FactionSheetInstance({
                   </p>
                 </div>
               </div>
-            )}
+            </TidyPersistentTab>
 
-            {tabSelection.isTabActive('relationships') && relationshipsPanel != null && (
-              <div className="tidy-tab relationships active" data-tab="relationships">
+            <TidyPersistentTab active={tabSelection.isTabActive('relationships')} available={tabSelection.isTabAvailable('relationships')}>
+              <div {...tabPanelAttributes('relationships', tabSelection.isTabActive('relationships'), 'tidy-tab relationships')}>
                 <div className="tab-content">{relationshipsPanel}</div>
               </div>
-            )}
+            </TidyPersistentTab>
 
-            {tabSelection.activeCustomTabs.map(activeCustomTab => (
-              <div key={activeCustomTab.id} className="tidy-tab active" data-tab={activeCustomTab.id} role="tabpanel" aria-label={activeCustomTab.title}>
-                <div className="tab-content">
-                  <SafeExtension id={activeCustomTab.id} render={activeCustomTab.render} context={sheetCtx} />
+            {tabSelection.customTabs.map(tab => (
+
+
+              <TidyPersistentTab key={tab.id} active={tabSelection.isTabActive(tab.id)}>
+
+
+                <div {...tabPanelAttributes(tab.id, tabSelection.isTabActive(tab.id))} aria-label={tab.title}>
+
+
+                  <div className="tab-content">
+
+
+                    <SafeExtension id={tab.id} render={tab.render} context={sheetCtx} />
+
+
+                  </div>
+
+
                 </div>
-              </div>
+
+
+              </TidyPersistentTab>
+
+
             ))}
           </div>
         </div>

@@ -15,6 +15,7 @@ import { useCharacterAbilityLayout } from '../components/character-ability-layou
 import { extensionEnabled, SafeExtension } from '../components/ExtensionBoundary';
 import { TidyTabs } from '../components/TidyTabs';
 import { useActorTabs } from '../components/useActorTabs';
+import { TidyPersistentTab, tabPanelAttributes } from '../components/TidyPersistentTab';
 import { useTidySettingsStore } from '../settings/store';
 
 export interface TidyVehicleSheetProps {
@@ -210,8 +211,8 @@ function VehicleSheetInstance({
       <div className="sheet-body">
         <div className="main-content">
           <div className={tabSelection.contentsClass} style={tabSelection.contentsStyle}>
-            {tabSelection.isTabActive('statblock') && (
-              <div className="tidy-tab statblock active vehicle-statblock-layout" data-tab="statblock">
+            <TidyPersistentTab active={tabSelection.isTabActive('statblock')} available={tabSelection.isTabAvailable('statblock')}>
+              <div {...tabPanelAttributes('statblock', tabSelection.isTabActive('statblock'), 'tidy-tab statblock vehicle-statblock-layout')}>
                 <aside className="sidebar flexcol expanded">
                   <div className="vehicle-sidebar flexcol">
                     <div className="traits list">
@@ -285,10 +286,10 @@ function VehicleSheetInstance({
                   </div>
                 </div>
               </div>
-            )}
+            </TidyPersistentTab>
 
-            {tabSelection.isTabActive('crew') && (
-              <div className="tidy-tab crew-and-passengers active" data-tab="crew">
+            <TidyPersistentTab active={tabSelection.isTabActive('crew')} available={tabSelection.isTabAvailable('crew')}>
+              <div {...tabPanelAttributes('crew', tabSelection.isTabActive('crew'), 'tidy-tab crew-and-passengers')}>
                 <div className="tab-content">
                   <div className="tidy-table-container">
                     <section className="tidy-table">
@@ -373,10 +374,10 @@ function VehicleSheetInstance({
                   </div>
                 </div>
               </div>
-            )}
+            </TidyPersistentTab>
 
-            {tabSelection.isTabActive('cargo') && (
-              <div className="tidy-tab cargo active" data-tab="cargo">
+            <TidyPersistentTab active={tabSelection.isTabActive('cargo')} available={tabSelection.isTabAvailable('cargo')}>
+              <div {...tabPanelAttributes('cargo', tabSelection.isTabActive('cargo'), 'tidy-tab cargo')}>
                 <div className="tab-content">
                   <section className="tidy-table">
                     <header className="tidy-table-header-row theme-dark">
@@ -409,10 +410,10 @@ function VehicleSheetInstance({
                   {cargoPanel && <div className="tidy5e-embedded-panel">{cargoPanel}</div>}
                 </div>
               </div>
-            )}
+            </TidyPersistentTab>
 
-            {tabSelection.isTabActive('effects') && (
-              <div className="tidy-tab effects active" data-tab="effects">
+            <TidyPersistentTab active={tabSelection.isTabActive('effects')} available={tabSelection.isTabAvailable('effects')}>
+              <div {...tabPanelAttributes('effects', tabSelection.isTabActive('effects'), 'tidy-tab effects')}>
                 <div className="tab-content">
                   {!vehicle.conditions || vehicle.conditions.length === 0 ? (
                     <p className="color-text-lighter font-default-medium">
@@ -429,10 +430,10 @@ function VehicleSheetInstance({
                   )}
                 </div>
               </div>
-            )}
+            </TidyPersistentTab>
 
-            {tabSelection.isTabActive('description') && (
-              <div className="tidy-tab description active" data-tab="description">
+            <TidyPersistentTab active={tabSelection.isTabActive('description')} available={tabSelection.isTabAvailable('description')}>
+              <div {...tabPanelAttributes('description', tabSelection.isTabActive('description'), 'tidy-tab description')}>
                 <div className="tab-content">
                   <p className="font-default-longform color-text-default" style={{ whiteSpace: 'pre-wrap' }}>
                     {vehicle.description && vehicle.description.trim() !== ''
@@ -441,14 +442,32 @@ function VehicleSheetInstance({
                   </p>
                 </div>
               </div>
-            )}
+            </TidyPersistentTab>
 
-            {tabSelection.activeCustomTabs.map(activeCustomTab => (
-              <div key={activeCustomTab.id} className="tidy-tab active" data-tab={activeCustomTab.id} role="tabpanel" aria-label={activeCustomTab.title}>
-                <div className="tab-content">
-                  <SafeExtension id={activeCustomTab.id} render={activeCustomTab.render} context={sheetCtx} />
+            {tabSelection.customTabs.map(tab => (
+
+
+              <TidyPersistentTab key={tab.id} active={tabSelection.isTabActive(tab.id)}>
+
+
+                <div {...tabPanelAttributes(tab.id, tabSelection.isTabActive(tab.id))} aria-label={tab.title}>
+
+
+                  <div className="tab-content">
+
+
+                    <SafeExtension id={tab.id} render={tab.render} context={sheetCtx} />
+
+
+                  </div>
+
+
                 </div>
-              </div>
+
+
+              </TidyPersistentTab>
+
+
             ))}
           </div>
         </div>

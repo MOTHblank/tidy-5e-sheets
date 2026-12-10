@@ -1,3 +1,4 @@
+import { useTabPanelAttributes } from '../components/TidyPersistentTab';
 import { useRef, useState } from 'react';
 import { BASTION_ORDERS, type BastionFacilityDetails, type BastionFacilityRecord, type BastionOrder, type BastionRecord, type ProjetoRpgIntent } from '../host-api';
 import type { TidyCharacterContext } from '../types';
@@ -137,6 +138,7 @@ function BastionManagement({ bastion, ctx, busy, run }: { bastion: BastionRecord
 }
 
 export function BastionTab({ ctx }: { ctx: TidyCharacterContext }) {
+  const panel = useTabPanelAttributes('bastion');
   const { view, character, adapter, isGm, canEdit } = ctx;
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
@@ -154,7 +156,7 @@ export function BastionTab({ ctx }: { ctx: TidyCharacterContext }) {
     } catch (failure) { setError(failure instanceof Error ? failure.message : String(failure)); return false; }
     finally { pending.current = false; setBusy(false); }
   }
-  return <div className="tidy-tab active" data-tab="bastion"><div className="tab-content flexcol" style={{ gap: '0.6rem' }}>
+  return <div {...panel}><div className="tab-content flexcol" style={{ gap: '0.6rem' }}>
     {error && <p role="alert" className="color-text-warning">{error}</p>}
     {records === undefined ? <p>Este Host ainda não oferece bastiões sincronizados. As anotações locais antigas não foram apagadas.</p> : !bastion ? <>
       <p>Nenhum bastião cadastrado para este personagem.</p>

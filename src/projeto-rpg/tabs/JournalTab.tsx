@@ -1,3 +1,4 @@
+import { useTabPanelAttributes } from '../components/TidyPersistentTab';
 import { useCallback, useState } from 'react';
 import { SearchActionBar } from '../components/QuadronePrimitives';
 import { useTidyContextMenu } from '../context-menu/FloatingContextMenu';
@@ -35,11 +36,17 @@ function loadEntries(key: string): JournalEntry[] {
  */
 export function JournalTab({ ctx }: { ctx: TidyCharacterContext }) {
   if (ctx.character.journal !== undefined) return <SyncedJournalTab ctx={ctx} />;
-  if (!ctx.canEdit) return <p className="color-text-lighter">Diário indisponível.</p>;
+  if (!ctx.canEdit) return <UnavailableJournalTab />;
   return <LegacyJournalTab ctx={ctx} />;
 }
 
+function UnavailableJournalTab() {
+  const panel = useTabPanelAttributes('journal');
+  return <div {...panel}><p className="color-text-lighter">Diário indisponível.</p></div>;
+}
+
 function LegacyJournalTab({ ctx }: { ctx: TidyCharacterContext }) {
+  const panel = useTabPanelAttributes('journal');
   const { character, canEdit, theme } = ctx;
   const storageKey = scopedStorageKey('vtt:tidy5e:journal', {
     campaignId: ctx.view.state.campaign.id,
@@ -91,7 +98,7 @@ function LegacyJournalTab({ ctx }: { ctx: TidyCharacterContext }) {
   const activeEntry = entries.find((e) => e.id === selectedId) ?? filtered[0] ?? null;
 
   return (
-    <div className="tidy-tab active" data-tab="journal">
+    <div {...panel}>
       <p className="tidy5e-stub-banner">Host anterior: as anotações ficam apenas neste navegador.</p>
       <SearchActionBar
         value={search}

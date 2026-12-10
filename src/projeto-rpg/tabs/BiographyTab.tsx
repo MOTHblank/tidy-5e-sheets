@@ -1,3 +1,4 @@
+import { useTabPanelAttributes } from '../components/TidyPersistentTab';
 import { useId, useState } from 'react';
 import { biographyLimit } from '../biography';
 import { GoldHeaderUnderline } from '../components/GoldHeaderUnderline';
@@ -37,6 +38,7 @@ const DESCRIPTION_ENTRIES: readonly {
 
 /** Private host biography, with explicit saves and a legacy local-only fallback. */
 export function BiographyTab({ ctx }: { ctx: TidyCharacterContext }) {
+  const panel = useTabPanelAttributes('biography');
   const { bioStub, setBioStubField, unlocked, setUnlocked, canEdit, biographyEditor: editor } = ctx;
   const idPrefix = useId();
   const editing = unlocked && canEdit && !editor?.busy;
@@ -104,7 +106,7 @@ export function BiographyTab({ ctx }: { ctx: TidyCharacterContext }) {
   };
 
   return (
-    <div className="tidy-tab biography active" data-tab="biography">
+    <div {...panel}>
       <div className="tab-content">
         {editor?.supported ? (
           <div className="flexcol" style={{ gap: '0.4rem', marginBottom: '0.75rem' }}>
