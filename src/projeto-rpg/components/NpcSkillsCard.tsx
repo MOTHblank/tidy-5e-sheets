@@ -1,5 +1,5 @@
 import type { MouseEvent } from 'react';
-import type { MonsterBlockView, NpcSkillEntry, Skill } from '../host-api';
+import type { MonsterBlockView, NpcSkillEntry, Skill, DeclaredRollMode } from '../host-api';
 import type { TidyTheme } from '../types';
 import { ABILITY_LABEL, SKILL_LABEL, SKILLS } from '../labels';
 import { splitModifier } from '../adapter';
@@ -19,12 +19,13 @@ export function npcSkillRows(block: MonsterBlockView): readonly NpcSkillEntry[] 
 
 /** NPC variant of SkillsCard.svelte, without filigree. Published totals do
  * not encode a proficiency multiplier; don't infer expertise from a bonus. */
-export function NpcSkillsCard({ block, sheetId, theme, canRoll, onRoll }: {
+export function NpcSkillsCard({ block, sheetId, theme, canRoll, onRoll, onRollWithMode }: {
   block: MonsterBlockView;
   sheetId: string;
   theme: TidyTheme;
   canRoll: boolean;
   onRoll: (key: Skill, bonus: number) => void;
+  onRollWithMode?: (key: Skill, mode: DeclaredRollMode) => void;
 }) {
   const [preferences] = useTidySetting('npcSkillsExpanded');
   const [menusEnabled] = useTidySetting('useContextMenu');
@@ -54,7 +55,10 @@ export function NpcSkillsCard({ block, sheetId, theme, canRoll, onRoll }: {
         const roll = () => { if (canRoll) onRoll(row.key, row.bonus); };
         const menu = (event: MouseEvent) => {
           if (!menusEnabled || !canRoll) return;
-          openMenu(event, buildSkillRollContextMenu({ label, canRoll, onRollNormal: roll }), theme);
+          openMenu(event, buildSkillRollContextMenu({ label, canRoll, onRollNormal: roll,
+            onRollAdvantage: onRollWithMode ? () => onRollWithMode(row.key, 'advantage') : undefined,
+            onRollDisadvantage: onRollWithMode ? () => onRollWithMode(row.key, 'disadvantage') : undefined,
+          }), theme);
         };
         return <li key={row.key} className="skill-list-item aux-config"
           data-key={row.key} data-tidy-sheet-part="skill-container" data-tooltip-direction="RIGHT">
@@ -63,7 +67,7 @@ export function NpcSkillsCard({ block, sheetId, theme, canRoll, onRoll }: {
           <button type="button" className="button button-borderless use-ability-roll-button"
             data-action="roll" data-type="skill" data-key={row.key} data-tidy-sheet-part="skill-roller"
             disabled={!canRoll} onClick={roll} onContextMenu={menu}
-            title={row.listed ? 'Rolar com bônus publicado do bloco' : 'Rolar com modificador base do atributo'}>{label}</button>
+            title={onRollWithMode ? 'Rolar pelo Host com os efeitos atuais; valor exibido do bloco' : row.listed ? 'Rolar com bônus publicado do bloco' : 'Rolar com modificador base do atributo'}>{label}</button>
           <span className="modifier">
             <span className="color-text-lightest font-label-medium">{modifier.sign}</span><span className="font-data-medium">{modifier.value}</span>
           </span>
