@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { Fragment, useRef, useState, type ReactNode } from 'react';
 import type { TidyCharacterContext } from '../types';
 import { liveSheetPins } from './SheetPins';
 import { GameIcon } from './GameIcon';
@@ -161,7 +161,7 @@ export function CharacterFavorites({ ctx, visible }: { ctx: TidyCharacterContext
           ...buildFavoriteContextMenu({ onUse: row.use, onRemoveFavorite: () => ctx.toggleFavorite(row.id) }),
           ...(row.inspect ? [{ id: 'inspect-favorite', label: 'Ver detalhes', icon: 'fas fa-book-open', group: 'info', onSelect: row.inspect }] : []),
         ], ctx.theme);
-        return <div key={row.id}>
+        return <Fragment key={row.id}>
           <div className={`list-entry favorite${row.disabledEffect ? ' effect-disabled' : ''}`}
             data-favorite-id={row.id} data-favorite-type={row.type} data-tidy-sheet-part="favorite-entry"
             onContextMenu={menu}>
@@ -174,7 +174,7 @@ export function CharacterFavorites({ ctx, visible }: { ctx: TidyCharacterContext
               onClick={menu}><i className="fas fa-ellipsis-vertical" aria-hidden="true" /></button>
           </div>
           {row.after}
-        </div>;
+        </Fragment>;
       })}
     </div>
     {inspectLine && slots.inventoryItemSheet?.({ ctx, line: inspectLine, onClose: () => setInspecting(null) })}
