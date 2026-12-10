@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { ProjetoRpgTabDefinition } from '../ProjetoRpgTidyApi';
+import { useConfiguredTabs, type SheetConfigurationTarget } from '../settings/sheet-configuration';
 import { useTidySetting } from '../settings/store';
 
 export type ActorTabDefinition = ProjetoRpgTabDefinition & { available?: boolean };
@@ -12,14 +13,15 @@ export function useActorTabs(
   builtIns: readonly ActorTabDefinition[],
   extensions: readonly ProjetoRpgTabDefinition[],
   initialTab: string,
+  target: SheetConfigurationTarget,
 ) {
   const [truesight] = useTidySetting('truesight');
   const [primary, setPrimary] = useState(initialTab);
   const [extras, setExtras] = useState<ReadonlySet<string>>(() => new Set());
-  const tabs = [
+  const tabs = useConfiguredTabs([
     ...builtIns.filter(tab => tab.available !== false),
     ...extensions.filter(tab => !builtIns.some(builtIn => builtIn.id === tab.id)),
-  ];
+  ], target);
   const ids = tabs.map(tab => tab.id);
   const selectedTabId = ids.includes(primary) ? primary : ids[0] ?? initialTab;
   const extraTabs = new Set(truesight && primary === selectedTabId

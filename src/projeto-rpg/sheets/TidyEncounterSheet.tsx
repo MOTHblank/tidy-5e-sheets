@@ -82,7 +82,7 @@ function EncounterSheetInstance({
     { id: 'combat', title: 'Combate', iconClass: 'fas fa-dice-d20' },
     { id: 'inventory', title: 'Tesouro', iconClass: 'fas fa-coins', available: encounter.supportsTreasure !== false },
     { id: 'description', title: 'Descrição', iconClass: 'fas fa-book-open' },
-  ], customTabs, 'members');
+  ], customTabs, 'members', { documentName: 'Actor', type: 'encounter', id: encounter.id });
 
   return (
     <SheetWindow

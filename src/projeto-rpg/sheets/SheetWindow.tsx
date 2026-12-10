@@ -1,7 +1,9 @@
 import { type ReactNode, useRef } from 'react';
 import '../../css/foundry-bridge.css';
 import { useSheetEscape } from './window-escape';
-import { invokeExtension } from '../components/ExtensionBoundary';
+import { ConfiguredHeaderControls } from '../components/ConfiguredHeaderControls';
+import { SheetSettingsButton } from '../applications/SheetSettingsButton';
+import type { SheetConfigurationTarget } from '../settings/sheet-configuration';
 import type { ProjetoRpgHeaderControl } from '../ProjetoRpgTidyApi';
 import { TidyContextMenuBoundary } from '../context-menu/FloatingContextMenu';
 import type { TidyTheme } from '../types';
@@ -62,6 +64,9 @@ export function SheetWindow({
 }: SheetWindowProps) {
   const { scope } = useTidySettingsStore();
   const root = useRef<HTMLDivElement>(null);
+  const classNames=sheetClass.split(/\s+/);
+  const type=classNames.includes('container')?'container':classNames.includes('faction')?'faction':classNames[1];
+  const target: SheetConfigurationTarget | undefined=sheetId&&type&&type!=='limited'&&(classNames.includes('actor')||classNames.includes('item'))?{id:sheetId,documentName:classNames.includes('item')?'Item':'Actor',type}:undefined;
   useSheetEscape(root, floating, onClose);
 
   const windowElement = (
@@ -94,21 +99,8 @@ export function SheetWindow({
           </div>
 
           <div className="window-controls">
-            {headerControls.map((control) => (
-              <button
-                key={control.id}
-                type="button"
-                className="header-control"
-                title={control.label}
-                aria-label={control.label}
-                onClick={() => {
-                  invokeExtension(control.id, control.onClick, controlContext);
-                }}
-              >
-                <i className={control.icon} />
-                <span>{control.label}</span>
-              </button>
-            ))}
+            <ConfiguredHeaderControls controls={headerControls} target={target} context={controlContext}/>
+            {target&&<SheetSettingsButton doc={{...target,id:sheetId!}} sheetTitle={title} controls={headerControls}/>}
 
             {extraHeaderActions}
 

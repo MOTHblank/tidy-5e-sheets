@@ -74,7 +74,7 @@ describe('native character tab strip and vitals', () => {
     expect(sheet).toContain("useTidySetting('truesight')");
     expect(sheet).toContain('onExtraTab={truesight ? addExtraTab : undefined}');
     expect(sheet).toContain('setExtraTabs(new Set())');
-    expect(sheet).toContain('customTabs.map(tab => (');
+    expect(sheet).toContain('customTabs.filter(tab => tabIds.includes(tab.id)).map(tab => (');
   });
   it('renders positive counters for actual item entries and extension callbacks', () => {
     const item = source('./sheets/TidyItemSheet.tsx');

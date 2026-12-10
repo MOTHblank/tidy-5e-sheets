@@ -5,6 +5,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { TidyTabs } from './components/TidyTabs';
 import { tabPanelAttributes } from './components/TidyPersistentTab';
+import { applyTabConfiguration, toTabConfiguration } from './settings/sheet-configuration';
 
 const source = (path: string): string =>
   readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -29,7 +30,7 @@ describe('Quadrone visual compatibility', () => {
       expect(source('./components/useActorTabs.ts')).toContain('...extensions.filter(');
     } else {
       expect(tabs).toContain('tabs={tabs}');
-      expect(sheet).toMatch(/const tabs = \[\.\.\.builtInTabs, \.\.\.(?:customTabs|availableCustomTabs)/);
+      expect(sheet).toMatch(/const tabs = useConfiguredTabs\(\[\.\.\.builtInTabs, \.\.\.(?:customTabs|availableCustomTabs)/);
     }
   });
 
@@ -52,6 +53,16 @@ describe('Quadrone visual compatibility', () => {
     expect(buttons[0]).toContain('aria-selected="true"');
     expect(buttons[1]).toContain('aria-selected="false"');
     expect(buttons[1]).toContain('data-tab="extension"');
+  });
+
+  it('renders configured order without hidden tabs or unknown definitions', () => {
+    const definitions = [{id:'details',title:'Details'},{id:'extension',title:'Extension'},{id:'effects',title:'Effects'}];
+    const config = toTabConfiguration([{...definitions[1]!,show:true},{...definitions[0]!,show:true},{...definitions[2]!,show:false},{id:'unavailable',title:'Unavailable',show:true}]);
+    const markup = renderToStaticMarkup(createElement(TidyTabs,{tabs:applyTabConfiguration(definitions,config),selectedTabId:'extension',onTabSelected:()=>{},cssClass:'item-tabs',label:'Sheet tabs'}));
+    expect(markup.indexOf('data-tab="extension"')).toBeLessThan(markup.indexOf('data-tab="details"'));
+    expect(markup).not.toContain('data-tab="effects"');
+    expect(markup).not.toContain('data-tab="unavailable"');
+    expect(markup).toContain('aria-selected="true"');
   });
 
   it('preserves native panel selectors and hides inactive retained panels', () => {

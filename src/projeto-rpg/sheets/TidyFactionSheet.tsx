@@ -63,7 +63,7 @@ function FactionSheetInstance({
     { id: 'members', title: `Membros (${faction.members.length})`, iconClass: 'fas fa-users' },
     { id: 'description', title: 'Descrição', iconClass: 'fas fa-book-open' },
     { id: 'relationships', title: 'Relações', iconClass: 'fas fa-handshake', available: relationshipsPanel != null },
-  ], customTabs, 'members');
+  ], customTabs, 'members', { documentName: 'Actor', type: 'faction', id: faction.id });
 
   return (
     <SheetWindow

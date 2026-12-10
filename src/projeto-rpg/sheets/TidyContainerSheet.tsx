@@ -1,3 +1,4 @@
+import { useConfiguredTabs } from '../settings/sheet-configuration';
 import { TidyTabs } from '../components/TidyTabs';
 import { TidyPersistentTab, tabPanelAttributes } from '../components/TidyPersistentTab';
 import { GameIcon } from '../components/GameIcon';
@@ -100,8 +101,8 @@ function ContainerSheetInstance({
     { id: 'details', title: 'Detalhes', iconClass: 'fas fa-sliders' },
   ];
   const availableCustomTabs = customTabs.filter(tab => !builtInTabs.some(builtIn => builtIn.id === tab.id));
-  const tabs = [...builtInTabs, ...availableCustomTabs];
-  const selectedTab = tabs.some(tab => tab.id === activeTab) ? activeTab : 'contents';
+  const tabs = useConfiguredTabs([...builtInTabs, ...availableCustomTabs], { documentName: 'Item', type: 'container', id: container.id });
+  const selectedTab = tabs.some(tab => tab.id === activeTab) ? activeTab : tabs[0]?.id ?? 'contents';
 
   return (
     <SheetWindow
@@ -183,11 +184,11 @@ function ContainerSheetInstance({
             </TidyTooltip>
           </div>
         )}
-          <TidyTabs tabs={tabs} selectedTabId={activeTab} onTabSelected={setActiveTab}
+          <TidyTabs tabs={tabs} selectedTabId={selectedTab} onTabSelected={setActiveTab}
             cssClass="item-tabs" label="Seções do recipiente" tabContext={sheetCtx} />
         <hr className="golden-fade" />
         <div className="tidy-tab-contents">
-            <TidyPersistentTab active={selectedTab === 'contents'}>
+            <TidyPersistentTab active={selectedTab === 'contents'} available={tabs.some(tab => tab.id === 'contents')}>
               <div {...tabPanelAttributes('contents', selectedTab === 'contents', 'tidy-tab contents')}>
                 <div className="action-bar">
                   <div className="search-container flex1">
@@ -303,7 +304,7 @@ function ContainerSheetInstance({
               </div>
             </TidyPersistentTab>
 
-            <TidyPersistentTab active={selectedTab === 'details'}>
+            <TidyPersistentTab active={selectedTab === 'details'} available={tabs.some(tab => tab.id === 'details')}>
               <div {...tabPanelAttributes('details', selectedTab === 'details', 'tidy-tab details')}>
                 <div
                   className="tab-content"
@@ -337,7 +338,7 @@ function ContainerSheetInstance({
               </div>
             </TidyPersistentTab>
 
-            {availableCustomTabs.map(tab => (
+            {availableCustomTabs.filter(tab => tabs.some(entry => entry.id === tab.id)).map(tab => (
               <TidyPersistentTab key={tab.id} active={selectedTab === tab.id}>
               <div {...tabPanelAttributes(tab.id, selectedTab === tab.id)} aria-label={tab.title}>
                 <div

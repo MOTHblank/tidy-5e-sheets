@@ -18,6 +18,7 @@ interface TidyHeaderProps {
   extraTabs?: ReadonlySet<string>;
   onExtraTab?: (tab: TidyTabId) => void;
   customTabs?: readonly ProjetoRpgTabDefinition[];
+  configuredTabs?: readonly ProjetoRpgTabDefinition[];
   sidebarExpanded: boolean;
   onToggleSidebar: () => void;
   onOpenScoreEditor: () => void;
@@ -42,6 +43,7 @@ export function TidyHeader({
   extraTabs,
   onExtraTab,
   customTabs = [],
+  configuredTabs,
   sidebarExpanded,
   onToggleSidebar,
   onOpenScoreEditor,
@@ -50,7 +52,7 @@ export function TidyHeader({
   const [swapAbilityScoreAndBonus] = useTidySetting('swapAbilityScoreAndBonus');
   const headerRef = useRef<HTMLElement>(null);
   const abilityLayout = useCharacterAbilityLayout(headerRef, ctx.abilities.length);
-  const tabs = [...CHARACTER_TABS.map(tab => ({ id: tab.id, title: tab.label, iconClass: tab.icon })), ...customTabs];
+  const tabs = configuredTabs ?? [...CHARACTER_TABS.map(tab => ({ id: tab.id, title: tab.label, iconClass: tab.icon })), ...customTabs];
   // The host owns creation-method validation and derived scores.
   const baseScores = character.baseScores;
   const scoreSnapshot = JSON.stringify(baseScores);

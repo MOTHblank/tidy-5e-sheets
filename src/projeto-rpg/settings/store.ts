@@ -23,7 +23,9 @@ export const DEFAULT_TIDY_SETTINGS: TidySettingsState = {
   defaultGroupSheetTabs: ['members', 'inventory', 'bastions', 'description'],
   defaultEncounterSheetTabs: ['members', 'combat', 'inventory', 'description'],
   tabConfiguration: {},
+  documentTabConfiguration: {},
   headerControlConfiguration: {},
+  documentHeaderControlConfiguration: {},
   useGroupSheetMemberSecurity: false,
   defaultDeathSaveRoll: 'normal',
   actionListLimitActionsToCantrips: false,
@@ -84,9 +86,15 @@ function validSetting(key: TidySettingKey, value: unknown): boolean {
     case 'sidebarExpansionState':
     case 'sectionExpansionState':
       return isMapOf(value, (scope) => isMapOf(scope, (entry) => typeof entry === 'boolean'));
+    case 'documentHeaderControlConfiguration':
+      return isMapOf(value, (entry) => isRecord(entry) && isStringList(entry.header) && isStringList(entry.menu));
     case 'headerControlConfiguration':
       return isMapOf(value, (doc) => isMapOf(doc, (entry) =>
         isRecord(entry) && isStringList(entry.header) && isStringList(entry.menu)));
+    case 'documentTabConfiguration':
+      return isMapOf(value, (entry) => isRecord(entry) && isMapOf(entry.tabs, (tab) =>
+        isRecord(tab) && typeof tab.key === 'string' && typeof tab.order === 'number' && Number.isFinite(tab.order) &&
+        typeof tab.show === 'boolean' && typeof tab.visibilityLevel === 'number' && Number.isFinite(tab.visibilityLevel)));
     case 'tabConfiguration':
       return isMapOf(value, (doc) => isMapOf(doc, (entry) =>
         isRecord(entry) && isMapOf(entry.tabs, (tab) =>

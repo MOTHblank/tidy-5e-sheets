@@ -1,15 +1,18 @@
 import { useRef, useState } from 'react';
+import { tidy5eProjetoRpgApi, type ProjetoRpgTidyApi } from '../ProjetoRpgTidyApi';
+import { TabConfigurationEditor, HeaderControlConfigurationEditor, SidebarPreferencesEditor, WorldSheetConfiguration, settingsTabsFor } from './SettingsEditors';
+import type { ConfigurableControl, ConfigurableTab } from '../settings/sheet-configuration';
+import { ThemeSettingsEditor, WorldThemeEditor, validThemeDraft } from './ThemeSettingsEditor';
+import { validateThemeSettings } from '../theme/validation';
 import type { SyncedSheetPreferences, SyncedSheetPreferenceRecord } from '../host-api';
 import { TidyToggle } from '../components/QuadronePrimitives';
 import { TidyContextMenuProvider, useTidyContextMenu } from '../context-menu/FloatingContextMenu';
 import { buildWorldThemeContextMenu } from '../context-menu/builders';
 import { TidySettingsScope, useTidySettings, useTidySettingsStore } from '../settings/store';
 import { type PersistenceScope } from '../persistence-scope';
-import { getColorWithContrast } from '../theme/color-functions';
 import { TidyThemeEngine, tidyThemeEngine } from '../theme/engine';
 import { ThemeImportService } from '../theme/import-service';
 import type { ThemeDocumentTarget, ThemeSettings, WorldThemeSetting } from '../theme/types';
-import type { PortraitShape } from '../types';
 import { DocumentSheetDialog } from './Dialogs';
 
 /**
@@ -17,135 +20,58 @@ import { DocumentSheetDialog } from './Dialogs';
  * per-sheet Theme 3.0 customization (accent color with APCA contrast check,
  * header background, portrait shape, rarity & spellcasting colors).
  */
-export function TidySheetSettingsDialog(props: {
+export interface TidySheetSettingsDialogProps {
   doc: ThemeDocumentTarget;
   sheetTitle: string;
   onClose: () => void;
-}) {
+  api?: ProjetoRpgTidyApi;
+  tabs?: readonly ConfigurableTab[];
+  controls?: readonly ConfigurableControl[];
+}
+export function TidySheetSettingsDialog(props: TidySheetSettingsDialogProps) {
+  return props.doc.scope ? <TidySettingsScope scope={props.doc.scope}><ScopedSheetSettingsDialog {...props}/></TidySettingsScope> : <ScopedSheetSettingsDialog {...props}/>;
+}
+function ScopedSheetSettingsDialog(props: TidySheetSettingsDialogProps) {
   const { scope } = useTidySettingsStore();
   const doc = { ...props.doc, scope: props.doc.scope ?? scope };
-  return <SheetSettingsInstance key={JSON.stringify([doc.scope?.campaignId, doc.scope?.playerId, doc.id])} {...props} doc={doc} />;
+  return <SheetSettingsInstance key={JSON.stringify([doc.scope?.campaignId, doc.scope?.playerId,doc.documentName,doc.type,doc.id])} {...props} doc={doc} />;
 }
 
-function SheetSettingsInstance({
-  doc,
-  sheetTitle,
-  onClose,
-}: {
-  doc: ThemeDocumentTarget;
-  sheetTitle: string;
-  onClose: () => void;
-}) {
-  const initial = tidyThemeEngine.getSheetThemeSettings({ doc });
-  const [draft, setDraft] = useState<ThemeSettings>(initial);
-
-  const contrast = getColorWithContrast(draft.accentColor);
-
-  const update = <K extends keyof ThemeSettings>(key: K, value: ThemeSettings[K]): void => {
-    setDraft((prev) => ({ ...prev, [key]: value }));
+function SheetSettingsInstance({ doc,sheetTitle,onClose,api=tidy5eProjetoRpgApi,tabs,controls }: TidySheetSettingsDialogProps) {
+  const [draft,setDraft]=useState<Partial<ThemeSettings>>(()=>tidyThemeEngine.getRawSheetThemeSettings(doc.id,doc.scope));
+  const [pane,setPane]=useState<'theme'|'tabs'|'header'|'sidebar'>('theme');
+  const [error,setError]=useState('');
+  const defaults=tidyThemeEngine.getSheetThemeSettings({doc,settingsOverride:{}});
+  const target={ documentName:doc.documentName??'Actor',type:doc.type??'character',id:doc.id };
+  const choices=tabs??settingsTabsFor(target,api);
+  const panes: {id:typeof pane;title:string;icon:string}[]=[
+    {id:'theme',title:'Tema',icon:'fa-palette'},
+    ...(choices.length?[{id:'tabs' as const,title:'Abas',icon:'fa-list'}]:[]),
+    {id:'header',title:'Cabeçalho',icon:'fa-ellipsis'},
+    ...(target.type==='character'?[{id:'sidebar' as const,title:'Barra lateral',icon:'fa-list-ul'}]:[]),
+  ];
+  const save=()=>{
+    if(!validThemeDraft(draft)){setError('Revise as cores e os caminhos de imagens.');return;}
+    if(!Object.keys(draft).length)tidyThemeEngine.clearSheetThemeSettings(doc);
+    else tidyThemeEngine.saveSheetThemeSettings(doc,validateThemeSettings(draft));
+    onClose();
   };
-
-  return (
-    <DocumentSheetDialog
-      dialogClass="tidy-sheet-settings"
-      title="Configurações da Ficha"
-      subtitle={sheetTitle}
-      iconClass="fas fa-palette"
-      confirmLabel="Salvar Tema"
-      onConfirm={() => {
-        tidyThemeEngine.saveSheetThemeSettings(doc, draft);
-        onClose();
-      }}
-      onClose={onClose}
-    >
-      <div className="flexcol" style={{ gap: '0.85rem' }}>
-        <div className="settings-form-section flexcol" style={{ gap: '0.6rem' }}>
-          <h4 className="font-title-small color-text-gold">Cor de Destaque (Theme 3.0)</h4>
-          <div className="flexrow" style={{ gap: '0.6rem' }}>
-            <input
-              type="color"
-              aria-label="Seletor de cor de destaque"
-              value={draft.accentColor.startsWith('#') ? draft.accentColor : '#741b2b'}
-              onChange={(e) => {
-                update('accentColor', e.target.value);
-              }}
-              style={{ width: '3rem', height: '2rem', padding: 0, cursor: 'pointer' }}
-            />
-            <input
-              type="text"
-              className="flex1"
-              value={draft.accentColor}
-              onChange={(e) => {
-                update('accentColor', e.target.value);
-              }}
-              
-            />
-            <span
-              className="pill pill-small"
-              style={{
-                background: contrast.backgroundColor,
-                color: contrast.foregroundColor,
-              }}
-            >
-              APCA Lc {Math.round(contrast.contrastLc)}
-            </span>
-          </div>
-        </div>
-
-        <div className="settings-form-section flexcol" style={{ gap: '0.6rem' }}>
-          <h4 className="font-title-small color-text-gold">Cabeçalho &amp; Retrato</h4>
-          <TidyToggle
-            checked={draft.useHeaderBackground}
-            label="Usar imagem de fundo no cabeçalho"
-            onChange={(next) => {
-              update('useHeaderBackground', next);
-            }}
-          />
-          <label className="flexcol" style={{ gap: '0.25rem' }}>
-            <span className="font-label-small color-text-lighter">URL da imagem de cabeçalho</span>
-            <input
-              type="text"
-              placeholder="vtt-asset://... ou caminho relativo"
-              value={draft.actorHeaderBackground}
-              onChange={(e) => {
-                update('actorHeaderBackground', e.target.value);
-              }}
-              
-            />
-          </label>
-          <label className="flexrow" style={{ justifyContent: 'space-between', gap: '0.5rem' }}>
-            <span className="font-label-medium">Formato do Retrato</span>
-            <select
-              value={draft.portraitShape ?? 'round'}
-              onChange={(e) => {
-                update('portraitShape', e.target.value as PortraitShape);
-              }}
-              
-            >
-              {TidyThemeEngine.getActorPortraitShapes().map((shape) => (
-                <option key={shape} value={shape}>
-                  {shape}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-
-        <div>
-          <button
-            type="button"
-            className="button button-secondary button-small"
-            onClick={() => {
-              tidyThemeEngine.clearSheetThemeSettings(doc);
-              setDraft(tidyThemeEngine.getWorldTheme(doc));
-            }}
-          >
-            <i className="fas fa-rotate-left" /> Restaurar Padrão da Mesa
-          </button>
-        </div>
-      </div>
-    </DocumentSheetDialog>
-  );
+  return <DocumentSheetDialog dialogClass="tidy-sheet-settings" title="Configurações da Ficha" subtitle={sheetTitle} iconClass="fas fa-palette"
+    confirmLabel={pane==='theme'?'Salvar Tema':undefined} onConfirm={pane==='theme'?save:undefined} onClose={onClose}>
+    <div className="tidy-sheet-settings settings-layout">
+      <nav className="settings-nav" aria-label="Configurações da ficha"><div className="nav-group"><h3 className="nav-group-header">Ficha</h3><div className="nav-tab-list">
+        {panes.map(p=><button type="button" key={p.id} className={`button nav-tab icon-start${pane===p.id?' active':''}`} aria-pressed={pane===p.id} onClick={()=>setPane(p.id)}><i className={'fas '+p.icon+' nav-tab-icon'} aria-hidden="true" /><span className="nav-tab-title">{p.title}</span></button>)}
+      </div></div></nav>
+      <section className="settings-pane">
+        {pane==='theme'&&<><ThemeSettingsEditor draft={draft} defaults={defaults} onChange={next=>{setDraft(next);setError('');}} showActor={target.documentName==='Actor'} showItem={target.documentName==='Item'} />
+          <button type="button" className="button button-secondary" onClick={()=>{setDraft({});setError('');}}><i className="fas fa-rotate-left" /> Restaurar padrão da mesa</button>
+          {error&&<p role="alert">{error}</p>}</>}
+        {pane==='tabs'&&<TabConfigurationEditor target={target} tabs={choices}/>}
+        {pane==='header'&&<HeaderControlConfigurationEditor target={target} controls={controls??api.getRegisteredHeaderControls()}/>}
+        {pane==='sidebar'&&<SidebarPreferencesEditor characterId={doc.id}/>}
+      </section>
+    </div>
+  </DocumentSheetDialog>;
 }
 
 /**
@@ -172,7 +98,9 @@ function WorldSettingsInstance({ onClose, preferenceSync }: WorldSettingsProps) 
   const store = useTidySettingsStore();
   const { scope } = store;
   const settings = useTidySettings();
-  const [tab, setTab] = useState<'general' | 'themes'>('general');
+  const [tab, setTab] = useState<'general' | 'themes' | 'sheets'>('general');
+  const [editingTheme,setEditingTheme]=useState<WorldThemeSetting | null>(null);
+  const [themeMessage,setThemeMessage]=useState('');
   const [worldThemes, setWorldThemes] = useState<WorldThemeSetting[]>(() =>
     Object.values(tidyThemeEngine.getWorldThemes(scope)).sort((a, b) => a.sort - b.sort),
   );
@@ -184,19 +112,27 @@ function WorldSettingsInstance({ onClose, preferenceSync }: WorldSettingsProps) 
     setWorldThemes(Object.values(tidyThemeEngine.getWorldThemes(scope)).sort((a, b) => a.sort - b.sort));
   };
 
+  const moveWorldTheme = (id:string, delta:number):void => {
+    const all=tidyThemeEngine.getWorldThemes(scope);
+    const ordered=Object.values(all).sort((a,b)=>a.sort-b.sort);
+    const i=ordered.findIndex(t=>t.id===id),j=i+delta;
+    const a=ordered[i],b=ordered[j];if(!a||!b)return;
+    ordered[i]=b;ordered[j]=a;
+    tidyThemeEngine.saveWorldThemes(Object.fromEntries(ordered.map((t,sort)=>[t.id,{...t,sort}])),scope);
+    refreshThemes();
+  };
   const addWorldTheme = (): void => {
     const name = newThemeName.trim() || `Tema ${worldThemes.length + 1}`;
     const theme: WorldThemeSetting = {
-      id: `theme-${Date.now()}`,
+      id: crypto.randomUUID(),
       name,
       isWorldDefault: worldThemes.length === 0,
       sort: worldThemes.length,
       filterMode: 'basic',
       settings: { accentColor: newThemeAccent },
     };
-    tidyThemeEngine.upsertWorldTheme(theme, scope);
     setNewThemeName('');
-    refreshThemes();
+    setEditingTheme(theme);
   };
 
   return (
@@ -230,9 +166,11 @@ function WorldSettingsInstance({ onClose, preferenceSync }: WorldSettingsProps) 
           >
             <i className="fas fa-palette nav-tab-icon" /><span className="nav-tab-title">Temas da Mesa ({worldThemes.length})</span>
           </button>
+          <button type="button" className={`button nav-tab icon-start${tab === 'sheets' ? ' active' : ''}`} aria-pressed={tab === 'sheets'} onClick={()=>setTab('sheets')}><i className="fas fa-list nav-tab-icon" aria-hidden="true" /><span className="nav-tab-title">Configuração das fichas</span></button>
           </div>
         </nav>
         <div className="settings-pane">
+        {tab==='sheets'&&<WorldSheetConfiguration />}
         {tab === 'general' && (
           <div className="settings-form-section flexcol" style={{ gap: '0.6rem' }}>
             {preferenceSync && <PreferenceSyncPanel sync={preferenceSync} />}
@@ -285,7 +223,7 @@ function WorldSettingsInstance({ onClose, preferenceSync }: WorldSettingsProps) 
           </div>
         )}
 
-        {tab === 'themes' && (
+        {tab === 'themes' && (editingTheme ? <WorldThemeEditor key={editingTheme.id} theme={editingTheme} defaults={editingTheme.isWorldDefault?TidyThemeEngine.getDefaultThemeSettings():tidyThemeEngine.getWorldTheme(undefined,scope)} onCancel={()=>setEditingTheme(null)} onSave={theme=>{tidyThemeEngine.upsertWorldTheme(theme,scope);refreshThemes();setEditingTheme(null);}} /> : (
           <div className="flexcol" style={{ gap: '0.75rem' }}>
             <div className="settings-form-section flexrow" style={{ gap: '0.5rem', flexWrap: 'wrap' }}>
               <input
@@ -318,17 +256,22 @@ function WorldSettingsInstance({ onClose, preferenceSync }: WorldSettingsProps) 
                   onChange={(e) => {
                     const file = e.target.files?.[0];
                     if (!file) return;
-                    void ThemeImportService.importFromFile(file).then((imported) => {
-                      if (imported) {
-                        tidyThemeEngine.upsertWorldTheme(imported, scope);
-                        refreshThemes();
-                      }
-                    });
+                    e.currentTarget.value='';
+                    void file.text().then(raw=>{
+                      const single=ThemeImportService.parseThemeJson(raw,file.name);
+                      const imported=single?[single]:ThemeImportService.parseBundleJson(raw);
+                      if(!imported.length){setThemeMessage('Arquivo de tema inválido.');return;}
+                      const all=tidyThemeEngine.getWorldThemes(scope);
+                      for(const theme of imported){const id=crypto.randomUUID();all[id]={...theme,id,isWorldDefault:false,sort:Object.keys(all).length};}
+                      tidyThemeEngine.saveWorldThemes(all,scope);refreshThemes();setThemeMessage(`${imported.length} tema(s) importado(s).`);
+                    }).catch(()=>setThemeMessage('Não foi possível ler o arquivo.'));
                   }}
                 />
               </label>
             </div>
 
+            {themeMessage&&<p role="status">{themeMessage}</p>}
+            <div className="controls-row"><button type="button" className="button button-secondary" disabled={!worldThemes.length} onClick={()=>ThemeImportService.downloadBundle(worldThemes)}>Exportar todos os temas</button></div>
             <section className="tidy-table">
               <header className="tidy-table-header-row theme-dark">
                 <div className="tidy-table-header-cell header-label-cell primary">
@@ -343,7 +286,7 @@ function WorldSettingsInstance({ onClose, preferenceSync }: WorldSettingsProps) 
                     </span>
                   </div>
                 ) : (
-                  worldThemes.map((t) => (
+                  worldThemes.map((t,index) => (
                     <div
                       key={t.id}
                       className="tidy-table-row flexrow"
@@ -353,7 +296,7 @@ function WorldSettingsInstance({ onClose, preferenceSync }: WorldSettingsProps) 
                           e,
                           buildWorldThemeContextMenu({
                             isWorldDefault: t.isWorldDefault,
-                            onEdit: () => {},
+                            onEdit: () => setEditingTheme(t),
                             onExport: () => {
                               ThemeImportService.downloadTheme(t, t.name || 'theme');
                             },
@@ -383,10 +326,13 @@ function WorldSettingsInstance({ onClose, preferenceSync }: WorldSettingsProps) 
                           border: '1px solid rgba(255,255,255,0.35)',
                         }}
                       />
-                      <span className="font-label-medium flex1">{t.name}</span>
+                      <button type="button" className="button button-borderless font-label-medium flex1" onClick={()=>setEditingTheme(t)}>{t.name}</button>
                       {t.isWorldDefault && (
                         <span className="pill pill-small color-text-gold">Padrão</span>
                       )}
+                      <button type="button" className="button button-borderless button-icon-only" aria-label="Mover tema para cima" disabled={index===0} onClick={()=>moveWorldTheme(t.id,-1)}><i className="fas fa-arrow-up" /></button>
+                      <button type="button" className="button button-borderless button-icon-only" aria-label="Mover tema para baixo" disabled={index===worldThemes.length-1} onClick={()=>moveWorldTheme(t.id,1)}><i className="fas fa-arrow-down" /></button>
+                      <button type="button" className="button button-borderless button-icon-only" aria-label="Duplicar tema" onClick={()=>{const copy={...structuredClone(t),id:crypto.randomUUID(),name:t.name+' (cópia)',isWorldDefault:false,sort:worldThemes.length};setEditingTheme(copy);}}><i className="fas fa-copy" /></button>
                       <button
                         type="button"
                         className="button button-borderless button-icon-only"
@@ -414,7 +360,7 @@ function WorldSettingsInstance({ onClose, preferenceSync }: WorldSettingsProps) 
               </div>
             </section>
           </div>
-        )}
+        ))}
       </div>
       </div>
     </DocumentSheetDialog>
