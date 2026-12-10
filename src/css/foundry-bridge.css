@@ -434,6 +434,12 @@
   overflow: hidden;
 }
 
+/* Activity also hides retained host DOM; enforce native inactive-panel
+ * visibility against the standalone flex-layout compatibility rule. */
+.tidy5e-sheet.application.quadrone .tidy-tab[hidden] {
+  display: none !important;
+}
+
 .tidy5e-sheet.application.quadrone .tidy-tab .tab-content {
   flex: 1 1 0%;
   min-height: 0;
@@ -745,7 +751,7 @@
 /* React adds a tab wrapper between main-content and the active tab.
  * Restore the native size container and direct-child inventory rules so
  * actor-inventory-tab.css can switch its inline/pinned footers at 21rem. */
-.tidy5e-sheet.application.quadrone.character .tidy-tab-contents:has(> .tidy-tab.inventory) {
+.tidy5e-sheet.application.quadrone.character .tidy-tab-contents:has(> .tidy-tab.inventory.active) {
   container: tab-content / size;
 }
 .tidy5e-sheet.application.quadrone.character .tidy-tab-contents > .tidy-tab.inventory {
