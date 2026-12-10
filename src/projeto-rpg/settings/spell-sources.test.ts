@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ProjetoRpgDerivedSheet } from '../host-api';
-import { filterSpellSourceRows, spellSourceRows } from './spell-sources';
+import { editableSpellSourceChoices, filterSpellSourceRows, spellSourceRows } from './spell-sources';
 
 const stat={total:0,parts:[]};
 const casting:ProjetoRpgDerivedSheet['spellcasting']={
@@ -24,5 +24,16 @@ describe('host-authoritative spell sources',()=>{
   it('searches by spell, class and grant, without changing source data',()=>{
     expect(filterSpellSourceRows(rows,'cleric',false).map(r=>r.id)).toEqual(['shared']);
     expect(filterSpellSourceRows(rows,'species',true).map(r=>r.id)).toEqual(['grant']);
+  });
+});
+
+describe('explicit spell source choices',()=>{
+  const row={id:'light',name:'Light',classes:[{id:'wizard',name:'Wizard'},{id:'cleric',name:'Cleric'}],grants:[]};
+  it('shows only the host-approved classes and never infers an option',()=>{
+    expect(editableSpellSourceChoices(row,undefined,undefined)).toEqual([]);
+    expect(editableSpellSourceChoices(row,{light:[{classId:'cleric',ability:'wis',modes:['free']}]},undefined)).toEqual([{id:'cleric',name:'Cleric'}]);
+  });
+  it('allows clearing stale assignments without making them selectable',()=>{
+    expect(editableSpellSourceChoices(row,{},'wizard')).toEqual([{id:'wizard',name:'wizard',stale:true}]);
   });
 });
