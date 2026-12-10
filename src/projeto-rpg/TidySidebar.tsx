@@ -2,7 +2,7 @@ import { CharacterIdentityRows } from './components/CharacterIdentityRows';
 import { useTidySetting, useTidySettingsStore } from './settings/store';
 import { FiligreeCard } from './components/FiligreeCard';
 import { useTidyContextMenu } from './context-menu/FloatingContextMenu';
-import { buildSkillRollContextMenu } from './context-menu/builders';
+import { characterSkillMenu } from './context-menu/character-skill-menu';
 import {
   conditionLabel,
   damageLabel,
@@ -10,7 +10,8 @@ import {
   nameOf,
   sizeLabel,
 } from './labels';
-import type { TidyCharacterContext } from './types';
+import type { MouseEvent } from 'react';
+import type { TidyCharacterContext, TidySkillEntry } from './types';
 import { CharacterSidebarConfiguration, useCharacterSidebarTabs } from './components/CharacterSidebarTabs';
 import { TidyTabs } from './components/TidyTabs';
 import { CharacterFavorites } from './components/CharacterFavorites';
@@ -44,6 +45,15 @@ export function CharacterSkillsCards({ ctx, showFiligree = false, visible = true
   const { proficiencies } = sheet;
   const configurable = ctx.canEdit && ctx.unlocked && !!ctx.selectTab && (!!ctx.slots.buildPanel || (ctx.isGm && !!ctx.slots.adjustments));
   const visibleSkills = onlyProficient ? ctx.skills.filter(s => s.proficiency !== 'none') : ctx.skills;
+  const inspectSkill = (skill: TidySkillEntry) => setDetail({ title: skill.label, stat: skill.stat, signedTotal: true });
+  const skillMenu = (event: MouseEvent, skill: TidySkillEntry) => {
+    if (!menusEnabled) { event.preventDefault(); inspectSkill(skill); return; }
+    openMenu(event, characterSkillMenu({
+      skill: skill.key, label: skill.label, canRoll: canEdit, roll: actions.rollSkill,
+      rollWithMode: ctx.roller?.rollWithMode, inspect: () => inspectSkill(skill),
+      isFavorite: ctx.favorites.has('skill:' + skill.key), toggleFavorite: () => ctx.toggleFavorite('skill:' + skill.key),
+    }), theme);
+  };
   const skillsContent = <>
     <div className="use-ability-header flexrow">
                 <button
@@ -62,29 +72,19 @@ export function CharacterSkillsCards({ ctx, showFiligree = false, visible = true
                 </button>
               </div>
 
-              <ul className="skill-list unlist use-ability-list" data-tidy-sheet-part="skills-list">
+              {visibleSkills.length > 0 && <ul className="skill-list unlist use-ability-list" data-tidy-sheet-part="skills-list">
                 {visibleSkills.map((skill) => {
                   return (
                     <li key={skill.key} className="skill-list-item aux-config" data-key={skill.key}
-                      data-tidy-sheet-part="skill-container" data-tooltip-direction={showFiligree ? undefined : "RIGHT"}>
+                      data-tidy-sheet-part="skill-container" data-tooltip-direction="RIGHT">
                       <ProficiencyIndicator value={proficiencyValue(skill.proficiency)} name={skill.label} />
                       <button
                         type="button"
                         className="button button-borderless skill-ability font-label-medium color-text-gold-emphasis"
                         aria-label={`Opções de ${skill.label}`}
                         title={`Opções de ${skill.label}`}
-                        onClick={(e) => openMenu(
-                          e,
-                          buildSkillRollContextMenu({
-                            label: skill.label,
-                            canRoll: canEdit,
-                            isFavorite: ctx.favorites.has('skill:' + skill.key),
-                            onToggleFavorite: () => ctx.toggleFavorite('skill:' + skill.key),
-                            onRollNormal: () => actions.rollSkill(skill.key),
-                            onInspect: () => setDetail({ title: skill.label, stat: skill.stat, signedTotal: true }),
-                          }),
-                          theme,
-                        )}
+                        onClick={(e) => skillMenu(e, skill)}
+                        onContextMenu={(e) => skillMenu(e, skill)}
                       >
                         {skill.abilityAbbr}
                       </button>
@@ -95,27 +95,8 @@ export function CharacterSkillsCards({ ctx, showFiligree = false, visible = true
                         disabled={!canEdit}
                         aria-label={`Rolar ${skill.label}`}
                         title={`Rolar ${skill.label} (clique direito para ver a conta)`}
-                        onClick={() => {
-                          actions.rollSkill(skill.key);
-                        }}
-                        onContextMenu={(e) => {
-                          openMenu(
-                            e,
-                            buildSkillRollContextMenu({
-                              label: skill.label,
-                              canRoll: canEdit,
-                            isFavorite: ctx.favorites.has('skill:' + skill.key),
-                            onToggleFavorite: () => ctx.toggleFavorite('skill:' + skill.key),
-                              onRollNormal: () => {
-                                actions.rollSkill(skill.key);
-                              },
-                              onInspect: () => {
-                                setDetail({ title: skill.label, stat: skill.stat, signedTotal: true });
-                              },
-                            }),
-                            theme,
-                          );
-                        }}
+                        onClick={() => { if (canEdit) actions.rollSkill(skill.key); }}
+                        onContextMenu={(e) => skillMenu(e, skill)}
                       >
                         {skill.label}
                       </button>
@@ -123,9 +104,8 @@ export function CharacterSkillsCards({ ctx, showFiligree = false, visible = true
                         type="button"
                         className="modifier button button-borderless"
                         title="Ver a conta"
-                        onClick={() => {
-                          setDetail({ title: skill.label, stat: skill.stat, signedTotal: true });
-                        }}
+                        onClick={() => inspectSkill(skill)}
+                        onContextMenu={(e) => skillMenu(e, skill)}
                       >
                         <span className="color-text-lightest font-label-medium">{skill.modifier.sign}</span>
                         <span className="font-data-medium">{skill.modifier.value}</span>
@@ -137,7 +117,7 @@ export function CharacterSkillsCards({ ctx, showFiligree = false, visible = true
                     </li>
                   );
                 })}
-              </ul>
+              </ul>}
   </>;
   const toolsContent = <>
     <div className="use-ability-header flexrow">
@@ -150,7 +130,7 @@ export function CharacterSkillsCards({ ctx, showFiligree = false, visible = true
                 </div>
                 {proficiencies.tools.length > 0 ? <ul className="tool-list unlist use-ability-list">
                   {proficiencies.tools.map((tool) => (
-                    <li key={tool.id} className="aux-config" data-key={tool.id} data-tooltip-direction={showFiligree ? undefined : "RIGHT"}>
+                    <li key={tool.id} className="aux-config" data-key={tool.id} data-tooltip-direction="RIGHT">
                       <ProficiencyIndicator value={proficiencyValue(tool.level)} name={nameOf(tool.id, names)} />
                       <span className="use-ability-roll-button" title="O host não disponibiliza rolagem de ferramenta">{nameOf(tool.id, names)}</span>
                       <span className="modifier color-text-lighter" title="Modificador de ferramenta não disponibilizado pelo host">—</span>

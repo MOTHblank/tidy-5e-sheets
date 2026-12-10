@@ -16,3 +16,14 @@ describe('Upstream Attributes structure', () => {
     expect(source('./components/FiligreeCard.tsx').match(/<svg\b/g)).toHaveLength(8);
   });
 });
+
+describe('Upstream skill card interaction structure', () => {
+  it('shares the same menu for ability, roll and modifier controls and omits an empty skill list', () => {
+    const sidebar = source('./TidySidebar.tsx');
+    expect(sidebar).toContain('visibleSkills.length > 0 && <ul');
+    expect(sidebar.match(/data-tooltip-direction="RIGHT"/g)).toHaveLength(2);
+    expect(sidebar).toContain('characterSkillMenu({');
+    expect(sidebar.match(/skillMenu\(e, skill\)/g)).toHaveLength(4);
+    expect(sidebar).toContain('if (!menusEnabled) { event.preventDefault(); inspectSkill(skill); return; }');
+  });
+});
