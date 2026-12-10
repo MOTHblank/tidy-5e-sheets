@@ -8,6 +8,7 @@ import {
 } from './ProjetoRpgTidyApi';
 import { CHARACTER_TABS, TidyHeader } from './TidyHeader';
 import { TidyPersistentTab, tabPanelAttributes } from './components/TidyPersistentTab';
+import { useActorSidebarPreference } from './components/ActorSidebarToggle';
 import { TidySidebar } from './TidySidebar';
 import {
   EMPTY_BIO_STUB,
@@ -169,7 +170,6 @@ function CharacterSheetInstance({
   useEffect(() => {
     if (!truesight) setExtraTabs(previous => previous.size === 0 ? previous : new Set());
   }, [truesight]);
-  const [sidebarExpanded, setSidebarExpanded] = useState(true);
   const [unlocked, setUnlocked] = useState(false);
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
   const themeSettings = useTidyTheme({
@@ -366,6 +366,7 @@ function CharacterSheetInstance({
   const customTabs = registeredTabs.filter(tab => !builtInIds.has(tab.id));
   const tabIds = [...CHARACTER_TABS.map(tab => tab.id), ...customTabs.map(tab => tab.id)];
   const selectedTabId = tabIds.includes(activeTab) ? activeTab : 'actions';
+  const { expanded: sidebarExpanded, toggle: toggleSidebar } = useActorSidebarPreference('character', selectedTabId);
   const visibleExtraTabs = new Set(truesight && selectedTabId === activeTab ? tabIds.filter(id => id !== selectedTabId && extraTabs.has(id)) : []);
   const isTabActive = (id: string) => id === selectedTabId || visibleExtraTabs.has(id);
 
@@ -527,9 +528,7 @@ function CharacterSheetInstance({
                 onExtraTab={truesight ? addExtraTab : undefined}
                 customTabs={customTabs}
                 sidebarExpanded={sidebarExpanded}
-                onToggleSidebar={() => {
-                  setSidebarExpanded((s) => !s);
-                }}
+                onToggleSidebar={toggleSidebar}
                 onOpenScoreEditor={() => {
                   setEditingScores(true);
                 }}
