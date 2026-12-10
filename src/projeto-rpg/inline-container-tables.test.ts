@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { childContainer, containerPreview } from './sheets/container-preview';
 import { containerForest, filterContainerForest, containerSectionKeys } from './components/InlineContainerTables';
 import type { InventoryContainerView } from './host-api';
 function container(id: string, parentId: string | null, items: InventoryContainerView['items'] = []): InventoryContainerView {
@@ -17,4 +18,19 @@ describe('nested inventory presentation', () => {
     expect(forest.map(node => node.container.id)).toEqual(['a','b','c']);
     expect(forest.every(node => !node.children.length)).toBe(true);
   });
+});
+
+it('preserves partial weight and allows only exact direct child navigation', () => {
+  const parent = {...container('bag', null), capacity: 30, contentWeight: 10, unknownItems: 2, coinWeight: 1};
+  const child = {...container('box', 'bag'), carriedWeight: 5, carriedUnknown: 1};
+  const grandchild = container('pouch', 'box');
+  const entries = [parent, child, grandchild];
+  const preview = containerPreview('pc', parent, entries);
+  expect(preview.capacity).toMatchObject({ value: 10, max: 30, unknownItems: 2, coinWeight: 1 });
+  expect(preview.items).toEqual([{ id: 'box', name: 'box', kind: 'container', quantity: 1 }]);
+  expect(childContainer(parent, 'box', entries, ['bag'])).toBe(child);
+  expect(childContainer(parent, 'pouch', entries, ['bag'])).toBeUndefined();
+  expect(childContainer(parent, 'box', entries, ['bag', 'box'])).toBeUndefined();
+  expect(childContainer(parent, 'box', [...entries, child], ['bag'])).toBeUndefined();
+  expect(childContainer({...parent, items: [{ id: 'box', name: 'Item', quantity: 1 }]}, 'box', entries, ['bag'])).toBeUndefined();
 });

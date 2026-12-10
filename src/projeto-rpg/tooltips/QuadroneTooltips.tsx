@@ -1,4 +1,6 @@
 import { signed } from '../labels';
+import { ContainerCapacityBar } from '../components/ContainerCapacityBar';
+import { capacityPresentation } from '../sheets/container-capacity';
 
 /**
  * 1-to-1 React ports of all 10 specialized Quadrone tooltip components from `src/tooltips/*.svelte`.
@@ -38,23 +40,28 @@ export function ContainerCapacityTooltip({
   max,
   units,
   itemCount,
+  unknownItems,
+  coinWeight,
 }: {
   value: number;
   max: number;
   units: string;
   itemCount: number;
+  unknownItems?: number;
+  coinWeight?: number;
 }) {
-  const pct = max > 0 ? Math.round((value / max) * 100) : 0;
+  const capacity = { value, max, units, type: units === 'itens' ? 'items' as const : 'weight' as const, ...(unknownItems === undefined ? {} : { unknownItems }), ...(coinWeight === undefined ? {} : { coinWeight }) };
+  const display = capacityPresentation(capacity);
   return (
     <div className="container-capacity-tooltip">
       <h3 className="font-title-small">
         Capacidade do Recipiente
       </h3>
       <hr />
-      <div className="meter progress capacity" style={{ '--bar-percentage': `${Math.max(0, Math.min(100, pct))}%` } as import('react').CSSProperties}>
-        <span className="label font-data-medium">{value} / {max} {units}</span>
-      </div>
-      <div className="font-default-small color-text-lighter">Uso: {pct}%</div>
+      <ContainerCapacityBar capacity={capacity} />
+      {display?.percent !== undefined && <div className="font-default-small color-text-lighter">Uso conhecido: {display.percent}%{display.severity === 'exceeded' ? ' (acima da capacidade)' : ''}</div>}
+      {display?.note && <div className="font-default-small color-text-lighter">{display.note}</div>}
+      {coinWeight !== undefined && Number.isFinite(coinWeight) && coinWeight >= 0 && <div className="font-default-small color-text-lighter">Peso das moedas: {coinWeight.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} lb</div>}
       <div className="font-default-small color-text-lighter">
         Itens armazenados: {itemCount}
       </div>

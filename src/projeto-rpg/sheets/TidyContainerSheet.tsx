@@ -2,7 +2,9 @@ import { useConfiguredTabs } from '../settings/sheet-configuration';
 import { TidyTabs } from '../components/TidyTabs';
 import { TidyPersistentTab, tabPanelAttributes } from '../components/TidyPersistentTab';
 import { GameIcon } from '../components/GameIcon';
-import { type CSSProperties, type ReactNode, useState } from 'react';
+import { type ReactNode, useState } from 'react';
+import { ContainerCapacityBar } from '../components/ContainerCapacityBar';
+import { capacityPresentation } from './container-capacity';
 import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
 import { TidyContextMenuProvider, useTidyContextMenu } from '../context-menu/FloatingContextMenu';
 import { buildItemContextMenu } from '../context-menu/builders';
@@ -24,6 +26,8 @@ export interface TidyContainerSheetProps {
   canEdit?: boolean;
   onRemoveItem?: (itemId: string) => void;
   onOpenItem?: (itemId: string) => void;
+  canOpenItem?: (itemId: string) => boolean;
+  onBack?: () => void;
   onDropItem?: (payload: TidyDragPayload) => void;
   onUpdateCurrency?: (currency: Currency) => void;
   floating?: boolean;
@@ -55,6 +59,8 @@ function ContainerSheetInstance({
   canEdit = false,
   onRemoveItem,
   onOpenItem,
+  canOpenItem,
+  onBack,
   onDropItem,
   onUpdateCurrency,
   floating = false,
@@ -86,8 +92,8 @@ function ContainerSheetInstance({
   );
 
   const cap = container.capacity;
-  const capPct =
-    cap && cap.max > 0 ? Math.max(0, Math.min(100, Math.round((cap.value / cap.max) * 100))) : 0;
+  const capDisplay = cap ? capacityPresentation(cap) : undefined;
+  const itemOpen = (id: string) => !!onOpenItem && (canOpenItem?.(id) ?? true);
 
   const sheetCtx = { sheetKind: 'container' as const, container, canEdit };
   const headerControls = api
@@ -163,21 +169,22 @@ function ContainerSheetInstance({
 
       <main className="item-content">
         <div className="item-name-wrapper flexrow">
+          {onBack && <button type="button" className="button button-borderless button-icon-only" aria-label="Voltar ao recipiente anterior" onClick={onBack}><i className="fas fa-arrow-left" aria-hidden="true" /></button>}
           <h1 className="document-name" title={container.name}>{container.name}</h1>
         </div>
-        {cap && (
+        {cap && capDisplay && (
           <div className="item-header-summary">
             <TidyTooltip theme={theme} content={
               <ContainerCapacityTooltip value={cap.value} max={cap.max}
                 units={cap.units ?? (cap.type === 'weight' ? 'lb' : 'itens')}
-                itemCount={container.items.length} />
+                itemCount={container.items.length} unknownItems={cap.unknownItems} coinWeight={cap.coinWeight} />
             }>
               <div className="item-capacity">
                 <i className="fas fa-scale-unbalanced color-text-gold" />
                 <span className="item-capacity-counter">
-                  <span className="font-data-medium">{cap.value}</span>
+                  <span className="font-data-medium">{capDisplay.current}</span>
                   <span className="separator">/</span>
-                  <span className="font-data-medium">{cap.max}</span>
+                  <span className="font-data-medium">{capDisplay.maximum}</span>
                   <span className="capacity-units color-text-lighter">{cap.units ?? (cap.type === 'weight' ? 'lb' : 'itens')}</span>
                 </span>
               </div>
@@ -231,7 +238,7 @@ function ContainerSheetInstance({
                       {filteredItems.length === 0 ? (
                         <div className="empty-state-container" style={{ padding: '1rem' }}>
                           <span className="color-text-lighter font-default-medium">
-                            O recipiente está vazio.
+                            {container.items.length === 0 ? 'O recipiente está vazio.' : 'Nenhum item corresponde à busca.'}
                           </span>
                         </div>
                       ) : (
@@ -244,7 +251,7 @@ function ContainerSheetInstance({
                                 e,
                                 buildItemContextMenu({
                                   canEdit,
-                                  onInspect: onOpenItem ? () => onOpenItem(item.id) : undefined,
+                                  onInspect: itemOpen(item.id) ? () => onOpenItem?.(item.id) : undefined,
                                   onDelete: onRemoveItem ? () => onRemoveItem(item.id) : undefined,
                                 }),
                                 theme,
@@ -252,12 +259,12 @@ function ContainerSheetInstance({
                             }}
                           >
                             <div className="tidy-table-cell primary item-label container-name-cell">
-                              {onOpenItem ? (
+                              {itemOpen(item.id) ? (
                                 <button
                                   type="button"
                                   className="button-borderless cell-name font-label-medium color-text-default"
                                   onClick={() => {
-                                    onOpenItem(item.id);
+                                    onOpenItem?.(item.id);
                                   }}
                                 >
                                   {item.name}
@@ -271,7 +278,7 @@ function ContainerSheetInstance({
                               {item.quantity}
                             </span>
                             <span className="tidy-table-cell container-weight-column font-default-small color-text-lighter">
-                              {item.weight !== undefined ? `${item.weight} lb` : '—'}
+                              {item.weight !== undefined ? `${item.weight.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} lb` : '—'}
                             </span>
                             {canEdit && onRemoveItem && (
                               <div className="tidy-table-cell tidy-table-actions container-actions-column">
@@ -293,28 +300,13 @@ function ContainerSheetInstance({
                     </div>
                   </section>
                 </div>
-                {cap && (
-                  <div className="contents-footer">
-                    <div className={`meter progress capacity${capPct === 0 ? ' empty' : ''}${cap.value > cap.max ? ' exceeded' : ''}`}
-                      style={{ '--bar-percentage': `${capPct}%` } as CSSProperties}>
-                      <span className="label">{cap.value} / {cap.max} {cap.units ?? (cap.type === 'weight' ? 'lb' : 'itens')}</span>
-                    </div>
-                  </div>
-                )}
+                {cap && <footer className="contents-footer"><ContainerCapacityBar capacity={cap} /></footer>}
               </div>
             </TidyPersistentTab>
 
             <TidyPersistentTab active={selectedTab === 'details'} available={tabs.some(tab => tab.id === 'details')}>
               <div {...tabPanelAttributes('details', selectedTab === 'details', 'tidy-tab details')}>
-                <div
-                  className="tab-content"
-                  {...dropHandlers}
-                  style={
-                    dragOver
-                      ? { outline: '2px dashed var(--t5e-color-gold, #9f9275)', outlineOffset: '-4px' }
-                      : undefined
-                  }
-                >
+                <div className="tab-content">
                   <div className="tidy5e-embedded-panel flexcol" style={{ gap: '0.4rem' }}>
                     <div className="flexrow" style={{ justifyContent: 'space-between' }}>
                       <span className="font-label-medium color-text-gold">Conteúdo sem peso</span>
@@ -324,7 +316,7 @@ function ContainerSheetInstance({
                       <div className="flexrow" style={{ justifyContent: 'space-between' }}>
                         <span className="font-label-medium color-text-gold">Capacidade máxima</span>
                         <span className="font-data-medium">
-                          {cap.max} {cap.units ?? (cap.type === 'weight' ? 'lb' : 'itens')}
+                          {capDisplay?.maximum ?? '—'} {capDisplay?.units ?? ''}
                         </span>
                       </div>
                     )}
@@ -341,15 +333,7 @@ function ContainerSheetInstance({
             {availableCustomTabs.filter(tab => tabs.some(entry => entry.id === tab.id)).map(tab => (
               <TidyPersistentTab key={tab.id} active={selectedTab === tab.id}>
               <div {...tabPanelAttributes(tab.id, selectedTab === tab.id)} aria-label={tab.title}>
-                <div
-                  className="tab-content"
-                  {...dropHandlers}
-                  style={
-                    dragOver
-                      ? { outline: '2px dashed var(--t5e-color-gold, #9f9275)', outlineOffset: '-4px' }
-                      : undefined
-                  }
-                >
+                <div className="tab-content">
                   <SafeExtension id={tab.id} render={tab.render} context={sheetCtx} />
                 </div>
               </div>
