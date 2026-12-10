@@ -8,7 +8,7 @@ import {
   damageLabel,
   formatVisionSummary,
   nameOf,
-  senseLabel,
+  sizeLabel,
 } from './labels';
 import type { TidyCharacterContext } from './types';
 import { CharacterSidebarConfiguration, useCharacterSidebarTabs } from './components/CharacterSidebarTabs';
@@ -17,45 +17,12 @@ import { CharacterFavorites } from './components/CharacterFavorites';
 import { FavoriteAction } from './components/TidyItemTable';
 import { ProficiencyIndicator, proficiencyValue } from './components/ProficiencyIndicator';
 import { SkillConfiguration } from './components/SkillConfiguration';
+import { ActorTraitListEntry, type TraitPill } from './components/ActorTraitListEntry';
 import { TidyPersistentTab, tabPanelAttributes } from './components/TidyPersistentTab';
 
 interface TidySidebarProps {
   ctx: TidyCharacterContext;
   expanded: boolean;
-}
-
-function TraitPillList({
-  icon,
-  label,
-  items,
-  pillClass = '',
-}: {
-  icon: string;
-  label: string;
-  items: readonly string[];
-  pillClass?: string;
-}) {
-  if (items.length === 0) return null;
-  return (
-    <div className="list-entry">
-      <div className="list-label flexrow">
-        <h4 className="font-weight-label">
-          <i className={icon} /> {label}
-        </h4>
-      </div>
-      <div className="list-content">
-        <div className="list-values">
-          <ul className="pills">
-            {items.map((item) => (
-              <li key={item} className={`pill pill-medium trait-pill${pillClass ? ' ' + pillClass : ''}`}>
-                <span className="label font-label-medium">{item}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-    </div>
-  );
 }
 
 /** SkillsCard and ToolsCard use filigree on Attributes, but not in sidebar tabs. */
@@ -198,11 +165,16 @@ export function CharacterSkillsCards({ ctx, showFiligree = false, visible = true
   </>;
 }
 
-export function CharacterTraitPills({ ctx, includeIdentity = false }: { ctx: TidyCharacterContext; includeIdentity?: boolean }) {
+export function CharacterTraitPills({ ctx, includeIdentity = false, visible = true }: { ctx: TidyCharacterContext; includeIdentity?: boolean; visible?: boolean }) {
   const { sheet, sheetView } = ctx;
   const { names } = sheetView;
   const { defenses, proficiencies } = sheet;
   const visionLines = formatVisionSummary(sheet.vision);
+  const common = { ctx, visible, configButtonLocation: includeIdentity ? 'end' as const : 'label' as const };
+  const labels = (values: readonly string[]): TraitPill[] => values.map(label => ({ label }));
+  const sourceTitle = (sources?: readonly { name: string }[]) => sources?.map(source => source.name).join(' · ') || undefined;
+  const defenseEntries = (values: readonly { damageType: string; sources?: readonly { name: string }[] }[]): TraitPill[] =>
+    values.map(entry => ({ label: damageLabel(entry.damageType), key: entry.damageType, title: sourceTitle(entry.sources) }));
   return <div className="list traits">
             {includeIdentity && <>
               {sheet.classes.map((entry, index) => (
@@ -232,60 +204,38 @@ export function CharacterTraitPills({ ctx, includeIdentity = false }: { ctx: Tid
                 <div className="list-content"><div className="list-values trait-item"><span className="item-image-link"><GameIcon name="background" className="item-image flex0" /></span><span className="font-weight-label">{nameOf(sheet.backgroundId, names)}</span></div></div>
               </div>}
             </>}
-            <TraitPillList icon="fas fa-ruler-combined" label="Tamanho" items={sheet.size ? [sheet.size] : []} />
-            <TraitPillList icon="fas fa-rabbit-running" label="Deslocamentos" items={ctx.speeds.map(speed => `${speed.label}: ${speed.value} ${speed.units}`)} />
-            <TraitPillList icon="fas fa-eye" label="Visão" items={visionLines} />
-            <TraitPillList
-              icon="fas fa-eye"
-              label="Sentidos"
-              items={sheet.senses.map((s) => `${senseLabel(s.sense)} ${s.range} ft`)}
-            />
-            <TraitPillList
-              icon="fas fa-shield-halved"
-              label="Resistências"
-              pillClass="positive"
-              items={defenses.resistances.map((r) => damageLabel(r.damageType))}
-            />
-            <TraitPillList
-              icon="fas fa-shield"
-              label="Imunidades a dano"
-              pillClass="positive"
-              items={defenses.damageImmunities.map((r) => damageLabel(r.damageType))}
-            />
-            <TraitPillList icon="fas fa-shield-virus" label="Imunidades a condições" pillClass="positive"
-              items={defenses.conditionImmunities.map((c) => conditionLabel(c.condition))}
-            />
-            <TraitPillList
-              icon="fas fa-heart-crack"
-              label="Vulnerabilidades"
-              pillClass="negative"
-              items={defenses.vulnerabilities.map((r) => damageLabel(r.damageType))}
-            />
-            <TraitPillList
-              icon="fas fa-shield-quartered"
-              label="Armaduras"
-              items={proficiencies.armor.map((id) => nameOf(id, names))}
-            />
-            <TraitPillList
-              icon="fas fa-swords"
-              label="Armas"
-              items={proficiencies.weapons.map((id) => nameOf(id, names))}
-            />
-            <TraitPillList
-              icon="fas fa-award"
-              label="Maestrias"
-              items={sheet.weaponMasteries.map((id) => nameOf(id, names))}
-            />
-            <TraitPillList
-              icon="fas fa-comments"
-              label="Idiomas"
-              items={proficiencies.languages.map((id) => nameOf(id, names))}
-            />
-            <TraitPillList
-              icon="fas fa-star"
-              label="Talentos"
-              items={sheet.feats.map((f) => f.source.name)}
-            />
+            <ActorTraitListEntry {...common} icon="fas fa-ruler-combined" label="Tamanho" config="size"
+              entries={sheet.size ? [{ label: sizeLabel(sheet.size) }] : []} />
+            <ActorTraitListEntry {...common} icon="fas fa-rabbit-running" label="Deslocamentos" config="movement" preferAdjustments
+              entries={ctx.speeds.map(speed => ({
+                key: speed.key, label: speed.label, value: speed.value, units: speed.units,
+                onClick: speed.stat ? () => ctx.setDetail({ title: speed.label, stat: speed.stat!, signedTotal: false }) : undefined,
+              }))} />
+            <ActorTraitListEntry {...common} icon="fas fa-eye" label="Sentidos" config="senses" preferAdjustments
+              entries={ctx.senses.map(sense => ({ key: sense.key, label: sense.label, value: sense.value, units: sense.units }))} />
+            <ActorTraitListEntry {...common} icon="fas fa-shield-halved" label="Resistências" trait="dr" pillClass="positive" preferAdjustments
+              entries={defenseEntries(defenses.resistances)} />
+            <ActorTraitListEntry {...common} icon="fas fa-shield" label="Imunidades a dano" trait="di" pillClass="positive" preferAdjustments
+              entries={defenseEntries(defenses.damageImmunities)} />
+            <ActorTraitListEntry {...common} icon="fas fa-shield-virus" label="Imunidades a condições" trait="ci" pillClass="positive" preferAdjustments
+              entries={defenses.conditionImmunities.map(entry => ({ key: entry.condition, label: conditionLabel(entry.condition), title: sourceTitle(entry.sources) }))} />
+            <ActorTraitListEntry {...common} icon="fas fa-heart-crack" label="Vulnerabilidades" trait="dv" pillClass="negative" preferAdjustments
+              entries={defenseEntries(defenses.vulnerabilities)} />
+            {defenses.damageReductions !== undefined && <ActorTraitListEntry {...common}
+              icon="fas fa-heart-circle-plus" label="Modificação de dano" trait="dm" preferAdjustments
+              entries={defenses.damageReductions.map(entry => ({
+                label: damageLabel(entry.damageType), sign: '−', value: entry.amount, title: entry.source?.name,
+              }))} />}
+            <ActorTraitListEntry {...common} icon="fas fa-shield-quartered" label="Armaduras" trait="armor"
+              entries={labels(proficiencies.armor.map(id => nameOf(id, names)))} />
+            <ActorTraitListEntry {...common} icon="fas fa-swords" label="Armas" trait="weapon"
+              entries={labels(proficiencies.weapons.map(id => nameOf(id, names)))} />
+            <ActorTraitListEntry {...common} icon="fas fa-comments" label="Idiomas" trait="languages"
+              entries={labels(proficiencies.languages.map(id => nameOf(id, names)))} />
+            {/* Standalone host-only traits: preserve the original data after native groups. */}
+            <ActorTraitListEntry {...common} icon="fas fa-eye" label="Visão" entries={labels(visionLines)} />
+            <ActorTraitListEntry {...common} icon="fas fa-award" label="Maestrias" entries={labels(sheet.weaponMasteries.map(id => nameOf(id, names)))} />
+            <ActorTraitListEntry {...common} icon="fas fa-star" label="Talentos" entries={labels(sheet.feats.map(f => f.source.name))} />
           </div>;
 }
 
@@ -306,7 +256,7 @@ export function TidySidebar({ ctx, expanded }: TidySidebarProps) {
         <TidyPersistentTab key={tab.id} active={selectedTabId === tab.id}>
           <div {...tabPanelAttributes(tab.id, selectedTabId === tab.id, `tidy-tab ${tab.id} sidebar-tab-contents flexcol`)} aria-label={tab.title}>
             {(tab.id === 'skills' || tab.id === 'skills-and-traits') && <CharacterSkillsCards ctx={ctx} visible={expanded && selectedTabId === tab.id} />}
-            {(tab.id === 'traits' || tab.id === 'skills-and-traits') && <CharacterTraitPills ctx={ctx} />}
+            {(tab.id === 'traits' || tab.id === 'skills-and-traits') && <CharacterTraitPills ctx={ctx} visible={expanded && selectedTabId === tab.id} />}
             {tab.id === 'favorites' && <CharacterFavorites ctx={ctx} visible={expanded && selectedTabId === tab.id} />}
           </div>
         </TidyPersistentTab>
