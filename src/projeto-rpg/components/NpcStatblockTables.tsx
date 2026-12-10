@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import type { CreatureData, CreatureAction, CreatureTrait, MonsterSpellEntry, MonsterUseLimit, SessionToken } from '../host-api';
 import { ABILITY_LABEL, damageLabel, signed } from '../labels';
 import { ItemsActionBar, TidyItemRow, TidyItemTable, matchesItem, sortItems, useItemTableControls, type ItemTableControls, type ItemColumn } from './TidyItemTable';
@@ -78,7 +78,7 @@ function NpcFeatureRow({ feature, sectionKey, columns, resources, sharedLegendar
   const info = feature.limit ? npcUseInfo(feature.limit, feature.id, resources.uses) : undefined;
   const details = publishedDetails(feature);
   const canChange = resources.canEdit && !!resources.uses;
-  const canSpend = canChange && (info !== undefined || isLegendary) && !resources.pending &&
+  const canSpend = canChange && (info !== undefined || (isLegendary && sharedLegendary !== undefined)) && !resources.pending &&
     info?.available !== 0 && (!isLegendary || sharedLegendary !== 0);
   const canRestore = canChange && !!info?.spent && !resources.pending;
   const structured = action?.kind === 'attack' || action?.kind === 'save' || action?.kind === 'spellcasting';
@@ -216,7 +216,7 @@ export function NpcStatblockContents({ creature, spells, sheetId, resources, onC
         {visible.length === 0 && <div className="empty-state-container empty-state-description">
           {controls.search ? 'Nenhum resultado encontrado.' : 'Nenhum traço, ação ou magia visível.'}
         </div>}
-        {visible.map(section => <section key={section.key}>{section.render()}</section>)}
+        {visible.map(section => <Fragment key={section.key}>{section.render()}</Fragment>)}
       </div>
     </div>
   </>;
