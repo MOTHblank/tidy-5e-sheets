@@ -165,3 +165,22 @@ describe('native sidebar favorites', () => {
     expect(favorites).toContain('visible && inspecting !== null');
   });
 });
+
+
+describe('native proficiency indicators and configuration', () => {
+  it('preserves the native four proficiency states without mutating derived values', () => {
+    const indicator = source('./components/ProficiencyIndicator.tsx');
+    expect(indicator).toContain('0 | 0.5 | 1 | 2');
+    expect(indicator).toContain('button button-borderless button-icon-only proficiency');
+    expect(indicator).toContain('data-proficiency={String(value)} disabled');
+    expect(source('./tabs/AttributesTab.tsx')).toContain('<ProficiencyIndicator value={ability.saveProficient ? 1 : 0}');
+  });
+  it('uses existing editors only when available and permitted', () => {
+    const config = source('./components/SkillConfiguration.tsx');
+    expect(config).toContain('ctx.canEdit && ctx.unlocked && visible && panelActive');
+    expect(config).toContain('ctx.isGm && !!ctx.slots.adjustments');
+    expect(config).toContain("navigate('features')");
+    expect(config).toContain("navigate('effects')");
+    expect(config).toContain('node?.close()');
+  });
+});
