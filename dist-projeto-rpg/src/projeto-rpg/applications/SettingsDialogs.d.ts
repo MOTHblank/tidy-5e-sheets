@@ -33,6 +33,7 @@ export interface WorldSettingsProps {
     persistenceScope?: PersistenceScope;
     preferenceSync?: PreferenceSync;
     homebrewPanel?: ReactNode;
+    bankedInspirationPanel?: ReactNode;
 }
 export declare function TidyWorldSettingsDialog(props: WorldSettingsProps): import("react").JSX.Element;
 export {};

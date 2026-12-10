@@ -682,8 +682,170 @@ function Re(e, t, n) {
 	].some((e) => e.toLocaleLowerCase("pt-BR").includes(r))));
 }
 //#endregion
+//#region src/projeto-rpg/settings/banked-inspiration.ts
+function ze(e) {
+	let t = /* @__PURE__ */ new Map();
+	for (let n of e ?? []) typeof n == "object" && n && (!("id" in n) || typeof n.id != "string" || !("name" in n) || typeof n.name != "string" || !("max" in n) || typeof n.max != "number" || !Number.isSafeInteger(n.max) || n.max <= 0 || t.set(n.id, {
+		id: n.id,
+		name: n.name,
+		max: n.max
+	}));
+	return [...t.values()];
+}
+function Be(e, t, n) {
+	if (!e?.enabled) return;
+	let r = ze(n).find((n) => n.id === e.sources[t.id]);
+	if (r) return {
+		...r,
+		available: Math.max(0, r.max - Math.max(0, t.resourcesSpent[r.id] ?? 0))
+	};
+}
+function Ve(e, t, n) {
+	return e?.enabled === !0 && t && (!e.gmOnly || n);
+}
+//#endregion
+//#region src/projeto-rpg/components/BankedInspiration.tsx
+function He({ ctx: e }) {
+	let t = e.view.state.bankedInspiration, n = Be(t, e.character, e.sheet.resources), r = Ve(t, e.canEdit, e.isGm), [i, a] = f(!1), o = d(!1);
+	if (!n) return null;
+	let s = async (t) => {
+		if (r && !o.current) {
+			o.current = !0, a(!0);
+			try {
+				let r = await e.adapter.dispatch({
+					kind: "banked_inspiration.change",
+					data: {
+						characterId: e.character.id,
+						resourceId: n.id,
+						direction: t,
+						expectedAvailable: n.available
+					}
+				});
+				e.setErrorBanner(r);
+			} finally {
+				o.current = !1, a(!1);
+			}
+		}
+	};
+	return /* @__PURE__ */ g("div", {
+		className: "inspiration-badge theme-dark stacked",
+		"data-tidy-sheet-part": "inspiration-tracker-container",
+		title: n.name + " — " + n.available + "/" + n.max,
+		children: [/* @__PURE__ */ h("button", {
+			type: "button",
+			className: "inspiration button button-borderless button-icon-only stacked" + (n.available > 0 ? " inspired" : ""),
+			"data-tidy-sheet-part": "banked-inspiration-value",
+			"aria-label": `Inspiração acumulada: ${n.available} de ${n.max} — ${n.name}`,
+			onClick: () => e.setDetail({
+				title: "Inspiração acumulada",
+				text: `${n.name}: ${n.available}/${n.max} usos restantes. Este é o recurso da característica, não um novo estoque de Inspiração Heroica.`
+			}),
+			children: /* @__PURE__ */ h("span", {
+				className: "inspiration-level theme-dark",
+				children: /* @__PURE__ */ h("span", {
+					className: "level font-data-large color-text-inverse",
+					children: n.available
+				})
+			})
+		}), r && /* @__PURE__ */ g("div", {
+			className: "inspiration-controls",
+			"data-tidy-sheet-part": "banked-inspiration-controls-container",
+			children: [/* @__PURE__ */ h("button", {
+				type: "button",
+				className: "button button-borderless button-icon-only inspiration-control",
+				"aria-label": "Diminuir inspiração acumulada",
+				"data-tidy-sheet-part": "banked-inspiration-decrementer",
+				disabled: i || n.available === 0,
+				onClick: () => void s("spend"),
+				children: /* @__PURE__ */ h("i", {
+					className: "fas fa-hexagon-minus",
+					"aria-hidden": "true"
+				})
+			}), /* @__PURE__ */ h("button", {
+				type: "button",
+				className: "button button-borderless button-icon-only inspiration-control",
+				"aria-label": "Aumentar inspiração acumulada",
+				"data-tidy-sheet-part": "banked-inspiration-incrementer",
+				disabled: i || n.available >= n.max,
+				onClick: () => void s("restore"),
+				children: /* @__PURE__ */ h("i", {
+					className: "fas fa-hexagon-plus",
+					"aria-hidden": "true"
+				})
+			})]
+		})]
+	});
+}
+function Ue({ ctx: e }) {
+	let t = e.view.state.bankedInspiration, n = t?.sources[e.character.id] ?? "", r = ze(e.sheet.resources), [i, a] = f(!1), [o, s] = f(null), c = d(!1);
+	if (!t?.enabled) return null;
+	let l = Ve(t, e.canEdit, e.isGm), u = async (t) => {
+		if (!c.current && l) {
+			c.current = !0, a(!0), s(null);
+			try {
+				s(await e.adapter.dispatch({
+					kind: "banked_inspiration.source",
+					data: {
+						characterId: e.character.id,
+						resourceId: t || null
+					}
+				}));
+			} finally {
+				c.current = !1, a(!1);
+			}
+		}
+	};
+	return /* @__PURE__ */ g("fieldset", { children: [
+		/* @__PURE__ */ g("legend", { children: ["Inspiração acumulada", /* @__PURE__ */ h(Ie, {})] }),
+		/* @__PURE__ */ g("label", {
+			className: "form-group",
+			children: [/* @__PURE__ */ h("span", { children: "Fonte de inspiração" }), /* @__PURE__ */ g("select", {
+				"aria-label": "Fonte de inspiração acumulada",
+				value: n,
+				disabled: !l || i,
+				onChange: (e) => void u(e.target.value),
+				children: [
+					/* @__PURE__ */ h("option", {
+						value: "",
+						children: "Nenhuma"
+					}),
+					n && !r.some((e) => e.id === n) && /* @__PURE__ */ g("option", {
+						value: n,
+						children: [
+							"Fonte indisponível (",
+							n,
+							")"
+						]
+					}),
+					r.map((e) => /* @__PURE__ */ g("option", {
+						value: e.id,
+						children: [
+							e.name,
+							" (",
+							e.max,
+							")"
+						]
+					}, e.id))
+				]
+			})]
+		}),
+		/* @__PURE__ */ h("p", {
+			className: "hint",
+			children: "A ficha acompanha os usos do recurso escolhido. Alterar ou remover a fonte não concede usos."
+		}),
+		!l && /* @__PURE__ */ h("p", {
+			className: "hint",
+			children: "A configuração atual não permite que você gerencie a fonte."
+		}),
+		o && /* @__PURE__ */ h("p", {
+			role: "alert",
+			children: o
+		})
+	] });
+}
+//#endregion
 //#region src/projeto-rpg/applications/ActorSettingsEditors.tsx
-function ze({ ctx: e, kind: t }) {
+function We({ ctx: e, kind: t }) {
 	return e.canEdit ? e.slots.characterSettings ? /* @__PURE__ */ h("div", {
 		className: "tidy5e-embedded-panel",
 		children: e.slots.characterSettings({
@@ -698,7 +860,7 @@ function ze({ ctx: e, kind: t }) {
 		children: "Somente o dono ou o mestre pode alterar as escolhas do personagem."
 	});
 }
-function Be({ label: e, children: t }) {
+function Ge({ label: e, children: t }) {
 	return /* @__PURE__ */ g("div", {
 		className: "form-group",
 		children: [/* @__PURE__ */ h("span", {
@@ -710,7 +872,7 @@ function Be({ label: e, children: t }) {
 		})]
 	});
 }
-function Ve({ ctx: e }) {
+function Ke({ ctx: e }) {
 	let { sheet: t, character: n, sheetView: r } = e, i = n.steps?.find((e) => e.kind === "class_level")?.classId, a = r.names, o = (e) => e.length ? e.map((e) => I(e, a)).join(", ") : "—";
 	return /* @__PURE__ */ g("section", {
 		className: "dialog-content-container flexcol",
@@ -722,73 +884,74 @@ function Ve({ ctx: e }) {
 			}),
 			/* @__PURE__ */ g("fieldset", { children: [
 				/* @__PURE__ */ g("legend", { children: ["Classe e origem", /* @__PURE__ */ h(Ie, {})] }),
-				/* @__PURE__ */ h(Be, {
+				/* @__PURE__ */ h(Ge, {
 					label: "Classe original",
 					children: i ? I(i, a) : "—"
 				}),
-				/* @__PURE__ */ h(Be, {
+				/* @__PURE__ */ h(Ge, {
 					label: "Espécie",
 					children: e.speciesName ?? "—"
 				}),
-				/* @__PURE__ */ h(Be, {
+				/* @__PURE__ */ h(Ge, {
 					label: "Antecedente",
 					children: e.backgroundName ?? "—"
 				})
 			] }),
 			/* @__PURE__ */ g("fieldset", { children: [
 				/* @__PURE__ */ g("legend", { children: ["Proficiências", /* @__PURE__ */ h(Ie, {})] }),
-				/* @__PURE__ */ h(Be, {
+				/* @__PURE__ */ h(Ge, {
 					label: "Armaduras",
 					children: o(t.proficiencies.armor)
 				}),
-				/* @__PURE__ */ h(Be, {
+				/* @__PURE__ */ h(Ge, {
 					label: "Armas",
 					children: o(t.proficiencies.weapons)
 				}),
-				/* @__PURE__ */ h(Be, {
+				/* @__PURE__ */ h(Ge, {
 					label: "Ferramentas",
 					children: o(t.proficiencies.tools.map((e) => e.id))
 				}),
-				/* @__PURE__ */ h(Be, {
+				/* @__PURE__ */ h(Ge, {
 					label: "Idiomas",
 					children: o(t.proficiencies.languages)
 				}),
-				/* @__PURE__ */ h(Be, {
+				/* @__PURE__ */ h(Ge, {
 					label: "Maestrias",
 					children: o(t.weaponMasteries)
 				})
 			] }),
 			/* @__PURE__ */ g("fieldset", { children: [
 				/* @__PURE__ */ g("legend", { children: ["Defesas", /* @__PURE__ */ h(Ie, {})] }),
-				/* @__PURE__ */ h(Be, {
+				/* @__PURE__ */ h(Ge, {
 					label: "Resistências",
 					children: o(t.defenses.resistances.map((e) => e.damageType))
 				}),
-				/* @__PURE__ */ h(Be, {
+				/* @__PURE__ */ h(Ge, {
 					label: "Imunidades a dano",
 					children: o(t.defenses.damageImmunities.map((e) => e.damageType))
 				}),
-				/* @__PURE__ */ h(Be, {
+				/* @__PURE__ */ h(Ge, {
 					label: "Imunidades a condições",
 					children: o(t.defenses.conditionImmunities.map((e) => e.condition))
 				}),
-				/* @__PURE__ */ h(Be, {
+				/* @__PURE__ */ h(Ge, {
 					label: "Vulnerabilidades",
 					children: o(t.defenses.vulnerabilities.map((e) => e.damageType))
 				}),
-				t.defenses.damageReductions !== void 0 && /* @__PURE__ */ h(Be, {
+				t.defenses.damageReductions !== void 0 && /* @__PURE__ */ h(Ge, {
 					label: "Reduções de dano",
 					children: t.defenses.damageReductions.map((e) => I(e.damageType, a) + ": " + e.amount).join(", ") || "—"
 				})
 			] }),
-			/* @__PURE__ */ h(ze, {
+			/* @__PURE__ */ h(Ue, { ctx: e }),
+			/* @__PURE__ */ h(We, {
 				ctx: e,
 				kind: "traits"
 			})
 		]
 	});
 }
-function He({ ctx: e }) {
+function qe({ ctx: e }) {
 	let [t, n] = f(""), [r, i] = f(!1), a = Re(Le(e.sheet.spellcasting, e.sheetView.names), t, r);
 	return /* @__PURE__ */ g("section", {
 		className: "spell-source-item-assignments dialog-content-container flexcol",
@@ -875,23 +1038,30 @@ function He({ ctx: e }) {
 					children: "Nenhuma magia corresponde ao filtro."
 				})]
 			}),
-			/* @__PURE__ */ h(ze, {
+			/* @__PURE__ */ h(We, {
 				ctx: e,
 				kind: "spells"
 			})
 		]
 	});
 }
-function Ue({ hostPanel: e }) {
-	let [t, n] = P("swapAbilityScoreAndBonus");
+function Je({ hostPanel: e, bankedInspirationPanel: t }) {
+	let [n, r] = P("swapAbilityScoreAndBonus");
 	return /* @__PURE__ */ g("section", {
 		className: "dialog-content-container flexcol",
 		children: [
 			/* @__PURE__ */ h("h2", { children: "Homebrew e regras opcionais" }),
-			/* @__PURE__ */ g("fieldset", { children: [/* @__PURE__ */ g("legend", { children: ["Inspiração", /* @__PURE__ */ h(Ie, {})] }), /* @__PURE__ */ h("p", {
-				className: "hint",
-				children: "O host mantém um dado de Inspiração de Bardo por personagem e a Inspiração Heroica. Armazenar múltiplos usos de inspiração (Banked Inspiration) não é suportado pelo motor atual."
-			})] }),
+			/* @__PURE__ */ g("fieldset", { children: [
+				/* @__PURE__ */ g("legend", { children: ["Inspiração", /* @__PURE__ */ h(Ie, {})] }),
+				/* @__PURE__ */ h("p", {
+					className: "hint",
+					children: "A inspiração acumulada acompanha um recurso de característica. A Inspiração Heroica e o dado de Inspiração de Bardo continuam independentes."
+				}),
+				t ?? /* @__PURE__ */ h("p", {
+					className: "hint",
+					children: "Este host não fornece a configuração de inspiração acumulada."
+				})
+			] }),
 			/* @__PURE__ */ g("fieldset", { children: [/* @__PURE__ */ g("legend", { children: ["Apresentação dos atributos", /* @__PURE__ */ h(Ie, {})] }), /* @__PURE__ */ g("div", {
 				className: "form-group slim",
 				children: [
@@ -901,8 +1071,8 @@ function Ue({ hostPanel: e }) {
 						children: /* @__PURE__ */ h("input", {
 							type: "checkbox",
 							"aria-label": "Inverter valor e modificador",
-							checked: t,
-							onChange: (e) => n(e.target.checked)
+							checked: n,
+							onChange: (e) => r(e.target.checked)
 						})
 					}),
 					/* @__PURE__ */ h("p", {
@@ -920,8 +1090,8 @@ function Ue({ hostPanel: e }) {
 }
 //#endregion
 //#region src/constants.ts
-var We = "tidy5e-sheet", V = {
-	MODULE_ID: We,
+var Ye = "tidy5e-sheet", V = {
+	MODULE_ID: Ye,
 	DND5E_SYSTEM_ID: "dnd5e",
 	SYSTEM_FLAG_ADVANCEMENT_ORIGIN: "advancementOrigin",
 	SYSTEM_FLAG_PATH_ADVANCEMENT_ORIGIN: "flags.dnd5e.advancementOrigin",
@@ -1071,8 +1241,8 @@ var We = "tidy5e-sheet", V = {
 	PROFICIENCY_PROFICIENT: 1,
 	PROFICIENCY_EXPERTISE: 2,
 	RENDER_CONTEXT_UPDATE_USER: "updateUser",
-	ROLL_REQUEST_ABILITY_KEY: `${We}.ability`,
-	ROLL_REQUEST_SAVE_KEY: `${We}.save`,
+	ROLL_REQUEST_ABILITY_KEY: `${Ye}.ability`,
+	ROLL_REQUEST_SAVE_KEY: `${Ye}.save`,
 	SECTION_ORGANIZATION_ACTION: "action",
 	SECTION_ORGANIZATION_ORIGIN: "origin",
 	TAB_OPTION_CLASS: "tab-option",
@@ -1305,7 +1475,7 @@ var We = "tidy5e-sheet", V = {
 	WIKI_LINK: "https://github.com/kgar/foundry-vtt-tidy-5e-sheets/wiki",
 	WIKI_LINK_CHANGE_ALL_SHEETS_GUIDE: "https://github.com/kgar/foundry-vtt-tidy-5e-sheets/wiki/01.-Getting-Started#set-the-default-for-all-sheets",
 	WIKI_LINK_CHANGE_SHEET_GUIDE: "https://github.com/kgar/foundry-vtt-tidy-5e-sheets/wiki/01.-Getting-Started#change-an-existing-sheet-to-tidy"
-}, Ge = {
+}, Xe = {
 	TAB_ID_CHARACTER_ATTRIBUTES: V.TAB_CHARACTER_ATTRIBUTES,
 	TAB_ID_CHARACTER_INVENTORY: V.TAB_ACTOR_INVENTORY,
 	TAB_ID_CHARACTER_SPELLBOOK: V.TAB_ACTOR_SPELLBOOK,
@@ -1329,7 +1499,7 @@ var We = "tidy5e-sheet", V = {
 	TAB_ID_ACTOR_ACTIONS: V.TAB_ACTOR_ACTIONS,
 	SHEET_PART_ATTRIBUTE: V.SHEET_PART_ATTRIBUTE,
 	SHEET_PARTS: V.SHEET_PARTS
-}, Ke = {
+}, H = {
 	"TIDY5E.ACTOR": {
 		Ability: { Action: {
 			EditScore: "Editar Valor",
@@ -1731,7 +1901,7 @@ var We = "tidy5e-sheet", V = {
 		Passengers: { Empty: "Arraste e solte os passageiros aqui ou clique para adicionar." },
 		Weapons: { Empty: "Arraste e solte armas aqui ou clique para adicionar." }
 	}
-}, qe = [
+}, Ze = [
 	"appearance",
 	"biography",
 	"trait",
@@ -1747,7 +1917,7 @@ var We = "tidy5e-sheet", V = {
 	"skin",
 	"hair",
 	"faith"
-], Je = [
+], Qe = [
 	"Craft",
 	"Empower",
 	"Harvest",
@@ -1756,7 +1926,7 @@ var We = "tidy5e-sheet", V = {
 	"Research",
 	"Trade"
 ];
-async function Ye(e) {
+async function $e(e) {
 	try {
 		return await e();
 	} catch (e) {
@@ -1769,7 +1939,7 @@ async function Ye(e) {
 		};
 	}
 }
-function Xe() {
+function et() {
 	let e = () => globalThis.vtt, t = (e) => ({
 		ok: !1,
 		error: {
@@ -1779,31 +1949,31 @@ function Xe() {
 	});
 	return {
 		characterSheet(n) {
-			return Ye(async () => {
+			return $e(async () => {
 				let r = e();
 				return r?.characterSheet ? r.characterSheet(n) : t("characterSheet");
 			});
 		},
 		monsterBlock(n) {
-			return Ye(async () => {
+			return $e(async () => {
 				let r = e();
 				return r?.monsterBlock ? r.monsterBlock(n) : t("monsterBlock");
 			});
 		},
 		sendIntent(n) {
-			return Ye(async () => {
+			return $e(async () => {
 				let r = e();
 				return r?.sendIntent ? r.sendIntent(n) : t("sendIntent");
 			});
 		},
 		searchItems(n) {
-			return Ye(async () => {
+			return $e(async () => {
 				let r = e();
 				return r?.searchItems ? r.searchItems(n) : t("searchItems");
 			});
 		},
 		importAsset() {
-			return Ye(async () => {
+			return $e(async () => {
 				let n = e();
 				return n?.importAsset ? n.importAsset() : t("importAsset");
 			});
@@ -1815,31 +1985,31 @@ function Xe() {
 }
 //#endregion
 //#region src/projeto-rpg/compendium.ts
-function H(e) {
+function tt(e) {
 	return typeof e == "object" && !!e && !Array.isArray(e);
 }
-function Ze(e) {
-	return H(e) && typeof e.id == "string" && e.id.length > 0 && typeof e.name == "string";
+function nt(e) {
+	return tt(e) && typeof e.id == "string" && e.id.length > 0 && typeof e.name == "string";
 }
-function Qe(e) {
-	return Array.isArray(e) && e.every(Ze);
+function rt(e) {
+	return Array.isArray(e) && e.every(nt);
 }
-function $e(e) {
-	return !H(e) || !Ze(e) ? !1 : typeof e.kind == "string" && [
+function it(e) {
+	return !tt(e) || !nt(e) ? !1 : typeof e.kind == "string" && [
 		"weapon",
 		"armor",
 		"tool",
 		"gear",
 		"magic_item"
-	].includes(e.kind) && typeof e.attunement == "boolean" && Qe(e.bases) && Array.isArray(e.variants) && e.variants.every((e) => H(e) && Ze(e) && (e.spells === void 0 || Qe(e.spells))) && (e.cost === void 0 || H(e.cost) && typeof e.cost.amount == "number" && Number.isFinite(e.cost.amount) && typeof e.cost.coin == "string" && [
+	].includes(e.kind) && typeof e.attunement == "boolean" && rt(e.bases) && Array.isArray(e.variants) && e.variants.every((e) => tt(e) && nt(e) && (e.spells === void 0 || rt(e.spells))) && (e.cost === void 0 || tt(e.cost) && typeof e.cost.amount == "number" && Number.isFinite(e.cost.amount) && typeof e.cost.coin == "string" && [
 		"pp",
 		"gp",
 		"ep",
 		"sp",
 		"cp"
-	].includes(e.cost.coin)) && (e.service === void 0 || H(e.service) && (e.service.per === void 0 || e.service.per === "day" || e.service.per === "mile")) && (e.mount === void 0 || H(e.mount) && typeof e.mount.monsterId == "string" && typeof e.mount.monsterName == "string" && typeof e.mount.carryingCapacity == "number" && Number.isFinite(e.mount.carryingCapacity));
+	].includes(e.cost.coin)) && (e.service === void 0 || tt(e.service) && (e.service.per === void 0 || e.service.per === "day" || e.service.per === "mile")) && (e.mount === void 0 || tt(e.mount) && typeof e.mount.monsterId == "string" && typeof e.mount.monsterName == "string" && typeof e.mount.carryingCapacity == "number" && Number.isFinite(e.mount.carryingCapacity));
 }
-function et(e, t) {
+function at(e, t) {
 	let { quantity: n, variantId: r, baseItemId: i, spellId: a } = t;
 	if (!Number.isSafeInteger(n) || n < 1 || n > (e.service ? 1e3 : 9999)) return null;
 	if (e.service) return {
@@ -1865,13 +2035,13 @@ function et(e, t) {
 }
 //#endregion
 //#region src/projeto-rpg/FoundryBridgeAdapter.ts
-var tt = "tidy5e:projeto-rpg:setting:", nt = class {
+var ot = "tidy5e:projeto-rpg:setting:", st = class {
 	bridge;
 	isGmFlag = !1;
 	pendingInventory = /* @__PURE__ */ new Map();
 	localeMap;
-	constructor(e = Xe()) {
-		this.bridge = e, this.localeMap = rt(Ke);
+	constructor(e = et()) {
+		this.bridge = e, this.localeMap = ct(H);
 	}
 	setHostBridge(e) {
 		this.bridge = e, this.isGmFlag = !1, this.pendingInventory.clear();
@@ -1902,7 +2072,7 @@ var tt = "tidy5e:projeto-rpg:setting:", nt = class {
 	}
 	getTidySetting(e, t) {
 		try {
-			let n = globalThis.localStorage?.getItem(`${tt}${e}`);
+			let n = globalThis.localStorage?.getItem(`${ot}${e}`);
 			return n == null ? t : JSON.parse(n);
 		} catch {
 			return t;
@@ -1910,7 +2080,7 @@ var tt = "tidy5e:projeto-rpg:setting:", nt = class {
 	}
 	setTidySetting(e, t) {
 		try {
-			globalThis.localStorage?.setItem(`${tt}${e}`, JSON.stringify(t));
+			globalThis.localStorage?.setItem(`${ot}${e}`, JSON.stringify(t));
 		} catch {}
 	}
 	async dispatch(e) {
@@ -2066,7 +2236,7 @@ var tt = "tidy5e:projeto-rpg:setting:", nt = class {
 			ok: !1,
 			error: "Importação de imagens indisponível neste ambiente."
 		};
-		let e = this.bridge, t = await Ye(() => e.importAsset());
+		let e = this.bridge, t = await $e(() => e.importAsset());
 		return t.ok ? {
 			ok: !0,
 			asset: t.value
@@ -2420,8 +2590,8 @@ var tt = "tidy5e:projeto-rpg:setting:", nt = class {
 				message: "Busca do compêndio indisponível."
 			}
 		};
-		let r = await Ye(() => t.searchItems(n));
-		return r.ok ? !Array.isArray(r.value) || !r.value.every($e) ? {
+		let r = await $e(() => t.searchItems(n));
+		return r.ok ? !Array.isArray(r.value) || !r.value.every(it) ? {
 			ok: !1,
 			error: {
 				code: "INVALID_ITEMS",
@@ -2433,7 +2603,7 @@ var tt = "tidy5e:projeto-rpg:setting:", nt = class {
 		} : r;
 	}
 	addCompendiumItem(e, t, n) {
-		let r = et(t, n);
+		let r = at(t, n);
 		return r ? this.dispatchInventory(e, null, {
 			kind: r.kind,
 			data: {
@@ -2458,20 +2628,20 @@ var tt = "tidy5e:projeto-rpg:setting:", nt = class {
 		console.warn("Use CompendiumBrowser or the inventory drawer instead of the Foundry compendium tab:", e);
 	}
 };
-function rt(e, t = "", n = {}) {
+function ct(e, t = "", n = {}) {
 	for (let [r, i] of Object.entries(e)) {
 		let e = t ? `${t}.${r}` : r;
-		typeof i == "string" ? n[e] = i : typeof i == "object" && i && !Array.isArray(i) && rt(i, e, n);
+		typeof i == "string" ? n[e] = i : typeof i == "object" && i && !Array.isArray(i) && ct(i, e, n);
 	}
 	return n;
 }
 //#endregion
 //#region node_modules/chroma-js/src/utils/limit.js
-var { min: it, max: at } = Math, ot = (e, t = 0, n = 1) => it(at(t, e), n), st = (e) => {
+var { min: lt, max: ut } = Math, dt = (e, t = 0, n = 1) => lt(ut(t, e), n), ft = (e) => {
 	e._clipped = !1, e._unclipped = e.slice(0);
-	for (let t = 0; t <= 3; t++) t < 3 ? ((e[t] < 0 || e[t] > 255) && (e._clipped = !0), e[t] = ot(e[t], 0, 255)) : t === 3 && (e[t] = ot(e[t], 0, 1));
+	for (let t = 0; t <= 3; t++) t < 3 ? ((e[t] < 0 || e[t] > 255) && (e._clipped = !0), e[t] = dt(e[t], 0, 255)) : t === 3 && (e[t] = dt(e[t], 0, 1));
 	return e;
-}, ct = {};
+}, pt = {};
 for (let e of [
 	"Boolean",
 	"Number",
@@ -2482,18 +2652,18 @@ for (let e of [
 	"RegExp",
 	"Undefined",
 	"Null"
-]) ct[`[object ${e}]`] = e.toLowerCase();
+]) pt[`[object ${e}]`] = e.toLowerCase();
 function U(e) {
-	return ct[Object.prototype.toString.call(e)] || "object";
+	return pt[Object.prototype.toString.call(e)] || "object";
 }
 //#endregion
 //#region node_modules/chroma-js/src/utils/unpack.js
-var W = (e, t = null) => e.length >= 3 ? Array.prototype.slice.call(e) : U(e[0]) == "object" && t ? t.split("").filter((t) => e[0][t] !== void 0).map((t) => e[0][t]) : e[0].slice(0), lt = (e) => {
+var W = (e, t = null) => e.length >= 3 ? Array.prototype.slice.call(e) : U(e[0]) == "object" && t ? t.split("").filter((t) => e[0][t] !== void 0).map((t) => e[0][t]) : e[0].slice(0), mt = (e) => {
 	if (e.length < 2) return null;
 	let t = e.length - 1;
 	return U(e[t]) == "string" ? e[t].toLowerCase() : null;
-}, { PI: ut, min: dt, max: ft } = Math, pt = (e) => Math.round(e * 100) / 100, mt = (e) => Math.round(e * 100) / 100, ht = ut * 2, gt = ut / 3, _t = ut / 180, vt = 180 / ut;
-function yt(e) {
+}, { PI: ht, min: gt, max: _t } = Math, vt = (e) => Math.round(e * 100) / 100, yt = (e) => Math.round(e * 100) / 100, bt = ht * 2, xt = ht / 3, St = ht / 180, Ct = 180 / ht;
+function wt(e) {
 	return [...e.slice(0, 3).reverse(), ...e.slice(3)];
 }
 //#endregion
@@ -2505,23 +2675,23 @@ var G = {
 	constructor(...e) {
 		let t = this;
 		if (U(e[0]) === "object" && e[0].constructor && e[0].constructor === this.constructor) return e[0];
-		let n = lt(e), r = !1;
+		let n = mt(e), r = !1;
 		if (!n) {
 			r = !0, G.sorted ||= (G.autodetect = G.autodetect.sort((e, t) => t.p - e.p), !0);
 			for (let t of G.autodetect) if (n = t.test(...e), n) break;
 		}
-		if (G.format[n]) t._rgb = st(G.format[n].apply(null, r ? e : e.slice(0, -1)));
+		if (G.format[n]) t._rgb = ft(G.format[n].apply(null, r ? e : e.slice(0, -1)));
 		else throw Error("unknown format: " + e);
 		t._rgb.length === 3 && t._rgb.push(1);
 	}
 	toString() {
 		return U(this.hex) == "function" ? this.hex() : `[${this._rgb.join(",")}]`;
 	}
-}, bt = "3.2.0", q = (...e) => new K(...e);
-q.version = bt;
+}, Tt = "3.2.0", q = (...e) => new K(...e);
+q.version = Tt;
 //#endregion
 //#region node_modules/chroma-js/src/colors/w3cx11.js
-var xt = {
+var Et = {
 	aliceblue: "#f0f8ff",
 	antiquewhite: "#faebd7",
 	aqua: "#00ffff",
@@ -2676,8 +2846,8 @@ var xt = {
 	whitesmoke: "#f5f5f5",
 	yellow: "#ffff00",
 	yellowgreen: "#9acd32"
-}, St = /^#?([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/, Ct = /^#?([A-Fa-f0-9]{8}|[A-Fa-f0-9]{4})$/, wt = (e) => {
-	if (e.match(St)) {
+}, Dt = /^#?([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/, Ot = /^#?([A-Fa-f0-9]{8}|[A-Fa-f0-9]{4})$/, kt = (e) => {
+	if (e.match(Dt)) {
 		(e.length === 4 || e.length === 7) && (e = e.substr(1)), e.length === 3 && (e = e.split(""), e = e[0] + e[0] + e[1] + e[1] + e[2] + e[2]);
 		let t = parseInt(e, 16);
 		return [
@@ -2687,7 +2857,7 @@ var xt = {
 			1
 		];
 	}
-	if (e.match(Ct)) {
+	if (e.match(Ot)) {
 		(e.length === 5 || e.length === 9) && (e = e.substr(1)), e.length === 4 && (e = e.split(""), e = e[0] + e[0] + e[1] + e[1] + e[2] + e[2] + e[3] + e[3]);
 		let t = parseInt(e, 16);
 		return [
@@ -2698,12 +2868,12 @@ var xt = {
 		];
 	}
 	throw Error(`unknown hex color: ${e}`);
-}, { round: Tt } = Math, Et = (...e) => {
-	let [t, n, r, i] = W(e, "rgba"), a = lt(e) || "auto";
-	i === void 0 && (i = 1), a === "auto" && (a = i < 1 ? "rgba" : "rgb"), t = Tt(t), n = Tt(n), r = Tt(r);
+}, { round: At } = Math, jt = (...e) => {
+	let [t, n, r, i] = W(e, "rgba"), a = mt(e) || "auto";
+	i === void 0 && (i = 1), a === "auto" && (a = i < 1 ? "rgba" : "rgb"), t = At(t), n = At(n), r = At(r);
 	let o = "000000" + (t << 16 | n << 8 | r).toString(16);
 	o = o.substr(o.length - 6);
-	let s = "0" + Tt(i * 255).toString(16);
+	let s = "0" + At(i * 255).toString(16);
 	switch (s = s.substr(s.length - 2), a.toLowerCase()) {
 		case "rgba": return `#${o}${s}`;
 		case "argb": return `#${s}${o}`;
@@ -2713,16 +2883,16 @@ var xt = {
 //#endregion
 //#region node_modules/chroma-js/src/ops/clipped.js
 K.prototype.name = function() {
-	let e = Et(this._rgb, "rgb");
-	for (let t of Object.keys(xt)) if (xt[t] === e) return t.toLowerCase();
+	let e = jt(this._rgb, "rgb");
+	for (let t of Object.keys(Et)) if (Et[t] === e) return t.toLowerCase();
 	return e;
 }, G.format.named = (e) => {
-	if (e = e.toLowerCase(), xt[e]) return wt(xt[e]);
+	if (e = e.toLowerCase(), Et[e]) return kt(Et[e]);
 	throw Error("unknown color name: " + e);
 }, G.autodetect.push({
 	p: 5,
 	test: (e, ...t) => {
-		if (!t.length && U(e) === "string" && xt[e.toLowerCase()]) return "named";
+		if (!t.length && U(e) === "string" && Et[e.toLowerCase()]) return "named";
 	}
 }), K.prototype.alpha = function(e, t = !1) {
 	return e !== void 0 && U(e) === "number" ? t ? (this._rgb[3] = e, this) : new K([
@@ -2736,7 +2906,7 @@ K.prototype.name = function() {
 };
 //#endregion
 //#region node_modules/chroma-js/src/io/lab/lab-constants.js
-var Dt = {
+var Mt = {
 	Kn: 18,
 	labWhitePoint: "d65",
 	Xn: .95047,
@@ -2801,7 +2971,7 @@ var Dt = {
 		m21: .0492912282128556,
 		m22: .9684866957875502
 	}
-}, Ot = /* @__PURE__ */ new Map([
+}, Nt = /* @__PURE__ */ new Map([
 	["a", [1.0985, .35585]],
 	["b", [1.0985, .35585]],
 	["c", [.98074, 1.18232]],
@@ -2818,44 +2988,44 @@ var Dt = {
 	["f11", [1.00962, .6435]],
 	["icc", [.96422, .82521]]
 ]);
-function kt(e) {
-	let t = Ot.get(String(e).toLowerCase());
+function Pt(e) {
+	let t = Nt.get(String(e).toLowerCase());
 	if (!t) throw Error("unknown Lab illuminant " + e);
-	Dt.labWhitePoint = e, Dt.Xn = t[0], Dt.Zn = t[1];
+	Mt.labWhitePoint = e, Mt.Xn = t[0], Mt.Zn = t[1];
 }
-function At() {
-	return Dt.labWhitePoint;
+function Ft() {
+	return Mt.labWhitePoint;
 }
 //#endregion
 //#region node_modules/chroma-js/src/io/lab/lab2rgb.js
-var jt = (...e) => {
+var It = (...e) => {
 	e = W(e, "lab");
-	let [t, n, r] = e, [i, a, o] = Mt(t, n, r), [s, c, l] = Pt(i, a, o);
+	let [t, n, r] = e, [i, a, o] = Lt(t, n, r), [s, c, l] = zt(i, a, o);
 	return [
 		s,
 		c,
 		l,
 		e.length > 3 ? e[3] : 1
 	];
-}, Mt = (e, t, n) => {
-	let { kE: r, kK: i, kKE: a, Xn: o, Yn: s, Zn: c } = Dt, l = (e + 16) / 116, u = .002 * t + l, d = l - .005 * n, f = u * u * u, p = d * d * d, m = f > r ? f : (116 * u - 16) / i, h = e > a ? ((e + 16) / 116) ** 3 : e / i, g = p > r ? p : (116 * d - 16) / i;
+}, Lt = (e, t, n) => {
+	let { kE: r, kK: i, kKE: a, Xn: o, Yn: s, Zn: c } = Mt, l = (e + 16) / 116, u = .002 * t + l, d = l - .005 * n, f = u * u * u, p = d * d * d, m = f > r ? f : (116 * u - 16) / i, h = e > a ? ((e + 16) / 116) ** 3 : e / i, g = p > r ? p : (116 * d - 16) / i;
 	return [
 		m * o,
 		h * s,
 		g * c
 	];
-}, Nt = (e) => {
+}, Rt = (e) => {
 	let t = Math.sign(e);
 	return e = Math.abs(e), (e <= .0031308 ? e * 12.92 : 1.055 * e ** (1 / 2.4) - .055) * t;
-}, Pt = (e, t, n) => {
-	let { MtxAdaptMa: r, MtxAdaptMaI: i, MtxXYZ2RGB: a, RefWhiteRGB: o, Xn: s, Yn: c, Zn: l } = Dt, u = s * r.m00 + c * r.m10 + l * r.m20, d = s * r.m01 + c * r.m11 + l * r.m21, f = s * r.m02 + c * r.m12 + l * r.m22, p = o.X * r.m00 + o.Y * r.m10 + o.Z * r.m20, m = o.X * r.m01 + o.Y * r.m11 + o.Z * r.m21, h = o.X * r.m02 + o.Y * r.m12 + o.Z * r.m22, g = (e * r.m00 + t * r.m10 + n * r.m20) * (p / u), _ = (e * r.m01 + t * r.m11 + n * r.m21) * (m / d), v = (e * r.m02 + t * r.m12 + n * r.m22) * (h / f), y = g * i.m00 + _ * i.m10 + v * i.m20, b = g * i.m01 + _ * i.m11 + v * i.m21, x = g * i.m02 + _ * i.m12 + v * i.m22, S = Nt(y * a.m00 + b * a.m10 + x * a.m20), C = Nt(y * a.m01 + b * a.m11 + x * a.m21), w = Nt(y * a.m02 + b * a.m12 + x * a.m22);
+}, zt = (e, t, n) => {
+	let { MtxAdaptMa: r, MtxAdaptMaI: i, MtxXYZ2RGB: a, RefWhiteRGB: o, Xn: s, Yn: c, Zn: l } = Mt, u = s * r.m00 + c * r.m10 + l * r.m20, d = s * r.m01 + c * r.m11 + l * r.m21, f = s * r.m02 + c * r.m12 + l * r.m22, p = o.X * r.m00 + o.Y * r.m10 + o.Z * r.m20, m = o.X * r.m01 + o.Y * r.m11 + o.Z * r.m21, h = o.X * r.m02 + o.Y * r.m12 + o.Z * r.m22, g = (e * r.m00 + t * r.m10 + n * r.m20) * (p / u), _ = (e * r.m01 + t * r.m11 + n * r.m21) * (m / d), v = (e * r.m02 + t * r.m12 + n * r.m22) * (h / f), y = g * i.m00 + _ * i.m10 + v * i.m20, b = g * i.m01 + _ * i.m11 + v * i.m21, x = g * i.m02 + _ * i.m12 + v * i.m22, S = Rt(y * a.m00 + b * a.m10 + x * a.m20), C = Rt(y * a.m01 + b * a.m11 + x * a.m21), w = Rt(y * a.m02 + b * a.m12 + x * a.m22);
 	return [
 		S * 255,
 		C * 255,
 		w * 255
 	];
-}, Ft = (...e) => {
-	let [t, n, r, ...i] = W(e, "rgb"), [a, o, s] = Rt(t, n, r), [c, l, u] = It(a, o, s);
+}, Bt = (...e) => {
+	let [t, n, r, ...i] = W(e, "rgb"), [a, o, s] = Ut(t, n, r), [c, l, u] = Vt(a, o, s);
 	return [
 		c,
 		l,
@@ -2863,21 +3033,21 @@ var jt = (...e) => {
 		...i.length > 0 && i[0] < 1 ? [i[0]] : []
 	];
 };
-function It(e, t, n) {
-	let { Xn: r, Yn: i, Zn: a, kE: o, kK: s } = Dt, c = e / r, l = t / i, u = n / a, d = c > o ? c ** (1 / 3) : (s * c + 16) / 116, f = l > o ? l ** (1 / 3) : (s * l + 16) / 116, p = u > o ? u ** (1 / 3) : (s * u + 16) / 116;
+function Vt(e, t, n) {
+	let { Xn: r, Yn: i, Zn: a, kE: o, kK: s } = Mt, c = e / r, l = t / i, u = n / a, d = c > o ? c ** (1 / 3) : (s * c + 16) / 116, f = l > o ? l ** (1 / 3) : (s * l + 16) / 116, p = u > o ? u ** (1 / 3) : (s * u + 16) / 116;
 	return [
 		116 * f - 16,
 		500 * (d - f),
 		200 * (f - p)
 	];
 }
-function Lt(e) {
+function Ht(e) {
 	let t = Math.sign(e);
 	return e = Math.abs(e), (e <= .04045 ? e / 12.92 : ((e + .055) / 1.055) ** 2.4) * t;
 }
-var Rt = (e, t, n) => {
-	e = Lt(e / 255), t = Lt(t / 255), n = Lt(n / 255);
-	let { MtxRGB2XYZ: r, MtxAdaptMa: i, MtxAdaptMaI: a, Xn: o, Yn: s, Zn: c, As: l, Bs: u, Cs: d } = Dt, f = e * r.m00 + t * r.m10 + n * r.m20, p = e * r.m01 + t * r.m11 + n * r.m21, m = e * r.m02 + t * r.m12 + n * r.m22, h = o * i.m00 + s * i.m10 + c * i.m20, g = o * i.m01 + s * i.m11 + c * i.m21, _ = o * i.m02 + s * i.m12 + c * i.m22, v = f * i.m00 + p * i.m10 + m * i.m20, y = f * i.m01 + p * i.m11 + m * i.m21, b = f * i.m02 + p * i.m12 + m * i.m22;
+var Ut = (e, t, n) => {
+	e = Ht(e / 255), t = Ht(t / 255), n = Ht(n / 255);
+	let { MtxRGB2XYZ: r, MtxAdaptMa: i, MtxAdaptMaI: a, Xn: o, Yn: s, Zn: c, As: l, Bs: u, Cs: d } = Mt, f = e * r.m00 + t * r.m10 + n * r.m20, p = e * r.m01 + t * r.m11 + n * r.m21, m = e * r.m02 + t * r.m12 + n * r.m22, h = o * i.m00 + s * i.m10 + c * i.m20, g = o * i.m01 + s * i.m11 + c * i.m21, _ = o * i.m02 + s * i.m12 + c * i.m22, v = f * i.m00 + p * i.m10 + m * i.m20, y = f * i.m01 + p * i.m11 + m * i.m21, b = f * i.m02 + p * i.m12 + m * i.m22;
 	return v *= h / l, y *= g / u, b *= _ / d, f = v * a.m00 + y * a.m10 + b * a.m20, p = v * a.m01 + y * a.m11 + b * a.m21, m = v * a.m02 + y * a.m12 + b * a.m22, [
 		f,
 		p,
@@ -2887,19 +3057,19 @@ var Rt = (e, t, n) => {
 //#endregion
 //#region node_modules/chroma-js/src/ops/get.js
 K.prototype.lab = function() {
-	return Ft(this._rgb);
+	return Bt(this._rgb);
 }, Object.assign(q, {
 	lab: (...e) => new K(...e, "lab"),
-	getLabWhitePoint: At,
-	setLabWhitePoint: kt
-}), G.format.lab = jt, G.autodetect.push({
+	getLabWhitePoint: Ft,
+	setLabWhitePoint: Pt
+}), G.format.lab = It, G.autodetect.push({
 	p: 2,
 	test: (...e) => {
 		if (e = W(e, "lab"), U(e) === "array" && e.length === 3) return "lab";
 	}
 }), K.prototype.darken = function(e = 1) {
 	let t = this, n = t.lab();
-	return n[0] -= Dt.Kn * e, new K(n, "lab").alpha(t.alpha(), !0);
+	return n[0] -= Mt.Kn * e, new K(n, "lab").alpha(t.alpha(), !0);
 }, K.prototype.brighten = function(e = 1) {
 	return this.darken(-e);
 }, K.prototype.darker = K.prototype.darken, K.prototype.brighter = K.prototype.brighten, K.prototype.get = function(e) {
@@ -2913,7 +3083,7 @@ K.prototype.lab = function() {
 };
 //#endregion
 //#region node_modules/chroma-js/src/ops/luminance.js
-var { pow: zt } = Math, Bt = 1e-7, Vt = 20;
+var { pow: Wt } = Math, Gt = 1e-7, Kt = 20;
 K.prototype.luminance = function(e, t = "rgb") {
 	if (e !== void 0 && U(e) === "number") {
 		if (e === 0) return new K([
@@ -2928,9 +3098,9 @@ K.prototype.luminance = function(e, t = "rgb") {
 			255,
 			this._rgb[3]
 		], "rgb");
-		let n = this.luminance(), r = Vt, i = (n, a) => {
+		let n = this.luminance(), r = Kt, i = (n, a) => {
 			let o = n.interpolate(a, .5, t), s = o.luminance();
-			return Math.abs(e - s) < Bt || !r-- ? o : s > e ? i(n, o) : i(o, a);
+			return Math.abs(e - s) < Gt || !r-- ? o : s > e ? i(n, o) : i(o, a);
 		};
 		return new K([...(n > e ? i(new K([
 			0,
@@ -2942,17 +3112,17 @@ K.prototype.luminance = function(e, t = "rgb") {
 			255
 		]))).rgb(), this._rgb[3]]);
 	}
-	return Ht(...this._rgb.slice(0, 3));
+	return qt(...this._rgb.slice(0, 3));
 };
-var Ht = (e, t, n) => (e = Ut(e), t = Ut(t), n = Ut(n), .2126 * e + .7152 * t + .0722 * n), Ut = (e) => (e /= 255, e <= .03928 ? e / 12.92 : zt((e + .055) / 1.055, 2.4)), Wt = {}, Gt = (e, t, n = .5, ...r) => {
+var qt = (e, t, n) => (e = Jt(e), t = Jt(t), n = Jt(n), .2126 * e + .7152 * t + .0722 * n), Jt = (e) => (e /= 255, e <= .03928 ? e / 12.92 : Wt((e + .055) / 1.055, 2.4)), Yt = {}, Xt = (e, t, n = .5, ...r) => {
 	let i = r[0] || "lrgb";
-	if (!Wt[i] && !r.length && (i = Object.keys(Wt)[0]), !Wt[i]) throw Error(`interpolation mode ${i} is not defined`);
-	return U(e) !== "object" && (e = new K(e)), U(t) !== "object" && (t = new K(t)), Wt[i](e, t, n).alpha(e.alpha() + n * (t.alpha() - e.alpha()));
+	if (!Yt[i] && !r.length && (i = Object.keys(Yt)[0]), !Yt[i]) throw Error(`interpolation mode ${i} is not defined`);
+	return U(e) !== "object" && (e = new K(e)), U(t) !== "object" && (t = new K(t)), Yt[i](e, t, n).alpha(e.alpha() + n * (t.alpha() - e.alpha()));
 };
 //#endregion
 //#region node_modules/chroma-js/src/ops/premultiply.js
 K.prototype.mix = K.prototype.interpolate = function(e, t = .5, ...n) {
-	return Gt(this, e, t, ...n);
+	return Xt(this, e, t, ...n);
 }, K.prototype.premultiply = function(e = !1) {
 	let t = this._rgb, n = t[3];
 	return e ? (this._rgb = [
@@ -2969,31 +3139,31 @@ K.prototype.mix = K.prototype.interpolate = function(e, t = .5, ...n) {
 };
 //#endregion
 //#region node_modules/chroma-js/src/io/lch/lch2lab.js
-var { sin: Kt, cos: qt } = Math, Jt = (...e) => {
+var { sin: Zt, cos: Qt } = Math, $t = (...e) => {
 	let [t, n, r] = W(e, "lch");
-	return isNaN(r) && (r = 0), r *= _t, [
+	return isNaN(r) && (r = 0), r *= St, [
 		t,
-		qt(r) * n,
-		Kt(r) * n
+		Qt(r) * n,
+		Zt(r) * n
 	];
-}, Yt = (...e) => {
+}, en = (...e) => {
 	e = W(e, "lch");
-	let [t, n, r] = e, [i, a, o] = Jt(t, n, r), [s, c, l] = jt(i, a, o);
+	let [t, n, r] = e, [i, a, o] = $t(t, n, r), [s, c, l] = It(i, a, o);
 	return [
 		s,
 		c,
 		l,
 		e.length > 3 ? e[3] : 1
 	];
-}, Xt = (...e) => Yt(...yt(W(e, "hcl"))), { sqrt: Zt, atan2: Qt, round: $t } = Math, en = (...e) => {
-	let [t, n, r] = W(e, "lab"), i = Zt(n * n + r * r), a = (Qt(r, n) * vt + 360) % 360;
-	return $t(i * 1e4) === 0 && (a = NaN), [
+}, tn = (...e) => en(...wt(W(e, "hcl"))), { sqrt: nn, atan2: rn, round: an } = Math, on = (...e) => {
+	let [t, n, r] = W(e, "lab"), i = nn(n * n + r * r), a = (rn(r, n) * Ct + 360) % 360;
+	return an(i * 1e4) === 0 && (a = NaN), [
 		t,
 		i,
 		a
 	];
-}, tn = (...e) => {
-	let [t, n, r, ...i] = W(e, "rgb"), [a, o, s] = Ft(t, n, r), [c, l, u] = en(a, o, s);
+}, sn = (...e) => {
+	let [t, n, r, ...i] = W(e, "rgb"), [a, o, s] = Bt(t, n, r), [c, l, u] = on(a, o, s);
 	return [
 		c,
 		l,
@@ -3002,20 +3172,20 @@ var { sin: Kt, cos: qt } = Math, Jt = (...e) => {
 	];
 };
 K.prototype.lch = function() {
-	return tn(this._rgb);
+	return sn(this._rgb);
 }, K.prototype.hcl = function() {
-	return yt(tn(this._rgb));
+	return wt(sn(this._rgb));
 }, Object.assign(q, {
 	lch: (...e) => new K(...e, "lch"),
 	hcl: (...e) => new K(...e, "hcl")
-}), G.format.lch = Yt, G.format.hcl = Xt, ["lch", "hcl"].forEach((e) => G.autodetect.push({
+}), G.format.lch = en, G.format.hcl = tn, ["lch", "hcl"].forEach((e) => G.autodetect.push({
 	p: 2,
 	test: (...t) => {
 		if (t = W(t, e), U(t) === "array" && t.length === 3) return e;
 	}
 })), K.prototype.saturate = function(e = 1) {
 	let t = this, n = t.lch();
-	return n[1] += Dt.Kn * e, n[1] < 0 && (n[1] = 0), new K(n, "lch").alpha(t.alpha(), !0);
+	return n[1] += Mt.Kn * e, n[1] < 0 && (n[1] = 0), new K(n, "lch").alpha(t.alpha(), !0);
 }, K.prototype.desaturate = function(e = 1) {
 	return this.saturate(-e);
 }, K.prototype.set = function(e, t, n = !1) {
@@ -3047,26 +3217,26 @@ K.prototype.lch = function() {
 	}
 	return a;
 }, K.prototype.tint = function(e = .5, ...t) {
-	return Gt(this, "white", e, ...t);
+	return Xt(this, "white", e, ...t);
 }, K.prototype.shade = function(e = .5, ...t) {
-	return Gt(this, "black", e, ...t);
-}, Wt.rgb = (e, t, n) => {
+	return Xt(this, "black", e, ...t);
+}, Yt.rgb = (e, t, n) => {
 	let r = e._rgb, i = t._rgb;
 	return new K(r[0] + n * (i[0] - r[0]), r[1] + n * (i[1] - r[1]), r[2] + n * (i[2] - r[2]), "rgb");
 };
 //#endregion
 //#region node_modules/chroma-js/src/interpolator/lrgb.js
-var { sqrt: nn, pow: rn } = Math;
-Wt.lrgb = (e, t, n) => {
+var { sqrt: cn, pow: ln } = Math;
+Yt.lrgb = (e, t, n) => {
 	let [r, i, a] = e._rgb, [o, s, c] = t._rgb;
-	return new K(nn(rn(r, 2) * (1 - n) + rn(o, 2) * n), nn(rn(i, 2) * (1 - n) + rn(s, 2) * n), nn(rn(a, 2) * (1 - n) + rn(c, 2) * n), "rgb");
-}, Wt.lab = (e, t, n) => {
+	return new K(cn(ln(r, 2) * (1 - n) + ln(o, 2) * n), cn(ln(i, 2) * (1 - n) + ln(s, 2) * n), cn(ln(a, 2) * (1 - n) + ln(c, 2) * n), "rgb");
+}, Yt.lab = (e, t, n) => {
 	let r = e.lab(), i = t.lab();
 	return new K(r[0] + n * (i[0] - r[0]), r[1] + n * (i[1] - r[1]), r[2] + n * (i[2] - r[2]), "lab");
 };
 //#endregion
 //#region node_modules/chroma-js/src/interpolator/_hsx.js
-var an = (e, t, n, r) => {
+var un = (e, t, n, r) => {
 	let i, a;
 	r === "hsl" ? (i = e.hsl(), a = t.hsl()) : r === "hsv" ? (i = e.hsv(), a = t.hsv()) : r === "hcg" ? (i = e.hcg(), a = t.hcg()) : r === "hsi" ? (i = e.hsi(), a = t.hsi()) : r === "lch" || r === "hcl" ? (r = "hcl", i = e.hcl(), a = t.hcl()) : r === "oklch" && (i = e.oklch().reverse(), a = t.oklch().reverse());
 	let o, s, c, l, u, d;
@@ -3081,11 +3251,11 @@ var an = (e, t, n, r) => {
 		f,
 		m
 	], r);
-}, on = (e, t, n) => an(e, t, n, "lch");
-Wt.lch = on, Wt.hcl = on;
+}, dn = (e, t, n) => un(e, t, n, "lch");
+Yt.lch = dn, Yt.hcl = dn;
 //#endregion
 //#region node_modules/chroma-js/src/io/num/num2rgb.js
-var sn = (e) => {
+var fn = (e) => {
 	if (U(e) == "number" && e >= 0 && e <= 16777215) return [
 		e >> 16,
 		e >> 8 & 255,
@@ -3093,24 +3263,24 @@ var sn = (e) => {
 		1
 	];
 	throw Error("unknown num color: " + e);
-}, cn = (...e) => {
+}, pn = (...e) => {
 	let [t, n, r] = W(e, "rgb");
 	return (t << 16) + (n << 8) + r;
 };
 K.prototype.num = function() {
-	return cn(this._rgb);
-}, Object.assign(q, { num: (...e) => new K(...e, "num") }), G.format.num = sn, G.autodetect.push({
+	return pn(this._rgb);
+}, Object.assign(q, { num: (...e) => new K(...e, "num") }), G.format.num = fn, G.autodetect.push({
 	p: 5,
 	test: (...e) => {
 		if (e.length === 1 && U(e[0]) === "number" && e[0] >= 0 && e[0] <= 16777215) return "num";
 	}
-}), Wt.num = (e, t, n) => {
+}), Yt.num = (e, t, n) => {
 	let r = e.num();
 	return new K(r + n * (t.num() - r), "num");
 };
 //#endregion
 //#region node_modules/chroma-js/src/io/hcg/hcg2rgb.js
-var { floor: ln } = Math, un = (...e) => {
+var { floor: mn } = Math, hn = (...e) => {
 	e = W(e, "hcg");
 	let [t, n, r] = e, i, a, o;
 	r *= 255;
@@ -3118,7 +3288,7 @@ var { floor: ln } = Math, un = (...e) => {
 	if (n === 0) i = a = o = r;
 	else {
 		t === 360 && (t = 0), t > 360 && (t -= 360), t < 0 && (t += 360), t /= 60;
-		let e = ln(t), c = t - e, l = r * (1 - n), u = l + s * (1 - c), d = l + s * c, f = l + s;
+		let e = mn(t), c = t - e, l = r * (1 - n), u = l + s * (1 - c), d = l + s * c, f = l + s;
 		switch (e) {
 			case 0:
 				[i, a, o] = [
@@ -3168,8 +3338,8 @@ var { floor: ln } = Math, un = (...e) => {
 		o,
 		e.length > 3 ? e[3] : 1
 	];
-}, dn = (...e) => {
-	let [t, n, r] = W(e, "rgb"), i = dt(t, n, r), a = ft(t, n, r), o = a - i, s = o * 100 / 255, c = i / (255 - o) * 100, l;
+}, gn = (...e) => {
+	let [t, n, r] = W(e, "rgb"), i = gt(t, n, r), a = _t(t, n, r), o = a - i, s = o * 100 / 255, c = i / (255 - o) * 100, l;
 	return o === 0 ? l = NaN : (t === a && (l = (n - r) / o), n === a && (l = 2 + (r - t) / o), r === a && (l = 4 + (t - n) / o), l *= 60, l < 0 && (l += 360)), [
 		l,
 		s,
@@ -3177,45 +3347,45 @@ var { floor: ln } = Math, un = (...e) => {
 	];
 };
 K.prototype.hcg = function() {
-	return dn(this._rgb);
-}, q.hcg = (...e) => new K(...e, "hcg"), G.format.hcg = un, G.autodetect.push({
+	return gn(this._rgb);
+}, q.hcg = (...e) => new K(...e, "hcg"), G.format.hcg = hn, G.autodetect.push({
 	p: 1,
 	test: (...e) => {
 		if (e = W(e, "hcg"), U(e) === "array" && e.length === 3) return "hcg";
 	}
-}), Wt.hcg = (e, t, n) => an(e, t, n, "hcg");
+}), Yt.hcg = (e, t, n) => un(e, t, n, "hcg");
 //#endregion
 //#region node_modules/chroma-js/src/io/hsi/hsi2rgb.js
-var { cos: fn } = Math, pn = (...e) => {
+var { cos: _n } = Math, vn = (...e) => {
 	e = W(e, "hsi");
 	let [t, n, r] = e, i, a, o;
-	return isNaN(t) && (t = 0), isNaN(n) && (n = 0), t > 360 && (t -= 360), t < 0 && (t += 360), t /= 360, t < 1 / 3 ? (o = (1 - n) / 3, i = (1 + n * fn(ht * t) / fn(gt - ht * t)) / 3, a = 1 - (o + i)) : t < 2 / 3 ? (t -= 1 / 3, i = (1 - n) / 3, a = (1 + n * fn(ht * t) / fn(gt - ht * t)) / 3, o = 1 - (i + a)) : (t -= 2 / 3, a = (1 - n) / 3, o = (1 + n * fn(ht * t) / fn(gt - ht * t)) / 3, i = 1 - (a + o)), i = ot(r * i * 3), a = ot(r * a * 3), o = ot(r * o * 3), [
+	return isNaN(t) && (t = 0), isNaN(n) && (n = 0), t > 360 && (t -= 360), t < 0 && (t += 360), t /= 360, t < 1 / 3 ? (o = (1 - n) / 3, i = (1 + n * _n(bt * t) / _n(xt - bt * t)) / 3, a = 1 - (o + i)) : t < 2 / 3 ? (t -= 1 / 3, i = (1 - n) / 3, a = (1 + n * _n(bt * t) / _n(xt - bt * t)) / 3, o = 1 - (i + a)) : (t -= 2 / 3, a = (1 - n) / 3, o = (1 + n * _n(bt * t) / _n(xt - bt * t)) / 3, i = 1 - (a + o)), i = dt(r * i * 3), a = dt(r * a * 3), o = dt(r * o * 3), [
 		i * 255,
 		a * 255,
 		o * 255,
 		e.length > 3 ? e[3] : 1
 	];
-}, { min: mn, sqrt: hn, acos: gn } = Math, _n = (...e) => {
+}, { min: yn, sqrt: bn, acos: xn } = Math, Sn = (...e) => {
 	let [t, n, r] = W(e, "rgb");
 	t /= 255, n /= 255, r /= 255;
-	let i, a = mn(t, n, r), o = (t + n + r) / 3, s = o > 0 ? 1 - a / o : 0;
-	return s === 0 ? i = NaN : (i = (t - n + (t - r)) / 2, i /= hn((t - n) * (t - n) + (t - r) * (n - r)), i = gn(i), r > n && (i = ht - i), i /= ht), [
+	let i, a = yn(t, n, r), o = (t + n + r) / 3, s = o > 0 ? 1 - a / o : 0;
+	return s === 0 ? i = NaN : (i = (t - n + (t - r)) / 2, i /= bn((t - n) * (t - n) + (t - r) * (n - r)), i = xn(i), r > n && (i = bt - i), i /= bt), [
 		i * 360,
 		s,
 		o
 	];
 };
 K.prototype.hsi = function() {
-	return _n(this._rgb);
-}, q.hsi = (...e) => new K(...e, "hsi"), G.format.hsi = pn, G.autodetect.push({
+	return Sn(this._rgb);
+}, q.hsi = (...e) => new K(...e, "hsi"), G.format.hsi = vn, G.autodetect.push({
 	p: 2,
 	test: (...e) => {
 		if (e = W(e, "hsi"), U(e) === "array" && e.length === 3) return "hsi";
 	}
-}), Wt.hsi = (e, t, n) => an(e, t, n, "hsi");
+}), Yt.hsi = (e, t, n) => un(e, t, n, "hsi");
 //#endregion
 //#region node_modules/chroma-js/src/io/hsl/hsl2rgb.js
-var vn = (...e) => {
+var Cn = (...e) => {
 	e = W(e, "hsl");
 	let [t, n, r] = e, i, a, o;
 	if (n === 0) i = a = o = r * 255;
@@ -3248,11 +3418,11 @@ var vn = (...e) => {
 		o,
 		1
 	];
-}, yn = (...e) => {
+}, wn = (...e) => {
 	e = W(e, "rgba");
 	let [t, n, r] = e;
 	t /= 255, n /= 255, r /= 255;
-	let i = dt(t, n, r), a = ft(t, n, r), o = (a + i) / 2, s, c;
+	let i = gt(t, n, r), a = _t(t, n, r), o = (a + i) / 2, s, c;
 	return a === i ? (s = 0, c = NaN) : s = o < .5 ? (a - i) / (a + i) : (a - i) / (2 - a - i), t == a ? c = (n - r) / (a - i) : n == a ? c = 2 + (r - t) / (a - i) : r == a && (c = 4 + (t - n) / (a - i)), c *= 60, c < 0 && (c += 360), e.length > 3 && e[3] !== void 0 ? [
 		c,
 		s,
@@ -3265,22 +3435,22 @@ var vn = (...e) => {
 	];
 };
 K.prototype.hsl = function() {
-	return yn(this._rgb);
-}, q.hsl = (...e) => new K(...e, "hsl"), G.format.hsl = vn, G.autodetect.push({
+	return wn(this._rgb);
+}, q.hsl = (...e) => new K(...e, "hsl"), G.format.hsl = Cn, G.autodetect.push({
 	p: 2,
 	test: (...e) => {
 		if (e = W(e, "hsl"), U(e) === "array" && e.length === 3) return "hsl";
 	}
-}), Wt.hsl = (e, t, n) => an(e, t, n, "hsl");
+}), Yt.hsl = (e, t, n) => un(e, t, n, "hsl");
 //#endregion
 //#region node_modules/chroma-js/src/io/hsv/hsv2rgb.js
-var { floor: bn } = Math, xn = (...e) => {
+var { floor: Tn } = Math, En = (...e) => {
 	e = W(e, "hsv");
 	let [t, n, r] = e, i, a, o;
 	if (r *= 255, n === 0) i = a = o = r;
 	else {
 		t === 360 && (t = 0), t > 360 && (t -= 360), t < 0 && (t += 360), t /= 60;
-		let e = bn(t), s = t - e, c = r * (1 - n), l = r * (1 - n * s), u = r * (1 - n * (1 - s));
+		let e = Tn(t), s = t - e, c = r * (1 - n), l = r * (1 - n * s), u = r * (1 - n * (1 - s));
 		switch (e) {
 			case 0:
 				[i, a, o] = [
@@ -3330,9 +3500,9 @@ var { floor: bn } = Math, xn = (...e) => {
 		o,
 		e.length > 3 ? e[3] : 1
 	];
-}, { min: Sn, max: Cn } = Math, wn = (...e) => {
+}, { min: Dn, max: On } = Math, kn = (...e) => {
 	e = W(e, "rgb");
-	let [t, n, r] = e, i = Sn(t, n, r), a = Cn(t, n, r), o = a - i, s, c, l;
+	let [t, n, r] = e, i = Dn(t, n, r), a = On(t, n, r), o = a - i, s, c, l;
 	return l = a / 255, a === 0 ? (s = NaN, c = 0) : (c = o / a, t === a && (s = (n - r) / o), n === a && (s = 2 + (r - t) / o), r === a && (s = 4 + (t - n) / o), s *= 60, s < 0 && (s += 360)), [
 		s,
 		c,
@@ -3340,16 +3510,16 @@ var { floor: bn } = Math, xn = (...e) => {
 	];
 };
 K.prototype.hsv = function() {
-	return wn(this._rgb);
-}, q.hsv = (...e) => new K(...e, "hsv"), G.format.hsv = xn, G.autodetect.push({
+	return kn(this._rgb);
+}, q.hsv = (...e) => new K(...e, "hsv"), G.format.hsv = En, G.autodetect.push({
 	p: 2,
 	test: (...e) => {
 		if (e = W(e, "hsv"), U(e) === "array" && e.length === 3) return "hsv";
 	}
-}), Wt.hsv = (e, t, n) => an(e, t, n, "hsv");
+}), Yt.hsv = (e, t, n) => un(e, t, n, "hsv");
 //#endregion
 //#region node_modules/chroma-js/src/utils/multiply-matrices.js
-function Tn(e, t) {
+function An(e, t) {
 	let n = e.length;
 	Array.isArray(e[0]) || (e = [e]), Array.isArray(t[0]) || (t = t.map((e) => [e]));
 	let r = t[0].length, i = t[0].map((e, n) => t.map((e) => e[n])), a = e.map((e) => i.map((t) => Array.isArray(e) ? e.reduce((e, n, r) => e + n * (t[r] || 0), 0) : t.reduce((t, n) => t + n * e, 0)));
@@ -3357,13 +3527,13 @@ function Tn(e, t) {
 }
 //#endregion
 //#region node_modules/chroma-js/src/io/oklab/oklab2rgb.js
-var En = (...e) => {
+var jn = (...e) => {
 	e = W(e, "lab");
-	let [t, n, r, ...i] = e, [a, o, s] = Dn([
+	let [t, n, r, ...i] = e, [a, o, s] = Mn([
 		t,
 		n,
 		r
-	]), [c, l, u] = Pt(a, o, s);
+	]), [c, l, u] = zt(a, o, s);
 	return [
 		c,
 		l,
@@ -3371,8 +3541,8 @@ var En = (...e) => {
 		...i.length > 0 && i[0] < 1 ? [i[0]] : []
 	];
 };
-function Dn(e) {
-	return Tn([
+function Mn(e) {
+	return An([
 		[
 			1.2268798758459243,
 			-.5578149944602171,
@@ -3388,7 +3558,7 @@ function Dn(e) {
 			-.4214933324022432,
 			1.5869240198367816
 		]
-	], Tn([
+	], An([
 		[
 			1,
 			.3963377773761749,
@@ -3408,12 +3578,12 @@ function Dn(e) {
 }
 //#endregion
 //#region node_modules/chroma-js/src/io/oklab/rgb2oklab.js
-var On = (...e) => {
+var Nn = (...e) => {
 	let [t, n, r, ...i] = W(e, "rgb");
-	return [...kn(Rt(t, n, r)), ...i.length > 0 && i[0] < 1 ? [i[0]] : []];
+	return [...Pn(Ut(t, n, r)), ...i.length > 0 && i[0] < 1 ? [i[0]] : []];
 };
-function kn(e) {
-	return Tn([
+function Pn(e) {
+	return An([
 		[
 			.210454268309314,
 			.7936177747023054,
@@ -3429,7 +3599,7 @@ function kn(e) {
 			.7827717124575296,
 			-.8086757549230774
 		]
-	], Tn([
+	], An([
 		[
 			.819022437996703,
 			.3619062600528904,
@@ -3448,19 +3618,19 @@ function kn(e) {
 	], e).map((e) => Math.cbrt(e)));
 }
 K.prototype.oklab = function() {
-	return On(this._rgb);
-}, Object.assign(q, { oklab: (...e) => new K(...e, "oklab") }), G.format.oklab = En, G.autodetect.push({
+	return Nn(this._rgb);
+}, Object.assign(q, { oklab: (...e) => new K(...e, "oklab") }), G.format.oklab = jn, G.autodetect.push({
 	p: 2,
 	test: (...e) => {
 		if (e = W(e, "oklab"), U(e) === "array" && e.length === 3) return "oklab";
 	}
-}), Wt.oklab = (e, t, n) => {
+}), Yt.oklab = (e, t, n) => {
 	let r = e.oklab(), i = t.oklab();
 	return new K(r[0] + n * (i[0] - r[0]), r[1] + n * (i[1] - r[1]), r[2] + n * (i[2] - r[2]), "oklab");
-}, Wt.oklch = (e, t, n) => an(e, t, n, "oklch");
+}, Yt.oklch = (e, t, n) => un(e, t, n, "oklch");
 //#endregion
 //#region node_modules/chroma-js/src/generator/average.js
-var { pow: An, sqrt: jn, PI: Mn, cos: Nn, sin: Pn, atan2: Fn } = Math, In = (e, t = "lrgb", n = null) => {
+var { pow: Fn, sqrt: In, PI: Ln, cos: Rn, sin: zn, atan2: Bn } = Math, Vn = (e, t = "lrgb", n = null) => {
 	let r = e.length;
 	n ||= Array.from(Array(r)).map(() => 1);
 	let i = r / n.reduce(function(e, t) {
@@ -3468,11 +3638,11 @@ var { pow: An, sqrt: jn, PI: Mn, cos: Nn, sin: Pn, atan2: Fn } = Math, In = (e, 
 	});
 	if (n.forEach((e, t) => {
 		n[t] *= i;
-	}), e = e.map((e) => new K(e)), t === "lrgb") return Ln(e, n);
+	}), e = e.map((e) => new K(e)), t === "lrgb") return Hn(e, n);
 	let a = e.shift(), o = a.get(t), s = [], c = 0, l = 0;
 	for (let e = 0; e < o.length; e++) if (o[e] = (o[e] || 0) * n[0], s.push(isNaN(o[e]) ? 0 : n[0]), t.charAt(e) === "h" && !isNaN(o[e])) {
-		let t = o[e] / 180 * Mn;
-		c += Nn(t) * n[0], l += Pn(t) * n[0];
+		let t = o[e] / 180 * Ln;
+		c += Rn(t) * n[0], l += zn(t) * n[0];
 	}
 	let u = a.alpha() * n[0];
 	e.forEach((e, r) => {
@@ -3480,19 +3650,19 @@ var { pow: An, sqrt: jn, PI: Mn, cos: Nn, sin: Pn, atan2: Fn } = Math, In = (e, 
 		u += e.alpha() * n[r + 1];
 		for (let e = 0; e < o.length; e++) if (!isNaN(i[e])) {
 			if (s[e] += n[r + 1], t.charAt(e) === "h") {
-				let t = i[e] / 180 * Mn;
-				c += Nn(t) * n[r + 1], l += Pn(t) * n[r + 1];
+				let t = i[e] / 180 * Ln;
+				c += Rn(t) * n[r + 1], l += zn(t) * n[r + 1];
 			} else o[e] += i[e] * n[r + 1];
 		}
 	});
 	for (let e = 0; e < o.length; e++) if (t.charAt(e) === "h") {
-		let t = Fn(l / s[e], c / s[e]) / Mn * 180;
+		let t = Bn(l / s[e], c / s[e]) / Ln * 180;
 		for (; t < 0;) t += 360;
 		for (; t >= 360;) t -= 360;
 		o[e] = t;
 	} else o[e] = o[e] / s[e];
 	return u /= r, new K(o, t).alpha(u > .99999 ? 1 : u, !0);
-}, Ln = (e, t) => {
+}, Hn = (e, t) => {
 	let n = e.length, r = [
 		0,
 		0,
@@ -3501,11 +3671,11 @@ var { pow: An, sqrt: jn, PI: Mn, cos: Nn, sin: Pn, atan2: Fn } = Math, In = (e, 
 	];
 	for (let i = 0; i < e.length; i++) {
 		let a = e[i], o = t[i] / n, s = a._rgb;
-		r[0] += An(s[0], 2) * o, r[1] += An(s[1], 2) * o, r[2] += An(s[2], 2) * o, r[3] += s[3] * o;
+		r[0] += Fn(s[0], 2) * o, r[1] += Fn(s[1], 2) * o, r[2] += Fn(s[2], 2) * o, r[3] += s[3] * o;
 	}
-	return r[0] = jn(r[0]), r[1] = jn(r[1]), r[2] = jn(r[2]), r[3] > .9999999 && (r[3] = 1), new K(st(r));
-}, { pow: Rn } = Math;
-function zn(e) {
+	return r[0] = In(r[0]), r[1] = In(r[1]), r[2] = In(r[2]), r[3] > .9999999 && (r[3] = 1), new K(ft(r));
+}, { pow: Un } = Math;
+function Wn(e) {
 	let t = "rgb", n = q("#ccc"), r = 0, i = [0, 1], a = [0, 1], o = [], s = [0, 0], c = !1, l = [], u = !1, d = 0, f = 1, p = !1, m = {}, h = !0, g = 1, _ = function(e) {
 		if (e ||= ["#fff", "#000"], e && U(e) === "string" && q.brewer && q.brewer[e.toLowerCase()] && (e = q.brewer[e.toLowerCase()]), U(e) === "array") {
 			e.length === 1 && (e = [e[0], e[0]]), e = e.slice(0);
@@ -3524,7 +3694,7 @@ function zn(e) {
 	}, y = (e) => e, b = (e) => e, x = function(e, r) {
 		let i, a;
 		if (r ??= !1, isNaN(e) || e === null) return n;
-		a = r ? e : c && c.length > 2 ? v(e) / (c.length - 2) : f === d ? 1 : (e - d) / (f - d), a = b(a), r || (a = y(a)), g !== 1 && (a = Rn(a, g)), a = s[0] + a * (1 - s[0] - s[1]), a = ot(a, 0, 1);
+		a = r ? e : c && c.length > 2 ? v(e) / (c.length - 2) : f === d ? 1 : (e - d) / (f - d), a = b(a), r || (a = y(a)), g !== 1 && (a = Un(a, g)), a = s[0] + a * (1 - s[0] - s[1]), a = dt(a, 0, 1);
 		let u = Math.floor(a * 1e4);
 		if (h && m[u]) i = m[u];
 		else {
@@ -3604,7 +3774,7 @@ function zn(e) {
 		else if (t === 1) r = [C(.5)];
 		else if (t > 1) {
 			let e = i[0], n = i[1] - e;
-			r = Bn(0, t, !1).map((r) => C(e + r / (t - 1) * n));
+			r = Gn(0, t, !1).map((r) => C(e + r / (t - 1) * n));
 		} else {
 			e = [];
 			let t = [];
@@ -3621,14 +3791,14 @@ function zn(e) {
 		return e == null ? n : (n = q(e), C);
 	}, C;
 }
-function Bn(e, t, n) {
+function Gn(e, t, n) {
 	let r = [], i = e < t, a = n ? i ? t + 1 : t - 1 : t;
 	for (let t = e; i ? t < a : t > a; i ? t++ : t--) r.push(t);
 	return r;
 }
 //#endregion
 //#region node_modules/chroma-js/src/generator/bezier.js
-var Vn = function(e) {
+var Kn = function(e) {
 	let t = [1, 1];
 	for (let n = 1; n < e; n++) {
 		let e = [1];
@@ -3636,7 +3806,7 @@ var Vn = function(e) {
 		t = e;
 	}
 	return t;
-}, Hn = function(e) {
+}, qn = function(e) {
 	let t, n, r, i;
 	if (e = e.map((e) => new K(e)), e.length === 2) [n, r] = e.map((e) => e.lab()), t = function(e) {
 		return new K([
@@ -3663,7 +3833,7 @@ var Vn = function(e) {
 		};
 	} else if (e.length >= 5) {
 		let n, r, i;
-		n = e.map((e) => e.lab()), i = e.length - 1, r = Vn(i), t = function(e) {
+		n = e.map((e) => e.lab()), i = e.length - 1, r = Kn(i), t = function(e) {
 			let t = 1 - e;
 			return new K([
 				0,
@@ -3673,14 +3843,14 @@ var Vn = function(e) {
 		};
 	} else throw RangeError("No point in running bezier with only one color.");
 	return t;
-}, Un = (e) => {
-	let t = Hn(e);
-	return t.scale = () => zn(t), t;
-}, { round: Wn } = Math;
+}, Jn = (e) => {
+	let t = qn(e);
+	return t.scale = () => Wn(t), t;
+}, { round: Yn } = Math;
 K.prototype.rgb = function(e = !0) {
-	return e === !1 ? this._rgb.slice(0, 3) : this._rgb.slice(0, 3).map(Wn);
+	return e === !1 ? this._rgb.slice(0, 3) : this._rgb.slice(0, 3).map(Yn);
 }, K.prototype.rgba = function(e = !0) {
-	return this._rgb.slice(0, 4).map((t, n) => n < 3 ? e === !1 ? t : Wn(t) : t);
+	return this._rgb.slice(0, 4).map((t, n) => n < 3 ? e === !1 ? t : Yn(t) : t);
 }, Object.assign(q, { rgb: (...e) => new K(...e, "rgb") }), G.format.rgb = (...e) => {
 	let t = W(e, "rgba");
 	return t[3] === void 0 && (t[3] = 1), t;
@@ -3692,26 +3862,26 @@ K.prototype.rgb = function(e = !0) {
 });
 //#endregion
 //#region node_modules/chroma-js/src/generator/blend.js
-var Gn = (e, t, n) => {
-	if (!Gn[n]) throw Error("unknown blend mode " + n);
-	return Gn[n](e, t);
-}, Kn = (e) => (t, n) => {
+var Xn = (e, t, n) => {
+	if (!Xn[n]) throw Error("unknown blend mode " + n);
+	return Xn[n](e, t);
+}, Zn = (e) => (t, n) => {
 	let r = q(n).rgb(), i = q(t).rgb();
 	return q.rgb(e(r, i));
-}, qn = (e) => (t, n) => {
+}, Qn = (e) => (t, n) => {
 	let r = [];
 	return r[0] = e(t[0], n[0]), r[1] = e(t[1], n[1]), r[2] = e(t[2], n[2]), r;
 };
-Gn.normal = Kn(qn((e) => e)), Gn.multiply = Kn(qn((e, t) => e * t / 255)), Gn.screen = Kn(qn((e, t) => 255 * (1 - (1 - e / 255) * (1 - t / 255)))), Gn.overlay = Kn(qn((e, t) => t < 128 ? 2 * e * t / 255 : 255 * (1 - 2 * (1 - e / 255) * (1 - t / 255)))), Gn.darken = Kn(qn((e, t) => e > t ? t : e)), Gn.lighten = Kn(qn((e, t) => e > t ? e : t)), Gn.dodge = Kn(qn((e, t) => e === 255 ? 255 : (e = t / 255 * 255 / (1 - e / 255), e > 255 ? 255 : e))), Gn.burn = Kn(qn((e, t) => 255 * (1 - (1 - t / 255) / (e / 255))));
+Xn.normal = Zn(Qn((e) => e)), Xn.multiply = Zn(Qn((e, t) => e * t / 255)), Xn.screen = Zn(Qn((e, t) => 255 * (1 - (1 - e / 255) * (1 - t / 255)))), Xn.overlay = Zn(Qn((e, t) => t < 128 ? 2 * e * t / 255 : 255 * (1 - 2 * (1 - e / 255) * (1 - t / 255)))), Xn.darken = Zn(Qn((e, t) => e > t ? t : e)), Xn.lighten = Zn(Qn((e, t) => e > t ? e : t)), Xn.dodge = Zn(Qn((e, t) => e === 255 ? 255 : (e = t / 255 * 255 / (1 - e / 255), e > 255 ? 255 : e))), Xn.burn = Zn(Qn((e, t) => 255 * (1 - (1 - t / 255) / (e / 255))));
 //#endregion
 //#region node_modules/chroma-js/src/generator/cubehelix.js
-var { pow: Jn, sin: Yn, cos: Xn } = Math;
-function Zn(e = 300, t = -1.5, n = 1, r = 1, i = [0, 1]) {
+var { pow: $n, sin: er, cos: tr } = Math;
+function nr(e = 300, t = -1.5, n = 1, r = 1, i = [0, 1]) {
 	let a = 0, o;
 	U(i) === "array" ? o = i[1] - i[0] : (o = 0, i = [i, i]);
 	let s = function(s) {
-		let c = ht * ((e + 120) / 360 + t * s), l = Jn(i[0] + o * s, r), u = (a === 0 ? n : n[0] + s * a) * l * (1 - l) / 2, d = Xn(c), f = Yn(c), p = l + u * (-.14861 * d + 1.78277 * f), m = l + u * (-.29227 * d - .90649 * f), h = l + 1.97294 * d * u;
-		return q(st([
+		let c = bt * ((e + 120) / 360 + t * s), l = $n(i[0] + o * s, r), u = (a === 0 ? n : n[0] + s * a) * l * (1 - l) / 2, d = tr(c), f = er(c), p = l + u * (-.14861 * d + 1.78277 * f), m = l + u * (-.29227 * d - .90649 * f), h = l + 1.97294 * d * u;
+		return q(ft([
 			p * 255,
 			m * 255,
 			h * 255,
@@ -3732,12 +3902,12 @@ function Zn(e = 300, t = -1.5, n = 1, r = 1, i = [0, 1]) {
 }
 //#endregion
 //#region node_modules/chroma-js/src/generator/random.js
-var Qn = "0123456789abcdef", { floor: $n, random: er } = Math, tr = (e = er) => {
+var rr = "0123456789abcdef", { floor: ir, random: ar } = Math, or = (e = ar) => {
 	let t = "#";
-	for (let n = 0; n < 6; n++) t += Qn.charAt($n(e() * 16));
+	for (let n = 0; n < 6; n++) t += rr.charAt(ir(e() * 16));
 	return new K(t, "hex");
-}, { log: nr, pow: rr, floor: ir, abs: ar } = Math;
-function or(e, t = null) {
+}, { log: sr, pow: cr, floor: lr, abs: ur } = Math;
+function dr(e, t = null) {
 	let n = {
 		min: Number.MAX_VALUE,
 		max: Number.MAX_VALUE * -1,
@@ -3747,10 +3917,10 @@ function or(e, t = null) {
 	};
 	return U(e) === "object" && (e = Object.values(e)), e.forEach((e) => {
 		t && U(e) === "object" && (e = e[t]), e != null && !isNaN(e) && (n.values.push(e), n.sum += e, e < n.min && (n.min = e), e > n.max && (n.max = e), n.count += 1);
-	}), n.domain = [n.min, n.max], n.limits = (e, t) => sr(n, e, t), n;
+	}), n.domain = [n.min, n.max], n.limits = (e, t) => fr(n, e, t), n;
 }
-function sr(e, t = "equal", n = 7) {
-	U(e) == "array" && (e = or(e));
+function fr(e, t = "equal", n = 7) {
+	U(e) == "array" && (e = dr(e));
 	let { min: r, max: i } = e, a = e.values.sort((e, t) => e - t);
 	if (n === 1) return [r, i];
 	let o = [];
@@ -3760,14 +3930,14 @@ function sr(e, t = "equal", n = 7) {
 		o.push(i);
 	} else if (t.substr(0, 1) === "l") {
 		if (r <= 0) throw Error("Logarithmic scales are only possible for values > 0");
-		let e = Math.LOG10E * nr(r), t = Math.LOG10E * nr(i);
+		let e = Math.LOG10E * sr(r), t = Math.LOG10E * sr(i);
 		o.push(r);
-		for (let r = 1; r < n; r++) o.push(rr(10, e + r / n * (t - e)));
+		for (let r = 1; r < n; r++) o.push(cr(10, e + r / n * (t - e)));
 		o.push(i);
 	} else if (t.substr(0, 1) === "q") {
 		o.push(r);
 		for (let e = 1; e < n; e++) {
-			let t = (a.length - 1) * e / n, r = ir(t);
+			let t = (a.length - 1) * e / n, r = lr(t);
 			if (r === t) o.push(a[r]);
 			else {
 				let e = t - r;
@@ -3784,7 +3954,7 @@ function sr(e, t = "equal", n = 7) {
 			for (let e = 0; e < t; e++) {
 				let t = a[e], r = Number.MAX_VALUE, i;
 				for (let a = 0; a < n; a++) {
-					let n = ar(d[a] - t);
+					let n = ur(d[a] - t);
 					n < r && (r = n, i = a), c[i]++, s[e] = i;
 				}
 			}
@@ -3814,36 +3984,36 @@ function sr(e, t = "equal", n = 7) {
 }
 //#endregion
 //#region node_modules/chroma-js/src/utils/contrast.js
-var cr = (e, t) => {
+var pr = (e, t) => {
 	e = new K(e), t = new K(t);
 	let n = e.luminance(), r = t.luminance();
 	return n > r ? (n + .05) / (r + .05) : (r + .05) / (n + .05);
-}, lr = .027, ur = 5e-4, dr = .1, fr = 1.14, pr = .022, mr = 1.414, hr = (e, t) => {
-	e = new K(e), t = new K(t), e.alpha() < 1 && (e = Gt(t, e, e.alpha(), "rgb"));
-	let n = gr(...e.rgb()), r = gr(...t.rgb()), i = n >= pr ? n : n + (pr - n) ** +mr, a = r >= pr ? r : r + (pr - r) ** +mr, o = a ** .56 - i ** .57, s = a ** .65 - i ** .62, c = Math.abs(a - i) < ur ? 0 : i < a ? o * fr : s * fr;
-	return (Math.abs(c) < dr ? 0 : c > 0 ? c - lr : c + lr) * 100;
+}, mr = .027, hr = 5e-4, gr = .1, _r = 1.14, vr = .022, yr = 1.414, br = (e, t) => {
+	e = new K(e), t = new K(t), e.alpha() < 1 && (e = Xt(t, e, e.alpha(), "rgb"));
+	let n = xr(...e.rgb()), r = xr(...t.rgb()), i = n >= vr ? n : n + (vr - n) ** +yr, a = r >= vr ? r : r + (vr - r) ** +yr, o = a ** .56 - i ** .57, s = a ** .65 - i ** .62, c = Math.abs(a - i) < hr ? 0 : i < a ? o * _r : s * _r;
+	return (Math.abs(c) < gr ? 0 : c > 0 ? c - mr : c + mr) * 100;
 };
-function gr(e, t, n) {
+function xr(e, t, n) {
 	return .2126729 * (e / 255) ** 2.4 + .7151522 * (t / 255) ** 2.4 + .072175 * (n / 255) ** 2.4;
 }
 //#endregion
 //#region node_modules/chroma-js/src/utils/delta-e.js
-var { sqrt: _r, pow: vr, min: yr, max: br, atan2: xr, abs: Sr, cos: Cr, sin: wr, exp: Tr, PI: Er } = Math;
-function Dr(e, t, n = 1, r = 1, i = 1) {
+var { sqrt: Sr, pow: Cr, min: wr, max: Tr, atan2: Er, abs: Dr, cos: Or, sin: kr, exp: Ar, PI: jr } = Math;
+function Mr(e, t, n = 1, r = 1, i = 1) {
 	var a = function(e) {
-		return 360 * e / (2 * Er);
+		return 360 * e / (2 * jr);
 	}, o = function(e) {
-		return 2 * Er * e / 360;
+		return 2 * jr * e / 360;
 	};
 	e = new K(e), t = new K(t);
-	let [s, c, l] = Array.from(e.lab()), [u, d, f] = Array.from(t.lab()), p = (s + u) / 2, m = (_r(vr(c, 2) + vr(l, 2)) + _r(vr(d, 2) + vr(f, 2))) / 2, h = .5 * (1 - _r(vr(m, 7) / (vr(m, 7) + vr(25, 7)))), g = c * (1 + h), _ = d * (1 + h), v = _r(vr(g, 2) + vr(l, 2)), y = _r(vr(_, 2) + vr(f, 2)), b = (v + y) / 2, x = a(xr(l, g)), S = a(xr(f, _)), C = x >= 0 ? x : x + 360, w = S >= 0 ? S : S + 360, T = Sr(C - w) > 180 ? (C + w + 360) / 2 : (C + w) / 2, E = 1 - .17 * Cr(o(T - 30)) + .24 * Cr(o(2 * T)) + .32 * Cr(o(3 * T + 6)) - .2 * Cr(o(4 * T - 63)), D = w - C;
-	D = Sr(D) <= 180 ? D : w <= C ? D + 360 : D - 360, D = 2 * _r(v * y) * wr(o(D) / 2);
-	let O = u - s, k = y - v, A = 1 + .015 * vr(p - 50, 2) / _r(20 + vr(p - 50, 2)), j = 1 + .045 * b, M = 1 + .015 * b * E, N = 30 * Tr(-vr((T - 275) / 25, 2)), P = -(2 * _r(vr(b, 7) / (vr(b, 7) + vr(25, 7)))) * wr(2 * o(N));
-	return br(0, yr(100, _r(vr(O / (n * A), 2) + vr(k / (r * j), 2) + vr(D / (i * M), 2) + P * (k / (r * j)) * (D / (i * M)))));
+	let [s, c, l] = Array.from(e.lab()), [u, d, f] = Array.from(t.lab()), p = (s + u) / 2, m = (Sr(Cr(c, 2) + Cr(l, 2)) + Sr(Cr(d, 2) + Cr(f, 2))) / 2, h = .5 * (1 - Sr(Cr(m, 7) / (Cr(m, 7) + Cr(25, 7)))), g = c * (1 + h), _ = d * (1 + h), v = Sr(Cr(g, 2) + Cr(l, 2)), y = Sr(Cr(_, 2) + Cr(f, 2)), b = (v + y) / 2, x = a(Er(l, g)), S = a(Er(f, _)), C = x >= 0 ? x : x + 360, w = S >= 0 ? S : S + 360, T = Dr(C - w) > 180 ? (C + w + 360) / 2 : (C + w) / 2, E = 1 - .17 * Or(o(T - 30)) + .24 * Or(o(2 * T)) + .32 * Or(o(3 * T + 6)) - .2 * Or(o(4 * T - 63)), D = w - C;
+	D = Dr(D) <= 180 ? D : w <= C ? D + 360 : D - 360, D = 2 * Sr(v * y) * kr(o(D) / 2);
+	let O = u - s, k = y - v, A = 1 + .015 * Cr(p - 50, 2) / Sr(20 + Cr(p - 50, 2)), j = 1 + .045 * b, M = 1 + .015 * b * E, N = 30 * Ar(-Cr((T - 275) / 25, 2)), P = -(2 * Sr(Cr(b, 7) / (Cr(b, 7) + Cr(25, 7)))) * kr(2 * o(N));
+	return Tr(0, wr(100, Sr(Cr(O / (n * A), 2) + Cr(k / (r * j), 2) + Cr(D / (i * M), 2) + P * (k / (r * j)) * (D / (i * M)))));
 }
 //#endregion
 //#region node_modules/chroma-js/src/utils/distance.js
-function Or(e, t, n = "lab") {
+function Nr(e, t, n = "lab") {
 	e = new K(e), t = new K(t);
 	let r = e.get(n), i = t.get(n), a = 0;
 	for (let e in r) {
@@ -3854,18 +4024,18 @@ function Or(e, t, n = "lab") {
 }
 //#endregion
 //#region node_modules/chroma-js/src/utils/valid.js
-var kr = (...e) => {
+var Pr = (...e) => {
 	try {
 		return new K(...e), !0;
 	} catch {
 		return !1;
 	}
-}, Ar = {
+}, Fr = {
 	cool() {
-		return zn([q.hsl(180, 1, .9), q.hsl(250, .7, .4)]);
+		return Wn([q.hsl(180, 1, .9), q.hsl(250, .7, .4)]);
 	},
 	hot() {
-		return zn([
+		return Wn([
 			"#000",
 			"#f00",
 			"#ff0",
@@ -3877,7 +4047,7 @@ var kr = (...e) => {
 			1
 		]).mode("rgb");
 	}
-}, jr = {
+}, Ir = {
 	OrRd: [
 		"#fff7ec",
 		"#fee8c8",
@@ -4294,15 +4464,15 @@ var kr = (...e) => {
 		"#fddaec",
 		"#f2f2f2"
 	]
-}, Mr = Object.keys(jr), Nr = new Map(Mr.map((e) => [e.toLowerCase(), e])), Pr = typeof Proxy == "function" ? new Proxy(jr, {
+}, Lr = Object.keys(Ir), Rr = new Map(Lr.map((e) => [e.toLowerCase(), e])), zr = typeof Proxy == "function" ? new Proxy(Ir, {
 	get(e, t) {
 		let n = t.toLowerCase();
-		if (Nr.has(n)) return e[Nr.get(n)];
+		if (Rr.has(n)) return e[Rr.get(n)];
 	},
 	getOwnPropertyNames() {
-		return Object.getOwnPropertyNames(Mr);
+		return Object.getOwnPropertyNames(Lr);
 	}
-}) : jr, Fr = (...e) => {
+}) : Ir, Br = (...e) => {
 	e = W(e, "cmyk");
 	let [t, n, r, i] = e, a = e.length > 4 ? e[4] : 1;
 	return i === 1 ? [
@@ -4316,10 +4486,10 @@ var kr = (...e) => {
 		r >= 1 ? 0 : 255 * (1 - r) * (1 - i),
 		a
 	];
-}, { max: Ir } = Math, Lr = (...e) => {
+}, { max: Vr } = Math, Hr = (...e) => {
 	let [t, n, r] = W(e, "rgb");
 	t /= 255, n /= 255, r /= 255;
-	let i = 1 - Ir(t, Ir(n, r)), a = i < 1 ? 1 / (1 - i) : 0;
+	let i = 1 - Vr(t, Vr(n, r)), a = i < 1 ? 1 / (1 - i) : 0;
 	return [
 		(1 - t - i) * a,
 		(1 - n - i) * a,
@@ -4328,8 +4498,8 @@ var kr = (...e) => {
 	];
 };
 K.prototype.cmyk = function() {
-	return Lr(this._rgb);
-}, Object.assign(q, { cmyk: (...e) => new K(...e, "cmyk") }), G.format.cmyk = Fr, G.autodetect.push({
+	return Hr(this._rgb);
+}, Object.assign(q, { cmyk: (...e) => new K(...e, "cmyk") }), G.format.cmyk = Br, G.autodetect.push({
 	p: 2,
 	test: (...e) => {
 		if (e = W(e, "cmyk"), U(e) === "array" && e.length === 4) return "cmyk";
@@ -4337,92 +4507,92 @@ K.prototype.cmyk = function() {
 });
 //#endregion
 //#region node_modules/chroma-js/src/io/css/hsl2css.js
-var Rr = (...e) => {
-	let t = W(e, "hsla"), n = lt(e) || "lsa";
-	return t[0] = pt(t[0] || 0) + "deg", t[1] = pt(t[1] * 100) + "%", t[2] = pt(t[2] * 100) + "%", n === "hsla" || t.length > 3 && t[3] < 1 ? (t[3] = "/ " + (t.length > 3 ? t[3] : 1), n = "hsla") : t.length = 3, `${n.substr(0, 3)}(${t.join(" ")})`;
-}, zr = (...e) => {
-	let t = W(e, "lab"), n = lt(e) || "lab";
-	return t[0] = pt(t[0]) + "%", t[1] = pt(t[1]), t[2] = pt(t[2]), n === "laba" || t.length > 3 && t[3] < 1 ? t[3] = "/ " + (t.length > 3 ? t[3] : 1) : t.length = 3, `lab(${t.join(" ")})`;
-}, Br = (...e) => {
-	let t = W(e, "lch"), n = lt(e) || "lab";
-	return t[0] = pt(t[0]) + "%", t[1] = pt(t[1]), t[2] = isNaN(t[2]) ? "none" : pt(t[2]) + "deg", n === "lcha" || t.length > 3 && t[3] < 1 ? t[3] = "/ " + (t.length > 3 ? t[3] : 1) : t.length = 3, `lch(${t.join(" ")})`;
-}, Vr = (...e) => {
+var Ur = (...e) => {
+	let t = W(e, "hsla"), n = mt(e) || "lsa";
+	return t[0] = vt(t[0] || 0) + "deg", t[1] = vt(t[1] * 100) + "%", t[2] = vt(t[2] * 100) + "%", n === "hsla" || t.length > 3 && t[3] < 1 ? (t[3] = "/ " + (t.length > 3 ? t[3] : 1), n = "hsla") : t.length = 3, `${n.substr(0, 3)}(${t.join(" ")})`;
+}, Wr = (...e) => {
+	let t = W(e, "lab"), n = mt(e) || "lab";
+	return t[0] = vt(t[0]) + "%", t[1] = vt(t[1]), t[2] = vt(t[2]), n === "laba" || t.length > 3 && t[3] < 1 ? t[3] = "/ " + (t.length > 3 ? t[3] : 1) : t.length = 3, `lab(${t.join(" ")})`;
+}, Gr = (...e) => {
+	let t = W(e, "lch"), n = mt(e) || "lab";
+	return t[0] = vt(t[0]) + "%", t[1] = vt(t[1]), t[2] = isNaN(t[2]) ? "none" : vt(t[2]) + "deg", n === "lcha" || t.length > 3 && t[3] < 1 ? t[3] = "/ " + (t.length > 3 ? t[3] : 1) : t.length = 3, `lch(${t.join(" ")})`;
+}, Kr = (...e) => {
 	let t = W(e, "lab");
-	return t[0] = pt(t[0] * 100) + "%", t[1] = mt(t[1]), t[2] = mt(t[2]), t.length > 3 && t[3] < 1 ? t[3] = "/ " + (t.length > 3 ? t[3] : 1) : t.length = 3, `oklab(${t.join(" ")})`;
-}, Hr = (...e) => {
-	let [t, n, r, ...i] = W(e, "rgb"), [a, o, s] = On(t, n, r), [c, l, u] = en(a, o, s);
+	return t[0] = vt(t[0] * 100) + "%", t[1] = yt(t[1]), t[2] = yt(t[2]), t.length > 3 && t[3] < 1 ? t[3] = "/ " + (t.length > 3 ? t[3] : 1) : t.length = 3, `oklab(${t.join(" ")})`;
+}, qr = (...e) => {
+	let [t, n, r, ...i] = W(e, "rgb"), [a, o, s] = Nn(t, n, r), [c, l, u] = on(a, o, s);
 	return [
 		c,
 		l,
 		u,
 		...i.length > 0 && i[0] < 1 ? [i[0]] : []
 	];
-}, Ur = (...e) => {
+}, Jr = (...e) => {
 	let t = W(e, "lch");
-	return t[0] = pt(t[0] * 100) + "%", t[1] = mt(t[1]), t[2] = isNaN(t[2]) ? "none" : pt(t[2]) + "deg", t.length > 3 && t[3] < 1 ? t[3] = "/ " + (t.length > 3 ? t[3] : 1) : t.length = 3, `oklch(${t.join(" ")})`;
-}, { round: Wr } = Math, Gr = (...e) => {
-	let t = W(e, "rgba"), n = lt(e) || "rgb";
-	if (n.substr(0, 3) === "hsl") return Rr(yn(t), n);
+	return t[0] = vt(t[0] * 100) + "%", t[1] = yt(t[1]), t[2] = isNaN(t[2]) ? "none" : vt(t[2]) + "deg", t.length > 3 && t[3] < 1 ? t[3] = "/ " + (t.length > 3 ? t[3] : 1) : t.length = 3, `oklch(${t.join(" ")})`;
+}, { round: Yr } = Math, Xr = (...e) => {
+	let t = W(e, "rgba"), n = mt(e) || "rgb";
+	if (n.substr(0, 3) === "hsl") return Ur(wn(t), n);
 	if (n.substr(0, 3) === "lab") {
-		let e = At();
-		kt("d50");
-		let r = zr(Ft(t), n);
-		return kt(e), r;
+		let e = Ft();
+		Pt("d50");
+		let r = Wr(Bt(t), n);
+		return Pt(e), r;
 	}
 	if (n.substr(0, 3) === "lch") {
-		let e = At();
-		kt("d50");
-		let r = Br(tn(t), n);
-		return kt(e), r;
+		let e = Ft();
+		Pt("d50");
+		let r = Gr(sn(t), n);
+		return Pt(e), r;
 	}
-	return n.substr(0, 5) === "oklab" ? Vr(On(t)) : n.substr(0, 5) === "oklch" ? Ur(Hr(t)) : (t[0] = Wr(t[0]), t[1] = Wr(t[1]), t[2] = Wr(t[2]), (n === "rgba" || t.length > 3 && t[3] < 1) && (t[3] = "/ " + (t.length > 3 ? t[3] : 1), n = "rgba"), `${n.substr(0, 3)}(${t.slice(0, n === "rgb" ? 3 : 4).join(" ")})`);
-}, Kr = (...e) => {
+	return n.substr(0, 5) === "oklab" ? Kr(Nn(t)) : n.substr(0, 5) === "oklch" ? Jr(qr(t)) : (t[0] = Yr(t[0]), t[1] = Yr(t[1]), t[2] = Yr(t[2]), (n === "rgba" || t.length > 3 && t[3] < 1) && (t[3] = "/ " + (t.length > 3 ? t[3] : 1), n = "rgba"), `${n.substr(0, 3)}(${t.slice(0, n === "rgb" ? 3 : 4).join(" ")})`);
+}, Zr = (...e) => {
 	e = W(e, "lch");
-	let [t, n, r, ...i] = e, [a, o, s] = Jt(t, n, r), [c, l, u] = En(a, o, s);
+	let [t, n, r, ...i] = e, [a, o, s] = $t(t, n, r), [c, l, u] = jn(a, o, s);
 	return [
 		c,
 		l,
 		u,
 		...i.length > 0 && i[0] < 1 ? [i[0]] : []
 	];
-}, qr = "((?:-?\\d+)|(?:-?\\d+(?:\\.\\d+)?)%|none)", Jr = "((?:-?(?:\\d+(?:\\.\\d*)?|\\.\\d+)%?)|none)", Yr = "((?:-?(?:\\d+(?:\\.\\d*)?|\\.\\d+)%)|none)", Xr = "\\s*", Zr = "\\s+", Qr = "\\s*,\\s*", $r = "((?:-?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:deg)?)|none)", ei = "\\s*(?:\\/\\s*((?:[01]|[01]?\\.\\d+)|\\d+(?:\\.\\d+)?%))?", ti = RegExp("^rgba?\\(" + Xr + [
-	qr,
-	qr,
-	qr
-].join(Zr) + ei + "\\)$"), ni = RegExp("^rgb\\(" + Xr + [
-	qr,
-	qr,
-	qr
-].join(Qr) + Xr + "\\)$"), ri = RegExp("^rgba\\(" + Xr + [
-	qr,
-	qr,
-	qr,
-	Jr
-].join(Qr) + Xr + "\\)$"), ii = RegExp("^hsla?\\(" + Xr + [
-	$r,
-	Yr,
-	Yr
-].join(Zr) + ei + "\\)$"), ai = RegExp("^hsl?\\(" + Xr + [
-	$r,
-	Yr,
-	Yr
-].join(Qr) + Xr + "\\)$"), oi = /^hsla\(\s*(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)%\s*,\s*(-?\d+(?:\.\d+)?)%\s*,\s*([01]|[01]?\.\d+)\)$/, si = RegExp("^lab\\(" + Xr + [
-	Jr,
-	Jr,
-	Jr
-].join(Zr) + ei + "\\)$"), ci = RegExp("^lch\\(" + Xr + [
-	Jr,
-	Jr,
+}, Qr = "((?:-?\\d+)|(?:-?\\d+(?:\\.\\d+)?)%|none)", $r = "((?:-?(?:\\d+(?:\\.\\d*)?|\\.\\d+)%?)|none)", ei = "((?:-?(?:\\d+(?:\\.\\d*)?|\\.\\d+)%)|none)", ti = "\\s*", ni = "\\s+", ri = "\\s*,\\s*", ii = "((?:-?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:deg)?)|none)", ai = "\\s*(?:\\/\\s*((?:[01]|[01]?\\.\\d+)|\\d+(?:\\.\\d+)?%))?", oi = RegExp("^rgba?\\(" + ti + [
+	Qr,
+	Qr,
+	Qr
+].join(ni) + ai + "\\)$"), si = RegExp("^rgb\\(" + ti + [
+	Qr,
+	Qr,
+	Qr
+].join(ri) + ti + "\\)$"), ci = RegExp("^rgba\\(" + ti + [
+	Qr,
+	Qr,
+	Qr,
 	$r
-].join(Zr) + ei + "\\)$"), li = RegExp("^oklab\\(" + Xr + [
-	Jr,
-	Jr,
-	Jr
-].join(Zr) + ei + "\\)$"), ui = RegExp("^oklch\\(" + Xr + [
-	Jr,
-	Jr,
+].join(ri) + ti + "\\)$"), li = RegExp("^hsla?\\(" + ti + [
+	ii,
+	ei,
+	ei
+].join(ni) + ai + "\\)$"), ui = RegExp("^hsl?\\(" + ti + [
+	ii,
+	ei,
+	ei
+].join(ri) + ti + "\\)$"), di = /^hsla\(\s*(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)%\s*,\s*(-?\d+(?:\.\d+)?)%\s*,\s*([01]|[01]?\.\d+)\)$/, fi = RegExp("^lab\\(" + ti + [
+	$r,
+	$r,
 	$r
-].join(Zr) + ei + "\\)$"), { round: di } = Math, fi = (e) => e.map((e, t) => t <= 2 ? ot(di(e), 0, 255) : e), pi = (e, t = 0, n = 100, r = !1) => (typeof e == "string" && e.endsWith("%") && (e = parseFloat(e.substring(0, e.length - 1)) / 100, e = r ? t + (e + 1) * .5 * (n - t) : t + e * (n - t)), +e), mi = (e, t) => e === "none" ? t : e, hi = (e) => {
+].join(ni) + ai + "\\)$"), pi = RegExp("^lch\\(" + ti + [
+	$r,
+	$r,
+	ii
+].join(ni) + ai + "\\)$"), mi = RegExp("^oklab\\(" + ti + [
+	$r,
+	$r,
+	$r
+].join(ni) + ai + "\\)$"), hi = RegExp("^oklch\\(" + ti + [
+	$r,
+	$r,
+	ii
+].join(ni) + ai + "\\)$"), { round: gi } = Math, _i = (e) => e.map((e, t) => t <= 2 ? dt(gi(e), 0, 255) : e), vi = (e, t = 0, n = 100, r = !1) => (typeof e == "string" && e.endsWith("%") && (e = parseFloat(e.substring(0, e.length - 1)) / 100, e = r ? t + (e + 1) * .5 * (n - t) : t + e * (n - t)), +e), yi = (e, t) => e === "none" ? t : e, bi = (e) => {
 	if (e = e.toLowerCase().trim(), e === "transparent") return [
 		0,
 		0,
@@ -4433,66 +4603,66 @@ var Rr = (...e) => {
 	if (G.format.named) try {
 		return G.format.named(e);
 	} catch {}
-	if ((t = e.match(ti)) || (t = e.match(ni))) {
+	if ((t = e.match(oi)) || (t = e.match(si))) {
 		let e = t.slice(1, 4);
-		for (let t = 0; t < 3; t++) e[t] = +pi(mi(e[t], 0), 0, 255);
-		e = fi(e);
-		let n = t[4] === void 0 ? 1 : +pi(t[4], 0, 1);
+		for (let t = 0; t < 3; t++) e[t] = +vi(yi(e[t], 0), 0, 255);
+		e = _i(e);
+		let n = t[4] === void 0 ? 1 : +vi(t[4], 0, 1);
 		return e[3] = n, e;
 	}
-	if (t = e.match(ri)) {
+	if (t = e.match(ci)) {
 		let e = t.slice(1, 5);
-		for (let t = 0; t < 4; t++) e[t] = +pi(e[t], 0, 255);
+		for (let t = 0; t < 4; t++) e[t] = +vi(e[t], 0, 255);
 		return e;
 	}
-	if ((t = e.match(ii)) || (t = e.match(ai))) {
+	if ((t = e.match(li)) || (t = e.match(ui))) {
 		let e = t.slice(1, 4);
-		e[0] = +mi(e[0].replace("deg", ""), 0), e[1] = pi(mi(e[1], 0), 0, 100) * .01, e[2] = pi(mi(e[2], 0), 0, 100) * .01;
-		let n = fi(vn(e));
-		return n[3] = t[4] === void 0 ? 1 : +pi(t[4], 0, 1), n;
+		e[0] = +yi(e[0].replace("deg", ""), 0), e[1] = vi(yi(e[1], 0), 0, 100) * .01, e[2] = vi(yi(e[2], 0), 0, 100) * .01;
+		let n = _i(Cn(e));
+		return n[3] = t[4] === void 0 ? 1 : +vi(t[4], 0, 1), n;
 	}
-	if (t = e.match(oi)) {
+	if (t = e.match(di)) {
 		let e = t.slice(1, 4);
 		e[1] *= .01, e[2] *= .01;
-		let n = vn(e);
-		for (let e = 0; e < 3; e++) n[e] = di(n[e]);
+		let n = Cn(e);
+		for (let e = 0; e < 3; e++) n[e] = gi(n[e]);
 		return n[3] = +t[4], n;
 	}
-	if (t = e.match(si)) {
+	if (t = e.match(fi)) {
 		let e = t.slice(1, 4);
-		e[0] = pi(mi(e[0], 0), 0, 100), e[1] = pi(mi(e[1], 0), -125, 125, !0), e[2] = pi(mi(e[2], 0), -125, 125, !0);
-		let n = At();
-		kt("d50");
-		let r = fi(jt(e));
-		return kt(n), r[3] = t[4] === void 0 ? 1 : +pi(t[4], 0, 1), r;
+		e[0] = vi(yi(e[0], 0), 0, 100), e[1] = vi(yi(e[1], 0), -125, 125, !0), e[2] = vi(yi(e[2], 0), -125, 125, !0);
+		let n = Ft();
+		Pt("d50");
+		let r = _i(It(e));
+		return Pt(n), r[3] = t[4] === void 0 ? 1 : +vi(t[4], 0, 1), r;
 	}
-	if (t = e.match(ci)) {
+	if (t = e.match(pi)) {
 		let e = t.slice(1, 4);
-		e[0] = pi(e[0], 0, 100), e[1] = pi(mi(e[1], 0), 0, 150, !1), e[2] = +mi(e[2].replace("deg", ""), 0);
-		let n = At();
-		kt("d50");
-		let r = fi(Yt(e));
-		return kt(n), r[3] = t[4] === void 0 ? 1 : +pi(t[4], 0, 1), r;
+		e[0] = vi(e[0], 0, 100), e[1] = vi(yi(e[1], 0), 0, 150, !1), e[2] = +yi(e[2].replace("deg", ""), 0);
+		let n = Ft();
+		Pt("d50");
+		let r = _i(en(e));
+		return Pt(n), r[3] = t[4] === void 0 ? 1 : +vi(t[4], 0, 1), r;
 	}
-	if (t = e.match(li)) {
+	if (t = e.match(mi)) {
 		let e = t.slice(1, 4);
-		e[0] = pi(mi(e[0], 0), 0, 1), e[1] = pi(mi(e[1], 0), -.4, .4, !0), e[2] = pi(mi(e[2], 0), -.4, .4, !0);
-		let n = fi(En(e));
-		return n[3] = t[4] === void 0 ? 1 : +pi(t[4], 0, 1), n;
+		e[0] = vi(yi(e[0], 0), 0, 1), e[1] = vi(yi(e[1], 0), -.4, .4, !0), e[2] = vi(yi(e[2], 0), -.4, .4, !0);
+		let n = _i(jn(e));
+		return n[3] = t[4] === void 0 ? 1 : +vi(t[4], 0, 1), n;
 	}
-	if (t = e.match(ui)) {
+	if (t = e.match(hi)) {
 		let e = t.slice(1, 4);
-		e[0] = pi(mi(e[0], 0), 0, 1), e[1] = pi(mi(e[1], 0), 0, .4, !1), e[2] = +mi(e[2].replace("deg", ""), 0);
-		let n = fi(Kr(e));
-		return n[3] = t[4] === void 0 ? 1 : +pi(t[4], 0, 1), n;
+		e[0] = vi(yi(e[0], 0), 0, 1), e[1] = vi(yi(e[1], 0), 0, .4, !1), e[2] = +yi(e[2].replace("deg", ""), 0);
+		let n = _i(Zr(e));
+		return n[3] = t[4] === void 0 ? 1 : +vi(t[4], 0, 1), n;
 	}
 };
-hi.test = (e) => ti.test(e) || ii.test(e) || si.test(e) || ci.test(e) || li.test(e) || ui.test(e) || ni.test(e) || ri.test(e) || ai.test(e) || oi.test(e) || e === "transparent", K.prototype.css = function(e) {
-	return Gr(this._rgb, e);
-}, q.css = (...e) => new K(...e, "css"), G.format.css = hi, G.autodetect.push({
+bi.test = (e) => oi.test(e) || li.test(e) || fi.test(e) || pi.test(e) || mi.test(e) || hi.test(e) || si.test(e) || ci.test(e) || ui.test(e) || di.test(e) || e === "transparent", K.prototype.css = function(e) {
+	return Xr(this._rgb, e);
+}, q.css = (...e) => new K(...e, "css"), G.format.css = bi, G.autodetect.push({
 	p: 5,
 	test: (e, ...t) => {
-		if (!t.length && U(e) === "string" && hi.test(e)) return "css";
+		if (!t.length && U(e) === "string" && bi.test(e)) return "css";
 	}
 }), G.format.gl = (...e) => {
 	let t = W(e, "rgba");
@@ -4506,8 +4676,8 @@ hi.test = (e) => ti.test(e) || ii.test(e) || si.test(e) || ci.test(e) || li.test
 		e[3]
 	];
 }, K.prototype.hex = function(e) {
-	return Et(this._rgb, e);
-}, q.hex = (...e) => new K(...e, "hex"), G.format.hex = wt, G.autodetect.push({
+	return jt(this._rgb, e);
+}, q.hex = (...e) => new K(...e, "hex"), G.format.hex = kt, G.autodetect.push({
 	p: 4,
 	test: (e, ...t) => {
 		if (!t.length && U(e) === "string" && [
@@ -4523,76 +4693,76 @@ hi.test = (e) => ti.test(e) || ii.test(e) || si.test(e) || ci.test(e) || li.test
 });
 //#endregion
 //#region node_modules/chroma-js/src/io/temp/temperature2rgb.js
-var { log: gi } = Math, _i = (e) => {
+var { log: xi } = Math, Si = (e) => {
 	let t = e / 100, n, r, i;
-	return t < 66 ? (n = 255, r = t < 6 ? 0 : -155.25485562709179 - .44596950469579133 * (r = t - 2) + 104.49216199393888 * gi(r), i = t < 20 ? 0 : -254.76935184120902 + .8274096064007395 * (i = t - 10) + 115.67994401066147 * gi(i)) : (n = 351.97690566805693 + .114206453784165 * (n = t - 55) - 40.25366309332127 * gi(n), r = 325.4494125711974 + .07943456536662342 * (r = t - 50) - 28.0852963507957 * gi(r), i = 255), [
+	return t < 66 ? (n = 255, r = t < 6 ? 0 : -155.25485562709179 - .44596950469579133 * (r = t - 2) + 104.49216199393888 * xi(r), i = t < 20 ? 0 : -254.76935184120902 + .8274096064007395 * (i = t - 10) + 115.67994401066147 * xi(i)) : (n = 351.97690566805693 + .114206453784165 * (n = t - 55) - 40.25366309332127 * xi(n), r = 325.4494125711974 + .07943456536662342 * (r = t - 50) - 28.0852963507957 * xi(r), i = 255), [
 		n,
 		r,
 		i,
 		1
 	];
-}, { round: vi } = Math, yi = (...e) => {
+}, { round: Ci } = Math, wi = (...e) => {
 	let t = W(e, "rgb"), n = t[0], r = t[2], i = 1e3, a = 4e4, o;
 	for (; a - i > .4;) {
 		o = (a + i) * .5;
-		let e = _i(o);
+		let e = Si(o);
 		e[2] / e[0] >= r / n ? a = o : i = o;
 	}
-	return vi(o);
+	return Ci(o);
 };
 //#endregion
 //#region node_modules/chroma-js/src/io/temp/index.js
 K.prototype.temp = K.prototype.kelvin = K.prototype.temperature = function() {
-	return yi(this._rgb);
+	return wi(this._rgb);
 };
-var bi = (...e) => new K(...e, "temp");
+var Ti = (...e) => new K(...e, "temp");
 //#endregion
 //#region node_modules/chroma-js/index.js
 Object.assign(q, {
-	temp: bi,
-	kelvin: bi,
-	temperature: bi
-}), G.format.temp = G.format.kelvin = G.format.temperature = _i, K.prototype.oklch = function() {
-	return Hr(this._rgb);
-}, Object.assign(q, { oklch: (...e) => new K(...e, "oklch") }), G.format.oklch = Kr, G.autodetect.push({
+	temp: Ti,
+	kelvin: Ti,
+	temperature: Ti
+}), G.format.temp = G.format.kelvin = G.format.temperature = Si, K.prototype.oklch = function() {
+	return qr(this._rgb);
+}, Object.assign(q, { oklch: (...e) => new K(...e, "oklch") }), G.format.oklch = Zr, G.autodetect.push({
 	p: 2,
 	test: (...e) => {
 		if (e = W(e, "oklch"), U(e) === "array" && e.length === 3) return "oklch";
 	}
 }), Object.assign(q, {
-	analyze: or,
-	average: In,
-	bezier: Un,
-	blend: Gn,
-	brewer: Pr,
+	analyze: dr,
+	average: Vn,
+	bezier: Jn,
+	blend: Xn,
+	brewer: zr,
 	Color: K,
-	colors: xt,
-	contrast: cr,
-	contrastAPCA: hr,
-	cubehelix: Zn,
-	deltaE: Dr,
-	distance: Or,
+	colors: Et,
+	contrast: pr,
+	contrastAPCA: br,
+	cubehelix: nr,
+	deltaE: Mr,
+	distance: Nr,
 	input: G,
-	interpolate: Gt,
-	limits: sr,
-	mix: Gt,
-	random: tr,
-	scale: zn,
-	scales: Ar,
-	valid: kr
+	interpolate: Xt,
+	limits: fr,
+	mix: Xt,
+	random: or,
+	scale: Wn,
+	scales: Fr,
+	valid: Pr
 });
-var J = q, xi = "#ffffff", Si = "#000000", Ci = "theme-light", wi = "theme-dark", Ti = {
+var J = q, Ei = "#ffffff", Di = "#000000", Oi = "theme-light", ki = "theme-dark", Ai = {
 	foreground: "rgb(255, 255, 255)",
 	foregroundDiminished: "rgb(178, 178, 178)",
 	foregroundDisabled: "rgb(122, 122, 122)",
 	foregroundDarker: "rgb(255, 255, 255)",
 	foregroundDarkerDiminished: "rgb(178, 178, 178)",
 	foregroundDarkerDisabled: "rgb(122, 122, 122)"
-}, Ei = {
-	[Ci]: "rgb(248, 244, 241)",
-	[wi]: "rgb(40, 42, 48)"
+}, ji = {
+	[Oi]: "rgb(248, 244, 241)",
+	[ki]: "rgb(40, 42, 48)"
 };
-function Di(e) {
+function Mi(e) {
 	try {
 		let [t, n, r] = J(e).oklch();
 		return J.oklch(t * .85, n * 1.2, Number.isNaN(r) ? 0 : r).css("rgb");
@@ -4600,17 +4770,17 @@ function Di(e) {
 		return e;
 	}
 }
-var Oi = 90, ki = 75, Ai = 60, ji = 45, Mi = 30;
-function Ni(e) {
+var Ni = 90, Pi = 75, Fi = 60, Ii = 45, Li = 30;
+function Ri(e) {
 	switch (e) {
-		case "body-high-contrast": return Oi;
-		case "headline": return ji;
-		case "large": return Ai;
-		case "minimum": return Mi;
-		default: return ki;
+		case "body-high-contrast": return Ni;
+		case "headline": return Ii;
+		case "large": return Fi;
+		case "minimum": return Li;
+		default: return Pi;
 	}
 }
-function Pi(e, t) {
+function zi(e, t) {
 	try {
 		let n = J.contrastAPCA(e, t);
 		return Math.abs(n);
@@ -4618,21 +4788,21 @@ function Pi(e, t) {
 		return 0;
 	}
 }
-function Fi(e, t = Si, n = xi) {
-	let r = Pi(n, e), i = Pi(t, e);
+function Bi(e, t = Di, n = Ei) {
+	let r = zi(n, e), i = zi(t, e);
 	return r >= i ? {
 		foregroundColor: n,
-		themeClass: wi,
+		themeClass: ki,
 		contrastLc: r
 	} : {
 		foregroundColor: t,
-		themeClass: Ci,
+		themeClass: Oi,
 		contrastLc: i
 	};
 }
-function Ii(e, t, n, r = !1) {
+function Vi(e, t, n, r = !1) {
 	try {
-		let i = J(e), [a, o, s] = i.lch(), c = (e) => r ? Pi(e.hex(), t) : Pi(t, e.hex()), l = (e) => {
+		let i = J(e), [a, o, s] = i.lch(), c = (e) => r ? zi(e.hex(), t) : zi(t, e.hex()), l = (e) => {
 			let t = e ? a : 0, r = e ? 100 : a, l = i, u = c(i);
 			for (let i = 0; i < 20; i++) {
 				let i = (t + r) / 2, a = Number.isNaN(s) ? J.lch(i, o, 0) : J.lch(i, o, s), d = c(a);
@@ -4657,7 +4827,7 @@ function Ii(e, t, n, r = !1) {
 		}
 	}
 }
-function Li(e, t = Si, n = {}) {
+function Hi(e, t = Di, n = {}) {
 	let { level: r = "body", adjustBackgroundColor: i = !0, adjustForegroundColor: a = !1 } = n;
 	if (!J.valid(e)) return {
 		backgroundColor: e,
@@ -4665,10 +4835,10 @@ function Li(e, t = Si, n = {}) {
 		wasBackgroundColorAdjusted: !1,
 		wasForegroundColorAdjusted: !1,
 		contrastLc: 0,
-		themeClass: Ci,
+		themeClass: Oi,
 		passesContrast: !1
 	};
-	let o = Ni(r), { foregroundColor: s, themeClass: c, contrastLc: l } = Fi(e, t), u = l >= o;
+	let o = Ri(r), { foregroundColor: s, themeClass: c, contrastLc: l } = Bi(e, t), u = l >= o;
 	if (u || !i && !a) return {
 		backgroundColor: J(e).css("rgb"),
 		foregroundColor: J(s).css("rgb"),
@@ -4679,8 +4849,8 @@ function Li(e, t = Si, n = {}) {
 		passesContrast: u
 	};
 	let d = e, f = s;
-	i && (d = Ii(e, s, o, !1)), a && (f = Ii(s, e, o, !0));
-	let p = Pi(f, d);
+	i && (d = Vi(e, s, o, !1)), a && (f = Vi(s, e, o, !0));
+	let p = zi(f, d);
 	return {
 		backgroundColor: d,
 		foregroundColor: f,
@@ -4691,12 +4861,12 @@ function Li(e, t = Si, n = {}) {
 		passesContrast: p >= o
 	};
 }
-function Ri(e, t, n, r) {
-	let i = Ni(n);
+function Ui(e, t, n, r) {
+	let i = Ri(n);
 	try {
 		if (!J.valid(e) || !J.valid(t)) return t;
-		if (Pi(t, e) >= i) return J(t).css("rgb");
-		let n = Ii(t, e, i, !0);
+		if (zi(t, e) >= i) return J(t).css("rgb");
+		let n = Vi(t, e, i, !0);
 		if (r) {
 			let [, e, r] = J(t).oklch(), [i] = J(n).oklch();
 			n = J.oklch(i, e, Number.isNaN(r) ? 0 : r).css("rgb");
@@ -4706,8 +4876,8 @@ function Ri(e, t, n, r) {
 		return t;
 	}
 }
-function zi(e, t = Si, n = xi, r = {}) {
-	let { level: i = "body" } = r, a = Ni(i);
+function Wi(e, t = Di, n = Ei, r = {}) {
+	let { level: i = "body" } = r, a = Ri(i);
 	if (!J.valid(e)) return {
 		passesWithLightText: !1,
 		passesWithDarkText: !1,
@@ -4715,7 +4885,7 @@ function zi(e, t = Si, n = xi, r = {}) {
 		contrastWithDark: 0,
 		minRequired: a
 	};
-	let o = Pi(n, e), s = Pi(t, e);
+	let o = zi(n, e), s = zi(t, e);
 	return {
 		passesWithLightText: o >= a,
 		passesWithDarkText: s >= a,
@@ -4726,7 +4896,7 @@ function zi(e, t = Si, n = xi, r = {}) {
 }
 //#endregion
 //#region src/projeto-rpg/theme/styles-provider.ts
-var Bi = {
+var Gi = {
 	themeColor: "--t5e-theme-color-default",
 	themeColorHighlight: "--t5e-theme-color-highlight",
 	themeHeaderColor: "--t5e-theme-color-header",
@@ -4739,13 +4909,13 @@ var Bi = {
 	textGold: "--t5e-color-text-gold",
 	textGoldEmphasis: "--t5e-color-text-gold-emphasis"
 };
-function Vi(e) {
+function Ki(e) {
 	return e == null || e.trim() === "";
 }
-function Hi(e) {
+function qi(e) {
 	return `url("${e.replaceAll("\"", "\\\"")}")`;
 }
-var Ui = class {
+var Ji = class {
 	static worldSettingIdentifierKey = "--tidy5e-sheet-world-setting";
 	static sheetSettingIdentifierKey(e, t) {
 		return `--tidy5e-sheet-sheet-setting-${(t ?? e.id).replaceAll(/[^a-zA-Z0-9_-]/g, "-")}`;
@@ -4766,40 +4936,40 @@ var Ui = class {
 		];
 	}
 	static getAccentColorDeclarations(e, t, n, r) {
-		if (Vi(t.accentColor)) return [];
-		let i = Li(t.accentColor), a = this.getDeclarationKeyRule("accentColor", n, r), o = t.accentColor, s = i.themeClass === "theme-dark" ? wi : Ci, c = Di(o), l = Ei[s], u = [
+		if (Ki(t.accentColor)) return [];
+		let i = Hi(t.accentColor), a = this.getDeclarationKeyRule("accentColor", n, r), o = t.accentColor, s = i.themeClass === "theme-dark" ? ki : Oi, c = Mi(o), l = ji[s], u = [
 			a,
 			{
-				property: Bi.themeColor,
+				property: Gi.themeColor,
 				value: o
 			},
 			{
-				property: Bi.themeColorHighlight,
-				value: Ri(l, t.accentColor, "minimum", !0)
+				property: Gi.themeColorHighlight,
+				value: Ui(l, t.accentColor, "minimum", !0)
 			},
 			{
-				property: Bi.themeForeground,
-				value: Ri(o, Ti.foreground, "body")
+				property: Gi.themeForeground,
+				value: Ui(o, Ai.foreground, "body")
 			},
 			{
-				property: Bi.themeForegroundDiminished,
-				value: Ri(o, Ti.foregroundDiminished, "headline")
+				property: Gi.themeForegroundDiminished,
+				value: Ui(o, Ai.foregroundDiminished, "headline")
 			},
 			{
-				property: Bi.themeForegroundDisabled,
-				value: Ri(o, Ti.foregroundDisabled, "minimum")
+				property: Gi.themeForegroundDisabled,
+				value: Ui(o, Ai.foregroundDisabled, "minimum")
 			},
 			{
-				property: Bi.themeForegroundDarker,
-				value: Ri(c, Ti.foregroundDarker, "body")
+				property: Gi.themeForegroundDarker,
+				value: Ui(c, Ai.foregroundDarker, "body")
 			},
 			{
-				property: Bi.themeForegroundDarkerDiminished,
-				value: Ri(c, Ti.foregroundDarkerDiminished, "headline")
+				property: Gi.themeForegroundDarkerDiminished,
+				value: Ui(c, Ai.foregroundDarkerDiminished, "headline")
 			},
 			{
-				property: Bi.themeForegroundDarkerDisabled,
-				value: Ri(c, Ti.foregroundDarkerDisabled, "minimum")
+				property: Gi.themeForegroundDarkerDisabled,
+				value: Ui(c, Ai.foregroundDarkerDisabled, "minimum")
 			}
 		];
 		return [{
@@ -4809,55 +4979,55 @@ var Ui = class {
 		}];
 	}
 	static getHeaderBackgroundColorDeclarations(e, t, n, r) {
-		if (Vi(t.headerBackgroundColor)) return [];
+		if (Ki(t.headerBackgroundColor)) return [];
 		let i = this.getDeclarationKeyRule("headerBackgroundColor", n, r);
 		return [{
 			identifier: `${i.property}: "${i.value}"`,
 			selector: e,
 			ruleset: [i, {
-				property: Bi.themeHeaderColor,
+				property: Gi.themeHeaderColor,
 				value: t.headerBackgroundColor
 			}]
 		}];
 	}
 	static getActorHeaderBackgroundDeclarations(e, t, n, r) {
-		if (!t.useHeaderBackground || Vi(t.actorHeaderBackground)) return [];
+		if (!t.useHeaderBackground || Ki(t.actorHeaderBackground)) return [];
 		let i = this.getDeclarationKeyRule("actorHeaderBackground", n, r);
 		return [{
 			identifier: `${i.property}: "${i.value}"`,
 			selector: e,
 			ruleset: [i, {
 				property: "--t5e-sheet-header-bg",
-				value: Hi(t.actorHeaderBackground)
+				value: qi(t.actorHeaderBackground)
 			}]
 		}];
 	}
 	static getItemSidebarBackgroundDeclarations(e, t, n, r) {
-		if (Vi(t.itemSidebarBackground)) return [];
+		if (Ki(t.itemSidebarBackground)) return [];
 		let i = this.getDeclarationKeyRule("itemSidebarBackground", n, r);
 		return [{
 			identifier: `${i.property}: "${i.value}"`,
 			selector: e,
 			ruleset: [i, {
 				property: "--t5e-sidebar-bg",
-				value: Hi(t.itemSidebarBackground)
+				value: qi(t.itemSidebarBackground)
 			}]
 		}];
 	}
 	static getHeaderColorDeclarations(e, t, n, r) {
-		if (Vi(t.headerColor)) return [];
+		if (Ki(t.headerColor)) return [];
 		let i = this.getDeclarationKeyRule("headerColor", n, r);
 		return [{
 			identifier: `${i.property}: "${i.value}"`,
 			selector: e,
 			ruleset: [i, {
-				property: Bi.themeHeaderColor,
+				property: Gi.themeHeaderColor,
 				value: t.headerColor
 			}]
 		}];
 	}
 	static getRarityColorsDeclarations(e, t, n, r) {
-		return Object.entries(t.rarityColors ?? {}).filter(([, e]) => !Vi(e)).map(([t, i]) => {
+		return Object.entries(t.rarityColors ?? {}).filter(([, e]) => !Ki(e)).map(([t, i]) => {
 			let a = this.getDeclarationKeyRule(`rarityColors-${t}`, n, r);
 			return {
 				identifier: `${a.property}: "${a.value}"`,
@@ -4870,7 +5040,7 @@ var Ui = class {
 		});
 	}
 	static getSpellPreparationMethodDeclarations(e, t, n, r) {
-		return Object.entries(t.spellPreparationMethodColors ?? {}).filter(([, e]) => !Vi(e)).map(([t, i]) => {
+		return Object.entries(t.spellPreparationMethodColors ?? {}).filter(([, e]) => !Ki(e)).map(([t, i]) => {
 			let a = this.getDeclarationKeyRule(`spellPreparationMethodColors-${t}`, n, r);
 			return {
 				identifier: `${a.property}: "${a.value}"`,
@@ -4895,33 +5065,33 @@ var Ui = class {
 };
 //#endregion
 //#region src/projeto-rpg/theme/validation.ts
-function Wi(e) {
+function Yi(e) {
 	return typeof e == "object" && !!e && !Array.isArray(e);
 }
-function Gi(e) {
+function Xi(e) {
 	return typeof e == "string" && (e === "" || !/[;{}\\]/.test(e) && J.valid(e));
 }
-function Ki(e) {
+function Zi(e) {
 	return typeof e == "string" && !/["\\\u0000-\u001f\u007f]/.test(e);
 }
-function qi(e) {
-	return Wi(e) ? Object.fromEntries(Object.entries(e).filter((e) => /^[a-zA-Z0-9_-]+$/.test(e[0]) && Gi(e[1]))) : {};
+function Qi(e) {
+	return Yi(e) ? Object.fromEntries(Object.entries(e).filter((e) => /^[a-zA-Z0-9_-]+$/.test(e[0]) && Xi(e[1]))) : {};
 }
-function Ji(e) {
-	if (!Wi(e)) return {};
+function $i(e) {
+	if (!Yi(e)) return {};
 	let t = {};
 	for (let n of [
 		"accentColor",
 		"headerColor",
 		"headerBackgroundColor"
-	]) Gi(e[n]) && (t[n] = e[n]);
-	for (let n of ["actorHeaderBackground", "itemSidebarBackground"]) Ki(e[n]) && (t[n] = e[n]);
+	]) Xi(e[n]) && (t[n] = e[n]);
+	for (let n of ["actorHeaderBackground", "itemSidebarBackground"]) Zi(e[n]) && (t[n] = e[n]);
 	for (let n of ["useBasicTheme", "useHeaderBackground"]) typeof e[n] == "boolean" && (t[n] = e[n]);
 	let n = e.portraitShape;
-	return (n === "round" || n === "transparent" || n === "square" || n === "token") && (t.portraitShape = n), Wi(e.rarityColors) && (t.rarityColors = qi(e.rarityColors)), Wi(e.spellPreparationMethodColors) && (t.spellPreparationMethodColors = qi(e.spellPreparationMethodColors)), t;
+	return (n === "round" || n === "transparent" || n === "square" || n === "token") && (t.portraitShape = n), Yi(e.rarityColors) && (t.rarityColors = Qi(e.rarityColors)), Yi(e.spellPreparationMethodColors) && (t.spellPreparationMethodColors = Qi(e.spellPreparationMethodColors)), t;
 }
-function Yi(e, t) {
-	if (!Wi(e)) return t;
+function ea(e, t) {
+	if (!Yi(e)) return t;
 	let n = (e) => Array.isArray(e) ? e.filter((e) => typeof e == "string") : void 0;
 	return {
 		...t,
@@ -4933,19 +5103,19 @@ function Yi(e, t) {
 		types: n(e.types),
 		filter: typeof e.filter == "string" ? e.filter : void 0,
 		filterMode: e.filterMode === "advanced" ? "advanced" : "basic",
-		settings: Ji(e.settings)
+		settings: $i(e.settings)
 	};
 }
 //#endregion
 //#region src/projeto-rpg/theme/engine.ts
-var Xi = "tidy5e:projeto-rpg:world-themes", Zi = "tidy5e:projeto-rpg:sheet-theme", Qi = [
+var ta = "tidy5e:projeto-rpg:world-themes", na = "tidy5e:projeto-rpg:sheet-theme", ra = [
 	"common",
 	"uncommon",
 	"rare",
 	"veryrare",
 	"legendary",
 	"artifact"
-], $i = [
+], ia = [
 	"spell",
 	"pact",
 	"atwill",
@@ -4953,10 +5123,10 @@ var Xi = "tidy5e:projeto-rpg:world-themes", Zi = "tidy5e:projeto-rpg:sheet-theme
 	"ritual",
 	"always"
 ];
-function ea(e, t, n) {
+function aa(e, t, n) {
 	return t ? v(e, t, ...n === void 0 ? [] : [n]) : n === void 0 ? e : `${e}:${n}`;
 }
-var ta = class e {
+var oa = class e {
 	static DEFAULT_ACCENT_COLOR = "rgb(116, 27, 43)";
 	static DEFAULT_PORTRAIT_SHAPE = "round";
 	static TAG_ID = "tidy5e-sheets-quadrone-theme-settings";
@@ -4996,10 +5166,10 @@ var ta = class e {
 	}
 	getWorldThemes(e) {
 		try {
-			let t = globalThis.localStorage?.getItem(ea(Xi, e));
+			let t = globalThis.localStorage?.getItem(aa(ta, e));
 			if (!t) return {};
 			let n = JSON.parse(t);
-			return Wi(n) ? Object.fromEntries(Object.entries(n).filter(([, e]) => Wi(e)).map(([e, t]) => [e, Yi(t, {
+			return Yi(n) ? Object.fromEntries(Object.entries(n).filter(([, e]) => Yi(e)).map(([e, t]) => [e, ea(t, {
 				id: e,
 				name: "",
 				isWorldDefault: !1,
@@ -5013,7 +5183,7 @@ var ta = class e {
 	}
 	saveWorldThemes(e, t) {
 		try {
-			globalThis.localStorage?.setItem(ea(Xi, t), JSON.stringify(e));
+			globalThis.localStorage?.setItem(aa(ta, t), JSON.stringify(e));
 		} catch {}
 		this.applyWorldTheme(t), this.notify();
 	}
@@ -5028,50 +5198,50 @@ var ta = class e {
 	getWorldTheme(t, n = t?.scope) {
 		let r = Object.values(this.getWorldThemes(n)).sort((e, t) => e.sort - t.sort), i = r.find((e) => e.isWorldDefault), a = e.getDefaultThemeSettings(i?.settings);
 		if (!t) return a;
-		for (let e of r) if (!(e.isWorldDefault || e.filterMode === "advanced" || e.filter) && !(e.documentNames && e.documentNames.length > 0 && (!t.documentName || !e.documentNames.includes(t.documentName))) && !(e.types && e.types.length > 0 && (!t.type || !e.types.includes(t.type)))) return na(a, e.settings);
+		for (let e of r) if (!(e.isWorldDefault || e.filterMode === "advanced" || e.filter) && !(e.documentNames && e.documentNames.length > 0 && (!t.documentName || !e.documentNames.includes(t.documentName))) && !(e.types && e.types.length > 0 && (!t.type || !e.types.includes(t.type)))) return sa(a, e.settings);
 		return a;
 	}
 	getRawSheetThemeSettings(e, t) {
 		try {
-			let n = globalThis.localStorage?.getItem(ea(Zi, t, e));
-			return n ? Ji(JSON.parse(n)) : {};
+			let n = globalThis.localStorage?.getItem(aa(na, t, e));
+			return n ? $i(JSON.parse(n)) : {};
 		} catch {
 			return {};
 		}
 	}
 	saveSheetThemeSettings(e, t) {
 		try {
-			globalThis.localStorage?.setItem(ea(Zi, e.scope, e.id), JSON.stringify(Ji(t)));
+			globalThis.localStorage?.setItem(aa(na, e.scope, e.id), JSON.stringify($i(t)));
 		} catch {}
 		this.applySheetTheme({ doc: e }), this.notify(e.id);
 	}
 	clearSheetThemeSettings(e) {
 		try {
-			globalThis.localStorage?.removeItem(ea(Zi, e.scope, e.id));
+			globalThis.localStorage?.removeItem(aa(na, e.scope, e.id));
 		} catch {}
-		this.declarationsByScope.delete(ea("sheet", e.scope, e.id)), this.flushStylesheet(), this.notify(e.id);
+		this.declarationsByScope.delete(aa("sheet", e.scope, e.id)), this.flushStylesheet(), this.notify(e.id);
 	}
 	getSheetThemeSettings(t = {}) {
 		let n = t.scope ?? t.doc?.scope, r = t.applyWorldThemeSetting ?? !0 ? this.getWorldTheme(t.doc, n) : e.getDefaultThemeSettings(t.alternateDefaults);
 		if (t.doc?.parentId) {
 			let e = this.getRawSheetThemeSettings(t.doc.parentId, n);
-			r = na(r, e);
+			r = sa(r, e);
 		}
 		let i = t.settingsOverride ?? (t.doc ? this.getRawSheetThemeSettings(t.doc.id, n) : {});
-		return na(r, Ji(i));
+		return sa(r, $i(i));
 	}
 	applyWorldTheme(e) {
-		let t = this.getWorldTheme(void 0, e), n = Ui.create(t, { scope: e });
-		this.declarationsByScope.set(ea("world", e), n), this.flushStylesheet();
+		let t = this.getWorldTheme(void 0, e), n = Ji.create(t, { scope: e });
+		this.declarationsByScope.set(aa("world", e), n), this.flushStylesheet();
 	}
 	applySheetTheme(e) {
-		let t = this.getSheetThemeSettings(e), n = Ui.create(t, e), r = ea("sheet", e.scope ?? e.doc?.scope, e.idOverride ?? e.doc?.id ?? "__world__");
+		let t = this.getSheetThemeSettings(e), n = Ji.create(t, e), r = aa("sheet", e.scope ?? e.doc?.scope, e.idOverride ?? e.doc?.id ?? "__world__");
 		this.declarationsByScope.set(r, n), this.flushStylesheet();
 	}
 	buildCssText() {
 		let e = [];
-		for (let t of Qi) e.push(`.tidy5e-sheet .rarity.${t} { --t5e-item-color: var(--t5e-color-rarity-${t}); }`);
-		for (let t of $i) e.push(`.tidy5e-sheet .method-${t} { --t5e-method-color: var(--t5e-color-spellcasting-${t}); }`);
+		for (let t of ra) e.push(`.tidy5e-sheet .rarity.${t} { --t5e-item-color: var(--t5e-color-rarity-${t}); }`);
+		for (let t of ia) e.push(`.tidy5e-sheet .method-${t} { --t5e-method-color: var(--t5e-color-spellcasting-${t}); }`);
 		for (let t of this.declarationsByScope.values()) for (let n of t) {
 			let t = n.ruleset.map((e) => `${e.property}: ${e.value}`).join("; ");
 			e.push(`${n.selector} { ${t}; }`);
@@ -5099,7 +5269,7 @@ var ta = class e {
 		for (let t of this.listeners) t(e);
 	}
 };
-function na(e, t) {
+function sa(e, t) {
 	let n = {};
 	for (let [e, r] of Object.entries(t)) r !== void 0 && r !== "" && (n[e] = r);
 	return {
@@ -5115,8 +5285,8 @@ function na(e, t) {
 		}
 	};
 }
-var Y = ta.getInstance();
-function ra(e) {
+var Y = oa.getInstance();
+function ca(e) {
 	let { scope: t } = M(), n = e?.scope ?? t, r = e ? {
 		...e,
 		scope: n
@@ -5159,9 +5329,9 @@ function ra(e) {
 }
 //#endregion
 //#region src/projeto-rpg/ProjetoRpgTidyApi.ts
-var ia = class e {
+var la = class e {
 	static _instance;
-	constants = Ge;
+	constants = Xe;
 	adapter;
 	theme = Y;
 	settings = O;
@@ -5193,13 +5363,13 @@ var ia = class e {
 	headerControls = [];
 	readyListeners = /* @__PURE__ */ new Set();
 	initialized = !1;
-	constructor(e = Xe()) {
-		this.adapter = new nt(e);
+	constructor(e = et()) {
+		this.adapter = new st(e);
 	}
 	static getInstance() {
 		return e._instance ??= new e(), e._instance;
 	}
-	static create(t = Xe()) {
+	static create(t = et()) {
 		return new e(t);
 	}
 	setHostBridge(e) {
@@ -5323,11 +5493,11 @@ var ia = class e {
 		this.config.defaultSheets[e] = t;
 	}
 	loadCharacterSheet(e) {
-		return Ye(() => this.adapter.getHostBridge().characterSheet(e));
+		return $e(() => this.adapter.getHostBridge().characterSheet(e));
 	}
 	loadMonsterBlock(e) {
 		let t = this.adapter.getHostBridge();
-		return t.monsterBlock ? Ye(() => t.monsterBlock(e)) : Promise.resolve({
+		return t.monsterBlock ? $e(() => t.monsterBlock(e)) : Promise.resolve({
 			ok: !1,
 			error: {
 				code: "NO_HOST",
@@ -5344,7 +5514,7 @@ var ia = class e {
 	registerGroupTabStub(e) {
 		this.registerGroupTab(e);
 	}
-}, aa = ia.getInstance(), oa = [
+}, ua = la.getInstance(), da = [
 	{
 		id: "favorites",
 		title: "Favoritos",
@@ -5365,28 +5535,28 @@ var ia = class e {
 		title: "Traços",
 		iconClass: "fa-solid fa-user-tag"
 	}
-], sa = ["favorites", "skills-and-traits"];
-function ca(e) {
-	return oa.some((t) => t.id === e);
+], fa = ["favorites", "skills-and-traits"];
+function pa(e) {
+	return da.some((t) => t.id === e);
 }
-function la(e) {
-	let t = Array.isArray(e) ? [...new Set(e.filter(ca))] : [];
-	return t.length ? t : [...sa];
+function ma(e) {
+	let t = Array.isArray(e) ? [...new Set(e.filter(pa))] : [];
+	return t.length ? t : [...fa];
 }
-function ua(e) {
-	let t = M(), [n] = P("characterSidebarTabs"), [r] = P("characterSidebarSelection"), i = la(Object.hasOwn(n, e) ? n[e] : void 0), a = Object.hasOwn(r, e) ? r[e] : void 0, o = ca(a) && i.includes(a) ? a : i[0];
+function ha(e) {
+	let t = M(), [n] = P("characterSidebarTabs"), [r] = P("characterSidebarSelection"), i = ma(Object.hasOwn(n, e) ? n[e] : void 0), a = Object.hasOwn(r, e) ? r[e] : void 0, o = pa(a) && i.includes(a) ? a : i[0];
 	return {
-		tabs: i.flatMap((e) => oa.filter((t) => t.id === e)),
+		tabs: i.flatMap((e) => da.filter((t) => t.id === e)),
 		ids: i,
 		selectedTabId: o,
 		select: (n) => {
-			ca(n) && i.includes(n) && t.set("characterSidebarSelection", {
+			pa(n) && i.includes(n) && t.set("characterSidebarSelection", {
 				...t.get("characterSidebarSelection"),
 				[e]: n
 			});
 		},
 		configure: (n) => {
-			let r = la(n), i = t.get("characterSidebarSelection"), a = Object.hasOwn(i, e) ? i[e] : void 0;
+			let r = ma(n), i = t.get("characterSidebarSelection"), a = Object.hasOwn(i, e) ? i[e] : void 0;
 			t.update({
 				characterSidebarTabs: {
 					...t.get("characterSidebarTabs"),
@@ -5394,13 +5564,13 @@ function ua(e) {
 				},
 				characterSidebarSelection: {
 					...i,
-					[e]: ca(a) && r.includes(a) ? a : r[0]
+					[e]: pa(a) && r.includes(a) ? a : r[0]
 				}
 			});
 		}
 	};
 }
-function da({ ids: e, onSave: t }) {
+function ga({ ids: e, onSave: t }) {
 	let n = d(null), r = c(), [i, a] = f([]), o = () => {
 		a([...e]), n.current?.open || n.current?.showModal();
 	}, s = (e, t) => {
@@ -5439,7 +5609,7 @@ function da({ ids: e, onSave: t }) {
 		}), /* @__PURE__ */ g("div", {
 			className: "flexcol",
 			children: [
-				oa.map((e) => /* @__PURE__ */ g("label", {
+				da.map((e) => /* @__PURE__ */ g("label", {
 					className: "flexrow",
 					children: [/* @__PURE__ */ h("input", {
 						type: "checkbox",
@@ -5453,7 +5623,7 @@ function da({ ids: e, onSave: t }) {
 					children: [
 						/* @__PURE__ */ h("span", {
 							className: "flex1",
-							children: oa.find((t) => t.id === e)?.title
+							children: da.find((t) => t.id === e)?.title
 						}),
 						/* @__PURE__ */ h("button", {
 							type: "button",
@@ -5485,7 +5655,7 @@ function da({ ids: e, onSave: t }) {
 						/* @__PURE__ */ h("button", {
 							type: "button",
 							className: "button button-secondary",
-							onClick: () => a([...sa]),
+							onClick: () => a([...fa]),
 							children: "Restaurar padrão"
 						}),
 						/* @__PURE__ */ h("button", {
@@ -5511,7 +5681,7 @@ function da({ ids: e, onSave: t }) {
 }
 //#endregion
 //#region src/projeto-rpg/applications/SettingsEditors.tsx
-var fa = {
+var _a = {
 	actions: "Ações",
 	attributes: "Atributos",
 	inventory: "Inventário",
@@ -5533,7 +5703,7 @@ var fa = {
 	details: "Detalhes",
 	activities: "Atividades",
 	advancement: "Progressão"
-}, pa = {
+}, va = {
 	character: [
 		"actions",
 		"attributes",
@@ -5577,7 +5747,7 @@ var fa = {
 		"description",
 		"relationships"
 	]
-}, ma = [
+}, ya = [
 	"background",
 	"class",
 	"consumable",
@@ -5592,13 +5762,13 @@ var fa = {
 	"tool",
 	"weapon",
 	"container"
-], ha = [...Object.keys(pa).map((e) => ({
+], ba = [...Object.keys(va).map((e) => ({
 	documentName: "Actor",
 	type: e
-})), ...ma.map((e) => ({
+})), ...ya.map((e) => ({
 	documentName: "Item",
 	type: e
-}))], ga = {
+}))], xa = {
 	character: "Personagem",
 	npc: "NPC",
 	group: "Grupo",
@@ -5619,9 +5789,9 @@ var fa = {
 	tool: "Ferramenta",
 	weapon: "Arma",
 	container: "Contêiner"
-}, _a = (e) => ga[e] ?? e;
-function va(e, t) {
-	let n = e.documentName === "Actor" ? pa[e.type] ?? [] : e.documentName === "Item" ? e.type === "container" ? ["contents", "details"] : [
+}, Sa = (e) => xa[e] ?? e;
+function Ca(e, t) {
+	let n = e.documentName === "Actor" ? va[e.type] ?? [] : e.documentName === "Item" ? e.type === "container" ? ["contents", "details"] : [
 		"description",
 		"details",
 		"activities",
@@ -5629,11 +5799,11 @@ function va(e, t) {
 		"effects"
 	] : [], r = n.map((e) => ({
 		id: e,
-		title: fa[e] ?? e
+		title: _a[e] ?? e
 	})), i = e.documentName === "Actor" ? e.type === "character" ? t.getRegisteredCharacterTabs() : e.type === "npc" ? t.getRegisteredNpcTabs() : e.type === "group" ? t.getRegisteredGroupTabs() : e.type === "encounter" ? t.getRegisteredEncounterTabs() : e.type === "vehicle" ? t.getRegisteredVehicleTabs() : e.type === "faction" ? t.getRegisteredFactionTabs() : [] : e.documentName === "Item" ? e.type === "container" ? t.getRegisteredContainerTabs() : t.getRegisteredItemTabs() : [];
 	return [...r, ...i.filter((e) => !n.includes(e.id))];
 }
-function ya({ target: e, tabs: t, onSaved: n }) {
+function wa({ target: e, tabs: t, onSaved: n }) {
 	let r = M(), i = te(e), a = () => ee(r.getSnapshot(), e), [o, s] = f(() => ne(t, a())), [c, l] = f(null), [u, p] = f(""), m = d(null), _ = (e, t) => {
 		s((n) => {
 			let r = n.findIndex((t) => t.id === e), i = n.findIndex((e) => e.id === t);
@@ -5648,7 +5818,7 @@ function ya({ target: e, tabs: t, onSaved: n }) {
 	return o.length ? /* @__PURE__ */ g("div", {
 		className: "dialog-content-container flexcol",
 		children: [
-			/* @__PURE__ */ g("h2", { children: ["Configuração de abas — ", _a(e.type)] }),
+			/* @__PURE__ */ g("h2", { children: ["Configuração de abas — ", Sa(e.type)] }),
 			/* @__PURE__ */ h("p", {
 				className: "settings-description",
 				children: "Ordene as abas e selecione as que deseja exibir. As permissões e a disponibilidade continuam sob controle da mesa."
@@ -5809,7 +5979,7 @@ function ya({ target: e, tabs: t, onSaved: n }) {
 		children: "Nenhuma aba configurável disponível."
 	});
 }
-function ba({ target: e, controls: t }) {
+function Ta({ target: e, controls: t }) {
 	let n = M(), r = te(e), i = () => se(n.getSnapshot(), e), [a, o] = f(() => [...i()?.menu ?? []]), [s, l] = f(""), u = c();
 	return /* @__PURE__ */ g("div", {
 		className: "dialog-content-container flexcol",
@@ -5932,8 +6102,8 @@ function ba({ target: e, controls: t }) {
 		]
 	});
 }
-function xa({ characterId: e }) {
-	let t = M(), [n, r] = f(() => la(t.get("characterSidebarTabs")[e])), [i, a] = f(""), o = (e, t) => r((n) => {
+function Ea({ characterId: e }) {
+	let t = M(), [n, r] = f(() => ma(t.get("characterSidebarTabs")[e])), [i, a] = f(""), o = (e, t) => r((n) => {
 		let r = [...n], i = e + t, a = r[e], o = r[i];
 		return a === void 0 || o === void 0 ? n : (r[e] = o, r[i] = a, r);
 	});
@@ -5941,7 +6111,7 @@ function xa({ characterId: e }) {
 		className: "dialog-content-container flexcol",
 		children: [
 			/* @__PURE__ */ h("h2", { children: "Abas da barra lateral" }),
-			oa.map((e) => /* @__PURE__ */ g("label", {
+			da.map((e) => /* @__PURE__ */ g("label", {
 				className: "checkbox",
 				children: [
 					/* @__PURE__ */ h("input", {
@@ -5963,7 +6133,7 @@ function xa({ characterId: e }) {
 					children: [
 						/* @__PURE__ */ h("span", {
 							className: "flex1",
-							children: oa.find((t) => t.id === e)?.title
+							children: da.find((t) => t.id === e)?.title
 						}),
 						/* @__PURE__ */ h("button", {
 							type: "button",
@@ -5991,7 +6161,7 @@ function xa({ characterId: e }) {
 				onClick: () => {
 					t.set("characterSidebarTabs", {
 						...t.get("characterSidebarTabs"),
-						[e]: la(n)
+						[e]: ma(n)
 					}), a("Configuração salva.");
 				},
 				children: "Salvar barra lateral"
@@ -6003,8 +6173,8 @@ function xa({ characterId: e }) {
 		]
 	});
 }
-function Sa({ api: e = aa }) {
-	let [t, n] = f(0), [r, i] = f("tabs"), a = ha[t] ?? ha[0];
+function Da({ api: e = ua }) {
+	let [t, n] = f(0), [r, i] = f("tabs"), a = ba[t] ?? ba[0];
 	return /* @__PURE__ */ g("div", {
 		className: "dialog-content-container flexcol",
 		children: [
@@ -6018,9 +6188,9 @@ function Sa({ api: e = aa }) {
 				children: [/* @__PURE__ */ h("span", { children: "Tipo de ficha" }), /* @__PURE__ */ h("select", {
 					value: t,
 					onChange: (e) => n(Number(e.target.value)),
-					children: ha.map((e, t) => /* @__PURE__ */ h("option", {
+					children: ba.map((e, t) => /* @__PURE__ */ h("option", {
 						value: t,
-						children: _a(e.type)
+						children: Sa(e.type)
 					}, e.documentName + e.type))
 				})]
 			}),
@@ -6047,10 +6217,10 @@ function Sa({ api: e = aa }) {
 					})]
 				}), /* @__PURE__ */ h("hr", { className: "golden-fade" })]
 			}),
-			r === "tabs" ? /* @__PURE__ */ h(ya, {
+			r === "tabs" ? /* @__PURE__ */ h(wa, {
 				target: a,
-				tabs: va(a, e)
-			}, t) : /* @__PURE__ */ h(ba, {
+				tabs: Ca(a, e)
+			}, t) : /* @__PURE__ */ h(Ta, {
 				target: a,
 				controls: e.getRegisteredHeaderControls()
 			}, t)
@@ -6059,14 +6229,14 @@ function Sa({ api: e = aa }) {
 }
 //#endregion
 //#region src/projeto-rpg/applications/ThemeSettingsEditor.tsx
-var Ca = {
+var Oa = {
 	common: "Comum",
 	uncommon: "Incomum",
 	rare: "Raro",
 	veryrare: "Muito raro",
 	legendary: "Lendário",
 	artifact: "Artefato"
-}, wa = {
+}, ka = {
 	spell: "Magia",
 	pact: "Pacto",
 	atwill: "À vontade",
@@ -6074,8 +6244,8 @@ var Ca = {
 	ritual: "Ritual",
 	always: "Sempre preparada"
 };
-function Ta({ label: e, value: t, fallback: n, onChange: r }) {
-	let i = c(), a = t || n || "", o = a !== "" && J.valid(a), s = o ? Li(a) : void 0;
+function Aa({ label: e, value: t, fallback: n, onChange: r }) {
+	let i = c(), a = t || n || "", o = a !== "" && J.valid(a), s = o ? Hi(a) : void 0;
 	return /* @__PURE__ */ g("div", {
 		className: "form-group",
 		children: [/* @__PURE__ */ h("label", {
@@ -6121,7 +6291,7 @@ function Ta({ label: e, value: t, fallback: n, onChange: r }) {
 		})]
 	});
 }
-function Ea({ label: e, value: t, fallback: n, onChange: r }) {
+function ja({ label: e, value: t, fallback: n, onChange: r }) {
 	let i = c();
 	return /* @__PURE__ */ g("div", {
 		className: "form-group",
@@ -6156,7 +6326,7 @@ function Ea({ label: e, value: t, fallback: n, onChange: r }) {
 		})]
 	});
 }
-function Da({ label: e, value: t, fallback: n, onChange: r }) {
+function Ma({ label: e, value: t, fallback: n, onChange: r }) {
 	let i = c();
 	return /* @__PURE__ */ g("div", {
 		className: "form-group",
@@ -6181,11 +6351,11 @@ function Da({ label: e, value: t, fallback: n, onChange: r }) {
 		})]
 	});
 }
-function Oa(e) {
-	let t = Ji(e);
+function Na(e) {
+	let t = $i(e);
 	return Object.entries(e).every(([e, n]) => n === void 0 ? !0 : e === "rarityColors" || e === "spellPreparationMethodColors" ? Object.keys(n).length === Object.keys(t[e] ?? {}).length : Object.hasOwn(t, e));
 }
-function ka({ draft: e, defaults: t, onChange: n, showActor: r = !0, showItem: i = !0 }) {
+function Pa({ draft: e, defaults: t, onChange: n, showActor: r = !0, showItem: i = !0 }) {
 	let a = c(), o = (t, r) => {
 		let i = { ...e };
 		r === void 0 ? delete i[t] : i[t] = r, n(i);
@@ -6200,7 +6370,7 @@ function ka({ draft: e, defaults: t, onChange: n, showActor: r = !0, showItem: i
 				className: "theme-settings",
 				children: [
 					/* @__PURE__ */ g("legend", { children: ["Tema da ficha", /* @__PURE__ */ h(Ie, {})] }),
-					/* @__PURE__ */ h(Ta, {
+					/* @__PURE__ */ h(Aa, {
 						label: "Cor de destaque",
 						value: e.accentColor,
 						fallback: t.accentColor,
@@ -6217,7 +6387,7 @@ function ka({ draft: e, defaults: t, onChange: n, showActor: r = !0, showItem: i
 								children: /* @__PURE__ */ g("select", {
 									id: a,
 									value: e.portraitShape ?? "",
-									onChange: (e) => o("portraitShape", ta.getActorPortraitShapes().find((t) => t === e.target.value)),
+									onChange: (e) => o("portraitShape", oa.getActorPortraitShapes().find((t) => t === e.target.value)),
 									children: [/* @__PURE__ */ g("option", {
 										value: "",
 										children: [
@@ -6225,38 +6395,38 @@ function ka({ draft: e, defaults: t, onChange: n, showActor: r = !0, showItem: i
 											t.portraitShape ?? "round",
 											")"
 										]
-									}), ta.getActorPortraitShapes().map((e) => /* @__PURE__ */ h("option", {
+									}), oa.getActorPortraitShapes().map((e) => /* @__PURE__ */ h("option", {
 										value: e,
 										children: e
 									}, e))]
 								})
 							})]
 						}),
-						/* @__PURE__ */ h(Ea, {
+						/* @__PURE__ */ h(ja, {
 							label: "Usar imagem de fundo no cabeçalho",
 							value: e.useHeaderBackground,
 							fallback: t.useHeaderBackground,
 							onChange: (e) => o("useHeaderBackground", e)
 						}),
-						u && /* @__PURE__ */ g(m, { children: [/* @__PURE__ */ h(Da, {
+						u && /* @__PURE__ */ g(m, { children: [/* @__PURE__ */ h(Ma, {
 							label: "Imagem do cabeçalho",
 							value: e.actorHeaderBackground,
 							fallback: t.actorHeaderBackground,
 							onChange: (e) => o("actorHeaderBackground", e)
-						}), /* @__PURE__ */ h(Ta, {
+						}), /* @__PURE__ */ h(Aa, {
 							label: "Cor de fundo do cabeçalho",
 							value: e.headerBackgroundColor,
 							fallback: t.headerBackgroundColor,
 							onChange: (e) => o("headerBackgroundColor", e)
 						})] }),
-						/* @__PURE__ */ h(Ta, {
+						/* @__PURE__ */ h(Aa, {
 							label: "Cor do cabeçalho",
 							value: e.headerColor,
 							fallback: t.headerColor,
 							onChange: (e) => o("headerColor", e)
 						})
 					] }),
-					/* @__PURE__ */ h(Ea, {
+					/* @__PURE__ */ h(ja, {
 						label: "Usar tema básico",
 						value: e.useBasicTheme,
 						fallback: t.useBasicTheme,
@@ -6265,7 +6435,7 @@ function ka({ draft: e, defaults: t, onChange: n, showActor: r = !0, showItem: i
 							t === void 0 ? (delete r.useBasicTheme, delete r.useHeaderBackground) : (r.useBasicTheme = t, r.useHeaderBackground = !t), n(r);
 						}
 					}),
-					i && /* @__PURE__ */ h(Da, {
+					i && /* @__PURE__ */ h(Ma, {
 						label: "Imagem da barra lateral do item",
 						value: e.itemSidebarBackground,
 						fallback: t.itemSidebarBackground,
@@ -6274,19 +6444,19 @@ function ka({ draft: e, defaults: t, onChange: n, showActor: r = !0, showItem: i
 				]
 			}),
 			/* @__PURE__ */ g("fieldset", { children: [/* @__PURE__ */ g("legend", { children: ["Cores de raridade", /* @__PURE__ */ h(Ie, {})] }), Object.keys({
-				...Ca,
+				...Oa,
 				...e.rarityColors
-			}).map((n) => /* @__PURE__ */ h(Ta, {
-				label: Ca[n] ?? n,
+			}).map((n) => /* @__PURE__ */ h(Aa, {
+				label: Oa[n] ?? n,
 				value: e.rarityColors?.[n],
 				fallback: t.rarityColors[n],
 				onChange: (e) => s("rarityColors", n, e)
 			}, n))] }),
 			/* @__PURE__ */ g("fieldset", { children: [/* @__PURE__ */ g("legend", { children: ["Cores dos métodos de conjuração", /* @__PURE__ */ h(Ie, {})] }), Object.keys({
-				...wa,
+				...ka,
 				...e.spellPreparationMethodColors
-			}).map((n) => /* @__PURE__ */ h(Ta, {
-				label: wa[n] ?? n,
+			}).map((n) => /* @__PURE__ */ h(Aa, {
+				label: ka[n] ?? n,
 				value: e.spellPreparationMethodColors?.[n],
 				fallback: t.spellPreparationMethodColors[n],
 				onChange: (e) => s("spellPreparationMethodColors", n, e)
@@ -6294,9 +6464,9 @@ function ka({ draft: e, defaults: t, onChange: n, showActor: r = !0, showItem: i
 		]
 	});
 }
-function Aa({ theme: e, defaults: t, onSave: n, onCancel: r }) {
+function Fa({ theme: e, defaults: t, onSave: n, onCancel: r }) {
 	let [i, a] = f(() => structuredClone(e)), [o, s] = f("theme"), [c, l] = f(""), u = (e, t) => (!i.documentNames?.length || i.documentNames.includes(e)) && (!i.types?.length || i.types.includes(t)), d = (e, t) => {
-		let n = ha.filter((e) => u(e.documentName, e.type)), r = n.some((n) => n.type === t && n.documentName === e) ? n.filter((n) => n.type !== t || n.documentName !== e) : [...n, {
+		let n = ba.filter((e) => u(e.documentName, e.type)), r = n.some((n) => n.type === t && n.documentName === e) ? n.filter((n) => n.type !== t || n.documentName !== e) : [...n, {
 			documentName: e,
 			type: t
 		}];
@@ -6351,7 +6521,7 @@ function Aa({ theme: e, defaults: t, onSave: n, onCancel: r }) {
 					})]
 				}), /* @__PURE__ */ h("hr", { className: "golden-fade" })]
 			}),
-			o === "theme" ? /* @__PURE__ */ h(ka, {
+			o === "theme" ? /* @__PURE__ */ h(Pa, {
 				draft: i.settings,
 				defaults: t,
 				onChange: (e) => a((t) => ({
@@ -6369,7 +6539,7 @@ function Aa({ theme: e, defaults: t, onSave: n, onCancel: r }) {
 								className: "theme-sheet-type-tree-group",
 								children: [/* @__PURE__ */ h("legend", { children: e === "Actor" ? "Atores" : "Itens" }), /* @__PURE__ */ h("div", {
 									className: "theme-sheet-type-tree-children",
-									children: ha.filter((t) => t.documentName === e).map((t) => /* @__PURE__ */ g("label", {
+									children: ba.filter((t) => t.documentName === e).map((t) => /* @__PURE__ */ g("label", {
 										className: "checkbox",
 										children: [
 											/* @__PURE__ */ h("input", {
@@ -6378,7 +6548,7 @@ function Aa({ theme: e, defaults: t, onSave: n, onCancel: r }) {
 												onChange: () => d(e, t.type)
 											}),
 											" ",
-											_a(t.type)
+											Sa(t.type)
 										]
 									}, t.type))
 								})]
@@ -6406,10 +6576,10 @@ function Aa({ theme: e, defaults: t, onSave: n, onCancel: r }) {
 					type: "button",
 					className: "button button-primary",
 					onClick: () => {
-						i.name.trim() ? Oa(i.settings) ? !i.isWorldDefault && (i.filterMode === "advanced" || i.filter) ? (l("Substitua o filtro Foundry por tipos de ficha."), s("filter")) : n({
+						i.name.trim() ? Na(i.settings) ? !i.isWorldDefault && (i.filterMode === "advanced" || i.filter) ? (l("Substitua o filtro Foundry por tipos de ficha."), s("filter")) : n({
 							...i,
 							name: i.name.trim(),
-							settings: Ji(i.settings)
+							settings: $i(i.settings)
 						}) : l("Revise as cores e os caminhos de imagens.") : l("Informe um nome.");
 					},
 					children: "Salvar tema"
@@ -6424,7 +6594,7 @@ function Aa({ theme: e, defaults: t, onSave: n, onCancel: r }) {
 }
 //#endregion
 //#region src/projeto-rpg/components/QuadronePrimitives.tsx
-function ja({ value: e, max: t, variant: n = "hit-points", label: r, title: i, onClick: a }) {
+function Ia({ value: e, max: t, variant: n = "hit-points", label: r, title: i, onClick: a }) {
 	let o = t > 0 ? Math.max(0, Math.min(100, Math.round(e / t * 100))) : 0;
 	return /* @__PURE__ */ h("div", {
 		className: `meter progress ${n}`,
@@ -6467,7 +6637,7 @@ function ja({ value: e, max: t, variant: n = "hit-points", label: r, title: i, o
 		})
 	});
 }
-function Ma({ current: e, max: t, canEdit: n = !1, label: r, onChange: i }) {
+function La({ current: e, max: t, canEdit: n = !1, label: r, onChange: i }) {
 	return t <= 0 ? null : /* @__PURE__ */ h("div", {
 		className: "pips flexrow",
 		role: "group",
@@ -6495,7 +6665,7 @@ function Ma({ current: e, max: t, canEdit: n = !1, label: r, onChange: i }) {
 		})
 	});
 }
-function Na({ checked: e, label: t, disabled: n = !1, onChange: r }) {
+function Ra({ checked: e, label: t, disabled: n = !1, onChange: r }) {
 	return /* @__PURE__ */ g("label", {
 		className: "tidy-switch flexrow",
 		style: {
@@ -6515,7 +6685,7 @@ function Na({ checked: e, label: t, disabled: n = !1, onChange: r }) {
 		})]
 	});
 }
-function Pa({ sectionKey: e, title: t, icon: n, count: r, open: i, onToggle: a, onContextMenu: o, headerColumns: s, children: c }) {
+function za({ sectionKey: e, title: t, icon: n, count: r, open: i, onToggle: a, onContextMenu: o, headerColumns: s, children: c }) {
 	return /* @__PURE__ */ g("section", {
 		className: "tidy-table",
 		"data-tidy-section-key": e,
@@ -6547,7 +6717,7 @@ function Pa({ sectionKey: e, title: t, icon: n, count: r, open: i, onToggle: a, 
 		})]
 	});
 }
-function Fa({ open: e, children: t }) {
+function Ba({ open: e, children: t }) {
 	return e ? /* @__PURE__ */ h("div", {
 		className: "item-summary",
 		style: {
@@ -6558,7 +6728,7 @@ function Fa({ open: e, children: t }) {
 		children: t
 	}) : null;
 }
-function Ia({ items: e, size: t = "small" }) {
+function Va({ items: e, size: t = "small" }) {
 	return e.length === 0 ? null : /* @__PURE__ */ h("ul", {
 		className: "pills",
 		children: e.map((e) => /* @__PURE__ */ h("li", {
@@ -6570,7 +6740,7 @@ function Ia({ items: e, size: t = "small" }) {
 		}, e))
 	});
 }
-function La({ title: e, subtitle: t, badge: n, icon: r = "fas fa-star", onClick: i, onUnpin: a, onContextMenu: o }) {
+function Ha({ title: e, subtitle: t, badge: n, icon: r = "fas fa-star", onClick: i, onUnpin: a, onContextMenu: o }) {
 	return /* @__PURE__ */ g("div", {
 		className: "pin-card flexrow",
 		style: {
@@ -6618,7 +6788,7 @@ function La({ title: e, subtitle: t, badge: n, icon: r = "fas fa-star", onClick:
 		})]
 	});
 }
-function Ra() {
+function Ua() {
 	return /* @__PURE__ */ h("div", {
 		className: "filigree-divider",
 		"aria-hidden": "true",
@@ -6630,7 +6800,7 @@ function Ra() {
 		}
 	});
 }
-function za({ value: e, placeholder: t, onChange: n, trailing: r }) {
+function Wa({ value: e, placeholder: t, onChange: n, trailing: r }) {
 	return /* @__PURE__ */ g("div", {
 		className: "action-bar flexrow",
 		style: { gap: "0.5rem" },
@@ -6660,7 +6830,7 @@ function za({ value: e, placeholder: t, onChange: n, trailing: r }) {
 		}), r]
 	});
 }
-function Ba(e) {
+function Ga(e) {
 	let [t, n] = f(0);
 	return s(() => {
 		let t = e.current;
@@ -6677,23 +6847,23 @@ function Ba(e) {
 }
 //#endregion
 //#region src/projeto-rpg/context-menu/FloatingContextMenu.tsx
-function Va(e, t, n, r, i, a) {
+function Ka(e, t, n, r, i, a) {
 	return {
 		left: Math.max(8, Math.min(e, i - n - 8)),
 		top: Math.max(8, Math.min(t, a - r - 8))
 	};
 }
-var Ha = r(null), Ua;
-function Wa({ children: e }) {
+var qa = r(null), Ja;
+function Ya({ children: e }) {
 	let { useContextMenu: t } = N(), n = d(null), [r, i] = f(null), [o, c] = f({
 		left: 0,
 		top: 0
 	}), u = d(null), p = a(() => {
-		Ua === p && (Ua = void 0), i(null);
+		Ja === p && (Ja = void 0), i(null);
 	}, []), m = a((e, r, a = "theme-dark") => {
 		if (!t) return;
 		let o = r.filter((e) => e.visible !== !1);
-		o.length !== 0 && (Ua && Ua !== p && Ua(), Ua = p, n.current = document.activeElement instanceof HTMLElement ? document.activeElement : null, e.preventDefault(), e.stopPropagation(), c({
+		o.length !== 0 && (Ja && Ja !== p && Ja(), Ja = p, n.current = document.activeElement instanceof HTMLElement ? document.activeElement : null, e.preventDefault(), e.stopPropagation(), c({
 			left: e.clientX,
 			top: e.clientY
 		}), i({
@@ -6706,7 +6876,7 @@ function Wa({ children: e }) {
 	l(() => {
 		if (!r || !u.current) return;
 		let e = u.current, t = () => {
-			let t = e.getBoundingClientRect(), n = Va(r.x, r.y, t.width, t.height, window.innerWidth, window.innerHeight);
+			let t = e.getBoundingClientRect(), n = Ka(r.x, r.y, t.width, t.height, window.innerWidth, window.innerHeight);
 			c((e) => e.left === n.left && e.top === n.top ? e : n);
 		};
 		t(), window.addEventListener("resize", t);
@@ -6715,13 +6885,13 @@ function Wa({ children: e }) {
 			n?.disconnect(), window.removeEventListener("resize", t);
 		};
 	}, [r]), s(() => (t || p(), () => {
-		Ua === p && (Ua = void 0);
+		Ja === p && (Ja = void 0);
 	}), [t, p]), s(() => {
 		if (!r) return;
 		let e = (e) => {
 			u.current && !u.current.contains(e.target) && p();
 		}, t = (e) => {
-			if (Ua === p) {
+			if (Ja === p) {
 				if (e.key === "Escape") e.preventDefault(), e.stopImmediatePropagation(), p(), n.current?.focus();
 				else if (e.key === "Tab") p(), n.current?.focus();
 				else if ([
@@ -6754,7 +6924,7 @@ function Wa({ children: e }) {
 			items: [e]
 		});
 	}
-	return /* @__PURE__ */ g(Ha.Provider, {
+	return /* @__PURE__ */ g(qa.Provider, {
 		value: {
 			openMenu: m,
 			closeMenu: p
@@ -6806,18 +6976,18 @@ function Wa({ children: e }) {
 		}), document.body)]
 	});
 }
-function Ga() {
-	return o(Ha) || {
+function Xa() {
+	return o(qa) || {
 		openMenu: () => {},
 		closeMenu: () => {}
 	};
 }
-function Ka({ children: e }) {
-	return o(Ha) ? /* @__PURE__ */ h(m, { children: e }) : /* @__PURE__ */ h(Wa, { children: e });
+function Za({ children: e }) {
+	return o(qa) ? /* @__PURE__ */ h(m, { children: e }) : /* @__PURE__ */ h(Ya, { children: e });
 }
 //#endregion
 //#region src/projeto-rpg/context-menu/builders.ts
-function qa(e) {
+function Qa(e) {
 	let t = [];
 	return e.onUse && t.push({
 		id: "use",
@@ -6870,7 +7040,7 @@ function qa(e) {
 		onSelect: e.onDelete
 	}), t;
 }
-function Ja(e) {
+function $a(e) {
 	let t = [];
 	return e.onInspect && t.push({
 		id: "inspect",
@@ -6893,7 +7063,7 @@ function Ja(e) {
 		onSelect: e.onDelete
 	}), t;
 }
-function Ya(e) {
+function eo(e) {
 	let t = [];
 	return e.onUse && t.push({
 		id: "use",
@@ -6922,7 +7092,7 @@ function Ya(e) {
 		onSelect: e.onDelete
 	}), t;
 }
-function Xa(e) {
+function to(e) {
 	let t = [{
 		id: "roll-normal",
 		label: `Rolar ${e.label}`,
@@ -6959,7 +7129,7 @@ function Xa(e) {
 		onSelect: e.onToggleFavorite
 	}), t;
 }
-function Za(e) {
+function no(e) {
 	let t = [];
 	return e.onUse && t.push({
 		id: "use",
@@ -6976,7 +7146,7 @@ function Za(e) {
 		onSelect: e.onRemoveFavorite
 	}), t;
 }
-function Qa(e) {
+function ro(e) {
 	let t = [{
 		id: "collapse",
 		label: e.collapsed ? "Expandir Seção" : "Recolher Seção",
@@ -7004,7 +7174,7 @@ function Qa(e) {
 		onSelect: e.onResetSort
 	}), t;
 }
-function $a(e) {
+function io(e) {
 	let t = [{
 		id: "open",
 		label: "Abrir Anotação",
@@ -7027,7 +7197,7 @@ function $a(e) {
 		onSelect: e.onDelete
 	}), t;
 }
-function eo(e) {
+function ao(e) {
 	let t = [];
 	return e.canEdit && e.onIssueOrder && t.push({
 		id: "order",
@@ -7050,7 +7220,7 @@ function eo(e) {
 		onSelect: e.onDelete
 	}), t;
 }
-function to(e) {
+function oo(e) {
 	let t = [];
 	return e.onOpenSheet && t.push({
 		id: "open",
@@ -7067,7 +7237,7 @@ function to(e) {
 		onSelect: e.onRemoveMember
 	}), t;
 }
-function no(e) {
+function so(e) {
 	let t = [];
 	return e.onOpenSheet && t.push({
 		id: "open",
@@ -7090,7 +7260,7 @@ function no(e) {
 		onSelect: e.onRemoveMember
 	}), t;
 }
-function ro(e) {
+function co(e) {
 	let t = [];
 	return e.canEdit && e.onSwitchRole && t.push({
 		id: "switch-role",
@@ -7107,7 +7277,7 @@ function ro(e) {
 		onSelect: e.onRemove
 	}), t;
 }
-function io(e) {
+function lo(e) {
 	let t = [{
 		id: "edit",
 		label: "Editar Tema",
@@ -7144,10 +7314,10 @@ function io(e) {
 }
 //#endregion
 //#region src/projeto-rpg/theme/import-service.ts
-function ao() {
+function uo() {
 	return typeof globalThis.crypto?.randomUUID == "function" ? globalThis.crypto.randomUUID().replaceAll("-", "").slice(0, 16) : Math.random().toString(36).slice(2, 18);
 }
-var oo = class e {
+var fo = class e {
 	static MIN_SUPPORTED_THEME_VERSION = 1;
 	static CURRENT_THEME_VERSION = 3;
 	static parseThemeJson(t, n = "Imported Theme") {
@@ -7173,32 +7343,32 @@ var oo = class e {
 		}
 	}
 	static mapThemeData(e, t = "") {
-		if (!Wi(e)) return;
+		if (!Yi(e)) return;
 		let n = {
 			documentNames: void 0,
 			filter: void 0,
 			filterMode: "basic",
-			id: ao(),
+			id: uo(),
 			name: t,
 			isWorldDefault: !1,
 			settings: {},
 			sort: 0,
 			types: void 0
 		};
-		if (e.version === 1 && Wi(e.variables)) return {
+		if (e.version === 1 && Yi(e.variables)) return {
 			...n,
-			settings: Ji({ accentColor: e.variables["--t5e-primary-accent-color"] })
+			settings: $i({ accentColor: e.variables["--t5e-primary-accent-color"] })
 		};
 		if (e.version === 2) return {
 			...n,
-			settings: Ji(e)
+			settings: $i(e)
 		};
-		if (e.version === 3) return Yi(e, n);
+		if (e.version === 3) return ea(e, n);
 	}
 	static serializeTheme(t) {
 		let n = "settings" in t ? t : {
 			filterMode: "basic",
-			id: ao(),
+			id: uo(),
 			name: "",
 			isWorldDefault: !1,
 			settings: t,
@@ -7228,21 +7398,21 @@ var oo = class e {
 	}
 	static downloadTheme(t, n = "theme") {
 		let r = e.serializeTheme(t);
-		so(`${n}${V.THEME_EXTENSION_WITH_DOT}`, r);
+		po(`${n}${V.THEME_EXTENSION_WITH_DOT}`, r);
 	}
 	static downloadBundle(t, n = "themes") {
 		let r = e.serializeBundle(t);
-		so(`${n}${V.THEME_BUNDLE_EXTENSION_WITH_DOT}`, r);
+		po(`${n}${V.THEME_BUNDLE_EXTENSION_WITH_DOT}`, r);
 	}
 };
-function so(e, t) {
+function po(e, t) {
 	if (typeof document > "u") return;
 	let n = new Blob([t], { type: "application/json;charset=utf-8" }), r = URL.createObjectURL(n), i = document.createElement("a");
 	i.href = r, i.download = e, document.body.appendChild(i), i.click(), document.body.removeChild(i), URL.revokeObjectURL(r);
 }
 //#endregion
 //#region src/projeto-rpg/sheets/SheetWindow.tsx
-function co({ sheetClass: e, itemLayout: t = !1, sheetId: n, floating: r = !1, title: i, subtitle: a, iconClass: o = "fas fa-scroll", theme: s, onToggleTheme: c, canEdit: l = !1, unlocked: u = !1, onToggleUnlocked: f, headerControls: p = [], controlContext: _, extraHeaderActions: v, errorBanner: b, onDismissError: x, onClose: S, children: C }) {
+function mo({ sheetClass: e, itemLayout: t = !1, sheetId: n, floating: r = !1, title: i, subtitle: a, iconClass: o = "fas fa-scroll", theme: s, onToggleTheme: c, canEdit: l = !1, unlocked: u = !1, onToggleUnlocked: f, headerControls: p = [], controlContext: _, extraHeaderActions: v, errorBanner: b, onDismissError: x, onClose: S, children: C }) {
 	let { scope: w } = M(), T = d(null), E = e.split(/\s+/), D = E.includes("container") ? "container" : E.includes("faction") ? "faction" : E[1], O = n && D && D !== "limited" && (E.includes("actor") || E.includes("item")) ? {
 		id: n,
 		documentName: E.includes("item") ? "Item" : "Actor",
@@ -7295,7 +7465,7 @@ function co({ sheetClass: e, itemLayout: t = !1, sheetId: n, floating: r = !1, t
 						target: O,
 						context: _
 					}),
-					O && /* @__PURE__ */ h(xo, {
+					O && /* @__PURE__ */ h(Eo, {
 						doc: {
 							...O,
 							id: n
@@ -7357,7 +7527,7 @@ function co({ sheetClass: e, itemLayout: t = !1, sheetId: n, floating: r = !1, t
 			}), C]
 		})]
 	});
-	return /* @__PURE__ */ h(Ka, { children: r ? k : /* @__PURE__ */ h("div", {
+	return /* @__PURE__ */ h(Za, { children: r ? k : /* @__PURE__ */ h("div", {
 		className: "tidy5e-modal-backdrop",
 		role: "presentation",
 		onClick: (e) => {
@@ -7368,9 +7538,9 @@ function co({ sheetClass: e, itemLayout: t = !1, sheetId: n, floating: r = !1, t
 }
 //#endregion
 //#region src/projeto-rpg/applications/Dialogs.tsx
-function lo({ title: e, subtitle: t, dialogClass: n = "", iconClass: r = "fas fa-window-maximize", confirmLabel: i, cancelLabel: a = "Fechar", onConfirm: o, onClose: s, api: c = aa, children: l }) {
+function ho({ title: e, subtitle: t, dialogClass: n = "", iconClass: r = "fas fa-window-maximize", confirmLabel: i, cancelLabel: a = "Fechar", onConfirm: o, onClose: s, api: c = ua, children: l }) {
 	let [u, d] = f(c.config.defaultTheme);
-	return /* @__PURE__ */ g(co, {
+	return /* @__PURE__ */ g(mo, {
 		sheetClass: `dialog ${n}`,
 		title: e,
 		subtitle: t,
@@ -7399,9 +7569,9 @@ function lo({ title: e, subtitle: t, dialogClass: n = "", iconClass: r = "fas fa
 		})]
 	});
 }
-function uo({ entry: e, canEdit: t = !0, onSave: n, onDelete: r, onClose: i }) {
+function go({ entry: e, canEdit: t = !0, onSave: n, onDelete: r, onClose: i }) {
 	let [a, o] = f(e.title), [s, c] = f(e.content);
-	return /* @__PURE__ */ h(lo, {
+	return /* @__PURE__ */ h(ho, {
 		title: a || "Anotação",
 		subtitle: "Diário",
 		iconClass: "fas fa-book-open",
@@ -7463,11 +7633,11 @@ function uo({ entry: e, canEdit: t = !0, onSave: n, onDelete: r, onClose: i }) {
 		})
 	});
 }
-function fo({ itemName: e, currentSection: t, availableSections: n, onSelectSection: r, onClose: i }) {
+function _o({ itemName: e, currentSection: t, availableSections: n, onSelectSection: r, onClose: i }) {
 	let [a, o] = f(t ?? ""), [s, c] = f(""), l = (e) => {
 		r(e), i();
 	};
-	return /* @__PURE__ */ g(lo, {
+	return /* @__PURE__ */ g(ho, {
 		dialogClass: "tidy-section-selector-application scrollable-window-content",
 		title: "Escolher seção",
 		subtitle: e,
@@ -7539,9 +7709,9 @@ function fo({ itemName: e, currentSection: t, availableSections: n, onSelectSect
 		]
 	});
 }
-function po({ className: e, currentFormula: t, derivedValue: n, onSave: r, onClose: i }) {
+function vo({ className: e, currentFormula: t, derivedValue: n, onSave: r, onClose: i }) {
 	let [a, o] = f(t);
-	return /* @__PURE__ */ h(lo, {
+	return /* @__PURE__ */ h(ho, {
 		title: "Máximo de Magias Preparadas",
 		subtitle: e,
 		iconClass: "fas fa-wand-sparkles",
@@ -7575,18 +7745,18 @@ function po({ className: e, currentFormula: t, derivedValue: n, onSave: r, onClo
 }
 //#endregion
 //#region src/projeto-rpg/applications/SettingsDialogs.tsx
-function mo(e) {
+function yo(e) {
 	return e.doc.scope ? /* @__PURE__ */ h(j, {
 		scope: e.doc.scope,
-		children: /* @__PURE__ */ h(ho, { ...e })
-	}) : /* @__PURE__ */ h(ho, { ...e });
+		children: /* @__PURE__ */ h(bo, { ...e })
+	}) : /* @__PURE__ */ h(bo, { ...e });
 }
-function ho(e) {
+function bo(e) {
 	let { scope: t } = M(), n = {
 		...e.doc,
 		scope: e.doc.scope ?? t
 	};
-	return /* @__PURE__ */ h(go, {
+	return /* @__PURE__ */ h(xo, {
 		...e,
 		doc: n
 	}, JSON.stringify([
@@ -7597,7 +7767,7 @@ function ho(e) {
 		n.id
 	]));
 }
-function go({ doc: e, sheetTitle: t, onClose: n, api: r = aa, tabs: i, controls: a, characterContext: o }) {
+function xo({ doc: e, sheetTitle: t, onClose: n, api: r = ua, tabs: i, controls: a, characterContext: o }) {
 	let [s, c] = f(() => Y.getRawSheetThemeSettings(e.id, e.scope)), [l, u] = f("theme"), [d, p] = f(""), _ = Y.getSheetThemeSettings({
 		doc: e,
 		settingsOverride: {}
@@ -7605,7 +7775,7 @@ function go({ doc: e, sheetTitle: t, onClose: n, api: r = aa, tabs: i, controls:
 		documentName: e.documentName ?? "Actor",
 		type: e.type ?? "character",
 		id: e.id
-	}, y = i ?? va(v, r), b = v.documentName === "Actor" && v.type === "character" && o?.character.id === e.id ? o : void 0, x = [
+	}, y = i ?? Ca(v, r), b = v.documentName === "Actor" && v.type === "character" && o?.character.id === e.id ? o : void 0, x = [
 		{
 			id: "theme",
 			title: "Tema",
@@ -7636,14 +7806,14 @@ function go({ doc: e, sheetTitle: t, onClose: n, api: r = aa, tabs: i, controls:
 			icon: "fa-wand-sparkles"
 		}] : []
 	];
-	return /* @__PURE__ */ h(lo, {
+	return /* @__PURE__ */ h(ho, {
 		dialogClass: "tidy-sheet-settings",
 		title: "Configurações da Ficha",
 		subtitle: t,
 		iconClass: "fas fa-palette",
 		confirmLabel: l === "theme" ? "Salvar Tema" : void 0,
 		onConfirm: l === "theme" ? () => {
-			Oa(s) ? (Object.keys(s).length ? Y.saveSheetThemeSettings(e, Ji(s)) : Y.clearSheetThemeSettings(e), n()) : p("Revise as cores e os caminhos de imagens.");
+			Na(s) ? (Object.keys(s).length ? Y.saveSheetThemeSettings(e, $i(s)) : Y.clearSheetThemeSettings(e), n()) : p("Revise as cores e os caminhos de imagens.");
 		} : void 0,
 		onClose: n,
 		children: /* @__PURE__ */ g("div", {
@@ -7677,7 +7847,7 @@ function go({ doc: e, sheetTitle: t, onClose: n, api: r = aa, tabs: i, controls:
 				className: "settings-pane",
 				children: [
 					l === "theme" && /* @__PURE__ */ g(m, { children: [
-						/* @__PURE__ */ h(ka, {
+						/* @__PURE__ */ h(Pa, {
 							draft: s,
 							defaults: _,
 							onChange: (e) => {
@@ -7699,47 +7869,48 @@ function go({ doc: e, sheetTitle: t, onClose: n, api: r = aa, tabs: i, controls:
 							children: d
 						})
 					] }),
-					l === "tabs" && /* @__PURE__ */ h(ya, {
+					l === "tabs" && /* @__PURE__ */ h(wa, {
 						target: v,
 						tabs: y
 					}),
-					l === "header" && /* @__PURE__ */ h(ba, {
+					l === "header" && /* @__PURE__ */ h(Ta, {
 						target: v,
 						controls: a ?? r.getRegisteredHeaderControls()
 					}),
-					l === "sidebar" && /* @__PURE__ */ h(xa, { characterId: e.id }),
-					l === "traits" && b && /* @__PURE__ */ h(Ve, { ctx: b }),
-					l === "spells" && b && /* @__PURE__ */ h(He, { ctx: b })
+					l === "sidebar" && /* @__PURE__ */ h(Ea, { characterId: e.id }),
+					l === "traits" && b && /* @__PURE__ */ h(Ke, { ctx: b }),
+					l === "spells" && b && /* @__PURE__ */ h(qe, { ctx: b })
 				]
 			})]
 		})
 	});
 }
-function _o(e) {
+function So(e) {
 	return e.persistenceScope ? /* @__PURE__ */ h(j, {
 		scope: e.persistenceScope,
-		children: /* @__PURE__ */ h(vo, { ...e })
-	}) : /* @__PURE__ */ h(vo, { ...e });
+		children: /* @__PURE__ */ h(Co, { ...e })
+	}) : /* @__PURE__ */ h(Co, { ...e });
 }
-function vo({ onClose: e, preferenceSync: t, homebrewPanel: n }) {
-	let { scope: r } = M();
-	return /* @__PURE__ */ h(Wa, { children: /* @__PURE__ */ h(yo, {
+function Co({ onClose: e, preferenceSync: t, homebrewPanel: n, bankedInspirationPanel: r }) {
+	let { scope: i } = M();
+	return /* @__PURE__ */ h(Ya, { children: /* @__PURE__ */ h(wo, {
 		onClose: e,
 		preferenceSync: t,
-		homebrewPanel: n
-	}) }, JSON.stringify([r?.campaignId, r?.playerId]));
+		homebrewPanel: n,
+		bankedInspirationPanel: r
+	}) }, JSON.stringify([i?.campaignId, i?.playerId]));
 }
-function yo({ onClose: e, preferenceSync: t, homebrewPanel: n }) {
-	let r = M(), { scope: i } = r, a = N(), [o, s] = f("general"), [c, l] = f(null), [u, d] = f(""), [p, m] = f(() => Object.values(Y.getWorldThemes(i)).sort((e, t) => e.sort - t.sort)), [_, v] = f(""), [y, b] = f("#741b2b"), { openMenu: x } = Ga(), S = () => {
-		m(Object.values(Y.getWorldThemes(i)).sort((e, t) => e.sort - t.sort));
-	}, C = (e, t) => {
-		let n = Y.getWorldThemes(i), r = Object.values(n).sort((e, t) => e.sort - t.sort), a = r.findIndex((t) => t.id === e), o = a + t, s = r[a], c = r[o];
-		s && c && (r[a] = c, r[o] = s, Y.saveWorldThemes(Object.fromEntries(r.map((e, t) => [e.id, {
+function wo({ onClose: e, preferenceSync: t, homebrewPanel: n, bankedInspirationPanel: r }) {
+	let i = M(), { scope: a } = i, o = N(), [s, c] = f("general"), [l, u] = f(null), [d, p] = f(""), [m, _] = f(() => Object.values(Y.getWorldThemes(a)).sort((e, t) => e.sort - t.sort)), [v, y] = f(""), [b, x] = f("#741b2b"), { openMenu: S } = Xa(), C = () => {
+		_(Object.values(Y.getWorldThemes(a)).sort((e, t) => e.sort - t.sort));
+	}, w = (e, t) => {
+		let n = Y.getWorldThemes(a), r = Object.values(n).sort((e, t) => e.sort - t.sort), i = r.findIndex((t) => t.id === e), o = i + t, s = r[i], c = r[o];
+		s && c && (r[i] = c, r[o] = s, Y.saveWorldThemes(Object.fromEntries(r.map((e, t) => [e.id, {
 			...e,
 			sort: t
-		}])), i), S());
+		}])), a), C());
 	};
-	return /* @__PURE__ */ h(lo, {
+	return /* @__PURE__ */ h(ho, {
 		dialogClass: "tidy-sheet-settings",
 		title: "Configurações Globais Tidy 5e",
 		subtitle: "Mesa & Preferências",
@@ -7755,10 +7926,10 @@ function yo({ onClose: e, preferenceSync: t, homebrewPanel: n }) {
 					children: [
 						/* @__PURE__ */ g("button", {
 							type: "button",
-							className: `button nav-tab icon-start${o === "general" ? " active" : ""}`,
-							"aria-pressed": o === "general",
+							className: `button nav-tab icon-start${s === "general" ? " active" : ""}`,
+							"aria-pressed": s === "general",
 							onClick: () => {
-								s("general");
+								c("general");
 							},
 							children: [/* @__PURE__ */ h("i", { className: "fas fa-sliders nav-tab-icon" }), /* @__PURE__ */ h("span", {
 								className: "nav-tab-title",
@@ -7767,25 +7938,25 @@ function yo({ onClose: e, preferenceSync: t, homebrewPanel: n }) {
 						}),
 						/* @__PURE__ */ g("button", {
 							type: "button",
-							className: `button nav-tab icon-start${o === "themes" ? " active" : ""}`,
-							"aria-pressed": o === "themes",
+							className: `button nav-tab icon-start${s === "themes" ? " active" : ""}`,
+							"aria-pressed": s === "themes",
 							onClick: () => {
-								s("themes");
+								c("themes");
 							},
 							children: [/* @__PURE__ */ h("i", { className: "fas fa-palette nav-tab-icon" }), /* @__PURE__ */ g("span", {
 								className: "nav-tab-title",
 								children: [
 									"Temas da Mesa (",
-									p.length,
+									m.length,
 									")"
 								]
 							})]
 						}),
 						/* @__PURE__ */ g("button", {
 							type: "button",
-							className: `button nav-tab icon-start${o === "sheets" ? " active" : ""}`,
-							"aria-pressed": o === "sheets",
-							onClick: () => s("sheets"),
+							className: `button nav-tab icon-start${s === "sheets" ? " active" : ""}`,
+							"aria-pressed": s === "sheets",
+							onClick: () => c("sheets"),
 							children: [/* @__PURE__ */ h("i", {
 								className: "fas fa-list nav-tab-icon",
 								"aria-hidden": "true"
@@ -7796,9 +7967,9 @@ function yo({ onClose: e, preferenceSync: t, homebrewPanel: n }) {
 						}),
 						/* @__PURE__ */ g("button", {
 							type: "button",
-							className: `button nav-tab icon-start${o === "homebrew" ? " active" : ""}`,
-							"aria-pressed": o === "homebrew",
-							onClick: () => s("homebrew"),
+							className: `button nav-tab icon-start${s === "homebrew" ? " active" : ""}`,
+							"aria-pressed": s === "homebrew",
+							onClick: () => c("homebrew"),
 							children: [/* @__PURE__ */ h("i", {
 								className: "fas fa-flask nav-tab-icon",
 								"aria-hidden": "true"
@@ -7812,46 +7983,49 @@ function yo({ onClose: e, preferenceSync: t, homebrewPanel: n }) {
 			}), /* @__PURE__ */ g("div", {
 				className: "settings-pane",
 				children: [
-					o === "sheets" && /* @__PURE__ */ h(Sa, {}),
-					o === "homebrew" && /* @__PURE__ */ h(Ue, { hostPanel: n }),
-					o === "general" && /* @__PURE__ */ g("div", {
+					s === "sheets" && /* @__PURE__ */ h(Da, {}),
+					s === "homebrew" && /* @__PURE__ */ h(Je, {
+						hostPanel: n,
+						bankedInspirationPanel: r
+					}),
+					s === "general" && /* @__PURE__ */ g("div", {
 						className: "settings-form-section flexcol",
 						style: { gap: "0.6rem" },
 						children: [
-							t && /* @__PURE__ */ h(bo, { sync: t }),
-							/* @__PURE__ */ h(Na, {
-								checked: a.useContextMenu,
+							t && /* @__PURE__ */ h(To, { sync: t }),
+							/* @__PURE__ */ h(Ra, {
+								checked: o.useContextMenu,
 								label: "Ativar menus de contexto com botão direito",
 								onChange: (e) => {
-									r.set("useContextMenu", e);
+									i.set("useContextMenu", e);
 								}
 							}),
-							/* @__PURE__ */ h(Na, {
-								checked: a.swapAbilityScoreAndBonus,
+							/* @__PURE__ */ h(Ra, {
+								checked: o.swapAbilityScoreAndBonus,
 								label: "Inverter posição de Valor e Modificador nos atributos",
 								onChange: (e) => {
-									r.set("swapAbilityScoreAndBonus", e);
+									i.set("swapAbilityScoreAndBonus", e);
 								}
 							}),
-							/* @__PURE__ */ h(Na, {
-								checked: a.applyThemeToEmbeddedDocuments,
+							/* @__PURE__ */ h(Ra, {
+								checked: o.applyThemeToEmbeddedDocuments,
 								label: "Herdar tema da ficha para documentos embutidos (itens/magias)",
 								onChange: (e) => {
-									r.set("applyThemeToEmbeddedDocuments", e);
+									i.set("applyThemeToEmbeddedDocuments", e);
 								}
 							}),
-							/* @__PURE__ */ h(Na, {
-								checked: a.referenceTooltipCondition,
+							/* @__PURE__ */ h(Ra, {
+								checked: o.referenceTooltipCondition,
 								label: "Exibir tooltips de referência em condições",
 								onChange: (e) => {
-									r.set("referenceTooltipCondition", e);
+									i.set("referenceTooltipCondition", e);
 								}
 							}),
-							/* @__PURE__ */ h(Na, {
-								checked: a.actionListIncludeConsumables,
+							/* @__PURE__ */ h(Ra, {
+								checked: o.actionListIncludeConsumables,
 								label: "Incluir consumíveis na aba de Ações",
 								onChange: (e) => {
-									r.set("actionListIncludeConsumables", e);
+									i.set("actionListIncludeConsumables", e);
 								}
 							}),
 							/* @__PURE__ */ h("div", {
@@ -7860,21 +8034,21 @@ function yo({ onClose: e, preferenceSync: t, homebrewPanel: n }) {
 									type: "button",
 									className: "button button-secondary button-small",
 									onClick: () => {
-										r.reset();
+										i.reset();
 									},
 									children: [/* @__PURE__ */ h("i", { className: "fas fa-rotate-left" }), " Restaurar Padrões"]
 								})
 							})
 						]
 					}),
-					o === "themes" && (c ? /* @__PURE__ */ h(Aa, {
-						theme: c,
-						defaults: c.isWorldDefault ? ta.getDefaultThemeSettings() : Y.getWorldTheme(void 0, i),
-						onCancel: () => l(null),
+					s === "themes" && (l ? /* @__PURE__ */ h(Fa, {
+						theme: l,
+						defaults: l.isWorldDefault ? oa.getDefaultThemeSettings() : Y.getWorldTheme(void 0, a),
+						onCancel: () => u(null),
 						onSave: (e) => {
-							Y.upsertWorldTheme(e, i), S(), l(null);
+							Y.upsertWorldTheme(e, a), C(), u(null);
 						}
-					}, c.id) : /* @__PURE__ */ g("div", {
+					}, l.id) : /* @__PURE__ */ g("div", {
 						className: "flexcol",
 						style: { gap: "0.75rem" },
 						children: [
@@ -7887,9 +8061,9 @@ function yo({ onClose: e, preferenceSync: t, homebrewPanel: n }) {
 								children: [
 									/* @__PURE__ */ h("input", {
 										type: "color",
-										value: y,
+										value: b,
 										onChange: (e) => {
-											b(e.target.value);
+											x(e.target.value);
 										},
 										style: {
 											width: "2.5rem",
@@ -7901,24 +8075,24 @@ function yo({ onClose: e, preferenceSync: t, homebrewPanel: n }) {
 										type: "text",
 										className: "flex1",
 										placeholder: "Nome do novo tema da mesa…",
-										value: _,
+										value: v,
 										onChange: (e) => {
-											v(e.target.value);
+											y(e.target.value);
 										}
 									}),
 									/* @__PURE__ */ g("button", {
 										type: "button",
 										className: "button button-primary button-small",
 										onClick: () => {
-											let e = _.trim() || `Tema ${p.length + 1}`, t = {
+											let e = v.trim() || `Tema ${m.length + 1}`, t = {
 												id: crypto.randomUUID(),
 												name: e,
-												isWorldDefault: p.length === 0,
-												sort: p.length,
+												isWorldDefault: m.length === 0,
+												sort: m.length,
 												filterMode: "basic",
-												settings: { accentColor: y }
+												settings: { accentColor: b }
 											};
-											v(""), l(t);
+											y(""), u(t);
 										},
 										children: [/* @__PURE__ */ h("i", { className: "fas fa-plus" }), " Criar Tema"]
 									}),
@@ -7935,40 +8109,40 @@ function yo({ onClose: e, preferenceSync: t, homebrewPanel: n }) {
 												onChange: (e) => {
 													let t = e.target.files?.[0];
 													t && (e.currentTarget.value = "", t.text().then((e) => {
-														let n = oo.parseThemeJson(e, t.name), r = n ? [n] : oo.parseBundleJson(e);
+														let n = fo.parseThemeJson(e, t.name), r = n ? [n] : fo.parseBundleJson(e);
 														if (!r.length) {
-															d("Arquivo de tema inválido.");
+															p("Arquivo de tema inválido.");
 															return;
 														}
-														let a = Y.getWorldThemes(i);
+														let i = Y.getWorldThemes(a);
 														for (let e of r) {
 															let t = crypto.randomUUID();
-															a[t] = {
+															i[t] = {
 																...e,
 																id: t,
 																isWorldDefault: !1,
-																sort: Object.keys(a).length
+																sort: Object.keys(i).length
 															};
 														}
-														Y.saveWorldThemes(a, i), S(), d(`${r.length} tema(s) importado(s).`);
-													}).catch(() => d("Não foi possível ler o arquivo.")));
+														Y.saveWorldThemes(i, a), C(), p(`${r.length} tema(s) importado(s).`);
+													}).catch(() => p("Não foi possível ler o arquivo.")));
 												}
 											})
 										]
 									})
 								]
 							}),
-							u && /* @__PURE__ */ h("p", {
+							d && /* @__PURE__ */ h("p", {
 								role: "status",
-								children: u
+								children: d
 							}),
 							/* @__PURE__ */ h("div", {
 								className: "controls-row",
 								children: /* @__PURE__ */ h("button", {
 									type: "button",
 									className: "button button-secondary",
-									disabled: !p.length,
-									onClick: () => oo.downloadBundle(p),
+									disabled: !m.length,
+									onClick: () => fo.downloadBundle(m),
 									children: "Exportar todos os temas"
 								})
 							}),
@@ -7982,35 +8156,35 @@ function yo({ onClose: e, preferenceSync: t, homebrewPanel: n }) {
 									})
 								}), /* @__PURE__ */ h("div", {
 									className: "item-table-body",
-									children: p.length === 0 ? /* @__PURE__ */ h("div", {
+									children: m.length === 0 ? /* @__PURE__ */ h("div", {
 										className: "empty-state-container",
 										style: { padding: "0.75rem" },
 										children: /* @__PURE__ */ h("span", {
 											className: "color-text-lighter font-default-small",
 											children: "Nenhum tema personalizado cadastrado."
 										})
-									}) : p.map((e, t) => /* @__PURE__ */ g("div", {
+									}) : m.map((e, t) => /* @__PURE__ */ g("div", {
 										className: "tidy-table-row flexrow",
 										style: {
 											padding: "0.4rem 0.65rem",
 											gap: "0.5rem"
 										},
 										onContextMenu: (t) => {
-											x(t, io({
+											S(t, lo({
 												isWorldDefault: e.isWorldDefault,
-												onEdit: () => l(e),
+												onEdit: () => u(e),
 												onExport: () => {
-													oo.downloadTheme(e, e.name || "theme");
+													fo.downloadTheme(e, e.name || "theme");
 												},
 												onSetDefault: () => {
-													let t = Y.getWorldThemes(i);
+													let t = Y.getWorldThemes(a);
 													for (let n of Object.values(t)) n.isWorldDefault = n.id === e.id;
-													Y.saveWorldThemes(t, i), S();
+													Y.saveWorldThemes(t, a), C();
 												},
 												onDelete: () => {
-													Y.removeWorldTheme(e.id, i), S();
+													Y.removeWorldTheme(e.id, a), C();
 												}
-											}), a.colorScheme);
+											}), o.colorScheme);
 										},
 										children: [
 											/* @__PURE__ */ h("span", { style: {
@@ -8023,7 +8197,7 @@ function yo({ onClose: e, preferenceSync: t, homebrewPanel: n }) {
 											/* @__PURE__ */ h("button", {
 												type: "button",
 												className: "button button-borderless font-label-medium flex1",
-												onClick: () => l(e),
+												onClick: () => u(e),
 												children: e.name
 											}),
 											e.isWorldDefault && /* @__PURE__ */ h("span", {
@@ -8035,15 +8209,15 @@ function yo({ onClose: e, preferenceSync: t, homebrewPanel: n }) {
 												className: "button button-borderless button-icon-only",
 												"aria-label": "Mover tema para cima",
 												disabled: t === 0,
-												onClick: () => C(e.id, -1),
+												onClick: () => w(e.id, -1),
 												children: /* @__PURE__ */ h("i", { className: "fas fa-arrow-up" })
 											}),
 											/* @__PURE__ */ h("button", {
 												type: "button",
 												className: "button button-borderless button-icon-only",
 												"aria-label": "Mover tema para baixo",
-												disabled: t === p.length - 1,
-												onClick: () => C(e.id, 1),
+												disabled: t === m.length - 1,
+												onClick: () => w(e.id, 1),
 												children: /* @__PURE__ */ h("i", { className: "fas fa-arrow-down" })
 											}),
 											/* @__PURE__ */ h("button", {
@@ -8056,9 +8230,9 @@ function yo({ onClose: e, preferenceSync: t, homebrewPanel: n }) {
 														id: crypto.randomUUID(),
 														name: e.name + " (cópia)",
 														isWorldDefault: !1,
-														sort: p.length
+														sort: m.length
 													};
-													l(t);
+													u(t);
 												},
 												children: /* @__PURE__ */ h("i", { className: "fas fa-copy" })
 											}),
@@ -8067,7 +8241,7 @@ function yo({ onClose: e, preferenceSync: t, homebrewPanel: n }) {
 												className: "button button-borderless button-icon-only",
 												title: "Exportar tema",
 												onClick: () => {
-													oo.downloadTheme(e, e.name || "theme");
+													fo.downloadTheme(e, e.name || "theme");
 												},
 												children: /* @__PURE__ */ h("i", { className: "fas fa-file-export color-text-lighter" })
 											}),
@@ -8076,7 +8250,7 @@ function yo({ onClose: e, preferenceSync: t, homebrewPanel: n }) {
 												className: "button button-borderless button-icon-only",
 												title: "Excluir tema",
 												onClick: () => {
-													Y.removeWorldTheme(e.id, i), S();
+													Y.removeWorldTheme(e.id, a), C();
 												},
 												children: /* @__PURE__ */ h("i", { className: "fas fa-trash color-text-lighter" })
 											})
@@ -8091,7 +8265,7 @@ function yo({ onClose: e, preferenceSync: t, homebrewPanel: n }) {
 		})
 	});
 }
-function bo({ sync: e }) {
+function To({ sync: e }) {
 	let t = M(), [n, r] = f(!1), [i, a] = f(null), o = d(!1), s = () => {
 		let e = t.getSnapshot();
 		return {
@@ -8155,7 +8329,7 @@ function bo({ sync: e }) {
 }
 //#endregion
 //#region src/projeto-rpg/applications/SheetSettingsButton.tsx
-function xo({ onOpenChange: e, ...t }) {
+function Eo({ onOpenChange: e, ...t }) {
 	let n = d(null), r = d(null), [i, a] = f(!1);
 	s(() => {
 		i && r.current?.querySelector("button")?.focus();
@@ -8179,7 +8353,7 @@ function xo({ onOpenChange: e, ...t }) {
 		})
 	}), i && n.current && _(/* @__PURE__ */ h("div", {
 		ref: r,
-		children: /* @__PURE__ */ h(mo, {
+		children: /* @__PURE__ */ h(yo, {
 			...t,
 			onClose: o
 		})
@@ -8187,7 +8361,7 @@ function xo({ onOpenChange: e, ...t }) {
 }
 //#endregion
 //#region src/projeto-rpg/components/ActorSidebarToggle.tsx
-function So(e, t) {
+function Do(e, t) {
 	let [n] = P("sidebarExpansionState"), r = M(), i = e === "character" && t !== "attributes", a = (n) => {
 		let r = Object.hasOwn(n, e) ? n[e] : void 0;
 		return r && Object.hasOwn(r, t) ? r[t] ?? i : i;
@@ -8206,7 +8380,7 @@ function So(e, t) {
 		}
 	};
 }
-function Co({ expanded: e, onToggle: t }) {
+function Oo({ expanded: e, onToggle: t }) {
 	let n = e ? "Recolher barra lateral" : "Expandir barra lateral";
 	return /* @__PURE__ */ h("button", {
 		type: "button",
@@ -8232,12 +8406,12 @@ function Co({ expanded: e, onToggle: t }) {
 }
 //#endregion
 //#region src/projeto-rpg/components/character-ability-layout.ts
-function wo(e, t) {
+function ko(e, t) {
 	if (!Number.isFinite(e) || e <= 0) return "";
 	let n = t * 3.5 + 20.5, r = t * 4 + 20.5;
 	return e < n ? "abilities-size-compact" : e < r ? "abilities-size-small" : "";
 }
-function To(e, t, n = !0) {
+function Ao(e, t, n = !0) {
 	let [r, i] = f("");
 	return s(() => {
 		if (!n) return;
@@ -8245,7 +8419,7 @@ function To(e, t, n = !0) {
 		if (!r) return;
 		let a = () => {
 			let e = parseFloat(getComputedStyle(r.ownerDocument.documentElement).fontSize) || 16;
-			i(wo(r.getBoundingClientRect().width / e, t));
+			i(ko(r.getBoundingClientRect().width / e, t));
 		};
 		if (a(), typeof ResizeObserver > "u") return window.addEventListener("resize", a), () => window.removeEventListener("resize", a);
 		let o = new ResizeObserver(a);
@@ -8258,7 +8432,7 @@ function To(e, t, n = !0) {
 }
 //#endregion
 //#region src/projeto-rpg/components/TidyAbilityScore.tsx
-function Eo({ ctx: e, ability: t, swap: n, inlineEditable: r, pending: i, sourceSnapshot: a, onScoreChanged: o, onOpenScoreEditor: l }) {
+function jo({ ctx: e, ability: t, swap: n, inlineEditable: r, pending: i, sourceSnapshot: a, onScoreChanged: o, onOpenScoreEditor: l }) {
 	let { canEdit: u, unlocked: p, actions: _, setDetail: v } = e, y = c(), b = `ability-score-${t.key}-${y}`, x = e.character.baseScores?.scores[t.key] ?? t.score, [S, C] = f(String(x)), [w, T] = f(!1), E = d(null), D = w && r && !i;
 	s(() => {
 		(!r || i) && (E.current = null, T(!1));
@@ -8454,7 +8628,7 @@ function Eo({ ctx: e, ability: t, swap: n, inlineEditable: r, pending: i, source
 }
 //#endregion
 //#region src/projeto-rpg/components/TidyActorPortrait.tsx
-var Do = {
+var Mo = {
 	round: {
 		label: "Redondo",
 		icon: "fa-circle-user"
@@ -8472,10 +8646,10 @@ var Do = {
 		icon: "fa-circle"
 	}
 };
-function Oo(e) {
+function No(e) {
 	return e !== null && (/^data:video\//i.test(e) || /\.(webm|mp4|m4v|ogv|ogg)(?:[?#]|$)/i.test(e));
 }
-function ko({ src: e, name: t, shape: n, isVideo: r = Oo(e), dead: i = !1, showDeathSaves: a = !1, onEdit: o, onRemove: l, onShapeChange: u, placeholderIcon: p = "fas fa-user-shield", children: _ }) {
+function Po({ src: e, name: t, shape: n, isVideo: r = No(e), dead: i = !1, showDeathSaves: a = !1, onEdit: o, onRemove: l, onShapeChange: u, placeholderIcon: p = "fas fa-user-shield", children: _ }) {
 	let v = d(null), y = d(null), b = c(), [x, S] = f(!1), [C, w] = f(null), [T, E] = f(!1), D = e !== null && e !== C, O = o !== void 0 || D, k = o ? "editImage" : D ? "showArtwork" : void 0, A = o ? "Escolher retrato" : `Ver arte de ${t}`;
 	s(() => {
 		let t = y.current;
@@ -8551,21 +8725,21 @@ function ko({ src: e, name: t, shape: n, isVideo: r = Oo(e), dead: i = !1, showD
 			children: [/* @__PURE__ */ h("button", {
 				type: "button",
 				className: "button button-borderless button-icon-only button-config",
-				title: `Formato do retrato: ${Do[n].label}`,
-				"aria-label": `Formato do retrato: ${Do[n].label}`,
+				title: `Formato do retrato: ${Mo[n].label}`,
+				"aria-label": `Formato do retrato: ${Mo[n].label}`,
 				children: /* @__PURE__ */ h("i", { className: "fas fa-gear" })
 			}), /* @__PURE__ */ g("div", {
 				className: "portrait-shape-options",
 				role: "group",
 				"aria-label": "Formato do retrato",
-				children: [ta.getActorPortraitShapes().map((e) => /* @__PURE__ */ h("button", {
+				children: [oa.getActorPortraitShapes().map((e) => /* @__PURE__ */ h("button", {
 					type: "button",
 					className: `button button-borderless button-icon-only button-config${e === n ? " active" : ""}`,
 					"aria-pressed": e === n,
-					"aria-label": Do[e].label,
-					title: Do[e].label,
+					"aria-label": Mo[e].label,
+					title: Mo[e].label,
 					onClick: () => u(e),
-					children: /* @__PURE__ */ h("i", { className: `fas ${Do[e].icon}` })
+					children: /* @__PURE__ */ h("i", { className: `fas ${Mo[e].icon}` })
 				}, e)), l && e && /* @__PURE__ */ h("button", {
 					type: "button",
 					className: "button button-borderless button-icon-only button-config",
@@ -8623,13 +8797,13 @@ function ko({ src: e, name: t, shape: n, isVideo: r = Oo(e), dead: i = !1, showD
 }
 //#endregion
 //#region src/projeto-rpg/components/TidyHitDice.tsx
-var Ao = "Dados de Vida";
-function jo(e) {
+var Fo = "Dados de Vida";
+function Io(e) {
 	return e === 6 || e === 8 || e === 10 || e === 12;
 }
-function Mo({ ctx: e }) {
+function Lo({ ctx: e }) {
 	let { character: t, sheet: n, view: r, canEdit: i, adapter: a } = e, o = Fe(n.hitDice, t.hitDiceSpent), s = r.state.rest?.kind === "short" && r.state.rest.characterIds.includes(t.id), c = d(!1), [l, u] = f(!1), [p, _] = f(null), v = async (e) => {
-		if (!c.current && i && s && jo(e) && o.some((t) => t.die === e && t.available > 0)) {
+		if (!c.current && i && s && Io(e) && o.some((t) => t.die === e && t.available > 0)) {
 			c.current = !0, u(!0), _(null);
 			try {
 				_(await a.spendHitDie(t.id, e));
@@ -8654,7 +8828,7 @@ function Mo({ ctx: e }) {
 			/* @__PURE__ */ g("td", { children: ["d", e.die] }),
 			/* @__PURE__ */ h("td", { children: e.available }),
 			/* @__PURE__ */ h("td", { children: e.count }),
-			s && i && /* @__PURE__ */ h("td", { children: jo(e.die) && /* @__PURE__ */ h("button", {
+			s && i && /* @__PURE__ */ h("td", { children: Io(e.die) && /* @__PURE__ */ h("button", {
 				type: "button",
 				className: "button button-small",
 				disabled: l || e.available === 0,
@@ -8670,7 +8844,7 @@ function Mo({ ctx: e }) {
 		children: p
 	})] });
 }
-function No({ ctx: e }) {
+function Ro({ ctx: e }) {
 	let { hd: t, canEdit: n, unlocked: r, slots: i } = e, a = d(null), o = c(), [s, l] = f(!1), u = () => {
 		a.current && !a.current.open && (a.current.showModal(), l(!0));
 	}, p = () => {
@@ -8682,8 +8856,8 @@ function No({ ctx: e }) {
 			/* @__PURE__ */ h("button", {
 				type: "button",
 				className: "unbutton hd-row aux-config-target",
-				"aria-label": Ao,
-				title: Ao,
+				"aria-label": Fo,
+				title: Fo,
 				"aria-haspopup": "dialog",
 				"aria-expanded": s,
 				"data-action": "showConfiguration",
@@ -8711,7 +8885,7 @@ function No({ ctx: e }) {
 							}),
 							/* @__PURE__ */ h("div", {
 								className: "hd-label",
-								title: Ao,
+								title: Fo,
 								children: "DV"
 							})
 						]
@@ -8721,8 +8895,8 @@ function No({ ctx: e }) {
 			r && n && /* @__PURE__ */ h("button", {
 				type: "button",
 				className: "button button-borderless button-icon-only button-config",
-				"aria-label": Ao,
-				title: Ao,
+				"aria-label": Fo,
+				title: Fo,
 				"aria-haspopup": "dialog",
 				"aria-expanded": s,
 				"data-action": "showConfiguration",
@@ -8746,7 +8920,7 @@ function No({ ctx: e }) {
 					children: [/* @__PURE__ */ h("h2", {
 						id: o,
 						className: "flex1",
-						children: Ao
+						children: Fo
 					}), /* @__PURE__ */ h("button", {
 						type: "button",
 						className: "button button-borderless button-icon-only",
@@ -8761,7 +8935,7 @@ function No({ ctx: e }) {
 						id: "hit-dice-config",
 						context: e,
 						render: () => i.hitDiceControl?.({ ctx: e })
-					}) : /* @__PURE__ */ h(Mo, { ctx: e })
+					}) : /* @__PURE__ */ h(Lo, { ctx: e })
 				})]
 			})
 		]
@@ -8769,7 +8943,7 @@ function No({ ctx: e }) {
 }
 //#endregion
 //#region src/projeto-rpg/components/TidyTabs.tsx
-function Po(e, t) {
+function zo(e, t) {
 	try {
 		let n = e.itemCount?.(t) ?? 0;
 		return Number.isSafeInteger(n) && n > 0 ? n : 0;
@@ -8777,7 +8951,7 @@ function Po(e, t) {
 		return console.error("Tidy tab count failed:", e.id, t), 0;
 	}
 }
-function Fo({ tabs: e, selectedTabId: t, extraTabs: n, onTabSelected: r, onExtraTab: i, cssClass: a, label: o, tabContext: c, tabCssClass: l, showIcons: u = !0 }) {
+function Bo({ tabs: e, selectedTabId: t, extraTabs: n, onTabSelected: r, onExtraTab: i, cssClass: a, label: o, tabContext: c, tabCssClass: l, showIcons: u = !0 }) {
 	let d = e.some((e) => e.id === t) ? t : e[0]?.id;
 	return s(() => {
 		d !== void 0 && d !== t && r(d);
@@ -8791,7 +8965,7 @@ function Fo({ tabs: e, selectedTabId: t, extraTabs: n, onTabSelected: r, onExtra
 		"aria-label": o,
 		"aria-multiselectable": i !== void 0 || void 0,
 		children: e.map((t, a) => {
-			let o = d === t.id || !!n?.has(t.id), s = Po(t, c), f = [
+			let o = d === t.id || !!n?.has(t.id), s = zo(t, c), f = [
 				"tab-option",
 				"item",
 				o && "active",
@@ -8839,7 +9013,7 @@ function Fo({ tabs: e, selectedTabId: t, extraTabs: n, onTabSelected: r, onExtra
 }
 //#endregion
 //#region src/projeto-rpg/TidyHeader.tsx
-var Io = [
+var Vo = [
 	{
 		id: "actions",
 		label: "Ações",
@@ -8886,8 +9060,8 @@ var Io = [
 		icon: "fas fa-chess-rook"
 	}
 ];
-function Lo({ ctx: e, activeTab: t, onSelectTab: r, extraTabs: i, onExtraTab: a, customTabs: o = [], configuredTabs: c, sidebarExpanded: l, onToggleSidebar: u, onOpenScoreEditor: p }) {
-	let { character: _, sheet: v, canEdit: y, unlocked: b, actions: x, setDetail: S } = e, [C] = P("swapAbilityScoreAndBonus"), w = d(null), T = To(w, e.abilities.length), E = c ?? [...Io.map((e) => ({
+function Ho({ ctx: e, activeTab: t, onSelectTab: r, extraTabs: i, onExtraTab: a, customTabs: o = [], configuredTabs: c, sidebarExpanded: l, onToggleSidebar: u, onOpenScoreEditor: p }) {
+	let { character: _, sheet: v, canEdit: y, unlocked: b, actions: x, setDetail: S } = e, [C] = P("swapAbilityScoreAndBonus"), w = d(null), T = Ao(w, e.abilities.length), E = c ?? [...Vo.map((e) => ({
 		id: e.id,
 		title: e.label,
 		iconClass: e.icon
@@ -9135,55 +9309,59 @@ function Lo({ ctx: e, activeTab: t, onSelectTab: r, extraTabs: i, onExtraTab: a,
 						})]
 					}), /* @__PURE__ */ g("div", {
 						className: "level-container flex0 flexrow",
-						children: [/* @__PURE__ */ h("div", {
-							className: `inspiration-badge theme-dark ${Te ? "stacked" : "single"}`,
-							"data-tidy-sheet-part": "inspiration-tracker-container",
-							children: /* @__PURE__ */ h("button", {
-								type: "button",
-								className: `inspiration button button-borderless button-icon-only ${Te ? "stacked" : "single"}${Ee || Te ? " inspired" : ""}`,
-								"aria-label": "Inspiração Heroica",
-								"aria-pressed": Ee,
-								disabled: !y && !Te,
-								title: Ee ? "Inspiração Heroica ativa — clique para gastar/desativar" : _.inspiration ? `${_.inspiration.name} (${_.inspiration.dice}) — clique para ativar Inspiração Heroica` : "Inspiração Heroica — clique para ativar",
-								onClick: () => {
-									y ? x.setHeroicInspiration(!Ee) : _.inspiration && S({
-										title: _.inspiration.name,
-										text: `Dado guardado: ${_.inspiration.dice} (concedido por ${_.inspiration.giverName}).`
-									});
-								},
-								children: Te && /* @__PURE__ */ h("span", {
-									className: "inspiration-level theme-dark",
-									children: /* @__PURE__ */ h("span", {
-										className: "level font-data-small color-text-inverse",
-										children: _.inspiration?.dice
+						children: [
+							/* @__PURE__ */ h(He, { ctx: e }),
+							/* @__PURE__ */ h("div", {
+								className: `inspiration-badge theme-dark ${Te ? "stacked" : "single"}`,
+								"data-tidy-sheet-part": "inspiration-tracker-container",
+								children: /* @__PURE__ */ h("button", {
+									type: "button",
+									className: `inspiration button button-borderless button-icon-only ${Te ? "stacked" : "single"}${Ee || Te ? " inspired" : ""}`,
+									"aria-label": "Inspiração Heroica",
+									"aria-pressed": Ee,
+									disabled: !y && !Te,
+									title: Ee ? "Inspiração Heroica ativa — clique para gastar/desativar" : _.inspiration ? `${_.inspiration.name} (${_.inspiration.dice}) — clique para ativar Inspiração Heroica` : "Inspiração Heroica — clique para ativar",
+									onClick: () => {
+										y ? x.setHeroicInspiration(!Ee) : _.inspiration && S({
+											title: _.inspiration.name,
+											text: `Dado guardado: ${_.inspiration.dice} (concedido por ${_.inspiration.giverName}).`
+										});
+									},
+									children: Te && /* @__PURE__ */ h("span", {
+										className: "inspiration-level theme-dark",
+										children: /* @__PURE__ */ h("span", {
+											className: "level font-data-small color-text-inverse",
+											children: _.inspiration?.dice
+										})
 									})
 								})
+							}),
+							/* @__PURE__ */ g("div", {
+								className: "level-block",
+								children: [/* @__PURE__ */ h("span", {
+									className: "level bonus font-data-xlarge color-text-default",
+									title: "Nível do personagem",
+									children: v.level
+								}), /* @__PURE__ */ g("div", {
+									className: "proficiency-bonus flexrow",
+									title: "Bônus de Proficiência",
+									children: [
+										/* @__PURE__ */ h("span", {
+											className: "label font-label-medium color-text-gold",
+											children: "BP"
+										}),
+										/* @__PURE__ */ h("span", {
+											className: "modifier font-label-medium color-text-lightest",
+											children: e.proficiencyBonus.sign
+										}),
+										/* @__PURE__ */ h("span", {
+											className: "value font-data-medium color-text-default",
+											children: e.proficiencyBonus.value
+										})
+									]
+								})]
 							})
-						}), /* @__PURE__ */ g("div", {
-							className: "level-block",
-							children: [/* @__PURE__ */ h("span", {
-								className: "level bonus font-data-xlarge color-text-default",
-								title: "Nível do personagem",
-								children: v.level
-							}), /* @__PURE__ */ g("div", {
-								className: "proficiency-bonus flexrow",
-								title: "Bônus de Proficiência",
-								children: [
-									/* @__PURE__ */ h("span", {
-										className: "label font-label-medium color-text-gold",
-										children: "BP"
-									}),
-									/* @__PURE__ */ h("span", {
-										className: "modifier font-label-medium color-text-lightest",
-										children: e.proficiencyBonus.sign
-									}),
-									/* @__PURE__ */ h("span", {
-										className: "value font-data-medium color-text-default",
-										children: e.proficiencyBonus.value
-									})
-								]
-							})]
-						})]
+						]
 					})]
 				}), /* @__PURE__ */ h("div", {
 					className: `abilities-container${T ? ` ${T}` : ""}${e.abilities.length > 6 ? " abilities-overflow" : ""}`,
@@ -9233,7 +9411,7 @@ function Lo({ ctx: e, activeTab: t, onSelectTab: r, extraTabs: i, onExtraTab: a,
 									]
 								})]
 							}),
-							e.abilities.map((t) => /* @__PURE__ */ h(Eo, {
+							e.abilities.map((t) => /* @__PURE__ */ h(jo, {
 								ctx: e,
 								ability: t,
 								swap: C,
@@ -9315,7 +9493,7 @@ function Lo({ ctx: e, activeTab: t, onSelectTab: r, extraTabs: i, onExtraTab: a,
 			}), /* @__PURE__ */ g("div", {
 				className: "actor-vitals-container",
 				"data-tidy-sheet-part": "actor-vitals-container",
-				children: [/* @__PURE__ */ h(ko, {
+				children: [/* @__PURE__ */ h(Po, {
 					src: e.portraitSrc,
 					name: _.name,
 					shape: e.portraitShape,
@@ -9580,7 +9758,7 @@ function Lo({ ctx: e, activeTab: t, onSelectTab: r, extraTabs: i, onExtraTab: a,
 								children: /* @__PURE__ */ h("i", { className: "fas fa-times" })
 							})]
 						}) : /* @__PURE__ */ g(m, { children: [
-							/* @__PURE__ */ h(No, { ctx: e }),
+							/* @__PURE__ */ h(Ro, { ctx: e }),
 							e.api.config.showExhaustionBar && (y || e.exhaustion > 0) && /* @__PURE__ */ h("div", {
 								className: `exhaustion${e.exhaustion > 0 ? " exhausted" : ""}`,
 								children: /* @__PURE__ */ g("button", {
@@ -9622,10 +9800,10 @@ function Lo({ ctx: e, activeTab: t, onSelectTab: r, extraTabs: i, onExtraTab: a,
 			})]
 		}), /* @__PURE__ */ g("div", {
 			className: "tabs-row",
-			children: [/* @__PURE__ */ h(Co, {
+			children: [/* @__PURE__ */ h(Oo, {
 				expanded: l,
 				onToggle: u
-			}), /* @__PURE__ */ h(Fo, {
+			}), /* @__PURE__ */ h(Bo, {
 				tabs: E,
 				selectedTabId: t,
 				extraTabs: i,
@@ -9640,9 +9818,9 @@ function Lo({ ctx: e, activeTab: t, onSelectTab: r, extraTabs: i, onExtraTab: a,
 }
 //#endregion
 //#region src/projeto-rpg/components/TidyPersistentTab.tsx
-var Ro = r(!0);
-function zo() {
-	return o(Ro);
+var Uo = r(!0);
+function Wo() {
+	return o(Uo);
 }
 function X(e, t, n = "tidy-tab " + e) {
 	return {
@@ -9655,20 +9833,20 @@ function X(e, t, n = "tidy-tab " + e) {
 		inert: !t
 	};
 }
-function Bo(e, t) {
-	return X(e, zo(), t);
+function Go(e, t) {
+	return X(e, Wo(), t);
 }
 function Z({ active: e, available: t = !0, children: n }) {
-	return t ? /* @__PURE__ */ h(Vo, {
+	return t ? /* @__PURE__ */ h(Ko, {
 		active: e,
 		children: n
 	}) : null;
 }
-function Vo({ active: t, children: n }) {
-	let [r, i] = f(t), { closeMenu: a } = Ga();
+function Ko({ active: t, children: n }) {
+	let [r, i] = f(t), { closeMenu: a } = Xa();
 	return s(() => {
 		if (t) return i(!0), a;
-	}, [t, a]), !r && !t ? null : /* @__PURE__ */ h(Ro.Provider, {
+	}, [t, a]), !r && !t ? null : /* @__PURE__ */ h(Uo.Provider, {
 		value: t,
 		children: /* @__PURE__ */ h(e, {
 			mode: t ? "visible" : "hidden",
@@ -9678,7 +9856,7 @@ function Vo({ active: t, children: n }) {
 }
 //#endregion
 //#region src/projeto-rpg/assets/condition-icons.ts
-var Ho = {
+var qo = {
 	blinded: {
 		source: "delapouite/blindfold.svg",
 		sha: "5c50e053b8a8a29c446126064f33b999ba7711ec",
@@ -9754,7 +9932,7 @@ var Ho = {
 		sha: "c89afa40ddfb839ee31ec1238f534f29578517c1",
 		paths: ["M255.7 136.9c-87.5 0-147.7 38.5-207.05 106.3 67.05-19.8 134.05-31.6 200.55-32.7 2.4 0 4.8-.1 7.2-.1 62.2-.3 124 8.7 185.3 29.3-18.3-18.2-34.6-37.8-53.6-54.8-30.6-27-67.4-48-132.4-48zm34.1 93.1a37.23 37.23 0 0 1 3.1 15 37.23 37.23 0 0 1-1.7 10.9 18.61 18.61 0 0 0-16.9-10.9 18.61 18.61 0 0 0-18.6 18.7 18.61 18.61 0 0 0 10.9 16.9 37.23 37.23 0 0 1-10.9 1.6 37.23 37.23 0 0 1-37.3-37.2 37.23 37.23 0 0 1 3-14.6c-9.9.6-19.8 1.5-29.6 2.5-.8 4-1.2 8-1.2 12.1 0 36.1 29 65 65.1 65 36.1 0 65-28.9 65-65 0-4.3-.4-8.6-1.3-12.7-9.8-1.1-19.8-1.8-29.6-2.3zm49.2 4.7c.4 3.4.6 6.8.6 10.3 0 46.2-37.7 83.9-83.9 83.9s-83.8-37.7-83.8-83.9c0-3.3.2-6.5.6-9.7-42 5.8-84.03 15.5-126.42 28.3 65.52 32.2 137.42 72.7 209.62 72.7 61.2 0 121.5-14 204-70-40.1-15.5-80.3-25.9-120.7-31.6zm126.9 50.2c-15.2 10.1-29.9 18.9-44 26.6-64 74.6-160.7 104.3-267.4 108.7l.9 18.9c110.3-4.6 214-36.4 282.2-117.1-19.2 52.3-61.3 92.6-104.6 134.4l13.2 13.6c53.4-51.6 110-104.8 119.7-185.1z"]
 	}
-}, Uo = {
+}, Jo = {
 	abjuration: {
 		source: "lorc/magic-shield.svg",
 		sha: "b1e0ad7b47ab15c81ba7a540f9da35084d2134f2",
@@ -9860,13 +10038,13 @@ var Ho = {
 		sha: "f9737a9ac56b93de25ba0f36504a45426e1274c3",
 		paths: ["M410.365 101.005c8.21-22.26 16.21-31.12 20.33-34.45 3.06-2.48 5.73-3.42 7.92-2.81 4 1.13 8.49 7.45 11.88 16.89 10.89 30.34 10 84.28-.93 129.51zm-286 72.92c7.52-31 10.28-66.13 7.77-94.92l-43.6-4.86zm289.46-113l-301.2-33.53c-2.5-.28-5.24 1.46-7.11 3-3.67 3-10.42 10.32-17.66 27.64l308.68 34.34c5.16-13.25 11.02-23.89 17.31-31.43zm-228.78 298.71v-70.72l10.76 1.19 42.24 5.18v70.51zm16-40.34a13 13 0 0 0 5.34 10.29l-2.34 24.42 17 1.74-4-25a9.54 9.54 0 0 0 5-9.15 13.64 13.64 0 0 0-11.06-12.59s.17.1.13.1c-5.95-.68-11.07 3.9-10.07 10.1zm53 64.45l-85-9.84v-86.72l-1.05-.09a8.14 8.14 0 0 1-7.27 6.71 8 8 0 0 1 5.23 8.9 8 8 0 0 1-8 6.66c8.453 4.004 4.341 16.778-4.86 15.1a8 8 0 0 1-8 13.8 8.01 8.01 0 0 1-12.28 10.29v.09a8 8 0 0 1-3.86 8.37l9.13 5.35v14.25l-12 7.13-12-7.12v-14.26l8.15-4.82a8.21 8.21 0 0 1-5.07-5.92.418.418 0 0 1 0-.1 8 8 0 0 1-15.18-5c-6.851 7.214-18.094-2.065-12.31-10.16-8.346 4.519-16.217-6.676-9.14-13-9.17 2.661-14.453-10.083-6.09-14.69a8 8 0 0 1-3.21-15.67c-9.294-1.047-9.548-14.463-.3-15.86-.669-.164-1.264-.473-1.83-.76l-17.24-1.86.6 167.11 309.18 34.49-.6-165.83-107-13.05zm140.06-164l4.72 1.91.91.58 38.72 4.31-23.26-64.77-12.82 37c-.16.46-3.41 9.8-8.27 20.99zm-208.54-39.74l5 5.49 12.75-11.15 21.45-2.28 16.61 15.35 10.51 8.73 18.54-9.29 3.44.5c.12-.67.25-1.34.38-2 3.08-16.1 7.35-30.16 7.53-30.75l13.39-43.91 16.88 42.71 8.42 21.42 10.66-12.39 22.14-25.73 5.78 33.45 3.29 19.1 17.1-9.64 35.09-19.79-18.48-51.4-247.86-27.61c2.51 34.94-1.85 77.32-12.39 112h2.32l7-12.86h40.46zm-111.29 97.39c7.6 2.1 7.9 12.766.43 15.29 7.737.867 9.802 11.153 3 14.94 7.653-.548 11.614 8.947 5.84 14 7.313-2.115 13.168 6.216 8.7 12.38 6.288-3.518 13.657 2.417 11.56 9.31 4.53-4.723 12.506-2.304 13.65 4.14 2.057-5.713 9.48-7.141 13.51-2.6-1.285-6.404 5.23-11.566 11.17-8.85-4.564-5.77.425-14.123 7.67-12.84-6.419-4.541-3.122-14.648 4.74-14.53-7.316-3.503-5.375-14.415 2.7-15.18a8 8 0 0 1-5.38-8l-76.43-8.26c-.41.19-.746.15-1.16.2zm367.54 139.08l-.59-163.86-8.67 7-55.51 46.79.58 162zm-26.23-165.2l-24.11-15.27-4.18-1.69c-5.91 11.52-13.39 23-22.66 27.88-5.44 2.88-12.22 4.34-20.16 4.34-11.13 0-24.75-2.91-37.35-8-10-4-23.3-11-30.26-21.34-4.9-7.29-6.64-17.77-5.31-32.92l-21.78 10.93-19-15.8-11.42-10.53-9.16 1-20.45 17.83-11-11.7h-24.21l-17.61 32-5.7-7.2-4.42 4.85-10.76 16.35-12.29 4.91L97.611 256h-12.2l-2.776 6.005 76.9 8.21a8.15 8.15 0 0 1 2-2.9 8 8 0 0 1 10.31-.46 1.657 1.657 0 0 1-.14-.24c-4.955-8.368 6.459-16.62 12.87-9.375 6.412 7.245-3.167 17.571-10.87 11.635a8 8 0 0 1 1.12 2.89l22.62 2.44 168.54 20.57 51.49-43.38zm-28.34-57.73l-36.88 20.79-7.14-41.47-28 32.51-18.13-46.11s-16.65 54.58-7 69c7.69 11.45 35.42 22.25 54.33 22.25 5 0 9.43-.76 12.67-2.48 13.8-7.31 30.15-54.49 30.15-54.49zm-317.08 270.8v-.2c0-3.77-8.21-6.83-18.33-6.83-10.12 0-18.33 3.06-18.33 6.83 0 3.21 6 5.9 14 6.63v.2c0 3.77 8.21 6.83 18.33 6.83 10.12 0 18.33-3.06 18.33-6.83-.01-3.21-5.98-5.9-14-6.63zm350 6.63c-10.13 0-18.33 3.06-18.33 6.83s8.21 6.83 18.33 6.83c10.12 0 18.33-3.06 18.33-6.83s-8.25-6.8-18.38-6.8zm40-16.28c-10.13 0-18.33 3.06-18.33 6.83s8.21 6.83 18.33 6.83c10.12 0 18.33-3.06 18.33-6.83s-8.22-6.83-18.34-6.83z"]
 	}
-}, Wo = {
-	...Ho,
-	...Uo
+}, Yo = {
+	...qo,
+	...Jo
 };
-function Go({ name: e, className: t = "" }) {
-	if (!Object.hasOwn(Wo, e)) return null;
-	let n = Wo[e];
+function Xo({ name: e, className: t = "" }) {
+	if (!Object.hasOwn(Yo, e)) return null;
+	let n = Yo[e];
 	return /* @__PURE__ */ h("svg", {
 		"aria-hidden": "true",
 		focusable: "false",
@@ -9878,7 +10056,7 @@ function Go({ name: e, className: t = "" }) {
 }
 //#endregion
 //#region src/projeto-rpg/components/LevelUpDropdown.tsx
-function Ko(e, t) {
+function Zo(e, t) {
 	let { sheet: n, character: r } = e, i = n.levelUp?.find((e) => e.classId === t.classId && !e.multiclass), a = r.steps?.at(-1), o = n.level > 1 && a?.kind === "class_level" && a.classId === t.classId, s = n.level >= 20 ? "Nível máximo." : n.complete === !0 ? i ? i.problems.join(" ") : "Elegibilidade não disponibilizada pelo Host." : "Resolva as escolhas pendentes ou confira a elegibilidade no Host.";
 	return [
 		{
@@ -9901,8 +10079,8 @@ function Ko(e, t) {
 		}
 	];
 }
-function qo({ ctx: e, entry: t, className: n = "level-selector flex0" }) {
-	let r = Ko(e, t), i = e.sheetView.progressionSources?.some((e) => e.kind === "class" && e.id === t.classId), a = e.canEdit && !!e.slots.buildPanel && !!e.openProgression && !!i, o = e.sheetView.names[t.classId] ?? t.classId, s = (n) => {
+function Qo({ ctx: e, entry: t, className: n = "level-selector flex0" }) {
+	let r = Zo(e, t), i = e.sheetView.progressionSources?.some((e) => e.kind === "class" && e.id === t.classId), a = e.canEdit && !!e.slots.buildPanel && !!e.openProgression && !!i, o = e.sheetView.names[t.classId] ?? t.classId, s = (n) => {
 		a && r.find((e) => e.delta === n)?.disabled === !1 && e.openProgression?.({
 			kind: "class",
 			id: t.classId,
@@ -9960,7 +10138,7 @@ function qo({ ctx: e, entry: t, className: n = "level-selector flex0" }) {
 }
 //#endregion
 //#region src/projeto-rpg/components/CharacterIdentityRows.tsx
-function Jo({ ctx: e }) {
+function $o({ ctx: e }) {
 	let { sheet: t, sheetView: r, character: i } = e, a = e.canEdit && !!e.selectTab && !!e.slots.buildPanel, o = a && e.unlocked, s = (e, t) => r.progressionSources?.find((n) => n.kind === e && n.id === t), c = (e, t) => s(e, t)?.name ?? I(t, r.names), l = (t, n) => {
 		let i = s(t, n);
 		if (a && i && e.openProgression) {
@@ -10031,7 +10209,7 @@ function Jo({ ctx: e }) {
 			}),
 			/* @__PURE__ */ h("span", {
 				className: "item-image-link",
-				children: /* @__PURE__ */ h(Go, {
+				children: /* @__PURE__ */ h(Xo, {
 					name: e === "subclass" ? "class" : e,
 					className: "item-image flex0"
 				})
@@ -10090,12 +10268,12 @@ function Jo({ ctx: e }) {
 								"aria-label": "Classe inicial"
 							})] })),
 							f("class", t.classId),
-							!e.unlocked && /* @__PURE__ */ h(qo, {
+							!e.unlocked && /* @__PURE__ */ h(Qo, {
 								ctx: e,
 								entry: t
 							})
 						]
-					}), e.unlocked && /* @__PURE__ */ h(qo, {
+					}), e.unlocked && /* @__PURE__ */ h(Qo, {
 						ctx: e,
 						entry: t
 					})]
@@ -10139,12 +10317,12 @@ function Jo({ ctx: e }) {
 }
 //#endregion
 //#region src/projeto-rpg/components/FiligreeCard.tsx
-var Yo = {
+var es = {
 	corner: "M 3 21.7 C 5.383 14.227 9.646 7.066 18.1 3.2 L 12.2 3.2 L 3 12.8 Z M 6.9 15.7 C 5.088 19.235 3.776 23.004 3 26.9 L 2.999 30 L 0 30 L 0 11.5 L 11 0 L 25 0 L 25 3.1 L 22.4 3.1 C 16.737 4.586 11.822 8.112 8.6 13 L 8.6 30 L 6.9 30 Z",
 	block: "M 0 0 L 10 0 L 10 3.1 L 0 3.1 L 0 0 Z",
 	inline: "M 0 10 L 0 0 L 2.99 0 L 2.989 10 L 0 10 Z M 6.9 10 L 6.9 0 L 8.6 0 L 8.6 10 L 6.9 10 Z"
 };
-function Xo({ className: e, children: t }) {
+function ts({ className: e, children: t }) {
 	return /* @__PURE__ */ g("div", {
 		className: `filigree-card ${e}`,
 		children: [
@@ -10154,56 +10332,56 @@ function Xo({ className: e, children: t }) {
 				className: "filigree corner top left",
 				viewBox: "0 0 25 30",
 				preserveAspectRatio: "none",
-				children: /* @__PURE__ */ h("path", { d: Yo.corner })
+				children: /* @__PURE__ */ h("path", { d: es.corner })
 			}),
 			/* @__PURE__ */ h("svg", {
 				"aria-hidden": "true",
 				className: "filigree corner top right",
 				viewBox: "0 0 25 30",
 				preserveAspectRatio: "none",
-				children: /* @__PURE__ */ h("path", { d: Yo.corner })
+				children: /* @__PURE__ */ h("path", { d: es.corner })
 			}),
 			/* @__PURE__ */ h("svg", {
 				"aria-hidden": "true",
 				className: "filigree corner bottom left",
 				viewBox: "0 0 25 30",
 				preserveAspectRatio: "none",
-				children: /* @__PURE__ */ h("path", { d: Yo.corner })
+				children: /* @__PURE__ */ h("path", { d: es.corner })
 			}),
 			/* @__PURE__ */ h("svg", {
 				"aria-hidden": "true",
 				className: "filigree corner bottom right",
 				viewBox: "0 0 25 30",
 				preserveAspectRatio: "none",
-				children: /* @__PURE__ */ h("path", { d: Yo.corner })
+				children: /* @__PURE__ */ h("path", { d: es.corner })
 			}),
 			/* @__PURE__ */ h("svg", {
 				"aria-hidden": "true",
 				className: "filigree block top",
 				viewBox: "0 0 10 30",
 				preserveAspectRatio: "none",
-				children: /* @__PURE__ */ h("path", { d: Yo.block })
+				children: /* @__PURE__ */ h("path", { d: es.block })
 			}),
 			/* @__PURE__ */ h("svg", {
 				"aria-hidden": "true",
 				className: "filigree block bottom",
 				viewBox: "0 0 10 30",
 				preserveAspectRatio: "none",
-				children: /* @__PURE__ */ h("path", { d: Yo.block })
+				children: /* @__PURE__ */ h("path", { d: es.block })
 			}),
 			/* @__PURE__ */ h("svg", {
 				"aria-hidden": "true",
 				className: "filigree inline left",
 				viewBox: "0 0 25 10",
 				preserveAspectRatio: "none",
-				children: /* @__PURE__ */ h("path", { d: Yo.inline })
+				children: /* @__PURE__ */ h("path", { d: es.inline })
 			}),
 			/* @__PURE__ */ h("svg", {
 				"aria-hidden": "true",
 				className: "filigree inline right",
 				viewBox: "0 0 25 10",
 				preserveAspectRatio: "none",
-				children: /* @__PURE__ */ h("path", { d: Yo.inline })
+				children: /* @__PURE__ */ h("path", { d: es.inline })
 			}),
 			t
 		]
@@ -10211,16 +10389,16 @@ function Xo({ className: e, children: t }) {
 }
 //#endregion
 //#region src/projeto-rpg/features/sections-and-columns.ts
-function Zo(e, t, n = 220) {
+function ns(e, t, n = 220) {
 	if (t <= 0) return [...e];
 	let r = Math.max(0, t - n), i = e.filter((e) => e.required), a = e.filter((e) => !e.required).sort((e, t) => t.priority - e.priority), o = i.reduce((e, t) => e + t.widthPx, 0), s = new Set(i.map((e) => e.key));
 	for (let e of a) o + e.widthPx <= r && (s.add(e.key), o += e.widthPx);
 	return e.filter((e) => s.has(e.key));
 }
-function Qo(e, t, n) {
+function rs(e, t, n) {
 	return n ? v(e, n, t) : `${e}:${t}`;
 }
-function $o(e) {
+function is(e) {
 	try {
 		let t = globalThis.localStorage?.getItem(e);
 		return t ? JSON.parse(t) : void 0;
@@ -10228,12 +10406,12 @@ function $o(e) {
 		return;
 	}
 }
-function es(e, t) {
+function as(e, t) {
 	try {
 		globalThis.localStorage?.setItem(e, JSON.stringify(t));
 	} catch {}
 }
-function ts(e, t) {
+function os(e, t) {
 	let [n, r] = f(() => ({
 		key: e,
 		value: t(e),
@@ -10244,7 +10422,7 @@ function ts(e, t) {
 		dirty: !1
 	};
 	i !== n && r(i), s(() => {
-		n.key === e && n.dirty && es(e, n.value);
+		n.key === e && n.dirty && as(e, n.value);
 	}, [e, n]);
 	let o = a((t) => {
 		r((n) => n.key === e ? {
@@ -10255,9 +10433,9 @@ function ts(e, t) {
 	}, [e]);
 	return [i.value, o];
 }
-var ns = "tidy5e:projeto-rpg:custom-sections";
-function rs(e) {
-	let t = $o(e);
+var ss = "tidy5e:projeto-rpg:custom-sections";
+function cs(e) {
+	let t = is(e);
 	if (!t || typeof t != "object" || Array.isArray(t)) return {
 		assignments: {},
 		sectionOrder: []
@@ -10268,14 +10446,14 @@ function rs(e) {
 		sectionOrder: Array.isArray(n.sectionOrder) ? n.sectionOrder.filter((e) => typeof e == "string") : []
 	};
 }
-function is(e, t) {
-	return rs(Qo(ns, e, t));
+function ls(e, t) {
+	return cs(rs(ss, e, t));
 }
-function as(e, t, n) {
-	es(Qo(ns, e, n), t);
+function us(e, t, n) {
+	as(rs(ss, e, n), t);
 }
-function os(e) {
-	let { scope: t } = M(), [n, r] = ts(Qo(ns, e, t), rs), i = a((e, t) => {
+function ds(e) {
+	let { scope: t } = M(), [n, r] = os(rs(ss, e, t), cs), i = a((e, t) => {
 		r((n) => {
 			let r = { ...n.assignments };
 			return t === null || t.trim() === "" ? delete r[e] : Object.defineProperty(r, e, {
@@ -10301,8 +10479,8 @@ function os(e) {
 		setSectionOrder: o
 	};
 }
-var ss = "tidy5e:projeto-rpg:pins";
-function cs(e) {
+var fs = "tidy5e:projeto-rpg:pins";
+function ps(e) {
 	if (!e || typeof e != "object") return !1;
 	let t = e;
 	return typeof t.id == "string" && typeof t.label == "string" && [
@@ -10313,15 +10491,15 @@ function cs(e) {
 		"custom"
 	].includes(t.kind ?? "") && (t.subtitle === void 0 || typeof t.subtitle == "string") && (t.badge === void 0 || typeof t.badge == "string");
 }
-function ls(e) {
-	let t = $o(e);
-	return Array.isArray(t) ? t.filter(cs) : [];
+function ms(e) {
+	let t = is(e);
+	return Array.isArray(t) ? t.filter(ps) : [];
 }
-function us(e, t) {
-	return ls(Qo(ss, e, t));
+function hs(e, t) {
+	return ms(rs(fs, e, t));
 }
-function ds(e) {
-	let { scope: t } = M(), [n, r] = ts(Qo(ss, e, t), ls);
+function gs(e) {
+	let { scope: t } = M(), [n, r] = os(rs(fs, e, t), ms);
 	return {
 		pins: n,
 		togglePin: a((e) => {
@@ -10333,7 +10511,7 @@ function ds(e) {
 		isPinned: a((e) => n.some((t) => t.id === e), [n])
 	};
 }
-function fs(e) {
+function _s(e) {
 	let t = M(), [n] = P("sectionExpansionState"), r = Object.hasOwn(n, e) ? n[e] ?? {} : {}, i = a((e, t = !0) => Object.hasOwn(r, e) ? r[e] ?? t : t, [r]), o = a((n) => {
 		let r = t.get("sectionExpansionState"), i = Object.hasOwn(r, e) ? r[e] ?? {} : {};
 		t.set("sectionExpansionState", {
@@ -10365,70 +10543,70 @@ function fs(e) {
 }
 //#endregion
 //#region src/projeto-rpg/features/table-layout.ts
-var ps = () => ({
+var vs = () => ({
 	order: [],
 	hidden: []
-}), ms = () => ({
-	sections: ps(),
+}), ys = () => ({
+	sections: vs(),
 	columns: {},
 	actions: {}
-}), hs = [
+}), bs = [
 	"attack",
 	"inventory",
 	"spell",
 	"feature",
 	"container"
 ];
-function gs(e) {
+function xs(e) {
 	return typeof e == "object" && !!e && !Array.isArray(e);
 }
-function _s(e) {
+function Ss(e) {
 	return Array.isArray(e) ? [...new Set(e.filter((e) => typeof e == "string"))] : [];
 }
-function vs(e) {
-	return gs(e) ? {
-		order: _s(e.order),
-		hidden: _s(e.hidden)
-	} : ps();
+function Cs(e) {
+	return xs(e) ? {
+		order: Ss(e.order),
+		hidden: Ss(e.hidden)
+	} : vs();
 }
-function ys(e) {
-	if (!gs(e)) return ms();
-	let t = (e) => Object.fromEntries(gs(e) ? hs.filter((t) => Object.hasOwn(e, t)).map((t) => [t, vs(e[t])]) : []);
+function ws(e) {
+	if (!xs(e)) return ys();
+	let t = (e) => Object.fromEntries(xs(e) ? bs.filter((t) => Object.hasOwn(e, t)).map((t) => [t, Cs(e[t])]) : []);
 	return {
-		sections: vs(e.sections),
+		sections: Cs(e.sections),
 		columns: t(e.columns),
 		actions: t(e.actions)
 	};
 }
-function bs(e) {
+function Ts(e) {
 	try {
-		return ys(JSON.parse(globalThis.localStorage?.getItem(e) ?? "null"));
+		return ws(JSON.parse(globalThis.localStorage?.getItem(e) ?? "null"));
 	} catch {
-		return ms();
+		return ys();
 	}
 }
-function xs(e, t) {
+function Es(e, t) {
 	let { scope: n } = M(), r = "tidy5e:projeto-rpg:table-layout", i = JSON.stringify([e, t]);
-	return ts(n ? v(r, n, i) : r + ":" + i, bs);
+	return os(n ? v(r, n, i) : r + ":" + i, Ts);
 }
-function Ss(e, t, n = !1) {
+function Ds(e, t, n = !1) {
 	if (!t) return [...e];
 	let r = new Map(t.order.map((e, t) => [e, t]));
 	return e.filter((e) => n || !t.hidden.includes(e.key)).sort((e, t) => (r.get(e.key) ?? Infinity) - (r.get(t.key) ?? Infinity));
 }
-function Cs(e, t) {
-	return Ss(e.map((e) => ({ key: e })), t, !0).map((e) => e.key);
+function Os(e, t) {
+	return Ds(e.map((e) => ({ key: e })), t, !0).map((e) => e.key);
 }
-function ws(e) {
+function ks(e) {
 	return e.startsWith("custom:attack:") ? "attack" : e.startsWith("custom:spell:") ? "spell" : e.startsWith("custom:feature:") ? "feature" : e === "attacks" ? "attack" : e.startsWith("spell:") ? "spell" : e.startsWith("feature:") ? "feature" : e.startsWith("containers:") || e.startsWith("container-items:") ? "container" : "inventory";
 }
-var Ts = {
+var As = {
 	attack: "Ataques",
 	inventory: "Inventário",
 	spell: "Magias",
 	feature: "Características",
 	container: "Recipientes"
-}, Es = {
+}, js = {
 	attack: [
 		{
 			key: "roll",
@@ -10484,7 +10662,7 @@ var Ts = {
 		}
 	],
 	feature: []
-}, Ds = {
+}, Ms = {
 	section: "Escolher seção",
 	favorite: "Favorito",
 	inspect: "Inspecionar",
@@ -10501,7 +10679,7 @@ var Ts = {
 };
 //#endregion
 //#region src/projeto-rpg/components/FieldToggle.tsx
-function Os({ checked: e, disabled: t, label: n, onChange: r }) {
+function Ns({ checked: e, disabled: t, label: n, onChange: r }) {
 	return /* @__PURE__ */ g("label", {
 		className: `field-toggle${t ? " disabled" : ""}`,
 		children: [
@@ -10539,20 +10717,20 @@ function Os({ checked: e, disabled: t, label: n, onChange: r }) {
 }
 //#endregion
 //#region src/projeto-rpg/features/row-actions.ts
-function ks(e, t, n = e.map((e) => e.key)) {
+function Ps(e, t, n = e.map((e) => e.key)) {
 	let r = new Map(e.map((e) => [e.key, e]));
 	return [...new Set(n)].filter((e) => {
 		let n = r.get(e);
 		return n !== void 0 && (n.condition?.(t) ?? !0);
 	});
 }
-function As(e) {
+function Fs(e) {
 	return 1.5 * e + .1875;
 }
-function js(e, t, n = []) {
-	return As(e.reduce((e, n) => Math.max(e, t(n).length), Math.max(1, n.length)));
+function Is(e, t, n = []) {
+	return Fs(e.reduce((e, n) => Math.max(e, t(n).length), Math.max(1, n.length)));
 }
-var Ms = [
+var Ls = [
 	{ key: "favorite" },
 	{
 		key: "inspect",
@@ -10579,7 +10757,7 @@ var Ms = [
 		condition: (e) => e.editable
 	},
 	{ key: "section" }
-], Ns = [
+], Rs = [
 	{ key: "favorite" },
 	{
 		key: "attack",
@@ -10594,11 +10772,11 @@ var Ms = [
 		condition: (e) => e
 	},
 	{ key: "section" }
-], Ps = [
+], zs = [
 	{ key: "favorite" },
 	{ key: "inspect" },
 	{ key: "section" }
-], Fs = [
+], Bs = [
 	{
 		key: "prepare",
 		condition: (e) => e.prepare
@@ -10609,25 +10787,25 @@ var Ms = [
 		condition: (e) => e.cast
 	},
 	{ key: "section" }
-], Is = {
-	attack: Ns.map(({ key: e }) => ({
+], Vs = {
+	attack: Rs.map(({ key: e }) => ({
 		key: e,
-		label: Ds[e] ?? e
+		label: Ms[e] ?? e
 	})),
-	inventory: Ms.map(({ key: e }) => ({
+	inventory: Ls.map(({ key: e }) => ({
 		key: e,
-		label: Ds[e] ?? e
+		label: Ms[e] ?? e
 	})),
-	feature: Ps.map(({ key: e }) => ({
+	feature: zs.map(({ key: e }) => ({
 		key: e,
-		label: Ds[e] ?? e
+		label: Ms[e] ?? e
 	})),
-	spell: Fs.map(({ key: e }) => ({
+	spell: Bs.map(({ key: e }) => ({
 		key: e,
-		label: Ds[e] ?? e
+		label: Ms[e] ?? e
 	})),
 	container: []
-}, Ls = {
+}, Hs = {
 	actions: [
 		"attack",
 		"inventory",
@@ -10638,8 +10816,8 @@ var Ms = [
 	features: ["feature"],
 	spellbook: ["spell"]
 };
-function Rs({ entries: e, value: t, onChange: n, visibility: r }) {
-	let [i, a] = f(null), [o, s] = f(null), c = Ss(e, t, !0), l = c.findIndex((e) => e.key === i), u = (e, r) => {
+function Us({ entries: e, value: t, onChange: n, visibility: r }) {
+	let [i, a] = f(null), [o, s] = f(null), c = Ds(e, t, !0), l = c.findIndex((e) => e.key === i), u = (e, r) => {
 		if (e < 0 || r < 0 || e >= c.length || r >= c.length || e === r) return;
 		let i = c.map((e) => e.key), [a] = i.splice(e, 1);
 		a !== void 0 && (i.splice(r, 0, a), n({
@@ -10715,7 +10893,7 @@ function Rs({ entries: e, value: t, onChange: n, visibility: r }) {
 						}),
 						r && /* @__PURE__ */ h("div", {
 							className: "tab-visibility-switch",
-							children: /* @__PURE__ */ h(Os, {
+							children: /* @__PURE__ */ h(Ns, {
 								checked: !t.hidden.includes(e.key),
 								disabled: !1,
 								label: "Mostrar " + e.label,
@@ -10731,9 +10909,9 @@ function Rs({ entries: e, value: t, onChange: n, visibility: r }) {
 		})]
 	});
 }
-function zs({ tab: e, sections: t, layout: n, onSave: r, onClose: i }) {
+function Ws({ tab: e, sections: t, layout: n, onSave: r, onClose: i }) {
 	let [a, o] = f(n);
-	return /* @__PURE__ */ g(lo, {
+	return /* @__PURE__ */ g(ho, {
 		title: "Configurar aba",
 		iconClass: "fas fa-gear",
 		dialogClass: "sheet-tab-configuration",
@@ -10746,7 +10924,7 @@ function zs({ tab: e, sections: t, layout: n, onSave: r, onClose: i }) {
 		children: [
 			/* @__PURE__ */ g("fieldset", {
 				className: "section-config-container",
-				children: [/* @__PURE__ */ g("legend", { children: ["Seções", /* @__PURE__ */ h(Ie, {})] }), /* @__PURE__ */ h(Rs, {
+				children: [/* @__PURE__ */ g("legend", { children: ["Seções", /* @__PURE__ */ h(Ie, {})] }), /* @__PURE__ */ h(Us, {
 					entries: t,
 					value: a.sections,
 					visibility: !0,
@@ -10756,14 +10934,14 @@ function zs({ tab: e, sections: t, layout: n, onSave: r, onClose: i }) {
 					}))
 				})]
 			}),
-			(Ls[e] ?? []).map((e) => /* @__PURE__ */ g("fieldset", { children: [
-				/* @__PURE__ */ g("legend", { children: [Ts[e], /* @__PURE__ */ h(Ie, {})] }),
-				Es[e].length > 0 && /* @__PURE__ */ g(m, { children: [/* @__PURE__ */ h("h3", {
+			(Hs[e] ?? []).map((e) => /* @__PURE__ */ g("fieldset", { children: [
+				/* @__PURE__ */ g("legend", { children: [As[e], /* @__PURE__ */ h(Ie, {})] }),
+				js[e].length > 0 && /* @__PURE__ */ g(m, { children: [/* @__PURE__ */ h("h3", {
 					className: "font-title-small",
 					children: "Colunas"
-				}), /* @__PURE__ */ h(Rs, {
-					entries: Es[e],
-					value: a.columns[e] ?? ps(),
+				}), /* @__PURE__ */ h(Us, {
+					entries: js[e],
+					value: a.columns[e] ?? vs(),
 					visibility: !0,
 					onChange: (t) => o((n) => ({
 						...n,
@@ -10773,12 +10951,12 @@ function zs({ tab: e, sections: t, layout: n, onSave: r, onClose: i }) {
 						}
 					}))
 				})] }),
-				Is[e].length > 0 && /* @__PURE__ */ g(m, { children: [/* @__PURE__ */ h("h3", {
+				Vs[e].length > 0 && /* @__PURE__ */ g(m, { children: [/* @__PURE__ */ h("h3", {
 					className: "font-title-small",
 					children: "Ordem das ações"
-				}), /* @__PURE__ */ h(Rs, {
-					entries: Is[e],
-					value: a.actions[e] ?? ps(),
+				}), /* @__PURE__ */ h(Us, {
+					entries: Vs[e],
+					value: a.actions[e] ?? vs(),
 					visibility: !1,
 					onChange: (t) => o((n) => ({
 						...n,
@@ -10792,7 +10970,7 @@ function zs({ tab: e, sections: t, layout: n, onSave: r, onClose: i }) {
 			/* @__PURE__ */ h("button", {
 				type: "button",
 				className: "button button-secondary",
-				onClick: () => o(ms()),
+				onClick: () => o(ys()),
 				children: "Restaurar padrões"
 			})
 		]
@@ -10800,14 +10978,14 @@ function zs({ tab: e, sections: t, layout: n, onSave: r, onClose: i }) {
 }
 //#endregion
 //#region src/projeto-rpg/components/TidyItemTable.tsx
-function Bs(e, t, n, r, i = 12.5) {
+function Gs(e, t, n, r, i = 12.5) {
 	if (t <= 0 || n <= 0) return [...e];
 	let a = t / n - r, o = /* @__PURE__ */ new Set();
 	for (let t of [...e].sort((e, t) => t.priority - e.priority)) a -= t.widthRems, a < i && o.add(t.key);
 	return e.filter((e) => !o.has(e.key));
 }
-function Vs(e, t) {
-	let [n, r] = xs(e, t), i = os(JSON.stringify([e, t])), [a, o] = f(""), [s, c] = f("original"), [l, u] = f(/* @__PURE__ */ new Set());
+function Ks(e, t) {
+	let [n, r] = Es(e, t), i = ds(JSON.stringify([e, t])), [a, o] = f(""), [s, c] = f("original"), [l, u] = f(/* @__PURE__ */ new Set());
 	return {
 		search: a,
 		setSearch: o,
@@ -10828,18 +11006,18 @@ function Vs(e, t) {
 		layout: n,
 		updateLayout: r,
 		customSections: i,
-		orderSections: (e) => Ss(e, n.sections),
-		actionKeys: (e, t) => Cs(t, n.actions[e])
+		orderSections: (e) => Ds(e, n.sections),
+		actionKeys: (e, t) => Os(t, n.actions[e])
 	};
 }
-function Hs(e, t, n) {
+function qs(e, t, n) {
 	return t === "name" ? [...e].sort((e, t) => n(e).localeCompare(n(t), "pt-BR")) : [...e];
 }
-function Us(e, ...t) {
+function Js(e, ...t) {
 	let n = e.trim().toLocaleLowerCase("pt-BR");
 	return !n || t.some((e) => e.toLocaleLowerCase("pt-BR").includes(n));
 }
-function Ws({ controls: e, sectionKeys: t, configSections: n, children: r, placeholder: i = "Buscar…" }) {
+function Ys({ controls: e, sectionKeys: t, configSections: n, children: r, placeholder: i = "Buscar…" }) {
 	let [a, o] = f(!1), s = t.filter((t) => !e.layout.sections.hidden.includes(t)), c = e.allCollapsed(s);
 	return /* @__PURE__ */ g("section", {
 		className: "action-bar tidy-shared-action-bar",
@@ -10899,7 +11077,7 @@ function Ws({ controls: e, sectionKeys: t, configSections: n, children: r, place
 				onClick: () => o(!0),
 				children: /* @__PURE__ */ h("i", { className: "fas fa-gear" })
 			}),
-			a && n && typeof document < "u" && _(/* @__PURE__ */ h(zs, {
+			a && n && typeof document < "u" && _(/* @__PURE__ */ h(Ws, {
 				tab: e.tab,
 				sections: n,
 				layout: e.layout,
@@ -10909,11 +11087,11 @@ function Ws({ controls: e, sectionKeys: t, configSections: n, children: r, place
 		]
 	});
 }
-function Gs(e) {
+function Xs(e) {
 	return { "--tidy-table-column-width": e + "rem" };
 }
-function Ks({ sectionKey: e, title: t, rows: n, columns: r = [], actionWidthRems: i = 0, controls: a, renderRow: o, className: s = "", empty: c, headerEnd: l }) {
-	let u = d(null), f = Ba(u), p = typeof document > "u" ? 16 : parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, m = Bs(Ss(r, a.layout.columns[ws(e)]), f, p, i), _ = !a.collapsed.has(e);
+function Zs({ sectionKey: e, title: t, rows: n, columns: r = [], actionWidthRems: i = 0, controls: a, renderRow: o, className: s = "", empty: c, headerEnd: l }) {
+	let u = d(null), f = Ga(u), p = typeof document > "u" ? 16 : parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, m = Gs(Ds(r, a.layout.columns[ks(e)]), f, p, i), _ = !a.collapsed.has(e);
 	return a.layout.sections.hidden.includes(e) ? null : /* @__PURE__ */ g("section", {
 		ref: u,
 		className: `tidy-table ${s}`,
@@ -10948,13 +11126,13 @@ function Ks({ sectionKey: e, title: t, rows: n, columns: r = [], actionWidthRems
 				m.map((e) => /* @__PURE__ */ h("div", {
 					className: "tidy-table-header-cell",
 					"data-tidy-column-key": e.key,
-					style: Gs(e.widthRems),
+					style: Xs(e.widthRems),
 					children: e.label
 				}, e.key)),
 				i > 0 && /* @__PURE__ */ h("div", {
 					className: "tidy-table-header-cell header-cell-actions",
 					"data-tidy-column-key": "row-actions",
-					style: Gs(i)
+					style: Xs(i)
 				})
 			]
 		}), _ && /* @__PURE__ */ h("div", {
@@ -10963,7 +11141,7 @@ function Ks({ sectionKey: e, title: t, rows: n, columns: r = [], actionWidthRems
 		})]
 	});
 }
-function qs({ id: e, kind: t, name: n, icon: r, image: i, subtitle: a, equipped: o, expanded: s, onExpand: c, onUse: l, onOpen: u, onDragStart: d, state: f, columns: p = [], cell: m, actions: _, actionWidthRems: v = 0, summary: y, afterRow: b, className: x = "" }) {
+function Qs({ id: e, kind: t, name: n, icon: r, image: i, subtitle: a, equipped: o, expanded: s, onExpand: c, onUse: l, onOpen: u, onDragStart: d, state: f, columns: p = [], cell: m, actions: _, actionWidthRems: v = 0, summary: y, afterRow: b, className: x = "" }) {
 	return /* @__PURE__ */ g("div", {
 		className: "tidy-table-row-container",
 		"data-item-id": e,
@@ -10985,7 +11163,7 @@ function qs({ id: e, kind: t, name: n, icon: r, image: i, subtitle: a, equipped:
 							className: "item-image",
 							src: i,
 							alt: ""
-						}) : /* @__PURE__ */ h(Go, {
+						}) : /* @__PURE__ */ h(Xo, {
 							name: r,
 							className: "item-image"
 						}), /* @__PURE__ */ h("span", {
@@ -11037,13 +11215,13 @@ function qs({ id: e, kind: t, name: n, icon: r, image: i, subtitle: a, equipped:
 					p.map((e) => /* @__PURE__ */ h("div", {
 						className: "tidy-table-cell",
 						"data-tidy-column-key": e.key,
-						style: Gs(e.widthRems),
+						style: Xs(e.widthRems),
 						children: m?.(e.key)
 					}, e.key)),
 					v > 0 && /* @__PURE__ */ h("div", {
 						className: "tidy-table-cell tidy-table-actions",
 						"data-tidy-column-key": "row-actions",
-						style: Gs(v),
+						style: Xs(v),
 						children: _
 					})
 				]
@@ -11061,7 +11239,7 @@ function qs({ id: e, kind: t, name: n, icon: r, image: i, subtitle: a, equipped:
 		]
 	});
 }
-function Js({ active: e, toggle: t }) {
+function $s({ active: e, toggle: t }) {
 	return /* @__PURE__ */ h("button", {
 		type: "button",
 		className: "button button-borderless button-icon-only",
@@ -11073,7 +11251,7 @@ function Js({ active: e, toggle: t }) {
 }
 //#endregion
 //#region src/projeto-rpg/spellbook.ts
-function Ys(e, t, n, r, i, a = {}) {
+function ec(e, t, n, r, i, a = {}) {
 	let o = new Map((e.castable ?? []).map((e) => [e.spellId, e])), s = n.trim().toLocaleLowerCase("pt-BR"), c = (n, r = !1, i) => {
 		let s = o.get(n), c = a[n];
 		return {
@@ -11103,27 +11281,27 @@ function Ys(e, t, n, r, i, a = {}) {
 	for (let [e, t] of f) d("grant:" + e, "Concedidas — " + e, t.map((e) => c(e)));
 	return d("other", "Outras magias", [...o.keys()].filter((e) => !u.has(e)).map((e) => c(e))), l;
 }
-function Xs(e, t) {
+function tc(e, t) {
 	return Math.min(new Set(e).size, Math.max(0, t));
 }
-function Zs(e, t, n) {
+function nc(e, t, n) {
 	let r = [...new Set(e)];
-	if (n.size !== Xs(e, t)) return;
+	if (n.size !== tc(e, t)) return;
 	let i = r.filter((e) => n.has(e));
 	return i.length === n.size ? i : void 0;
 }
-function Qs(e, t, n, r) {
-	if (!e.includes(r) || !n.has(r) && n.size >= Xs(e, t)) return n;
+function rc(e, t, n, r) {
+	if (!e.includes(r) || !n.has(r) && n.size >= tc(e, t)) return n;
 	let i = new Set(n);
 	return i.has(r) ? i.delete(r) : i.add(r), i;
 }
-function $s(e, t) {
+function ic(e, t) {
 	let n = t.sourceKey ?? e;
 	return (n === "spell:class:wizard" || n.startsWith("spell:class:wizard:")) && t.prepared !== void 0;
 }
 //#endregion
 //#region src/projeto-rpg/components/SheetPins.tsx
-function ec(e, t, n) {
+function ac(e, t, n) {
 	let { sheet: r, sheetView: i, favorites: a } = e, o = [];
 	if (t === "actions") for (let e of r.attacks) o.push({
 		id: "attack:" + e.instanceId,
@@ -11146,7 +11324,7 @@ function ec(e, t, n) {
 		icon: "feature",
 		subtitle: e.source.name
 	});
-	if (t === "actions" || t === "spellbook") for (let e of Ys(r.spellcasting, i.names, "", "all", "name", i.spellDetails)) for (let t of e.rows) o.push({
+	if (t === "actions" || t === "spellbook") for (let e of ec(r.spellcasting, i.names, "", "all", "name", i.spellDetails)) for (let t of e.rows) o.push({
 		id: "spell:" + t.id,
 		kind: "spell",
 		name: t.name,
@@ -11158,11 +11336,11 @@ function ec(e, t, n) {
 	for (let e of o) s.has(e.id) || s.set(e.id, e);
 	return [...a].flatMap((e) => {
 		let t = s.get(e);
-		return t && Us(n, t.name, t.subtitle ?? "") ? [t] : [];
+		return t && Js(n, t.name, t.subtitle ?? "") ? [t] : [];
 	});
 }
-function tc({ ctx: e, tab: t, search: n, onCast: r }) {
-	let [i, a] = f(null), [o, s] = f(null), { openMenu: c } = Ga(), l = ec(e, t, n), { sheet: u, slots: d, canEdit: p, actions: _ } = e, v = u.inventory.find((e) => e.instanceId === i), y = u.inventory.find((e) => e.instanceId === o);
+function oc({ ctx: e, tab: t, search: n, onCast: r }) {
+	let [i, a] = f(null), [o, s] = f(null), { openMenu: c } = Xa(), l = ac(e, t, n), { sheet: u, slots: d, canEdit: p, actions: _ } = e, v = u.inventory.find((e) => e.instanceId === i), y = u.inventory.find((e) => e.instanceId === o);
 	function b(t) {
 		let n = t.id.slice(t.kind.length + 1);
 		if (t.kind === "attack") {
@@ -11209,7 +11387,7 @@ function tc({ ctx: e, tab: t, search: n, onCast: r }) {
 			className: "sheet-pins",
 			"data-tidy-sheet-part": "sheet-pins",
 			children: l.map((t) => {
-				let { use: n, inspect: r } = b(t), i = () => e.toggleFavorite(t.id), a = n ?? r, o = (t) => c(t, Za({
+				let { use: n, inspect: r } = b(t), i = () => e.toggleFavorite(t.id), a = n ?? r, o = (t) => c(t, no({
 					onUse: a,
 					onRemoveFavorite: i
 				}), e.theme);
@@ -11230,7 +11408,7 @@ function tc({ ctx: e, tab: t, search: n, onCast: r }) {
 									className: "item-image",
 									src: t.image,
 									alt: ""
-								}) : /* @__PURE__ */ h(Go, {
+								}) : /* @__PURE__ */ h(Xo, {
 									name: t.icon,
 									className: "item-image"
 								}), /* @__PURE__ */ h("span", {
@@ -11302,7 +11480,7 @@ function tc({ ctx: e, tab: t, search: n, onCast: r }) {
 }
 //#endregion
 //#region src/projeto-rpg/components/SpellSlotTracker.tsx
-function nc({ pool: e, canEdit: t, busy: n, onChange: r }) {
+function sc({ pool: e, canEdit: t, busy: n, onChange: r }) {
 	let i = e.available + "/" + e.total;
 	return /* @__PURE__ */ g("div", {
 		className: "spell-slot-tracker flexrow flexshrink",
@@ -11351,7 +11529,7 @@ function nc({ pool: e, canEdit: t, busy: n, onChange: r }) {
 }
 //#endregion
 //#region src/projeto-rpg/spell-slots.ts
-function rc(e, t) {
+function cc(e, t) {
 	if (!t) return [];
 	let n = [];
 	for (let r = 1; r <= 9; r++) {
@@ -11377,7 +11555,7 @@ function rc(e, t) {
 		created: 0
 	}), n;
 }
-function ic(e, t) {
+function lc(e, t) {
 	return e.map((e) => {
 		let n = e.slot === "pact" ? [] : t.filter((t) => t.key.startsWith("spell:class:") && t.key.endsWith(":" + e.level) && t.rows.length > 0 && t.rows.every((t) => t.level === e.level)), r = n.length === 1 ? n[0] : void 0;
 		return r ? {
@@ -11386,7 +11564,7 @@ function ic(e, t) {
 		} : { pool: e };
 	});
 }
-function ac(e, t, n, r) {
+function uc(e, t, n, r) {
 	if (!(!r || (n === "spend" ? t.available <= 0 : t.available >= t.total))) return {
 		kind: n === "spend" ? "spell_slot.spend" : "spell_slot.restore",
 		data: {
@@ -11397,7 +11575,7 @@ function ac(e, t, n, r) {
 }
 //#endregion
 //#region src/projeto-rpg/components/InlineSpellCasting.tsx
-function oc({ spellName: e, onClose: t, children: n }) {
+function dc({ spellName: e, onClose: t, children: n }) {
 	return /* @__PURE__ */ g("div", {
 		className: "tidy5e-embedded-panel",
 		"data-tidy-sheet-part": "spell-casting-row",
@@ -11417,14 +11595,14 @@ function oc({ spellName: e, onClose: t, children: n }) {
 }
 //#endregion
 //#region src/projeto-rpg/components/CharacterFavorites.tsx
-function sc({ row: e }) {
+function fc({ row: e }) {
 	let t = e.use ?? e.inspect, n = "button button-borderless favorite-button" + (e.type === "effect" ? " favorite-effect" : ""), r = /* @__PURE__ */ g(m, { children: [/* @__PURE__ */ g("span", {
 		className: e.type === "effect" ? "effect-use-icon" : "tidy-table-row-use-button item-use-button",
 		children: [e.image ? /* @__PURE__ */ h("img", {
 			src: e.image,
 			alt: "",
 			className: "item-image"
-		}) : /* @__PURE__ */ h(Go, {
+		}) : /* @__PURE__ */ h(Xo, {
 			name: e.icon,
 			className: "item-image"
 		}), t && e.type !== "effect" && /* @__PURE__ */ h("span", {
@@ -11460,7 +11638,7 @@ function sc({ row: e }) {
 		children: r
 	});
 }
-function cc({ total: e }) {
+function pc({ total: e }) {
 	return /* @__PURE__ */ g("span", {
 		className: "modifier",
 		children: [/* @__PURE__ */ h("span", {
@@ -11472,15 +11650,15 @@ function cc({ total: e }) {
 		})]
 	});
 }
-function lc({ ctx: e, visible: t }) {
-	let { sheet: r, sheetView: i, character: a, canEdit: o, slots: c, actions: l } = e, { openMenu: u, closeMenu: p } = Ga(), [_] = P("useContextMenu");
+function mc({ ctx: e, visible: t }) {
+	let { sheet: r, sheetView: i, character: a, canEdit: o, slots: c, actions: l } = e, { openMenu: u, closeMenu: p } = Xa(), [_] = P("useContextMenu");
 	s(() => {
 		if (t) return p;
 	}, [t, p]);
 	let [v, y] = f(null), [b, x] = f(null), [S, C] = f(/* @__PURE__ */ new Set()), w = d(/* @__PURE__ */ new Set());
 	!t && (v !== null || b !== null) && (y(null), x(null));
 	let T = (e) => y((t) => t === e ? null : e), E = async (n, r) => {
-		let i = ac(a.id, n, r, o);
+		let i = uc(a.id, n, r, o);
 		if (t && i && !w.current.has(n.key)) {
 			w.current.add(n.key), C((e) => /* @__PURE__ */ new Set([...e, n.key]));
 			try {
@@ -11496,7 +11674,7 @@ function lc({ ctx: e, visible: t }) {
 			}
 		}
 	}, D = /* @__PURE__ */ new Map();
-	for (let n of ec(e, "actions", "")) {
+	for (let n of ac(e, "actions", "")) {
 		let a = n.id.slice(n.kind.length + 1), s = {
 			id: n.id,
 			type: n.kind,
@@ -11512,7 +11690,7 @@ function lc({ ctx: e, visible: t }) {
 				title: t.name,
 				stat: t.attack,
 				signedTotal: !0
-			}), s.primary = /* @__PURE__ */ h(cc, { total: t.attack.total }), s.secondary = /* @__PURE__ */ g("span", {
+			}), s.primary = /* @__PURE__ */ h(pc, { total: t.attack.total }), s.secondary = /* @__PURE__ */ g("span", {
 				className: "range",
 				children: [t.range ? t.range.normal + "/" + t.range.long : t.reach, /* @__PURE__ */ h("span", {
 					className: "units",
@@ -11565,7 +11743,7 @@ function lc({ ctx: e, visible: t }) {
 			s.use = u ? () => T(n.id) : void 0, s.inspect = () => e.setDetail({
 				title: n.name,
 				text: i.details?.[a] ?? "Descrição não disponibilizada pelo Host."
-			}), t && v === n.id && u && (s.after = /* @__PURE__ */ h(oc, {
+			}), t && v === n.id && u && (s.after = /* @__PURE__ */ h(dc, {
 				spellName: n.name,
 				onClose: () => y(null),
 				children: c.castSpellForm?.({
@@ -11590,7 +11768,7 @@ function lc({ ctx: e, visible: t }) {
 				stat: t.stat,
 				signedTotal: !0
 			}),
-			primary: /* @__PURE__ */ h(cc, { total: t.stat.total }),
+			primary: /* @__PURE__ */ h(pc, { total: t.stat.total }),
 			secondary: /* @__PURE__ */ g("span", {
 				className: "passive",
 				children: [
@@ -11620,7 +11798,7 @@ function lc({ ctx: e, visible: t }) {
 			icon: e,
 			subtitle: "Condição",
 			disabledEffect: !r,
-			primary: /* @__PURE__ */ h(Os, {
+			primary: /* @__PURE__ */ h(Ns, {
 				checked: r,
 				disabled: !o,
 				label: Te[e],
@@ -11646,7 +11824,7 @@ function lc({ ctx: e, visible: t }) {
 			})
 		});
 	}
-	for (let e of rc(r.spellcasting, a.spellSlotsSpent)) {
+	for (let e of cc(r.spellcasting, a.spellSlotsSpent)) {
 		let n = "slot:" + e.key;
 		D.set(n, {
 			id: n,
@@ -11654,7 +11832,7 @@ function lc({ ctx: e, visible: t }) {
 			name: e.slot === "pact" ? "Magia de Pacto" : e.level + "º círculo",
 			icon: "spell",
 			subtitle: e.slot === "pact" ? e.level + "º círculo" : "Espaços compartilhados",
-			primary: /* @__PURE__ */ h(nc, {
+			primary: /* @__PURE__ */ h(sc, {
 				pool: e,
 				canEdit: o && t,
 				busy: S.has(e.key),
@@ -11674,7 +11852,7 @@ function lc({ ctx: e, visible: t }) {
 			className: "empty-state-container empty-state-description",
 			children: "Fixe itens, ataques, magias, perícias, ferramentas, condições, efeitos ou espaços de magia nos favoritos."
 		}), k.map((t) => {
-			let r = (n) => u(n, [...Za({
+			let r = (n) => u(n, [...no({
 				onUse: t.use,
 				onRemoveFavorite: () => e.toggleFavorite(t.id)
 			}), ...t.inspect ? [{
@@ -11691,7 +11869,7 @@ function lc({ ctx: e, visible: t }) {
 				"data-tidy-sheet-part": "favorite-entry",
 				onContextMenu: r,
 				children: [
-					/* @__PURE__ */ h(sc, { row: t }),
+					/* @__PURE__ */ h(fc, { row: t }),
 					(t.primary || t.secondary) && /* @__PURE__ */ g("div", {
 						className: "favorite-context stacked",
 						children: [t.primary && /* @__PURE__ */ h("span", {
@@ -11712,7 +11890,7 @@ function lc({ ctx: e, visible: t }) {
 							className: "fas fa-ellipsis-vertical",
 							"aria-hidden": "true"
 						})
-					}) : /* @__PURE__ */ h(Js, {
+					}) : /* @__PURE__ */ h($s, {
 						active: !0,
 						toggle: () => e.toggleFavorite(t.id)
 					})
@@ -11727,7 +11905,7 @@ function lc({ ctx: e, visible: t }) {
 }
 //#endregion
 //#region src/projeto-rpg/components/ProficiencyIndicator.tsx
-var uc = {
+var hc = {
 	0: {
 		icon: "fa-regular fa-circle",
 		label: "Sem proficiência"
@@ -11745,11 +11923,11 @@ var uc = {
 		label: "Especialização"
 	}
 };
-function dc(e) {
+function gc(e) {
 	return e === "expertise" ? 2 : e === "proficient" ? 1 : e === "half" ? .5 : 0;
 }
-function fc({ value: e, name: t }) {
-	let n = uc[e];
+function _c({ value: e, name: t }) {
+	let n = hc[e];
 	return /* @__PURE__ */ h("button", {
 		type: "button",
 		className: "button button-borderless button-icon-only proficiency",
@@ -11765,8 +11943,8 @@ function fc({ value: e, name: t }) {
 }
 //#endregion
 //#region src/projeto-rpg/components/SkillConfiguration.tsx
-function pc({ ctx: e, skill: t, ability: n, visible: r = !0 }) {
-	let i = d(null), a = c(), [o, l] = f(!1), u = zo(), p = !!e.selectTab && !!e.slots.buildPanel, _ = (!!t || !!n) && !!e.selectTab && e.isGm && !!e.slots.adjustments, v = e.canEdit && e.unlocked && r && u && (p || _), y = () => {
+function vc({ ctx: e, skill: t, ability: n, visible: r = !0 }) {
+	let i = d(null), a = c(), [o, l] = f(!1), u = Wo(), p = !!e.selectTab && !!e.slots.buildPanel, _ = (!!t || !!n) && !!e.selectTab && e.isGm && !!e.slots.adjustments, v = e.canEdit && e.unlocked && r && u && (p || _), y = () => {
 		i.current?.close(), l(!1);
 	};
 	if (s(() => {
@@ -11856,13 +12034,13 @@ function pc({ ctx: e, skill: t, ability: n, visible: r = !0 }) {
 }
 //#endregion
 //#region src/projeto-rpg/components/ActorTraitListEntry.tsx
-function mc(e, t) {
+function yc(e, t) {
 	if (e.canEdit && e.unlocked && e.selectTab) {
 		if (t && e.isGm && e.slots.adjustments) return "effects";
 		if (e.slots.buildPanel) return "features";
 	}
 }
-function hc({ entries: e, pillClass: t = "" }) {
+function bc({ entries: e, pillClass: t = "" }) {
 	return /* @__PURE__ */ h("ul", {
 		className: "pills",
 		children: e.map((e, n) => {
@@ -11899,7 +12077,7 @@ function hc({ entries: e, pillClass: t = "" }) {
 	});
 }
 function Q({ ctx: e, label: t, icon: n, entries: r, pillClass: i, traitClass: a, configButtonLocation: o, config: s, trait: c, preferAdjustments: l = !1, visible: u = !0 }) {
-	let d = e && (s || c) ? mc(e, l) : void 0;
+	let d = e && (s || c) ? yc(e, l) : void 0;
 	if (!r.length && !d) return null;
 	let f = d === "effects" ? "ajustes do mestre" : "construção do personagem", p = d && u ? /* @__PURE__ */ h("button", {
 		type: "button",
@@ -11936,7 +12114,7 @@ function Q({ ctx: e, label: t, icon: n, entries: r, pillClass: i, traitClass: a,
 			className: "list-content",
 			children: [/* @__PURE__ */ h("div", {
 				className: "list-values",
-				children: r.length > 0 && /* @__PURE__ */ h(hc, {
+				children: r.length > 0 && /* @__PURE__ */ h(bc, {
 					entries: r,
 					pillClass: i
 				})
@@ -11946,14 +12124,14 @@ function Q({ ctx: e, label: t, icon: n, entries: r, pillClass: i, traitClass: a,
 }
 //#endregion
 //#region src/projeto-rpg/TidySidebar.tsx
-function gc({ ctx: e, showFiligree: t = !1, visible: n = !0 }) {
+function xc({ ctx: e, showFiligree: t = !1, visible: n = !0 }) {
 	let [r] = P("characterSkillsExpanded"), [i] = P("useContextMenu"), a = M(), o = e.character.id, s = (e) => !Object.hasOwn(e, o) || e[o] !== !1, c = !s(r), l = () => {
 		let e = a.get("characterSkillsExpanded");
 		a.set("characterSkillsExpanded", {
 			...e,
 			[o]: !s(e)
 		});
-	}, { openMenu: u } = Ga(), { sheet: d, sheetView: f, canEdit: p, actions: _, setDetail: v, theme: y } = e, { names: b } = f, { proficiencies: x } = d, S = e.canEdit && e.unlocked && !!e.selectTab && (!!e.slots.buildPanel || e.isGm && !!e.slots.adjustments), C = c ? e.skills.filter((e) => e.proficiency !== "none") : e.skills, w = /* @__PURE__ */ g(m, { children: [/* @__PURE__ */ h("div", {
+	}, { openMenu: u } = Xa(), { sheet: d, sheetView: f, canEdit: p, actions: _, setDetail: v, theme: y } = e, { names: b } = f, { proficiencies: x } = d, S = e.canEdit && e.unlocked && !!e.selectTab && (!!e.slots.buildPanel || e.isGm && !!e.slots.adjustments), C = c ? e.skills.filter((e) => e.proficiency !== "none") : e.skills, w = /* @__PURE__ */ g(m, { children: [/* @__PURE__ */ h("div", {
 		className: "use-ability-header flexrow",
 		children: /* @__PURE__ */ g("button", {
 			type: "button",
@@ -11982,8 +12160,8 @@ function gc({ ctx: e, showFiligree: t = !1, visible: n = !0 }) {
 			"data-tidy-sheet-part": "skill-container",
 			"data-tooltip-direction": t ? void 0 : "RIGHT",
 			children: [
-				/* @__PURE__ */ h(fc, {
-					value: dc(r.proficiency),
+				/* @__PURE__ */ h(_c, {
+					value: gc(r.proficiency),
 					name: r.label
 				}),
 				/* @__PURE__ */ h("button", {
@@ -11991,7 +12169,7 @@ function gc({ ctx: e, showFiligree: t = !1, visible: n = !0 }) {
 					className: "button button-borderless skill-ability font-label-medium color-text-gold-emphasis",
 					"aria-label": `Opções de ${r.label}`,
 					title: `Opções de ${r.label}`,
-					onClick: (t) => u(t, Xa({
+					onClick: (t) => u(t, to({
 						label: r.label,
 						canRoll: p,
 						isFavorite: e.favorites.has("skill:" + r.key),
@@ -12020,7 +12198,7 @@ function gc({ ctx: e, showFiligree: t = !1, visible: n = !0 }) {
 						_.rollSkill(r.key);
 					},
 					onContextMenu: (t) => {
-						u(t, Xa({
+						u(t, to({
 							label: r.label,
 							canRoll: p,
 							isFavorite: e.favorites.has("skill:" + r.key),
@@ -12058,7 +12236,7 @@ function gc({ ctx: e, showFiligree: t = !1, visible: n = !0 }) {
 						children: r.modifier.value
 					})]
 				}),
-				S ? /* @__PURE__ */ h(pc, {
+				S ? /* @__PURE__ */ h(vc, {
 					ctx: e,
 					skill: r,
 					visible: n
@@ -12067,7 +12245,7 @@ function gc({ ctx: e, showFiligree: t = !1, visible: n = !0 }) {
 					title: `Passiva: ${r.passive}`,
 					children: r.passive
 				}),
-				!i && /* @__PURE__ */ h(Js, {
+				!i && /* @__PURE__ */ h($s, {
 					active: e.favorites.has("skill:" + r.key),
 					toggle: () => e.toggleFavorite("skill:" + r.key)
 				})
@@ -12088,7 +12266,7 @@ function gc({ ctx: e, showFiligree: t = !1, visible: n = !0 }) {
 					children: "Mod."
 				})
 			]
-		}), /* @__PURE__ */ h(pc, {
+		}), /* @__PURE__ */ h(vc, {
 			ctx: e,
 			visible: n
 		})]
@@ -12099,8 +12277,8 @@ function gc({ ctx: e, showFiligree: t = !1, visible: n = !0 }) {
 			"data-key": n.id,
 			"data-tooltip-direction": t ? void 0 : "RIGHT",
 			children: [
-				/* @__PURE__ */ h(fc, {
-					value: dc(n.level),
+				/* @__PURE__ */ h(_c, {
+					value: gc(n.level),
 					name: I(n.id, b)
 				}),
 				/* @__PURE__ */ h("span", {
@@ -12113,7 +12291,7 @@ function gc({ ctx: e, showFiligree: t = !1, visible: n = !0 }) {
 					title: "Modificador de ferramenta não disponibilizado pelo host",
 					children: "—"
 				}),
-				/* @__PURE__ */ h(Js, {
+				/* @__PURE__ */ h($s, {
 					active: e.favorites.has("tool:" + n.id),
 					toggle: () => e.toggleFavorite("tool:" + n.id)
 				})
@@ -12123,15 +12301,15 @@ function gc({ ctx: e, showFiligree: t = !1, visible: n = !0 }) {
 		className: "tools-empty",
 		children: "Nenhuma ferramenta proficiente."
 	})] });
-	return /* @__PURE__ */ g(m, { children: [h(t ? Xo : "div", {
+	return /* @__PURE__ */ g(m, { children: [h(t ? ts : "div", {
 		className: "skills card",
 		children: w
-	}), h(t ? Xo : "div", {
+	}), h(t ? ts : "div", {
 		className: "tools card",
 		children: T
 	})] });
 }
-function _c({ ctx: e, includeIdentity: t = !1, visible: n = !0 }) {
+function Sc({ ctx: e, includeIdentity: t = !1, visible: n = !0 }) {
 	let { sheet: r, sheetView: i } = e, { names: a } = i, { defenses: o, proficiencies: s } = r, c = z(r.vision), l = {
 		ctx: e,
 		visible: n,
@@ -12144,7 +12322,7 @@ function _c({ ctx: e, includeIdentity: t = !1, visible: n = !0 }) {
 	return /* @__PURE__ */ g("div", {
 		className: "list traits",
 		children: [
-			t && /* @__PURE__ */ h(Jo, { ctx: e }),
+			t && /* @__PURE__ */ h($o, { ctx: e }),
 			/* @__PURE__ */ h(Q, {
 				...l,
 				icon: "fas fa-ruler-combined",
@@ -12278,8 +12456,8 @@ function _c({ ctx: e, includeIdentity: t = !1, visible: n = !0 }) {
 		]
 	});
 }
-function vc({ ctx: e, expanded: t }) {
-	let { tabs: n, ids: r, selectedTabId: i, select: a, configure: o } = ua(e.character.id);
+function Cc({ ctx: e, expanded: t }) {
+	let { tabs: n, ids: r, selectedTabId: i, select: a, configure: o } = ha(e.character.id);
 	return /* @__PURE__ */ g("div", {
 		className: `sidebar flexcol${t ? " expanded" : ""}`,
 		"data-tidy-sheet-part": "sidebar-container",
@@ -12289,7 +12467,7 @@ function vc({ ctx: e, expanded: t }) {
 			"data-tidy-sheet-part": "sidebar-header",
 			children: /* @__PURE__ */ g("div", {
 				className: "flexrow",
-				children: [/* @__PURE__ */ h(Fo, {
+				children: [/* @__PURE__ */ h(Bo, {
 					tabs: n,
 					selectedTabId: i,
 					onTabSelected: a,
@@ -12298,7 +12476,7 @@ function vc({ ctx: e, expanded: t }) {
 					showIcons: n.length < 3,
 					label: "Barra lateral",
 					tabContext: e
-				}), e.canEdit && e.unlocked && /* @__PURE__ */ h(da, {
+				}), e.canEdit && e.unlocked && /* @__PURE__ */ h(ga, {
 					ids: r,
 					onSave: o
 				})]
@@ -12309,15 +12487,15 @@ function vc({ ctx: e, expanded: t }) {
 				...X(n.id, i === n.id, `tidy-tab ${n.id} sidebar-tab-contents flexcol`),
 				"aria-label": n.title,
 				children: [
-					(n.id === "skills" || n.id === "skills-and-traits") && /* @__PURE__ */ h(gc, {
+					(n.id === "skills" || n.id === "skills-and-traits") && /* @__PURE__ */ h(xc, {
 						ctx: e,
 						visible: t && i === n.id
 					}),
-					(n.id === "traits" || n.id === "skills-and-traits") && /* @__PURE__ */ h(_c, {
+					(n.id === "traits" || n.id === "skills-and-traits") && /* @__PURE__ */ h(Sc, {
 						ctx: e,
 						visible: t && i === n.id
 					}),
-					n.id === "favorites" && /* @__PURE__ */ h(lc, {
+					n.id === "favorites" && /* @__PURE__ */ h(mc, {
 						ctx: e,
 						visible: t && i === n.id
 					})
@@ -12328,13 +12506,13 @@ function vc({ ctx: e, expanded: t }) {
 }
 //#endregion
 //#region src/projeto-rpg/adapter.ts
-function yc(e) {
+function wc(e) {
 	return {
 		sign: e < 0 ? "-" : "+",
 		value: String(Math.abs(e))
 	};
 }
-var bc = {
+var Tc = {
 	appearance: "",
 	biography: "",
 	trait: "",
@@ -12351,13 +12529,13 @@ var bc = {
 	hair: "",
 	faith: ""
 };
-function xc(e, t) {
+function Ec(e, t) {
 	let n = e.state.characters[t];
 	if (n?.portrait) return `vtt-asset://${n.portrait}`;
 	for (let n of Object.values(e.state.tokens)) if (n.characterId === t && n.image) return `vtt-asset://${n.image}`;
 	return null;
 }
-function Sc(e) {
+function Dc(e) {
 	return ye.map((t) => {
 		let n = e.abilities[t], r = e.saves[t];
 		return {
@@ -12365,15 +12543,15 @@ function Sc(e) {
 			abbr: F[t].short.toUpperCase(),
 			label: F[t].long,
 			score: n.total,
-			mod: yc(n.modifier),
-			save: yc(r.total),
+			mod: wc(n.modifier),
+			save: wc(r.total),
 			saveProficient: r.proficient,
 			stat: n,
 			saveStat: r
 		};
 	});
 }
-function Cc(e) {
+function Oc(e) {
 	return [...be].sort((e, t) => Ce[e].localeCompare(Ce[t], "pt-BR")).map((t) => {
 		let n = e.skills[t];
 		return {
@@ -12382,13 +12560,13 @@ function Cc(e) {
 			ability: n.ability,
 			abilityAbbr: F[n.ability].short.toUpperCase(),
 			proficiency: n.proficiency,
-			modifier: yc(n.total),
+			modifier: wc(n.total),
 			passive: n.passive.total,
 			stat: n
 		};
 	});
 }
-function wc(e) {
+function kc(e) {
 	let t = [{
 		key: "walk",
 		label: "Deslocamento",
@@ -12410,7 +12588,7 @@ function wc(e) {
 	});
 	return t;
 }
-function Tc(e) {
+function Ac(e) {
 	return e.senses.map((e) => ({
 		key: e.sense,
 		label: Me(e.sense),
@@ -12418,7 +12596,7 @@ function Tc(e) {
 		units: "ft"
 	}));
 }
-function Ec(e, t) {
+function jc(e, t) {
 	return e.classes.map((n) => {
 		let r = e.spellcasting.classes.find((e) => e.classId === n.classId);
 		return {
@@ -12433,7 +12611,7 @@ function Ec(e, t) {
 		};
 	});
 }
-function Dc(e, t) {
+function Mc(e, t) {
 	let n = Fe(e.hitDice, t.hitDiceSpent), r = n.reduce((e, t) => e + t.available, 0), i = n.reduce((e, t) => e + t.count, 0);
 	return {
 		current: r,
@@ -12441,7 +12619,7 @@ function Dc(e, t) {
 		pct: i > 0 ? Math.round(r / i * 100) : 0
 	};
 }
-function Oc(e, t) {
+function Nc(e, t) {
 	let n = e.hpMax.total, r = Pe(n, t.hp), i = n > 0 ? Math.max(0, Math.min(100, Math.round(r / n * 100))) : 0;
 	return {
 		value: r,
@@ -12450,14 +12628,14 @@ function Oc(e, t) {
 		pct: i
 	};
 }
-function kc(e, t) {
+function Pc(e, t) {
 	return {
 		speciesName: t.speciesId ? I(t.speciesId, e.names) : null,
 		backgroundName: t.backgroundId ? I(t.backgroundId, e.names) : null,
 		sizeLabel: t.size ? Ne(t.size) : null
 	};
 }
-function Ac(e, t, n) {
+function Fc(e, t, n) {
 	let r = (e) => {
 		e.then((e) => {
 			e && n(e);
@@ -12493,7 +12671,7 @@ function Ac(e, t, n) {
 		}
 	};
 }
-function jc(e, t) {
+function Ic(e, t) {
 	let n = e.trim();
 	if (!/^[+-]?\d+$/.test(n)) return null;
 	if (n.startsWith("+") || n.startsWith("-")) {
@@ -12503,7 +12681,7 @@ function jc(e, t) {
 	let r = Number(n);
 	return !Number.isSafeInteger(r) || r < 0 ? null : Number.isSafeInteger(r - t) ? { delta: r - t } : null;
 }
-function Mc(e) {
+function Lc(e) {
 	let { character: t, sheet: n, adapter: r, roller: i, onError: a } = e, o = t.id, s = async (e) => {
 		let t;
 		try {
@@ -12532,7 +12710,7 @@ function Mc(e) {
 		removePortrait: async () => s(r.setCharacterPortrait(o, null)),
 		remove: async () => s(r.removeCharacter(o)),
 		applyHpValue: async (e) => {
-			let i = jc(e, Pe(n.hpMax.total, t.hp));
+			let i = Ic(e, Pe(n.hpMax.total, t.hp));
 			if (e.trim() === "") return null;
 			if (!i) {
 				let e = "Informe um número inteiro válido de pontos de vida.";
@@ -12614,15 +12792,15 @@ function Mc(e) {
 }
 //#endregion
 //#region src/projeto-rpg/features/custom-item-sections.ts
-function Nc(e, t) {
+function Rc(e, t) {
 	return Object.hasOwn(e, t) && e[t]?.trim() || void 0;
 }
-function Pc(e, t, n, r) {
+function zc(e, t, n, r) {
 	let i = [], a = /* @__PURE__ */ new Map();
 	for (let o of e) {
 		let e = [];
 		for (let i of o.rows) {
-			let o = Nc(n, r(i));
+			let o = Rc(n, r(i));
 			if (!o) {
 				e.push(i);
 				continue;
@@ -12643,8 +12821,8 @@ function Pc(e, t, n, r) {
 }
 //#endregion
 //#region src/projeto-rpg/components/SectionAssignmentAction.tsx
-function Fc({ controls: e, id: t, name: n }) {
-	let [r, i] = f(!1), a = Nc(e.customSections.assignments, t), o = [...new Set(Object.values(e.customSections.assignments).map((e) => e.trim()).filter(Boolean))].sort((e, t) => e.localeCompare(t, "pt-BR"));
+function Bc({ controls: e, id: t, name: n }) {
+	let [r, i] = f(!1), a = Rc(e.customSections.assignments, t), o = [...new Set(Object.values(e.customSections.assignments).map((e) => e.trim()).filter(Boolean))].sort((e, t) => e.localeCompare(t, "pt-BR"));
 	return /* @__PURE__ */ g(m, { children: [/* @__PURE__ */ h("button", {
 		type: "button",
 		className: "button button-borderless button-icon-only",
@@ -12652,7 +12830,7 @@ function Fc({ controls: e, id: t, name: n }) {
 		title: "Escolher seção",
 		onClick: () => i(!0),
 		children: /* @__PURE__ */ h("i", { className: "fas fa-folder-open" })
-	}), r && typeof document < "u" && _(/* @__PURE__ */ h(fo, {
+	}), r && typeof document < "u" && _(/* @__PURE__ */ h(_o, {
 		itemName: n,
 		currentSection: a,
 		availableSections: o,
@@ -12662,7 +12840,7 @@ function Fc({ controls: e, id: t, name: n }) {
 }
 //#endregion
 //#region src/projeto-rpg/components/RowActionsColumn.tsx
-function Ic({ keys: e, renderers: t }) {
+function Vc({ keys: e, renderers: t }) {
 	return /* @__PURE__ */ h(m, { children: e.map((e) => {
 		let r = Object.hasOwn(t, e) ? t[e] : void 0;
 		return r ? /* @__PURE__ */ h(n, { children: r() }, e) : null;
@@ -12670,23 +12848,23 @@ function Ic({ keys: e, renderers: t }) {
 }
 //#endregion
 //#region src/projeto-rpg/spell-casting-row.ts
-function Lc(e, t) {
+function Hc(e, t) {
 	return JSON.stringify([
 		e,
 		t.sourceKey,
 		t.id
 	]);
 }
-function Rc(e, t, n, r) {
+function Uc(e, t, n, r) {
 	return e.castable && t && n && r !== !1;
 }
-function zc(e, t, n, r, i, a, o) {
-	return t.some((t) => !n.includes(t.key) && !r.has(t.key) && t.rows.some((n) => Lc(t.key, n) === e && Rc(n, i, a, o)));
+function Wc(e, t, n, r, i, a, o) {
+	return t.some((t) => !n.includes(t.key) && !r.has(t.key) && t.rows.some((n) => Hc(t.key, n) === e && Uc(n, i, a, o)));
 }
 //#endregion
 //#region src/projeto-rpg/features/use-inline-spell-casting.ts
-function Bc(e, t, n) {
-	let [r, i] = f(), a = r !== void 0 && zc(r, n, t.layout.sections.hidden, t.collapsed, e.canEdit, !!e.slots.castSpellForm, e.sheet.spellcasting.canCast);
+function Gc(e, t, n) {
+	let [r, i] = f(), a = r !== void 0 && Wc(r, n, t.layout.sections.hidden, t.collapsed, e.canEdit, !!e.slots.castSpellForm, e.sheet.spellcasting.canCast);
 	return s(() => {
 		r !== void 0 && !a && i(void 0);
 	}, [r, a]), {
@@ -12697,7 +12875,7 @@ function Bc(e, t, n) {
 }
 //#endregion
 //#region src/projeto-rpg/tabs/FeaturesTab.tsx
-function Vc(e, t) {
+function Kc(e, t) {
 	let n = /* @__PURE__ */ new Map();
 	for (let t of e.sheet.features) {
 		let e = "feature:" + t.source.id, r = n.get(e) ?? {
@@ -12713,14 +12891,14 @@ function Vc(e, t) {
 		let t = r.indexOf(e.slice(8));
 		return t < 0 ? Infinity : t;
 	};
-	return Pc([...n.values()].sort((e, t) => i(e.key) - i(t.key)), "feature", t.customSections.assignments, (e) => "feature:" + e.source.id + ":" + e.feature.id).map((e) => ({
+	return zc([...n.values()].sort((e, t) => i(e.key) - i(t.key)), "feature", t.customSections.assignments, (e) => "feature:" + e.source.id + ":" + e.feature.id).map((e) => ({
 		...e,
-		rows: Hs(e.rows.filter((n) => Us(t.search, n.feature.name, n.source.name, e.title)), t.sort, (e) => e.feature.name)
+		rows: qs(e.rows.filter((n) => Js(t.search, n.feature.name, n.source.name, e.title)), t.sort, (e) => e.feature.name)
 	})).filter((e) => e.rows.length);
 }
-function Hc({ ctx: e, controls: t, sections: n }) {
-	let [r, i] = f(/* @__PURE__ */ new Set()), a = t.actionKeys("feature", ks(Ps, void 0)), o = js([void 0], () => a);
-	return /* @__PURE__ */ h(m, { children: t.orderSections(n).map((n) => /* @__PURE__ */ h(Ks, {
+function qc({ ctx: e, controls: t, sections: n }) {
+	let [r, i] = f(/* @__PURE__ */ new Set()), a = t.actionKeys("feature", Ps(zs, void 0)), o = Is([void 0], () => a);
+	return /* @__PURE__ */ h(m, { children: t.orderSections(n).map((n) => /* @__PURE__ */ h(Zs, {
 		sectionKey: n.key,
 		title: n.title,
 		rows: n.rows,
@@ -12728,7 +12906,7 @@ function Hc({ ctx: e, controls: t, sections: n }) {
 		actionWidthRems: o,
 		renderRow: (n, s, c) => {
 			let l = "feature:" + n.source.id + ":" + n.feature.id, u = l + ":" + c, d = r.has(u);
-			return /* @__PURE__ */ h(qs, {
+			return /* @__PURE__ */ h(Qs, {
 				id: u,
 				kind: "feat",
 				name: n.feature.name,
@@ -12741,15 +12919,15 @@ function Hc({ ctx: e, controls: t, sections: n }) {
 				}),
 				actionWidthRems: o,
 				summary: n.feature.description,
-				actions: /* @__PURE__ */ h(Ic, {
+				actions: /* @__PURE__ */ h(Vc, {
 					keys: a,
 					renderers: {
-						section: () => /* @__PURE__ */ h(Fc, {
+						section: () => /* @__PURE__ */ h(Bc, {
 							controls: t,
 							id: l,
 							name: n.feature.name
 						}),
-						favorite: () => /* @__PURE__ */ h(Js, {
+						favorite: () => /* @__PURE__ */ h($s, {
 							active: e.favorites.has(l),
 							toggle: () => e.toggleFavorite(l)
 						}),
@@ -12769,14 +12947,14 @@ function Hc({ ctx: e, controls: t, sections: n }) {
 		}
 	}, n.key)) });
 }
-function Uc({ ctx: e }) {
-	let t = Bo("features"), n = zo(), { sheet: r, canEdit: i, slots: a } = e, o = Vs(e.character.id, "features"), s = Vc(e, o), c = r.pending ?? [], l = r.issues ?? [];
+function Jc({ ctx: e }) {
+	let t = Go("features"), n = Wo(), { sheet: r, canEdit: i, slots: a } = e, o = Ks(e.character.id, "features"), s = Kc(e, o), c = r.pending ?? [], l = r.issues ?? [];
 	return /* @__PURE__ */ g("div", {
 		...t,
-		children: [/* @__PURE__ */ h(Ws, {
+		children: [/* @__PURE__ */ h(Ys, {
 			controls: o,
 			sectionKeys: s.map((e) => e.key),
-			configSections: Vc(e, {
+			configSections: Kc(e, {
 				...o,
 				search: ""
 			}).map((e) => ({
@@ -12787,7 +12965,7 @@ function Uc({ ctx: e }) {
 		}), /* @__PURE__ */ g("div", {
 			className: "tab-content",
 			children: [
-				/* @__PURE__ */ h(tc, {
+				/* @__PURE__ */ h(oc, {
 					ctx: e,
 					tab: "features",
 					search: o.search
@@ -12826,7 +13004,7 @@ function Uc({ ctx: e }) {
 				}),
 				/* @__PURE__ */ h("div", {
 					className: "tidy-table-container",
-					children: s.length ? /* @__PURE__ */ h(Hc, {
+					children: s.length ? /* @__PURE__ */ h(qc, {
 						ctx: e,
 						controls: o,
 						sections: s
@@ -12841,7 +13019,7 @@ function Uc({ ctx: e }) {
 }
 //#endregion
 //#region src/projeto-rpg/sheets/container-currency.ts
-function Wc(e, t) {
+function Yc(e, t) {
 	if (e[t.key] !== t.original || !/^\d*$/.test(t.text)) return null;
 	let n = t.text === "" ? 0 : Number(t.text);
 	return !Number.isSafeInteger(n) || n < 0 || n === e[t.key] ? null : {
@@ -12851,7 +13029,7 @@ function Wc(e, t) {
 }
 //#endregion
 //#region src/projeto-rpg/components/ActorInventoryFooter.tsx
-var Gc = [
+var Xc = [
 	{
 		key: "pp",
 		abbr: "PL",
@@ -12878,7 +13056,7 @@ var Gc = [
 		label: "Cobre"
 	}
 ];
-function Kc({ ctx: e, variant: t, draft: n, setDraft: r, onBrowse: i }) {
+function Zc({ ctx: e, variant: t, draft: n, setDraft: r, onBrowse: i }) {
 	let { character: a, sheet: o, canEdit: s, actions: l, unlocked: u } = e, d = c(), f = a.inventory.currency, p = o.attunement.used, m = o.attunement.limit, _ = o.inventory.filter((e) => e.attuned).map((e) => e.name).sort((e, t) => e.localeCompare(t, "pt-BR"));
 	return /* @__PURE__ */ g("div", {
 		className: `sheet-footer flexrow inventory-footer footer-${t}`,
@@ -12914,11 +13092,11 @@ function Kc({ ctx: e, variant: t, draft: n, setDraft: r, onBrowse: i }) {
 			}),
 			/* @__PURE__ */ h("div", {
 				className: "currency-container flexrow flex1",
-				children: Gc.map(({ key: e, abbr: t, label: i }) => /* @__PURE__ */ g("label", {
+				children: Xc.map(({ key: e, abbr: t, label: i }) => /* @__PURE__ */ g("label", {
 					className: "input-group",
 					title: i,
 					children: [
-						/* @__PURE__ */ h(Go, {
+						/* @__PURE__ */ h(Xo, {
 							name: "coin",
 							className: `currency ${e}`
 						}),
@@ -12942,7 +13120,7 @@ function Kc({ ctx: e, variant: t, draft: n, setDraft: r, onBrowse: i }) {
 							},
 							onBlur: () => {
 								if (n?.key !== e || (r(null), !s)) return;
-								let t = Wc(f, n);
+								let t = Yc(f, n);
 								t && l.updateCurrency(t);
 							},
 							onKeyDown: (e) => {
@@ -12973,8 +13151,8 @@ function Kc({ ctx: e, variant: t, draft: n, setDraft: r, onBrowse: i }) {
 }
 //#endregion
 //#region src/projeto-rpg/components/EncumbranceBar.tsx
-var qc = (e) => e.toLocaleString("pt-BR", { maximumFractionDigits: 3 });
-function Jc({ load: e }) {
+var Qc = (e) => e.toLocaleString("pt-BR", { maximumFractionDigits: 3 });
+function $c({ load: e }) {
 	let { capacity: t, weight: n, unknownItems: r, status: i } = e, a = t !== void 0 && t > 0 ? Math.min(100, n / t * 100) : void 0;
 	return /* @__PURE__ */ g("section", {
 		className: "tidy5e-embedded-panel flexcol",
@@ -12993,10 +13171,10 @@ function Jc({ load: e }) {
 				}), /* @__PURE__ */ g("span", {
 					className: i === "overloaded" ? "font-data-medium color-text-warning" : "font-data-medium",
 					children: [
-						qc(n),
+						Qc(n),
 						r > 0 ? "+" : "",
 						" / ",
-						t === void 0 ? "—" : qc(t),
+						t === void 0 ? "—" : Qc(t),
 						" lb"
 					]
 				})]
@@ -13007,7 +13185,7 @@ function Jc({ load: e }) {
 				"aria-valuemin": 0,
 				"aria-valuemax": 100,
 				"aria-valuenow": a,
-				"aria-valuetext": `${qc(n)} libras de ${qc(t ?? 0)}${r ? ", total parcial" : ""}`,
+				"aria-valuetext": `${Qc(n)} libras de ${Qc(t ?? 0)}${r ? ", total parcial" : ""}`,
 				style: {
 					background: "rgba(128,128,128,0.2)",
 					height: "0.65rem",
@@ -13024,11 +13202,11 @@ function Jc({ load: e }) {
 				className: "font-default-small color-text-lighter",
 				children: [
 					"Itens: ",
-					qc(e.itemWeight),
+					Qc(e.itemWeight),
 					" lb · Moedas: ",
-					qc(e.coinWeight),
+					Qc(e.coinWeight),
 					" lb",
-					e.pushDragLift !== void 0 && ` · Empurrar/arrastar/erguer: ${qc(e.pushDragLift)} lb`
+					e.pushDragLift !== void 0 && ` · Empurrar/arrastar/erguer: ${Qc(e.pushDragLift)} lb`
 				]
 			}),
 			e.movementPenalty !== void 0 && /* @__PURE__ */ g("span", {
@@ -13061,7 +13239,7 @@ function Jc({ load: e }) {
 }
 //#endregion
 //#region src/projeto-rpg/components/CompendiumBrowser.tsx
-function Yc({ label: e, values: t, value: n, onChange: r }) {
+function el({ label: e, values: t, value: n, onChange: r }) {
 	return /* @__PURE__ */ g("label", { children: [e, /* @__PURE__ */ h("select", {
 		value: n,
 		onChange: (e) => r(e.target.value),
@@ -13071,7 +13249,7 @@ function Yc({ label: e, values: t, value: n, onChange: r }) {
 		}, e.id))
 	})] });
 }
-function Xc({ ctx: e }) {
+function tl({ ctx: e }) {
 	let { adapter: t, character: n, canEdit: r } = e, [i, a] = f(""), [o, c] = f(null), [l, u] = f(null), [p, _] = f(""), [v, y] = f(""), [b, x] = f(""), [S, C] = f("1"), [w, T] = f(!1), E = d(!1), [D, O] = f(null), k = i.trim(), A = l?.variants.find((e) => e.id === p)?.spells ?? [], j = A.find((e) => e.id === b) ?? A[0], M = o?.query === k ? o : null;
 	if (s(() => {
 		if (!k || l || !r) return;
@@ -13153,7 +13331,7 @@ function Xc({ ctx: e }) {
 						disabled: w,
 						className: "flexcol",
 						children: [
-							!l.service && l.variants.length > 0 && /* @__PURE__ */ h(Yc, {
+							!l.service && l.variants.length > 0 && /* @__PURE__ */ h(el, {
 								label: "Variante",
 								values: l.variants,
 								value: p,
@@ -13161,13 +13339,13 @@ function Xc({ ctx: e }) {
 									_(e), x("");
 								}
 							}),
-							!l.service && l.bases.length > 1 && /* @__PURE__ */ h(Yc, {
+							!l.service && l.bases.length > 1 && /* @__PURE__ */ h(el, {
 								label: "Item base",
 								values: l.bases,
 								value: v,
 								onChange: y
 							}),
-							!l.service && j && /* @__PURE__ */ h(Yc, {
+							!l.service && j && /* @__PURE__ */ h(el, {
 								label: "Magia",
 								values: A,
 								value: j.id,
@@ -13243,13 +13421,13 @@ function Xc({ ctx: e }) {
 }
 //#endregion
 //#region src/projeto-rpg/features/drag-and-drop.ts
-var Zc = "application/x-tidy5e-drag";
-function Qc(e) {
+var nl = "application/x-tidy5e-drag";
+function rl(e) {
 	return JSON.stringify(e);
 }
-var $c = 16384;
-function el(e) {
-	if (!e || e.length > $c) return null;
+var il = 16384;
+function al(e) {
+	if (!e || e.length > il) return null;
 	try {
 		let t = JSON.parse(e);
 		if (!t || typeof t != "object" || Array.isArray(t)) return null;
@@ -13292,15 +13470,15 @@ function el(e) {
 		return null;
 	}
 }
-function tl(e) {
+function ol(e) {
 	return {
 		draggable: !0,
 		onDragStart: (t) => {
-			t.dataTransfer.effectAllowed = "move", t.dataTransfer.setData(Zc, Qc(e)), t.dataTransfer.setData("text/plain", Qc(e));
+			t.dataTransfer.effectAllowed = "move", t.dataTransfer.setData(nl, rl(e)), t.dataTransfer.setData("text/plain", rl(e));
 		}
 	};
 }
-function nl(e) {
+function sl(e) {
 	return {
 		onDragOver: (t) => {
 			Array.from(t.dataTransfer.types).some((e) => e === "application/x-tidy5e-drag" || e === "text/plain") && (t.preventDefault(), t.dataTransfer.dropEffect = "move", e.onDragStateChange?.(!0));
@@ -13310,19 +13488,19 @@ function nl(e) {
 		},
 		onDrop: (t) => {
 			e.onDragStateChange?.(!1);
-			let n = el(t.dataTransfer.getData("application/x-tidy5e-drag") || t.dataTransfer.getData("text/plain"));
+			let n = al(t.dataTransfer.getData("application/x-tidy5e-drag") || t.dataTransfer.getData("text/plain"));
 			n && (!e.accept || e.accept.includes(n.kind)) && (t.preventDefault(), t.stopPropagation(), e.onDrop(n, t));
 		}
 	};
 }
-function rl(e, t, n) {
+function cl(e, t, n) {
 	if (!Number.isInteger(t) || !Number.isInteger(n) || t < 0 || n < 0 || t >= e.length || n >= e.length || t === n) return [...e];
 	let r = [...e], i = r.splice(t, 1);
 	return r.splice(n, 0, ...i), r;
 }
 //#endregion
 //#region src/projeto-rpg/tooltips/QuadroneTooltips.tsx
-function il({ attunedItems: e, max: t }) {
+function ll({ attunedItems: e, max: t }) {
 	return /* @__PURE__ */ g("div", {
 		className: "document-list-summary-tooltip",
 		children: [
@@ -13353,7 +13531,7 @@ function il({ attunedItems: e, max: t }) {
 		]
 	});
 }
-function al({ value: e, max: t, units: n, itemCount: r }) {
+function ul({ value: e, max: t, units: n, itemCount: r }) {
 	let i = t > 0 ? Math.round(e / t * 100) : 0;
 	return /* @__PURE__ */ g("div", {
 		className: "container-capacity-tooltip",
@@ -13392,7 +13570,7 @@ function al({ value: e, max: t, units: n, itemCount: r }) {
 		]
 	});
 }
-function ol({ abilityLabel: e, members: t }) {
+function dl({ abilityLabel: e, members: t }) {
 	return /* @__PURE__ */ g("div", {
 		className: "document-list-summary-tooltip group-tooltip",
 		children: [
@@ -13423,7 +13601,7 @@ function ol({ abilityLabel: e, members: t }) {
 		]
 	});
 }
-function sl({ members: e }) {
+function fl({ members: e }) {
 	return /* @__PURE__ */ g("div", {
 		className: "document-list-summary-tooltip group-tooltip",
 		children: [
@@ -13453,7 +13631,7 @@ function sl({ members: e }) {
 		]
 	});
 }
-function cl({ skillLabel: e, members: t }) {
+function pl({ skillLabel: e, members: t }) {
 	return /* @__PURE__ */ g("div", {
 		className: "document-list-summary-tooltip group-tooltip",
 		children: [
@@ -13483,7 +13661,7 @@ function cl({ skillLabel: e, members: t }) {
 		]
 	});
 }
-function ll({ toolLabel: e, members: t }) {
+function ml({ toolLabel: e, members: t }) {
 	return /* @__PURE__ */ g("div", {
 		className: "document-list-summary-tooltip group-tooltip",
 		children: [
@@ -13508,7 +13686,7 @@ function ll({ toolLabel: e, members: t }) {
 		]
 	});
 }
-function ul({ traitLabel: e, members: t }) {
+function hl({ traitLabel: e, members: t }) {
 	return /* @__PURE__ */ g("div", {
 		className: "document-list-summary-tooltip group-tooltip",
 		children: [
@@ -13533,7 +13711,7 @@ function ul({ traitLabel: e, members: t }) {
 		]
 	});
 }
-function dl({ title: e, items: t }) {
+function gl({ title: e, items: t }) {
 	return /* @__PURE__ */ g("div", {
 		className: "document-list-summary-tooltip",
 		children: [
@@ -13563,7 +13741,7 @@ function dl({ title: e, items: t }) {
 		]
 	});
 }
-function fl({ title: e, occupants: t, capacity: n }) {
+function _l({ title: e, occupants: t, capacity: n }) {
 	return /* @__PURE__ */ g("div", {
 		className: "document-list-summary-tooltip occupant-summary-tooltip",
 		children: [
@@ -13597,7 +13775,7 @@ function fl({ title: e, occupants: t, capacity: n }) {
 		]
 	});
 }
-function pl({ entries: e, units: t = "lb" }) {
+function vl({ entries: e, units: t = "lb" }) {
 	let n = e.reduce((e, t) => e + t.weight, 0);
 	return /* @__PURE__ */ g("div", {
 		className: "document-list-summary-tooltip weight-distribution-tooltip",
@@ -13636,14 +13814,14 @@ function pl({ entries: e, units: t = "lb" }) {
 }
 //#endregion
 //#region src/projeto-rpg/tooltips/TooltipPortal.tsx
-function ml(e, t, n, r) {
+function yl(e, t, n, r) {
 	let i = Math.max(8, Math.min(e.left + (e.width - t.width) / 2, n - t.width - 8)), a = e.top - t.height - 8, o = e.bottom + 8;
 	return {
 		left: i,
 		top: Math.max(8, Math.min(a >= 8 ? a : o, r - t.height - 8))
 	};
 }
-function hl({ content: e, theme: t = "theme-dark", delayMs: n = 220, disabled: r = !1, children: i }) {
+function bl({ content: e, theme: t = "theme-dark", delayMs: n = 220, disabled: r = !1, children: i }) {
 	let o = c(), u = d(!1), p = d(!1), [m, v] = f(!1), [y, b] = f({
 		left: 0,
 		top: 0
@@ -13667,7 +13845,7 @@ function hl({ content: e, theme: t = "theme-dark", delayMs: n = 220, disabled: r
 		let e = x.current, t = S.current;
 		if (!e || !t) return;
 		let n = () => {
-			let n = ml(e.getBoundingClientRect(), t.getBoundingClientRect(), window.innerWidth, window.innerHeight);
+			let n = yl(e.getBoundingClientRect(), t.getBoundingClientRect(), window.innerWidth, window.innerHeight);
 			b((e) => e.left === n.left && e.top === n.top ? e : n);
 		};
 		n(), window.addEventListener("resize", n), window.addEventListener("scroll", n, !0);
@@ -13725,7 +13903,7 @@ function hl({ content: e, theme: t = "theme-dark", delayMs: n = 220, disabled: r
 }
 //#endregion
 //#region src/projeto-rpg/sheets/item/ItemArtwork.tsx
-function gl({ image: e, name: t, icon: n, rarity: r }) {
+function xl({ image: e, name: t, icon: n, rarity: r }) {
 	let i = r ? ` rarity ${r.toLowerCase().replace(/[^a-z0-9]+/g, "-")}` : "";
 	return /* @__PURE__ */ g("div", { children: [/* @__PURE__ */ g("div", {
 		className: `item-image-container${i}`,
@@ -13775,7 +13953,7 @@ function gl({ image: e, name: t, icon: n, rarity: r }) {
 }
 //#endregion
 //#region src/projeto-rpg/sheets/TidyContainerSheet.tsx
-var _l = [
+var Sl = [
 	{
 		key: "pp",
 		abbr: "PL",
@@ -13802,23 +13980,23 @@ var _l = [
 		label: "Cobre"
 	}
 ];
-function vl(e) {
+function Cl(e) {
 	let { scope: t } = M(), n = JSON.stringify([
 		t?.campaignId,
 		t?.playerId,
 		e.container.id,
 		e.canEdit ?? !1
 	]);
-	return /* @__PURE__ */ h(Wa, { children: /* @__PURE__ */ h(yl, { ...e }) }, n);
+	return /* @__PURE__ */ h(Ya, { children: /* @__PURE__ */ h(wl, { ...e }) }, n);
 }
-function yl({ container: e, canEdit: t = !1, onRemoveItem: n, onOpenItem: r, onDropItem: i, onUpdateCurrency: a, floating: o = !1, onClose: s, api: c = aa }) {
-	let [l, u] = f("contents"), [d, p] = f(c.config.defaultTheme), [m, _] = f(""), [v, y] = f(null), [b, x] = f(!1), { openMenu: S } = Ga();
-	ra({
+function wl({ container: e, canEdit: t = !1, onRemoveItem: n, onOpenItem: r, onDropItem: i, onUpdateCurrency: a, floating: o = !1, onClose: s, api: c = ua }) {
+	let [l, u] = f("contents"), [d, p] = f(c.config.defaultTheme), [m, _] = f(""), [v, y] = f(null), [b, x] = f(!1), { openMenu: S } = Xa();
+	ca({
 		id: e.id,
 		documentName: "Item",
 		type: "container"
 	});
-	let C = t && i ? nl({
+	let C = t && i ? sl({
 		accept: ["item", "compendium-item"],
 		onDrop: (e) => {
 			i(e);
@@ -13841,7 +14019,7 @@ function yl({ container: e, canEdit: t = !1, onRemoveItem: n, onOpenItem: r, onD
 		type: "container",
 		id: e.id
 	}), P = N.some((e) => e.id === l) ? l : N[0]?.id ?? "contents";
-	return /* @__PURE__ */ g(co, {
+	return /* @__PURE__ */ g(mo, {
 		floating: o,
 		itemLayout: !0,
 		sheetClass: "container item",
@@ -13859,7 +14037,7 @@ function yl({ container: e, canEdit: t = !1, onRemoveItem: n, onOpenItem: r, onD
 		children: [/* @__PURE__ */ g("aside", {
 			className: "sidebar theme-dark",
 			children: [
-				/* @__PURE__ */ h(gl, {
+				/* @__PURE__ */ h(xl, {
 					image: e.image,
 					name: e.name,
 					icon: "fas fa-backpack"
@@ -13879,11 +14057,11 @@ function yl({ container: e, canEdit: t = !1, onRemoveItem: n, onOpenItem: r, onD
 					children: "Moedas"
 				}), /* @__PURE__ */ h("div", {
 					className: "currencies",
-					children: _l.map(({ key: n, abbr: r, label: i }) => /* @__PURE__ */ g("label", {
+					children: Sl.map(({ key: n, abbr: r, label: i }) => /* @__PURE__ */ g("label", {
 						className: "input-group",
 						title: i,
 						children: [
-							/* @__PURE__ */ h(Go, {
+							/* @__PURE__ */ h(Xo, {
 								name: "coin",
 								className: `currency ${n}`
 							}),
@@ -13903,7 +14081,7 @@ function yl({ container: e, canEdit: t = !1, onRemoveItem: n, onOpenItem: r, onD
 								},
 								onBlur: () => {
 									if (y(null), !t || !a || v?.key !== n) return;
-									let r = Wc(e.currency, v);
+									let r = Yc(e.currency, v);
 									r && a(r);
 								}
 							}),
@@ -13928,9 +14106,9 @@ function yl({ container: e, canEdit: t = !1, onRemoveItem: n, onOpenItem: r, onD
 				}),
 				E && /* @__PURE__ */ h("div", {
 					className: "item-header-summary",
-					children: /* @__PURE__ */ h(hl, {
+					children: /* @__PURE__ */ h(bl, {
 						theme: d,
-						content: /* @__PURE__ */ h(al, {
+						content: /* @__PURE__ */ h(ul, {
 							value: E.value,
 							max: E.max,
 							units: E.units ?? (E.type === "weight" ? "lb" : "itens"),
@@ -13962,7 +14140,7 @@ function yl({ container: e, canEdit: t = !1, onRemoveItem: n, onOpenItem: r, onD
 						})
 					})
 				}),
-				/* @__PURE__ */ h(Fo, {
+				/* @__PURE__ */ h(Bo, {
 					tabs: N,
 					selectedTabId: P,
 					onTabSelected: u,
@@ -14036,7 +14214,7 @@ function yl({ container: e, canEdit: t = !1, onRemoveItem: n, onOpenItem: r, onD
 												}) : T.map((e) => /* @__PURE__ */ g("div", {
 													className: `tidy-table-row container-item-row${e.equipped ? " equipped" : ""}`,
 													onContextMenu: (i) => {
-														S(i, qa({
+														S(i, Qa({
 															canEdit: t,
 															onInspect: r ? () => r(e.id) : void 0,
 															onDelete: n ? () => n(e.id) : void 0
@@ -14181,7 +14359,7 @@ function yl({ container: e, canEdit: t = !1, onRemoveItem: n, onOpenItem: r, onD
 }
 //#endregion
 //#region src/projeto-rpg/components/InlineContainerTables.tsx
-function bl(e) {
+function Tl(e) {
 	let t = /* @__PURE__ */ new Map();
 	for (let n of e) t.has(n.id) || t.set(n.id, {
 		container: n,
@@ -14201,10 +14379,10 @@ function bl(e) {
 	}
 	return n;
 }
-function xl(e, t) {
+function El(e, t) {
 	return e.flatMap((e) => {
-		if (Us(t, e.container.name)) return [e];
-		let n = xl(e.children, t), r = e.container.items.filter((e) => Us(t, e.name));
+		if (Js(t, e.container.name)) return [e];
+		let n = El(e.children, t), r = e.container.items.filter((e) => Js(t, e.name));
 		return r.length || n.length ? [{
 			container: {
 				...e.container,
@@ -14214,7 +14392,7 @@ function xl(e, t) {
 		}] : [];
 	});
 }
-var Sl = [{
+var Dl = [{
 	key: "quantity",
 	label: "Qtd",
 	widthRems: 5,
@@ -14224,7 +14402,7 @@ var Sl = [{
 	label: "Peso (lb)",
 	widthRems: 5,
 	priority: 1
-}], Cl = [
+}], Ol = [
 	{
 		key: "pp",
 		abbr: "PL"
@@ -14245,7 +14423,7 @@ var Sl = [{
 		key: "cp",
 		abbr: "PC"
 	}
-], wl = [
+], kl = [
 	{
 		key: "weapon",
 		label: "Armas"
@@ -14271,40 +14449,40 @@ var Sl = [{
 		label: "Outros itens"
 	}
 ];
-function Tl(e) {
-	return wl.find((t) => t.key === e.kind)?.key ?? "other";
+function Al(e) {
+	return kl.find((t) => t.key === e.kind)?.key ?? "other";
 }
-function El(e, t = "root", n = "") {
+function jl(e, t = "root", n = "") {
 	return e.length ? [{
 		key: "containers:" + t,
 		label: n ? n + " — Recipientes" : "Recipientes"
-	}, ...e.flatMap((e) => [...wl.filter((t) => e.container.items.some((e) => Tl(e) === t.key)).map((t) => ({
+	}, ...e.flatMap((e) => [...kl.filter((t) => e.container.items.some((e) => Al(e) === t.key)).map((t) => ({
 		key: "container-items:" + e.container.id + ":" + t.key,
 		label: e.container.name + " — " + t.label
-	})), ...El(e.children, e.container.id, e.container.name)])] : [];
+	})), ...jl(e.children, e.container.id, e.container.name)])] : [];
 }
-function Dl(e, t = "root") {
-	return e.length ? ["containers:" + t, ...e.flatMap((e) => [...wl.filter((t) => e.container.items.some((e) => Tl(e) === t.key)).map((t) => "container-items:" + e.container.id + ":" + t.key), ...Dl(e.children, e.container.id)])] : [];
+function Ml(e, t = "root") {
+	return e.length ? ["containers:" + t, ...e.flatMap((e) => [...kl.filter((t) => e.container.items.some((e) => Al(e) === t.key)).map((t) => "container-items:" + e.container.id + ":" + t.key), ...Ml(e.children, e.container.id)])] : [];
 }
-function Ol({ ctx: e, controls: t, nodes: r }) {
+function Nl({ ctx: e, controls: t, nodes: r }) {
 	let [i, a] = f(/* @__PURE__ */ new Set()), [o, s] = f(null), c = e.sheet.containers?.find((e) => e.id === o), l = t.search.trim() !== "";
 	function u(e, r) {
-		return e.length ? /* @__PURE__ */ h(Ks, {
+		return e.length ? /* @__PURE__ */ h(Zs, {
 			sectionKey: "containers:" + r,
 			title: "Recipientes",
-			rows: Hs(e, t.sort, (e) => e.container.name),
-			columns: Sl,
+			rows: qs(e, t.sort, (e) => e.container.name),
+			columns: Dl,
 			controls: t,
 			renderRow: (e, r) => {
 				let o = e.container, c = l || i.has(o.id);
-				return /* @__PURE__ */ h(qs, {
+				return /* @__PURE__ */ h(Qs, {
 					id: o.id,
 					kind: "container",
 					name: o.name,
 					icon: "other",
-					subtitle: qc(o.contentWeight) + (o.unknownItems ? "+" : "") + (o.capacity === void 0 ? "" : " / " + qc(o.capacity)) + " lb",
+					subtitle: Qc(o.contentWeight) + (o.unknownItems ? "+" : "") + (o.capacity === void 0 ? "" : " / " + Qc(o.capacity)) + " lb",
 					columns: r,
-					cell: (e) => e === "quantity" ? "1" : qc(o.carriedWeight) + (o.carriedUnknown ? "+" : ""),
+					cell: (e) => e === "quantity" ? "1" : Qc(o.carriedWeight) + (o.carriedUnknown ? "+" : ""),
 					expanded: c,
 					onExpand: () => a((e) => {
 						let t = new Set(e);
@@ -14319,23 +14497,23 @@ function Ol({ ctx: e, controls: t, nodes: r }) {
 							"aria-label": o.name,
 							className: "flex-column extra-small-gap flex-1 inline-container-view",
 							"data-tidy-container-id": o.id,
-							children: [t.orderSections([...wl.flatMap((e) => {
-								let n = Hs(o.items.filter((t) => Tl(t) === e.key), t.sort, (e) => e.name), r = "container-items:" + o.id + ":" + e.key;
+							children: [t.orderSections([...kl.flatMap((e) => {
+								let n = qs(o.items.filter((t) => Al(t) === e.key), t.sort, (e) => e.name), r = "container-items:" + o.id + ":" + e.key;
 								return n.length ? [{
 									key: r,
-									content: /* @__PURE__ */ h(Ks, {
+									content: /* @__PURE__ */ h(Zs, {
 										sectionKey: r,
 										title: e.label,
 										rows: n,
 										controls: t,
-										columns: Sl,
-										renderRow: (e, t) => /* @__PURE__ */ h(qs, {
+										columns: Dl,
+										renderRow: (e, t) => /* @__PURE__ */ h(Qs, {
 											id: e.id,
 											kind: e.kind ?? "other",
-											icon: Tl(e),
+											icon: Al(e),
 											name: e.name,
 											columns: t,
-											cell: (t) => t === "quantity" ? e.quantity : e.weight === void 0 ? "—" : qc(e.weight)
+											cell: (t) => t === "quantity" ? e.quantity : e.weight === void 0 ? "—" : Qc(e.weight)
 										}, e.id)
 									})
 								}] : [];
@@ -14351,10 +14529,10 @@ function Ol({ ctx: e, controls: t, nodes: r }) {
 							})]
 						}), /* @__PURE__ */ h("div", {
 							className: "currency-container flexrow flex1 extra-small-gap align-items-center",
-							children: Cl.map(({ key: e, abbr: t }) => /* @__PURE__ */ g("label", {
+							children: Ol.map(({ key: e, abbr: t }) => /* @__PURE__ */ g("label", {
 								className: "input-group",
 								children: [
-									/* @__PURE__ */ h(Go, {
+									/* @__PURE__ */ h(Xo, {
 										name: "coin",
 										className: "currency " + e
 									}),
@@ -14378,7 +14556,7 @@ function Ol({ ctx: e, controls: t, nodes: r }) {
 			}
 		}) : null;
 	}
-	return /* @__PURE__ */ g(m, { children: [u(r, "root"), c && /* @__PURE__ */ h(vl, {
+	return /* @__PURE__ */ g(m, { children: [u(r, "root"), c && /* @__PURE__ */ h(Cl, {
 		canEdit: !1,
 		onClose: () => s(null),
 		container: {
@@ -14405,7 +14583,7 @@ function Ol({ ctx: e, controls: t, nodes: r }) {
 }
 //#endregion
 //#region src/projeto-rpg/tabs/InventoryTab.tsx
-var kl = [
+var Pl = [
 	{
 		kind: "weapon",
 		label: "Armas",
@@ -14436,23 +14614,23 @@ var kl = [
 		label: "Outros itens",
 		icon: "fas fa-box"
 	}
-], Al = (e) => e.kind === "weapon" || e.kind === "armor" || e.kind === "magic_item";
-function jl({ ctx: e }) {
-	let t = Bo("inventory"), { sheet: r, canEdit: i, slots: a } = e, o = Vs(e.character.id, "inventory"), [s, c] = f(!1), [l, u] = f("all"), [d, p] = f(null), m = Ml(e, o, r.inventory.filter((e) => l === "all" || e[l])), _ = l === "all" ? xl(bl(r.containers ?? []), o.search) : [], v = [...m.map((e) => e.key), ...Dl(_)];
+], Fl = (e) => e.kind === "weapon" || e.kind === "armor" || e.kind === "magic_item";
+function Il({ ctx: e }) {
+	let t = Go("inventory"), { sheet: r, canEdit: i, slots: a } = e, o = Ks(e.character.id, "inventory"), [s, c] = f(!1), [l, u] = f("all"), [d, p] = f(null), m = Ll(e, o, r.inventory.filter((e) => l === "all" || e[l])), _ = l === "all" ? El(Tl(r.containers ?? []), o.search) : [], v = [...m.map((e) => e.key), ...Ml(_)];
 	return /* @__PURE__ */ g("div", {
 		...t,
 		"aria-label": "Inventário",
 		children: [
-			/* @__PURE__ */ g(Ws, {
+			/* @__PURE__ */ g(Ys, {
 				controls: o,
 				sectionKeys: v,
-				configSections: [...Ml(e, {
+				configSections: [...Ll(e, {
 					...o,
 					search: ""
 				}).map((e) => ({
 					key: e.key,
 					label: e.title
-				})), ...El(bl(r.containers ?? []))],
+				})), ...jl(Tl(r.containers ?? []))],
 				placeholder: "Filtrar inventário…",
 				children: [/* @__PURE__ */ g("div", {
 					className: "button-group",
@@ -14483,29 +14661,29 @@ function jl({ ctx: e }) {
 			/* @__PURE__ */ g("div", {
 				className: "tab-content",
 				children: [
-					/* @__PURE__ */ h(tc, {
+					/* @__PURE__ */ h(oc, {
 						ctx: e,
 						tab: "inventory",
 						search: o.search
 					}),
 					s && i && /* @__PURE__ */ h("div", {
 						className: "tidy5e-embedded-panel",
-						children: a.inventoryDrawer ? a.inventoryDrawer({ ctx: e }) : /* @__PURE__ */ h(Xc, { ctx: e })
+						children: a.inventoryDrawer ? a.inventoryDrawer({ ctx: e }) : /* @__PURE__ */ h(tl, { ctx: e })
 					}),
-					r.inventoryLoad && /* @__PURE__ */ h(Jc, { load: r.inventoryLoad }),
+					r.inventoryLoad && /* @__PURE__ */ h($c, { load: r.inventoryLoad }),
 					!(s && i && a.inventoryDrawer) && a.inventoryContainers?.({ ctx: e }),
 					/* @__PURE__ */ g("div", {
 						className: "tidy-table-container",
 						children: [o.orderSections([...m.map((t) => ({
 							key: t.key,
-							content: /* @__PURE__ */ h(Nl, {
+							content: /* @__PURE__ */ h(Rl, {
 								ctx: e,
 								controls: o,
 								sections: [t]
 							})
 						})), ..._.length ? [{
 							key: "containers:root",
-							content: /* @__PURE__ */ h(Ol, {
+							content: /* @__PURE__ */ h(Nl, {
 								ctx: e,
 								controls: o,
 								nodes: _
@@ -14515,7 +14693,7 @@ function jl({ ctx: e }) {
 							children: r.inventory.length === 0 && !r.containers?.length ? "O inventário está vazio. Use Adicionar item para buscar no compêndio." : "Nenhum item corresponde à busca."
 						})]
 					}),
-					/* @__PURE__ */ h(Kc, {
+					/* @__PURE__ */ h(Zc, {
 						ctx: e,
 						variant: "inline",
 						draft: d,
@@ -14523,7 +14701,7 @@ function jl({ ctx: e }) {
 					})
 				]
 			}),
-			/* @__PURE__ */ h(Kc, {
+			/* @__PURE__ */ h(Zc, {
 				ctx: e,
 				variant: "pinned",
 				draft: d,
@@ -14533,18 +14711,18 @@ function jl({ ctx: e }) {
 		]
 	});
 }
-function Ml(e, t, n = e.sheet.inventory) {
-	return Pc(kl.map(({ kind: e, label: r }) => ({
+function Ll(e, t, n = e.sheet.inventory) {
+	return zc(Pl.map(({ kind: e, label: r }) => ({
 		key: "inventory:" + e,
 		title: r,
-		rows: Hs(n.filter((t) => e === "other" ? !kl.some((e) => e.kind !== "other" && e.kind === t.kind) : t.kind === e), t.sort, (e) => e.name)
+		rows: qs(n.filter((t) => e === "other" ? !Pl.some((e) => e.kind !== "other" && e.kind === t.kind) : t.kind === e), t.sort, (e) => e.name)
 	})).filter((e) => e.rows.length), "inventory", t.customSections.assignments, (e) => "item:" + e.instanceId).map((e) => ({
 		...e,
-		rows: Hs(e.rows.filter((n) => Us(t.search, n.name, e.title)), t.sort, (e) => e.name)
+		rows: qs(e.rows.filter((n) => Js(t.search, n.name, e.title)), t.sort, (e) => e.name)
 	})).filter((e) => e.rows.length);
 }
-function Nl({ ctx: e, controls: t, sections: n }) {
-	let { character: r, sheet: i, canEdit: a, actions: o, slots: s } = e, c = a && s.inventoryContainers !== void 0 && e.view.state.combat === null && !r.form, l = zo(), [u, d] = f(null);
+function Rl({ ctx: e, controls: t, sections: n }) {
+	let { character: r, sheet: i, canEdit: a, actions: o, slots: s } = e, c = a && s.inventoryContainers !== void 0 && e.view.state.combat === null && !r.form, l = Wo(), [u, d] = f(null);
 	!l && u !== null && d(null);
 	let p = i.inventory.find((e) => e.instanceId === u), [_, v] = f(null), [y, b] = f(/* @__PURE__ */ new Set()), x = [{
 		key: "quantity",
@@ -14558,15 +14736,15 @@ function Nl({ ctx: e, controls: t, sections: n }) {
 		widthRems: 5,
 		priority: 1
 	}), /* @__PURE__ */ g(m, { children: [t.orderSections(n).map((n) => {
-		let l = (e) => t.actionKeys("inventory", ks(Ms, {
+		let l = (e) => t.actionKeys("inventory", Ps(Ls, {
 			editable: a,
 			inspect: s.inventoryItemSheet !== void 0,
 			read: e.scroll?.spell != null,
 			use: e.use !== void 0 && s.itemUseForm !== void 0,
-			equip: Al(e),
+			equip: Fl(e),
 			attune: e.requiresAttunement
-		})), u = js(n.rows, l);
-		return /* @__PURE__ */ h(Ks, {
+		})), u = Is(n.rows, l);
+		return /* @__PURE__ */ h(Zs, {
 			sectionKey: n.key,
 			title: n.title,
 			rows: n.rows,
@@ -14604,7 +14782,7 @@ function Nl({ ctx: e, controls: t, sections: n }) {
 					let t = new Set(e);
 					return t.has(n.instanceId) ? t.delete(n.instanceId) : t.add(n.instanceId), t;
 				}), D = n.name + (n.scroll?.spell == null ? "" : ": " + n.scroll.spell), O = [n.scroll?.problem, n.scroll?.checkDc === void 0 ? void 0 : "teste CD " + n.scroll.checkDc].filter(Boolean).join(" · ");
-				return /* @__PURE__ */ h(qs, {
+				return /* @__PURE__ */ h(Qs, {
 					id: n.instanceId,
 					kind: n.kind ?? "other",
 					name: D,
@@ -14629,7 +14807,7 @@ function Nl({ ctx: e, controls: t, sections: n }) {
 							}),
 							n.totalWeight !== void 0 && /* @__PURE__ */ g("span", { children: [
 								"Peso: ",
-								qc(n.totalWeight),
+								Qc(n.totalWeight),
 								" lb"
 							] })
 						]
@@ -14654,18 +14832,18 @@ function Nl({ ctx: e, controls: t, sections: n }) {
 					actionWidthRems: u,
 					cell: (e) => e === "quantity" ? w : /* @__PURE__ */ h("span", {
 						className: "font-data-small",
-						title: n.unitWeight === void 0 ? "Peso não informado" : `${qc(n.unitWeight)} lb por unidade`,
-						children: n.totalWeight === void 0 ? "—" : qc(n.totalWeight)
+						title: n.unitWeight === void 0 ? "Peso não informado" : `${Qc(n.unitWeight)} lb por unidade`,
+						children: n.totalWeight === void 0 ? "—" : Qc(n.totalWeight)
 					}),
-					actions: /* @__PURE__ */ h(Ic, {
+					actions: /* @__PURE__ */ h(Vc, {
 						keys: l(n),
 						renderers: {
-							section: () => /* @__PURE__ */ h(Fc, {
+							section: () => /* @__PURE__ */ h(Bc, {
 								controls: t,
 								id: p,
 								name: n.name
 							}),
-							favorite: () => /* @__PURE__ */ h(Js, {
+							favorite: () => /* @__PURE__ */ h($s, {
 								active: e.favorites.has(p),
 								toggle: () => e.toggleFavorite(p)
 							}),
@@ -14754,7 +14932,7 @@ function Nl({ ctx: e, controls: t, sections: n }) {
 }
 //#endregion
 //#region src/projeto-rpg/tabs/SpellbookTab.tsx
-var Pl = [
+var zl = [
 	{
 		key: "components",
 		label: "Componentes",
@@ -14795,7 +14973,7 @@ var Pl = [
 		widthRems: 3.125,
 		priority: 6
 	}
-], Fl = [
+], Bl = [
 	"abjuration",
 	"conjuration",
 	"divination",
@@ -14804,7 +14982,7 @@ var Pl = [
 	"illusion",
 	"necromancy",
 	"transmutation"
-], Il = {
+], Vl = {
 	abj: "abjuration",
 	con: "conjuration",
 	div: "divination",
@@ -14814,18 +14992,18 @@ var Pl = [
 	nec: "necromancy",
 	trs: "transmutation"
 };
-function Ll(e) {
+function Hl(e) {
 	let t = e.trim().toLowerCase();
-	return Fl.find((e) => e === t) ?? (Object.hasOwn(Il, t) ? Il[t] : void 0);
+	return Bl.find((e) => e === t) ?? (Object.hasOwn(Vl, t) ? Vl[t] : void 0);
 }
-function Rl({ column: e, value: t, concentration: n, ritual: r }) {
+function Ul({ column: e, value: t, concentration: n, ritual: r }) {
 	if (e === "school") {
-		let e = Ll(t);
+		let e = Hl(t);
 		return e ? /* @__PURE__ */ h("span", {
 			className: "spell-school-icon",
 			role: "img",
 			"aria-label": t,
-			children: /* @__PURE__ */ h(Go, { name: e })
+			children: /* @__PURE__ */ h(Xo, { name: e })
 		}) : t;
 	}
 	if (e === "components") {
@@ -14857,16 +15035,16 @@ function Rl({ column: e, value: t, concentration: n, ritual: r }) {
 	}
 	return t;
 }
-function zl({ ctx: e }) {
-	let t = Bo("spellbook"), { sheet: n, sheetView: r, canEdit: i, setDetail: a, slots: o } = e, { names: s } = r, c = Vs(e.character.id, "spellbook"), [l, u] = f("all"), d = c.sort === "name" ? "name" : "level", [p, _] = f(!1), [v, y] = f(!1), [b, x] = f(), S = n.spellcasting, { classes: C, granted: w } = S, T = C.length > 0 || w.length > 0 || !!S.castable?.length, E = i && T && (o.concentrationControl !== void 0 || o.spellSlotsControl !== void 0 || o.castSpellForm !== void 0), D = Bl(e, c, l, d), O = Bc(e, c, D), k = (e) => {
+function Wl({ ctx: e }) {
+	let t = Go("spellbook"), { sheet: n, sheetView: r, canEdit: i, setDetail: a, slots: o } = e, { names: s } = r, c = Ks(e.character.id, "spellbook"), [l, u] = f("all"), d = c.sort === "name" ? "name" : "level", [p, _] = f(!1), [v, y] = f(!1), [b, x] = f(), S = n.spellcasting, { classes: C, granted: w } = S, T = C.length > 0 || w.length > 0 || !!S.castable?.length, E = i && T && (o.concentrationControl !== void 0 || o.spellSlotsControl !== void 0 || o.castSpellForm !== void 0), D = Gl(e, c, l, d), O = Gc(e, c, D), k = (e) => {
 		_(!1), x(void 0), O.toggle(e);
 	}, A = C.some((e) => e.preparedSpellIds !== void 0);
 	return /* @__PURE__ */ g("div", {
 		...t,
-		children: [/* @__PURE__ */ g(Ws, {
+		children: [/* @__PURE__ */ g(Ys, {
 			controls: c,
 			sectionKeys: D.map((e) => e.key),
-			configSections: Bl(e, {
+			configSections: Gl(e, {
 				...c,
 				search: ""
 			}, "all", d).map((e) => ({
@@ -14930,7 +15108,7 @@ function zl({ ctx: e }) {
 		}), /* @__PURE__ */ g("div", {
 			className: "tab-content",
 			children: [
-				/* @__PURE__ */ h(tc, {
+				/* @__PURE__ */ h(oc, {
 					ctx: e,
 					tab: "spellbook",
 					search: c.search,
@@ -14956,7 +15134,7 @@ function zl({ ctx: e }) {
 						children: T ? "Nenhuma magia encontrada." : "Este personagem ainda não possui conjuração ou magias concedidas."
 					})
 				}),
-				/* @__PURE__ */ h(Vl, {
+				/* @__PURE__ */ h(Kl, {
 					ctx: e,
 					controls: c,
 					sections: D,
@@ -15073,8 +15251,8 @@ function zl({ ctx: e }) {
 		})]
 	});
 }
-function Bl(e, t, n = "all", r = t.sort === "name" ? "name" : "level") {
-	return Pc(Ys(e.sheet.spellcasting, e.sheetView.names, "", n, r, e.sheetView.spellDetails).flatMap((e) => {
+function Gl(e, t, n = "all", r = t.sort === "name" ? "name" : "level") {
+	return zc(ec(e.sheet.spellcasting, e.sheetView.names, "", n, r, e.sheetView.spellDetails).flatMap((e) => {
 		if (!e.key.startsWith("class:") || r !== "level") return [e];
 		let t = /* @__PURE__ */ new Map();
 		for (let n of e.rows) {
@@ -15096,14 +15274,14 @@ function Bl(e, t, n = "all", r = t.sort === "name" ? "name" : "level") {
 		}))
 	})), "spell", t.customSections.assignments, (e) => "spell:" + e.id).map((e) => ({
 		...e,
-		rows: e.rows.filter((n) => Us(t.search, n.name, n.sourceLabel, e.title)).sort((e, t) => (r === "level" ? (e.level ?? Infinity) - (t.level ?? Infinity) : 0) || e.name.localeCompare(t.name, "pt-BR"))
+		rows: e.rows.filter((n) => Js(t.search, n.name, n.sourceLabel, e.title)).sort((e, t) => (r === "level" ? (e.level ?? Infinity) - (t.level ?? Infinity) : 0) || e.name.localeCompare(t.name, "pt-BR"))
 	})).filter((e) => e.rows.length);
 }
-function Vl(e) {
+function Kl(e) {
 	let { ctx: t } = e, n = t.sheet.spellcasting.classes.find((e) => e.classId === "wizard"), r = t.character.wizardPreparation;
 	if (!n || !r || n.preparedSpellIds === void 0 || !t.canEdit) return /* @__PURE__ */ h("div", {
 		className: "tidy-table-container",
-		children: /* @__PURE__ */ h(Ul, {
+		children: /* @__PURE__ */ h(Jl, {
 			...e,
 			showSlotHeaders: !0
 		})
@@ -15116,19 +15294,19 @@ function Vl(e) {
 		n.preparedSpellIds,
 		i
 	]);
-	return /* @__PURE__ */ h(Hl, {
+	return /* @__PURE__ */ h(ql, {
 		...e,
 		wizard: n,
 		revision: r.revision,
 		allowed: i
 	}, a);
 }
-function Hl({ wizard: e, revision: t, allowed: n, ...r }) {
-	let { ctx: i } = r, [a, o] = f(() => new Set((e.preparedSpellIds ?? []).filter((t) => e.spells.includes(t)))), [s, c] = f(!1), [l, u] = f(!1), [d, p] = f(null), _ = Xs(e.spells, e.preparedSpells), v = Zs(e.spells, e.preparedSpells, a), y = {
+function ql({ wizard: e, revision: t, allowed: n, ...r }) {
+	let { ctx: i } = r, [a, o] = f(() => new Set((e.preparedSpellIds ?? []).filter((t) => e.spells.includes(t)))), [s, c] = f(!1), [l, u] = f(!1), [d, p] = f(null), _ = tc(e.spells, e.preparedSpells), v = nc(e.spells, e.preparedSpells, a), y = {
 		selected: a,
 		disabled: (e) => !n || s || l || !a.has(e) && a.size >= _,
 		toggle: (t) => {
-			!n || s || l || o((n) => Qs(e.spells, e.preparedSpells, n, t));
+			!n || s || l || o((n) => rc(e.spells, e.preparedSpells, n, t));
 		}
 	}, b = async () => {
 		if (!(!n || s || l || v === void 0)) {
@@ -15198,7 +15376,7 @@ function Hl({ wizard: e, revision: t, allowed: n, ...r }) {
 		}),
 		/* @__PURE__ */ h("div", {
 			className: "tidy-table-container",
-			children: /* @__PURE__ */ h(Ul, {
+			children: /* @__PURE__ */ h(Jl, {
 				...r,
 				preparation: y,
 				showSlotHeaders: !0
@@ -15206,9 +15384,9 @@ function Hl({ wizard: e, revision: t, allowed: n, ...r }) {
 		})
 	] });
 }
-function Ul({ ctx: e, controls: t, sections: n, castingRowKey: r, onCastRow: i, preparation: a, showSlotHeaders: o = !1 }) {
-	let { sheetView: s, canEdit: c, slots: l } = e, u = e.sheet.spellcasting, [p, _] = f(/* @__PURE__ */ new Set()), [v, y] = f(/* @__PURE__ */ new Set()), [b, x] = f(null), S = d(/* @__PURE__ */ new Set()), C = t.orderSections(n), w = o ? ic(rc(u, e.character.spellSlotsSpent), C) : [], T = async (t, n) => {
-		let r = ac(e.character.id, t, n, c);
+function Jl({ ctx: e, controls: t, sections: n, castingRowKey: r, onCastRow: i, preparation: a, showSlotHeaders: o = !1 }) {
+	let { sheetView: s, canEdit: c, slots: l } = e, u = e.sheet.spellcasting, [p, _] = f(/* @__PURE__ */ new Set()), [v, y] = f(/* @__PURE__ */ new Set()), [b, x] = f(null), S = d(/* @__PURE__ */ new Set()), C = t.orderSections(n), w = o ? lc(cc(u, e.character.spellSlotsSpent), C) : [], T = async (t, n) => {
+		let r = uc(e.character.id, t, n, c);
 		if (r && !S.current.has(t.key)) {
 			S.current.add(t.key), y((e) => /* @__PURE__ */ new Set([...e, t.key])), x(null);
 			try {
@@ -15225,20 +15403,20 @@ function Ul({ ctx: e, controls: t, sections: n, castingRowKey: r, onCastRow: i, 
 		}
 	}, E = (t) => /* @__PURE__ */ g("div", {
 		className: "flexrow flexshrink",
-		children: [/* @__PURE__ */ h(nc, {
+		children: [/* @__PURE__ */ h(sc, {
 			pool: t,
 			canEdit: c,
 			busy: v.has(t.key),
 			onChange: (e) => {
 				T(t, e);
 			}
-		}), /* @__PURE__ */ h(Js, {
+		}), /* @__PURE__ */ h($s, {
 			active: e.favorites.has("slot:" + t.key),
 			toggle: () => e.toggleFavorite("slot:" + t.key)
 		})]
-	}), D = (e, n) => t.actionKeys("spell", ks(Fs, {
-		cast: Rc(n, c, !!l.castSpellForm, u.canCast),
-		prepare: !!(a && $s(e.key, n))
+	}), D = (e, n) => t.actionKeys("spell", Ps(Bs, {
+		cast: Uc(n, c, !!l.castSpellForm, u.canCast),
+		prepare: !!(a && ic(e.key, n))
 	}));
 	return /* @__PURE__ */ g(m, { children: [
 		b && /* @__PURE__ */ h("div", {
@@ -15258,18 +15436,18 @@ function Ul({ ctx: e, controls: t, sections: n, castingRowKey: r, onCastRow: i, 
 			})
 		}, e.key)),
 		C.map((n) => {
-			let o = js(n.rows, (e) => D(n, e)), d = w.find((e) => e.sectionKey === n.key);
-			return /* @__PURE__ */ h(Ks, {
+			let o = Is(n.rows, (e) => D(n, e)), d = w.find((e) => e.sectionKey === n.key);
+			return /* @__PURE__ */ h(Zs, {
 				sectionKey: n.key,
 				title: n.title,
 				rows: n.rows,
 				headerEnd: d && E(d.pool),
 				className: `spell-section${n.key.startsWith("spell:grant:") ? " granted-spells" : ""}`,
-				columns: Pl,
+				columns: zl,
 				controls: t,
 				actionWidthRems: o,
 				renderRow: (d, f) => {
-					let m = Lc(n.key, d), g = p.has(m), v = s.spellDetails?.[d.id], y = s.details?.[d.id], b = [
+					let m = Hc(n.key, d), g = p.has(m), v = s.spellDetails?.[d.id], y = s.details?.[d.id], b = [
 						d.sourceLabel ?? n.title,
 						d.ritual ? "Ritual" : "",
 						d.concentration ? "Concentração" : "",
@@ -15277,8 +15455,8 @@ function Ul({ ctx: e, controls: t, sections: n, castingRowKey: r, onCastRow: i, 
 					].filter(Boolean).join(" · "), x = () => _((e) => {
 						let t = new Set(e);
 						return t.has(m) ? t.delete(m) : t.add(m), t;
-					}), S = Rc(d, c, !!l.castSpellForm, u.canCast) ? () => i(m) : void 0, C = !!S && r === m, w = l.castSpellForm;
-					return /* @__PURE__ */ h(qs, {
+					}), S = Uc(d, c, !!l.castSpellForm, u.canCast) ? () => i(m) : void 0, C = !!S && r === m, w = l.castSpellForm;
+					return /* @__PURE__ */ h(Qs, {
 						id: d.id,
 						kind: "spell",
 						className: "spellbook-entry",
@@ -15292,8 +15470,8 @@ function Ul({ ctx: e, controls: t, sections: n, castingRowKey: r, onCastRow: i, 
 						columns: f,
 						actionWidthRems: o,
 						cell: (e) => {
-							let t = Pl.find((t) => t.key === e)?.key;
-							return t ? /* @__PURE__ */ h(Rl, {
+							let t = zl.find((t) => t.key === e)?.key;
+							return t ? /* @__PURE__ */ h(Ul, {
 								column: t,
 								value: v?.[t] ?? "—",
 								concentration: d.concentration,
@@ -15301,7 +15479,7 @@ function Ul({ ctx: e, controls: t, sections: n, castingRowKey: r, onCastRow: i, 
 							}) : null;
 						},
 						summary: y ?? "Descrição não disponibilizada pelo Host.",
-						afterRow: C && w ? /* @__PURE__ */ h(oc, {
+						afterRow: C && w ? /* @__PURE__ */ h(dc, {
 							spellName: d.name,
 							onClose: () => i(m),
 							children: w({
@@ -15309,7 +15487,7 @@ function Ul({ ctx: e, controls: t, sections: n, castingRowKey: r, onCastRow: i, 
 								spellId: d.id
 							})
 						}, m) : void 0,
-						actions: /* @__PURE__ */ h(Ic, {
+						actions: /* @__PURE__ */ h(Vc, {
 							keys: D(n, d),
 							renderers: {
 								prepare: () => a && /* @__PURE__ */ h("button", {
@@ -15325,12 +15503,12 @@ function Ul({ ctx: e, controls: t, sections: n, castingRowKey: r, onCastRow: i, 
 										className: `spell-row-icon method-spell can-prepare fa-solid fa-book ${a.selected.has(d.id) ? "prepared" : "unprepared"}`
 									})
 								}),
-								section: () => /* @__PURE__ */ h(Fc, {
+								section: () => /* @__PURE__ */ h(Bc, {
 									controls: t,
 									id: "spell:" + d.id,
 									name: d.name
 								}),
-								favorite: () => /* @__PURE__ */ h(Js, {
+								favorite: () => /* @__PURE__ */ h($s, {
 									active: e.favorites.has("spell:" + d.id),
 									toggle: () => e.toggleFavorite("spell:" + d.id)
 								}),
@@ -15353,7 +15531,7 @@ function Ul({ ctx: e, controls: t, sections: n, castingRowKey: r, onCastRow: i, 
 }
 //#endregion
 //#region src/projeto-rpg/tabs/ActionsTab.tsx
-var Wl = [
+var Yl = [
 	{
 		key: "roll",
 		label: "Acerto",
@@ -15373,23 +15551,23 @@ var Wl = [
 		priority: 1
 	}
 ];
-function Gl(e, t) {
-	return Pc([{
+function Xl(e, t) {
+	return zc([{
 		key: "attacks",
 		title: "Ataques",
 		rows: [...e.sheet.attacks]
 	}], "attack", t.customSections.assignments, (e) => "attack:" + e.instanceId).map((e) => ({
 		...e,
-		rows: Hs(e.rows.filter((n) => Us(t.search, n.name, e.title)), t.sort, (e) => e.name)
+		rows: qs(e.rows.filter((n) => Js(t.search, n.name, e.title)), t.sort, (e) => e.name)
 	})).filter((e) => e.rows.length);
 }
-function Kl({ ctx: e, controls: t, section: n }) {
-	let { roller: r, setDetail: i, sheet: a } = e, { rows: o } = n, [s, c] = f(/* @__PURE__ */ new Set()), l = t.actionKeys("attack", ks(Ns, r !== void 0)), u = js(o, () => l), d = a.attackAction;
-	return /* @__PURE__ */ h(Ks, {
+function Zl({ ctx: e, controls: t, section: n }) {
+	let { roller: r, setDetail: i, sheet: a } = e, { rows: o } = n, [s, c] = f(/* @__PURE__ */ new Set()), l = t.actionKeys("attack", Ps(Rs, r !== void 0)), u = Is(o, () => l), d = a.attackAction;
+	return /* @__PURE__ */ h(Zs, {
 		sectionKey: n.key,
 		title: /* @__PURE__ */ g(m, { children: [n.title, n.key === "attacks" && d && d.attacks > 1 ? " · " + d.attacks + " por ação" : ""] }),
 		rows: o,
-		columns: Wl,
+		columns: Yl,
 		controls: t,
 		actionWidthRems: u,
 		renderRow: (n, a) => {
@@ -15399,7 +15577,7 @@ function Kl({ ctx: e, controls: t, section: n }) {
 				n.mastery?.available ? "Maestria: " + Ae(n.mastery.property) : "",
 				n.versatileDice ? "Versátil (" + n.versatileDice + ")" : ""
 			].filter(Boolean).join(" · "), y = s.has(n.instanceId);
-			return /* @__PURE__ */ h(qs, {
+			return /* @__PURE__ */ h(Qs, {
 				id: n.instanceId,
 				kind: "weapon",
 				name: n.name,
@@ -15464,15 +15642,15 @@ function Kl({ ctx: e, controls: t, section: n }) {
 						f
 					]
 				}) : p,
-				actions: /* @__PURE__ */ h(Ic, {
+				actions: /* @__PURE__ */ h(Vc, {
 					keys: l,
 					renderers: {
-						section: () => /* @__PURE__ */ h(Fc, {
+						section: () => /* @__PURE__ */ h(Bc, {
 							controls: t,
 							id: _,
 							name: n.name
 						}),
-						favorite: () => /* @__PURE__ */ h(Js, {
+						favorite: () => /* @__PURE__ */ h($s, {
 							active: e.favorites.has(_),
 							toggle: () => e.toggleFavorite(_)
 						}),
@@ -15506,13 +15684,13 @@ function Kl({ ctx: e, controls: t, section: n }) {
 		}
 	});
 }
-function ql({ ctx: e }) {
-	let t = Bo("actions"), { character: r, sheet: i, view: a, canEdit: o, slots: s } = e, c = Vs(e.character.id, "actions"), [l, u] = f("all"), [d, p] = f(), m = a.state.combat?.combatants.some((e) => a.state.tokens[e.tokenId]?.characterId === r.id) ?? !1, _ = Object.values(a.state.tokens).filter((e) => e.mapId === a.state.activeMapId && e.characterId !== r.id).map((e) => ({
+function Ql({ ctx: e }) {
+	let t = Go("actions"), { character: r, sheet: i, view: a, canEdit: o, slots: s } = e, c = Ks(e.character.id, "actions"), [l, u] = f("all"), [d, p] = f(), m = a.state.combat?.combatants.some((e) => a.state.tokens[e.tokenId]?.characterId === r.id) ?? !1, _ = Object.values(a.state.tokens).filter((e) => e.mapId === a.state.activeMapId && e.characterId !== r.id).map((e) => ({
 		id: e.id,
 		name: e.name
-	})), v = Pe(i.hpMax.total, r.hp), y = s.hitDiceControl !== void 0 || s.resourcesControl !== void 0 || s.heldInspiration !== void 0, b = l === "all" || l === "attacks" ? Gl(e, c) : [], x = l === "all" || l === "inventory" ? Ml(e, c, i.inventory.filter((e) => e.use !== void 0 || e.scroll?.spell != null || e.charges !== void 0 || e.spells !== void 0)) : [], S = l === "all" || l === "spells" ? Bl(e, c) : [], C = Bc(e, c, S), w = (e) => {
+	})), v = Pe(i.hpMax.total, r.hp), y = s.hitDiceControl !== void 0 || s.resourcesControl !== void 0 || s.heldInspiration !== void 0, b = l === "all" || l === "attacks" ? Xl(e, c) : [], x = l === "all" || l === "inventory" ? Ll(e, c, i.inventory.filter((e) => e.use !== void 0 || e.scroll?.spell != null || e.charges !== void 0 || e.spells !== void 0)) : [], S = l === "all" || l === "spells" ? Gl(e, c) : [], C = Gc(e, c, S), w = (e) => {
 		p(void 0), C.toggle(e);
-	}, T = l === "all" || l === "features" ? Vc(e, c) : [], E = [
+	}, T = l === "all" || l === "features" ? Kc(e, c) : [], E = [
 		...b.map((e) => e.key),
 		...x.map((e) => e.key),
 		...S.map((e) => e.key),
@@ -15538,10 +15716,24 @@ function ql({ ctx: e }) {
 	return /* @__PURE__ */ g("div", {
 		...t,
 		children: [
-			/* @__PURE__ */ h(Ws, {
+			/* @__PURE__ */ h(Ys, {
 				controls: c,
 				sectionKeys: E,
 				configSections: [
+					...Xl(e, {
+						...c,
+						search: ""
+					}).map((e) => ({
+						key: e.key,
+						label: e.title
+					})),
+					...Ll(e, {
+						...c,
+						search: ""
+					}, i.inventory.filter((e) => e.use !== void 0 || e.scroll?.spell != null || e.charges !== void 0 || e.spells !== void 0)).map((e) => ({
+						key: e.key,
+						label: e.title
+					})),
 					...Gl(e, {
 						...c,
 						search: ""
@@ -15549,21 +15741,7 @@ function ql({ ctx: e }) {
 						key: e.key,
 						label: e.title
 					})),
-					...Ml(e, {
-						...c,
-						search: ""
-					}, i.inventory.filter((e) => e.use !== void 0 || e.scroll?.spell != null || e.charges !== void 0 || e.spells !== void 0)).map((e) => ({
-						key: e.key,
-						label: e.title
-					})),
-					...Bl(e, {
-						...c,
-						search: ""
-					}).map((e) => ({
-						key: e.key,
-						label: e.title
-					})),
-					...Vc(e, {
+					...Kc(e, {
 						...c,
 						search: ""
 					}).map((e) => ({
@@ -15595,7 +15773,7 @@ function ql({ ctx: e }) {
 			/* @__PURE__ */ g("div", {
 				className: "tab-content",
 				children: [
-					/* @__PURE__ */ h(tc, {
+					/* @__PURE__ */ h(oc, {
 						ctx: e,
 						tab: "actions",
 						search: c.search,
@@ -15626,7 +15804,7 @@ function ql({ ctx: e }) {
 							c.orderSections([
 								...b.map((t) => ({
 									key: t.key,
-									content: /* @__PURE__ */ h(Kl, {
+									content: /* @__PURE__ */ h(Zl, {
 										ctx: e,
 										controls: c,
 										section: t
@@ -15634,7 +15812,7 @@ function ql({ ctx: e }) {
 								})),
 								...x.map((t) => ({
 									key: t.key,
-									content: /* @__PURE__ */ h(Nl, {
+									content: /* @__PURE__ */ h(Rl, {
 										ctx: e,
 										controls: c,
 										sections: [t]
@@ -15642,7 +15820,7 @@ function ql({ ctx: e }) {
 								})),
 								...S.map((t) => ({
 									key: t.key,
-									content: /* @__PURE__ */ h(Ul, {
+									content: /* @__PURE__ */ h(Jl, {
 										ctx: e,
 										controls: c,
 										sections: [t],
@@ -15652,7 +15830,7 @@ function ql({ ctx: e }) {
 								})),
 								...T.map((t) => ({
 									key: t.key,
-									content: /* @__PURE__ */ h(Hc, {
+									content: /* @__PURE__ */ h(qc, {
 										ctx: e,
 										controls: c,
 										sections: [t]
@@ -15700,15 +15878,15 @@ function ql({ ctx: e }) {
 }
 //#endregion
 //#region src/projeto-rpg/components/SavingThrowsCard.tsx
-function Jl({ ctx: e, ability: t, order: n }) {
-	let { openMenu: r } = Ga(), [i] = P("useContextMenu"), a = "Salvaguarda de " + t.label, o = () => e.setDetail({
+function $l({ ctx: e, ability: t, order: n }) {
+	let { openMenu: r } = Xa(), [i] = P("useContextMenu"), a = "Salvaguarda de " + t.label, o = () => e.setDetail({
 		title: a,
 		stat: t.saveStat,
 		signedTotal: !0
 	}), s = () => {
 		e.canEdit && e.actions.rollSave(t.key);
 	}, c = e.canEdit ? e.roller?.rollWithMode : void 0, l = (n) => {
-		!i || !e.canEdit ? (n.preventDefault(), o()) : r(n, Xa({
+		!i || !e.canEdit ? (n.preventDefault(), o()) : r(n, to({
 			label: a,
 			canRoll: e.canEdit,
 			onRollNormal: s,
@@ -15727,7 +15905,7 @@ function Jl({ ctx: e, ability: t, order: n }) {
 		style: { order: n },
 		className: "aux-config",
 		children: [
-			/* @__PURE__ */ h(fc, {
+			/* @__PURE__ */ h(_c, {
 				value: +!!t.saveProficient,
 				name: t.label
 			}),
@@ -15760,15 +15938,15 @@ function Jl({ ctx: e, ability: t, order: n }) {
 					children: t.save.value
 				})]
 			}),
-			/* @__PURE__ */ h(pc, {
+			/* @__PURE__ */ h(vc, {
 				ctx: e,
 				ability: t
 			})
 		]
 	});
 }
-function Yl({ ctx: e }) {
-	let t = zo(), n = e.slots.concentrationControl, r = e.canEdit && e.unlocked && t && !!n, i = d(null), a = c(), [o, l] = f(!1), u = () => {
+function eu({ ctx: e }) {
+	let t = Wo(), n = e.slots.concentrationControl, r = e.canEdit && e.unlocked && t && !!n, i = d(null), a = c(), [o, l] = f(!1), u = () => {
 		i.current?.close(), l(!1);
 	};
 	return s(() => {
@@ -15824,8 +16002,8 @@ function Yl({ ctx: e }) {
 		]
 	})] });
 }
-function Xl({ ctx: e }) {
-	let t = e.abilities.find((e) => e.key === "con"), { openMenu: n } = Ga(), [r] = P("useContextMenu"), i = "Rolagem manual de Constituição; o Host resolve testes de concentração ao sofrer dano.", a = () => {
+function tu({ ctx: e }) {
+	let t = e.abilities.find((e) => e.key === "con"), { openMenu: n } = Xa(), [r] = P("useContextMenu"), i = "Rolagem manual de Constituição; o Host resolve testes de concentração ao sofrer dano.", a = () => {
 		t && e.setDetail({
 			title: "Salvaguarda de Constituição (base)",
 			stat: t.saveStat,
@@ -15834,7 +16012,7 @@ function Xl({ ctx: e }) {
 	}, o = () => {
 		e.canEdit && e.actions.rollConcentration();
 	}, s = e.canEdit ? e.roller?.rollWithMode : void 0, c = (t) => {
-		!r || !e.canEdit ? (t.preventDefault(), a()) : n(t, Xa({
+		!r || !e.canEdit ? (t.preventDefault(), a()) : n(t, to({
 			label: "Constituição (manual)",
 			canRoll: e.canEdit,
 			onRollNormal: o,
@@ -15889,13 +16067,13 @@ function Xl({ ctx: e }) {
 					children: e.concentrationSave.value
 				})]
 			}),
-			/* @__PURE__ */ h(Yl, { ctx: e })
+			/* @__PURE__ */ h(eu, { ctx: e })
 		]
 	});
 }
-function Zl({ ctx: e }) {
+function nu({ ctx: e }) {
 	let t = Math.floor(e.abilities.length / 2), { spellcasting: n } = e.sheet, r = e.isConcentrating || n.classes.length > 0 || n.granted.length > 0 || n.concentration.length > 0 || !!n.castable?.length;
-	return /* @__PURE__ */ g(Xo, {
+	return /* @__PURE__ */ g(ts, {
 		className: "saving-throws card",
 		children: [/* @__PURE__ */ g("div", {
 			className: "card-header use-ability-header flexrow",
@@ -15916,25 +16094,25 @@ function Zl({ ctx: e }) {
 		}), /* @__PURE__ */ g("ul", {
 			className: "saving-throws-ability-column unlist use-ability-list",
 			children: [
-				e.abilities.slice(0, t).map((t, n) => /* @__PURE__ */ h(Jl, {
+				e.abilities.slice(0, t).map((t, n) => /* @__PURE__ */ h($l, {
 					ctx: e,
 					ability: t,
 					order: 2 * n + 1
 				}, t.key)),
-				e.abilities.slice(t).map((t, n) => /* @__PURE__ */ h(Jl, {
+				e.abilities.slice(t).map((t, n) => /* @__PURE__ */ h($l, {
 					ctx: e,
 					ability: t,
 					order: 2 * n + 2
 				}, t.key)),
-				r && /* @__PURE__ */ h(Xl, { ctx: e })
+				r && /* @__PURE__ */ h(tu, { ctx: e })
 			]
 		})]
 	});
 }
 //#endregion
 //#region src/projeto-rpg/tabs/AttributesTab.tsx
-function Ql({ ctx: e }) {
-	let t = Bo("attributes"), { character: n, theme: r } = e, { openMenu: i } = Ga(), { pins: a, togglePin: o } = ds(n.id);
+function ru({ ctx: e }) {
+	let t = Go("attributes"), { character: n, theme: r } = e, { openMenu: i } = Xa(), { pins: a, togglePin: o } = gs(n.id);
 	return /* @__PURE__ */ h("div", {
 		...t,
 		children: /* @__PURE__ */ g("div", {
@@ -15959,7 +16137,7 @@ function Ql({ ctx: e }) {
 						gap: "0.45rem",
 						padding: "0.5rem"
 					},
-					children: a.map((e) => /* @__PURE__ */ h(La, {
+					children: a.map((e) => /* @__PURE__ */ h(Ha, {
 						title: e.label,
 						subtitle: e.subtitle,
 						badge: e.badge,
@@ -15967,7 +16145,7 @@ function Ql({ ctx: e }) {
 							o(e);
 						},
 						onContextMenu: (t) => {
-							i(t, Za({ onRemoveFavorite: () => {
+							i(t, no({ onRemoveFavorite: () => {
 								o(e);
 							} }), r);
 						}
@@ -15977,13 +16155,13 @@ function Ql({ ctx: e }) {
 				className: "columns",
 				children: [/* @__PURE__ */ h("div", {
 					className: "attributes-column",
-					children: /* @__PURE__ */ h(gc, {
+					children: /* @__PURE__ */ h(xc, {
 						ctx: e,
 						showFiligree: !0
 					})
 				}), /* @__PURE__ */ g("div", {
 					className: "attributes-column",
-					children: [/* @__PURE__ */ h(Zl, { ctx: e }), /* @__PURE__ */ g("section", {
+					children: [/* @__PURE__ */ h(nu, { ctx: e }), /* @__PURE__ */ g("section", {
 						className: "character-traits",
 						children: [/* @__PURE__ */ h("div", {
 							className: "flexrow space-between character-traits-header",
@@ -15994,7 +16172,7 @@ function Ql({ ctx: e }) {
 									children: "Traços do Personagem"
 								}), /* @__PURE__ */ h(Ie, {})]
 							})
-						}), /* @__PURE__ */ h(_c, {
+						}), /* @__PURE__ */ h(Sc, {
 							ctx: e,
 							includeIdentity: !0
 						})]
@@ -16006,7 +16184,7 @@ function Ql({ ctx: e }) {
 }
 //#endregion
 //#region src/projeto-rpg/tabs/BastionCatalogPanel.tsx
-var $l = () => ({
+var iu = () => ({
 	name: "",
 	kind: "special",
 	size: "roomy",
@@ -16017,8 +16195,8 @@ var $l = () => ({
 	order: "Research",
 	orderCostGp: 0,
 	reward: { kind: "manual" }
-}), eu = (e, t, n) => Number.isSafeInteger(e) && e >= t && e <= n, tu = (e) => e >= 17 ? 6 : e >= 13 ? 5 : e >= 9 ? 4 : e >= 5 ? 2 : 0;
-function nu(e) {
+}), au = (e, t, n) => Number.isSafeInteger(e) && e >= t && e <= n, ou = (e) => e >= 17 ? 6 : e >= 13 ? 5 : e >= 9 ? 4 : e >= 5 ? 2 : 0;
+function su(e) {
 	switch (e.kind) {
 		case "manual": return "Resultado manual";
 		case "gold": return `${e.gp} PO`;
@@ -16026,12 +16204,12 @@ function nu(e) {
 		case "item": return `${e.quantity} × ${e.itemId}`;
 	}
 }
-function ru(e) {
+function cu(e) {
 	let { reward: t } = e;
-	return !!e.name.trim() && eu(e.minimumLevel, 1, 20) && eu(e.hirelings, 0, 100) && eu(e.costGp, 0, 1e6) && eu(e.days, 0, 3650) && eu(e.orderCostGp, 0, 1e6) && (e.kind === "basic" ? e.order === null && t.kind === "manual" && e.orderCostGp === 0 : e.minimumLevel >= 5 && e.hirelings > 0 && e.order !== null) && (t.kind !== "gold" || eu(t.gp, 1, 1e6)) && (t.kind !== "defenders" || e.order === "Recruit" && eu(t.count, 1, 100)) && (t.kind !== "item" || !!t.itemId.trim() && eu(t.quantity, 1, 9999));
+	return !!e.name.trim() && au(e.minimumLevel, 1, 20) && au(e.hirelings, 0, 100) && au(e.costGp, 0, 1e6) && au(e.days, 0, 3650) && au(e.orderCostGp, 0, 1e6) && (e.kind === "basic" ? e.order === null && t.kind === "manual" && e.orderCostGp === 0 : e.minimumLevel >= 5 && e.hirelings > 0 && e.order !== null) && (t.kind !== "gold" || au(t.gp, 1, 1e6)) && (t.kind !== "defenders" || e.order === "Recruit" && au(t.count, 1, 100)) && (t.kind !== "item" || !!t.itemId.trim() && au(t.quantity, 1, 9999));
 }
-function iu({ catalog: e, bastion: t, busy: n, combat: r, level: i, run: a }) {
-	let o = Object.values(e), [s, c] = f(""), l = e[s], [u, d] = f(null), p = t.facilities.filter((e) => e.kind === "special").length, _ = !!u && u.id !== null && e[u.id]?.revision !== u.revision, v = !!l && i >= l.minimumLevel && t.facilities.length < 24 && (l.kind === "basic" || p < tu(i)), y = (e) => d((t) => t && {
+function lu({ catalog: e, bastion: t, busy: n, combat: r, level: i, run: a }) {
+	let o = Object.values(e), [s, c] = f(""), l = e[s], [u, d] = f(null), p = t.facilities.filter((e) => e.kind === "special").length, _ = !!u && u.id !== null && e[u.id]?.revision !== u.revision, v = !!l && i >= l.minimumLevel && t.facilities.length < 24 && (l.kind === "basic" || p < ou(i)), y = (e) => d((t) => t && {
 		...t,
 		details: {
 			...t.details,
@@ -16042,7 +16220,7 @@ function iu({ catalog: e, bastion: t, busy: n, combat: r, level: i, run: a }) {
 			d({
 				id: null,
 				revision: null,
-				details: $l()
+				details: iu()
 			});
 			return;
 		}
@@ -16069,7 +16247,7 @@ function iu({ catalog: e, bastion: t, busy: n, combat: r, level: i, run: a }) {
 					" · Instalações especiais: ",
 					p,
 					"/",
-					tu(i),
+					ou(i),
 					". As regras são copiadas ao adquirir uma instalação."
 				]
 			}),
@@ -16101,7 +16279,7 @@ function iu({ catalog: e, bastion: t, busy: n, combat: r, level: i, run: a }) {
 				" ajudante(s) · ",
 				l.order ?? "Sem ordem",
 				" · ",
-				nu(l.reward),
+				su(l.reward),
 				" · Custo por ordem: ",
 				l.orderCostGp,
 				" PO"
@@ -16161,7 +16339,7 @@ function iu({ catalog: e, bastion: t, busy: n, combat: r, level: i, run: a }) {
 				className: "flexcol",
 				style: { gap: "0.4rem" },
 				onSubmit: (e) => {
-					if (e.preventDefault(), n || _ || !ru(u.details)) return;
+					if (e.preventDefault(), n || _ || !cu(u.details)) return;
 					let t = {
 						...u.details,
 						name: u.details.name.trim()
@@ -16275,13 +16453,13 @@ function iu({ catalog: e, bastion: t, busy: n, combat: r, level: i, run: a }) {
 								/* @__PURE__ */ g("label", { children: ["Ordem", /* @__PURE__ */ h("select", {
 									value: u.details.order ?? "",
 									onChange: (e) => {
-										let t = Je.find((t) => t === e.target.value);
+										let t = Qe.find((t) => t === e.target.value);
 										t && y({
 											order: t,
 											...t !== "Recruit" && u.details.reward.kind === "defenders" ? { reward: { kind: "manual" } } : {}
 										});
 									},
-									children: Je.map((e) => /* @__PURE__ */ h("option", {
+									children: Qe.map((e) => /* @__PURE__ */ h("option", {
 										value: e,
 										children: e
 									}, e))
@@ -16377,7 +16555,7 @@ function iu({ catalog: e, bastion: t, busy: n, combat: r, level: i, run: a }) {
 							] }),
 							/* @__PURE__ */ h("button", {
 								type: "submit",
-								disabled: !ru(u.details),
+								disabled: !cu(u.details),
 								children: "Salvar modelo"
 							})
 						]
@@ -16395,11 +16573,11 @@ function iu({ catalog: e, bastion: t, busy: n, combat: r, level: i, run: a }) {
 }
 //#endregion
 //#region src/projeto-rpg/tabs/BastionTab.tsx
-var au = {
+var uu = {
 	cramped: "Apertada",
 	roomy: "Espaçosa",
 	vast: "Vasta"
-}, ou = {
+}, du = {
 	Craft: "Fabricar",
 	Empower: "Fortalecer",
 	Harvest: "Colher",
@@ -16407,7 +16585,7 @@ var au = {
 	Recruit: "Recrutar",
 	Research: "Pesquisar",
 	Trade: "Comerciar"
-}, su = () => ({
+}, fu = () => ({
 	name: "",
 	kind: "special",
 	size: "roomy",
@@ -16415,10 +16593,10 @@ var au = {
 	defenders: 0,
 	disabled: !1,
 	notes: ""
-}), cu = (e, t) => Number.isSafeInteger(e) && e >= 0 && e <= t, lu = (e) => !!e.name.trim() && cu(e.hirelings, 100) && cu(e.defenders, 100), uu = (e) => ({
+}), pu = (e, t) => Number.isSafeInteger(e) && e >= 0 && e <= t, mu = (e) => !!e.name.trim() && pu(e.hirelings, 100) && pu(e.defenders, 100), hu = (e) => ({
 	bastionId: e.id,
 	expectedRevision: e.revision
-}), du = (e) => ({
+}), gu = (e) => ({
 	name: e.name,
 	kind: e.kind,
 	size: e.size,
@@ -16427,7 +16605,7 @@ var au = {
 	disabled: e.disabled,
 	notes: e.notes
 });
-function fu({ value: e, change: t, fixedType: n = !1, underConstruction: r = !1 }) {
+function _u({ value: e, change: t, fixedType: n = !1, underConstruction: r = !1 }) {
 	let i = (n) => t({
 		...e,
 		...n
@@ -16515,7 +16693,7 @@ function fu({ value: e, change: t, fixedType: n = !1, underConstruction: r = !1 
 		]
 	});
 }
-function pu({ bastion: e, facility: t, gm: n, canOrder: r, busy: i, run: a }) {
+function vu({ bastion: e, facility: t, gm: n, canOrder: r, busy: i, run: a }) {
 	let [o, s] = f(null), c = o !== null && o.revision !== e.revision, l = !t.disabled && t.daysRemaining === 0 && t.kind === "special" && t.hirelings >= Math.max(1, t.template?.hirelings ?? 1);
 	return /* @__PURE__ */ g("section", {
 		className: "tidy5e-embedded-panel flexcol",
@@ -16526,7 +16704,7 @@ function pu({ bastion: e, facility: t, gm: n, canOrder: r, busy: i, run: a }) {
 				" · ",
 				t.kind === "basic" ? "Básica" : "Especial",
 				" · ",
-				au[t.size]
+				uu[t.size]
 			] }),
 			/* @__PURE__ */ g("span", {
 				className: "color-text-lighter",
@@ -16548,7 +16726,7 @@ function pu({ bastion: e, facility: t, gm: n, canOrder: r, busy: i, run: a }) {
 					" (rev. ",
 					t.template.revision,
 					") · ",
-					nu(t.template.reward),
+					su(t.template.reward),
 					" · Custo por ordem: ",
 					t.template.orderCostGp,
 					" PO"
@@ -16566,11 +16744,11 @@ function pu({ bastion: e, facility: t, gm: n, canOrder: r, busy: i, run: a }) {
 				disabled: !r || i || !l && t.order === null,
 				value: t.order ?? "",
 				onChange: (n) => {
-					let r = Je.find((e) => e === n.target.value) ?? null;
+					let r = Qe.find((e) => e === n.target.value) ?? null;
 					(r === null || l) && a({
 						kind: "bastion.order",
 						data: {
-							...uu(e),
+							...hu(e),
 							facilityId: t.id,
 							order: r
 						}
@@ -16579,9 +16757,9 @@ function pu({ bastion: e, facility: t, gm: n, canOrder: r, busy: i, run: a }) {
 				children: [/* @__PURE__ */ h("option", {
 					value: "",
 					children: "Sem ordem"
-				}), Je.filter((e) => !t.template || t.template.order === e).map((e) => /* @__PURE__ */ h("option", {
+				}), Qe.filter((e) => !t.template || t.template.order === e).map((e) => /* @__PURE__ */ h("option", {
 					value: e,
-					children: ou[e]
+					children: du[e]
 				}, e))]
 			})] }),
 			n && /* @__PURE__ */ g("div", {
@@ -16591,7 +16769,7 @@ function pu({ bastion: e, facility: t, gm: n, canOrder: r, busy: i, run: a }) {
 					disabled: i || o !== null,
 					onClick: () => s({
 						revision: e.revision,
-						details: du(t)
+						details: gu(t)
 					}),
 					children: "Editar pessoal e notas"
 				}), /* @__PURE__ */ h("button", {
@@ -16601,7 +16779,7 @@ function pu({ bastion: e, facility: t, gm: n, canOrder: r, busy: i, run: a }) {
 						window.confirm("Remover a instalação sem reembolso?") && a({
 							kind: "bastion.facility.remove",
 							data: {
-								...uu(e),
+								...hu(e),
 								facilityId: t.id
 							}
 						});
@@ -16611,7 +16789,7 @@ function pu({ bastion: e, facility: t, gm: n, canOrder: r, busy: i, run: a }) {
 			}),
 			n && o && /* @__PURE__ */ g("form", {
 				onSubmit: (n) => {
-					n.preventDefault(), !(i || c || !lu(o.details)) && a({
+					n.preventDefault(), !(i || c || !mu(o.details)) && a({
 						kind: "bastion.facility.update",
 						data: {
 							bastionId: e.id,
@@ -16630,7 +16808,7 @@ function pu({ bastion: e, facility: t, gm: n, canOrder: r, busy: i, run: a }) {
 					}),
 					/* @__PURE__ */ h("fieldset", {
 						disabled: i || c,
-						children: /* @__PURE__ */ h(fu, {
+						children: /* @__PURE__ */ h(_u, {
 							value: o.details,
 							change: (e) => s({
 								...o,
@@ -16642,7 +16820,7 @@ function pu({ bastion: e, facility: t, gm: n, canOrder: r, busy: i, run: a }) {
 					}),
 					/* @__PURE__ */ h("button", {
 						type: "submit",
-						disabled: i || c || !lu(o.details),
+						disabled: i || c || !mu(o.details),
 						children: "Salvar"
 					}),
 					/* @__PURE__ */ h("button", {
@@ -16656,12 +16834,12 @@ function pu({ bastion: e, facility: t, gm: n, canOrder: r, busy: i, run: a }) {
 		]
 	});
 }
-function mu({ bastion: e, ctx: t, busy: n, run: r }) {
-	let [i, a] = f(null), [o, s] = f(su), [c, l] = f(0), [u, d] = f(0), [p, m] = f(null), _ = t.view.state.combat !== null, v = e.facilities.filter((e) => e.order !== null && !e.disabled && e.daysRemaining === 0), y = v.filter((e) => !e.template || e.template.reward.kind === "manual"), b = v.filter((e) => e.template && e.template.reward.kind !== "manual"), x = i ?? {
+function yu({ bastion: e, ctx: t, busy: n, run: r }) {
+	let [i, a] = f(null), [o, s] = f(fu), [c, l] = f(0), [u, d] = f(0), [p, m] = f(null), _ = t.view.state.combat !== null, v = e.facilities.filter((e) => e.order !== null && !e.disabled && e.daysRemaining === 0), y = v.filter((e) => !e.template || e.template.reward.kind === "manual"), b = v.filter((e) => e.template && e.template.reward.kind !== "manual"), x = i ?? {
 		revision: e.revision,
 		name: e.name,
 		description: e.description
-	}, S = x.revision !== e.revision, C = p !== null && p.revision !== e.revision, w = lu(o) && cu(c, 1e6) && cu(u, 3650) && (u === 0 || o.hirelings === 0 && o.defenders === 0);
+	}, S = x.revision !== e.revision, C = p !== null && p.revision !== e.revision, w = mu(o) && pu(c, 1e6) && pu(u, 3650) && (u === 0 || o.hirelings === 0 && o.defenders === 0);
 	return /* @__PURE__ */ g("div", {
 		className: "flexcol",
 		style: { gap: "0.8rem" },
@@ -16728,7 +16906,7 @@ function mu({ bastion: e, ctx: t, busy: n, run: r }) {
 									onClick: () => {
 										window.confirm("Excluir o bastião e seu histórico?") && r({
 											kind: "bastion.remove",
-											data: uu(e)
+											data: hu(e)
 										});
 									},
 									children: "Excluir bastião"
@@ -16738,7 +16916,7 @@ function mu({ bastion: e, ctx: t, busy: n, run: r }) {
 					]
 				})]
 			}),
-			t.view.state.bastionCatalog !== void 0 && /* @__PURE__ */ h(iu, {
+			t.view.state.bastionCatalog !== void 0 && /* @__PURE__ */ h(lu, {
 				catalog: t.view.state.bastionCatalog,
 				bastion: e,
 				busy: n,
@@ -16760,13 +16938,13 @@ function mu({ bastion: e, ctx: t, busy: n, run: r }) {
 							t.preventDefault(), !(!w || n || _ || e.facilities.length >= 24) && window.confirm(`Cadastrar instalação por ${c} PO e ${u} dia(s)?`) && r({
 								kind: "bastion.build",
 								data: {
-									...uu(e),
+									...hu(e),
 									...o,
 									costGp: c,
 									days: u
 								}
 							}).then((e) => {
-								e && (s(su()), l(0), d(0));
+								e && (s(fu()), l(0), d(0));
 							});
 						},
 						children: /* @__PURE__ */ g("fieldset", {
@@ -16797,7 +16975,7 @@ function mu({ bastion: e, ctx: t, busy: n, run: r }) {
 										}
 									})] })]
 								}),
-								/* @__PURE__ */ h(fu, {
+								/* @__PURE__ */ h(_u, {
 									value: o,
 									change: s,
 									underConstruction: u > 0
@@ -16848,7 +17026,7 @@ function mu({ bastion: e, ctx: t, busy: n, run: r }) {
 									y.map((e) => /* @__PURE__ */ g("label", { children: [
 										e.name,
 										" — ",
-										e.order === null ? "" : ou[e.order],
+										e.order === null ? "" : du[e.order],
 										/* @__PURE__ */ h("textarea", {
 											required: !0,
 											maxLength: 500,
@@ -16865,7 +17043,7 @@ function mu({ bastion: e, ctx: t, busy: n, run: r }) {
 									b.map((e) => /* @__PURE__ */ g("p", { children: [
 										e.name,
 										": ",
-										e.template ? nu(e.template.reward) : "—",
+										e.template ? su(e.template.reward) : "—",
 										" · Custo: ",
 										e.template?.orderCostGp ?? 0,
 										" PO (automático)"
@@ -16908,8 +17086,8 @@ function mu({ bastion: e, ctx: t, busy: n, run: r }) {
 		]
 	});
 }
-function hu({ ctx: e }) {
-	let t = Bo("bastion"), { view: n, character: r, adapter: i, isGm: a, canEdit: o } = e, [s, c] = f(""), [l, u] = f(!1), [p, _] = f(null), v = d(!1), y = n.state.bastions, b = Object.values(y ?? {}).find((e) => e.characterId === r.id);
+function bu({ ctx: e }) {
+	let t = Go("bastion"), { view: n, character: r, adapter: i, isGm: a, canEdit: o } = e, [s, c] = f(""), [l, u] = f(!1), [p, _] = f(null), v = d(!1), y = n.state.bastions, b = Object.values(y ?? {}).find((e) => e.characterId === r.id);
 	async function x(e) {
 		if (v.current || !a && !(o && e.kind === "bastion.order")) return !1;
 		v.current = !0, u(!0), _(null);
@@ -16954,7 +17132,7 @@ function hu({ ctx: e }) {
 					className: "color-text-lighter",
 					children: "Dados compartilhados com a mesa. Modelos configurados pelo mestre automatizam os benefícios suportados; as demais instalações exigem arbitragem."
 				}),
-				b.facilities.map((e) => /* @__PURE__ */ h(pu, {
+				b.facilities.map((e) => /* @__PURE__ */ h(vu, {
 					bastion: b,
 					facility: e,
 					gm: a,
@@ -16962,7 +17140,7 @@ function hu({ ctx: e }) {
 					busy: l,
 					run: x
 				}, e.id)),
-				a && /* @__PURE__ */ h(mu, {
+				a && /* @__PURE__ */ h(yu, {
 					bastion: b,
 					ctx: e,
 					busy: l,
@@ -16979,7 +17157,7 @@ function hu({ ctx: e }) {
 								/* @__PURE__ */ g("strong", { children: [
 									e.facilityName,
 									" — ",
-									ou[e.order],
+									du[e.order],
 									":"
 								] }),
 								" ",
@@ -17020,15 +17198,15 @@ function hu({ ctx: e }) {
 }
 //#endregion
 //#region src/projeto-rpg/biography.ts
-var gu = (e) => qe.indexOf(e) < 6 ? 4e3 : 120;
-function _u(e) {
+var xu = (e) => Ze.indexOf(e) < 6 ? 4e3 : 120;
+function Su(e) {
 	let t = typeof e == "object" && e ? e : {};
-	return Object.fromEntries(qe.map((e) => [e, typeof t[e] == "string" ? t[e] : ""]));
+	return Object.fromEntries(Ze.map((e) => [e, typeof t[e] == "string" ? t[e] : ""]));
 }
-function vu(e, t) {
+function Cu(e, t) {
 	return e.filter(({ field: e, expected: n, value: r }) => (t[e] ?? "") !== n && (t[e] ?? "") !== r).map(({ field: e }) => e);
 }
-function yu(e) {
+function wu(e) {
 	try {
 		let t = JSON.parse(globalThis.localStorage?.getItem(e) ?? "[]");
 		if (!Array.isArray(t)) return [];
@@ -17036,7 +17214,7 @@ function yu(e) {
 		for (let e of t) {
 			if (typeof e != "object" || !e) continue;
 			let t = e;
-			t.field !== void 0 && qe.includes(t.field) && typeof t.expected == "string" && typeof t.value == "string" && (t.expected.length > gu(t.field) || t.value.length > gu(t.field) || n.set(t.field, {
+			t.field !== void 0 && Ze.includes(t.field) && typeof t.expected == "string" && typeof t.value == "string" && (t.expected.length > xu(t.field) || t.value.length > xu(t.field) || n.set(t.field, {
 				field: t.field,
 				expected: t.expected,
 				value: t.value
@@ -17047,10 +17225,10 @@ function yu(e) {
 		return [];
 	}
 }
-function bu(e, t, n, r, i, a, o = "character") {
-	let [c, l] = f(() => yu(e)), [u, p] = f(!1), m = d(!1), [h, g] = f(null), _ = _u(n), v = c.filter((e) => e.value !== (n?.[e.field] ?? ""));
+function Tu(e, t, n, r, i, a, o = "character") {
+	let [c, l] = f(() => wu(e)), [u, p] = f(!1), m = d(!1), [h, g] = f(null), _ = Su(n), v = c.filter((e) => e.value !== (n?.[e.field] ?? ""));
 	if (i && n !== void 0) for (let { field: e, value: t } of v) _[e] = t;
-	let y = n === void 0 ? [] : vu(v, n), b = i && n !== void 0, x = b && qe.some((e) => r[e].length > 0 && r[e].length <= gu(e) && !_[e]);
+	let y = n === void 0 ? [] : Cu(v, n), b = i && n !== void 0, x = b && Ze.some((e) => r[e].length > 0 && r[e].length <= xu(e) && !_[e]);
 	s(() => {
 		if (b) try {
 			c.length ? globalThis.localStorage?.setItem(e, JSON.stringify(c)) : globalThis.localStorage?.removeItem(e);
@@ -17061,7 +17239,7 @@ function bu(e, t, n, r, i, a, o = "character") {
 		b
 	]);
 	function S(e, t) {
-		!b || m.current || t.length > gu(e) || (g(null), l((r) => {
+		!b || m.current || t.length > xu(e) || (g(null), l((r) => {
 			let i = r.find((t) => t.field === e)?.expected ?? n[e] ?? "", a = r.filter((t) => t.field !== e);
 			return t === (n[e] ?? "") ? a : [...a, {
 				field: e,
@@ -17071,7 +17249,7 @@ function bu(e, t, n, r, i, a, o = "character") {
 		}));
 	}
 	function C() {
-		b && !m.current && l((e) => [...e, ...qe.flatMap((t) => !e.some((e) => e.field === t) && !n[t] && r[t] && r[t].length <= gu(t) ? [{
+		b && !m.current && l((e) => [...e, ...Ze.flatMap((t) => !e.some((e) => e.field === t) && !n[t] && r[t] && r[t].length <= xu(t) ? [{
 			field: t,
 			expected: "",
 			value: r[t]
@@ -17116,7 +17294,7 @@ function bu(e, t, n, r, i, a, o = "character") {
 }
 //#endregion
 //#region src/projeto-rpg/tabs/BiographyTab.tsx
-var xu = [
+var Eu = [
 	{
 		field: "alignment",
 		label: "Alinhamento"
@@ -17153,7 +17331,7 @@ var xu = [
 		field: "faith",
 		label: "Fé"
 	}
-], Su = [
+], Du = [
 	{
 		field: "trait",
 		icon: "fa-puzzle-piece",
@@ -17174,7 +17352,7 @@ var xu = [
 		icon: "fa-heart-crack",
 		label: "Defeitos"
 	}
-], Cu = [{
+], Ou = [{
 	field: "appearance",
 	icon: "fa-image-portrait",
 	label: "Aparência"
@@ -17183,8 +17361,8 @@ var xu = [
 	icon: "fa-book-user",
 	label: "Biografia"
 }];
-function wu({ ctx: e }) {
-	let t = Bo("biography"), { bioStub: n, setBioStubField: r, unlocked: i, setUnlocked: a, canEdit: o, biographyEditor: s } = e, l = c(), u = i && o && !s?.busy, [d, p] = f(/* @__PURE__ */ new Set()), m = Cu.some(({ field: e }) => n[e] !== ""), _ = Su.some(({ field: e }) => n[e] !== ""), v = xu.some(({ field: e }) => n[e] !== ""), y = !m && !_ && !v, b = (e) => {
+function ku({ ctx: e }) {
+	let t = Go("biography"), { bioStub: n, setBioStubField: r, unlocked: i, setUnlocked: a, canEdit: o, biographyEditor: s } = e, l = c(), u = i && o && !s?.busy, [d, p] = f(/* @__PURE__ */ new Set()), m = Ou.some(({ field: e }) => n[e] !== ""), _ = Du.some(({ field: e }) => n[e] !== ""), v = Eu.some(({ field: e }) => n[e] !== ""), y = !m && !_ && !v, b = (e) => {
 		p((t) => {
 			let n = new Set(t);
 			return n.has(e) ? n.delete(e) : n.add(e), n;
@@ -17220,7 +17398,7 @@ function wu({ ctx: e }) {
 				children: u ? /* @__PURE__ */ h("textarea", {
 					rows: 3,
 					"aria-label": e.label,
-					maxLength: gu(e.field),
+					maxLength: xu(e.field),
 					className: "flex1",
 					placeholder: `Escrever ${e.label.toLowerCase()}…`,
 					value: a,
@@ -17312,13 +17490,13 @@ function wu({ ctx: e }) {
 				}),
 				(m || i) && /* @__PURE__ */ h("div", {
 					className: "tidy-tab-column flexcol",
-					children: Cu.map(x)
+					children: Ou.map(x)
 				}),
 				/* @__PURE__ */ g("div", {
 					className: "tidy-tab-row flexrow",
 					children: [(_ || i) && /* @__PURE__ */ h("div", {
 						className: "tidy-tab-column flexcol",
-						children: Su.map(x)
+						children: Du.map(x)
 					}), (v || i) && /* @__PURE__ */ g("div", {
 						className: "tidy-tab-column flexcol",
 						children: [/* @__PURE__ */ g("div", {
@@ -17332,7 +17510,7 @@ function wu({ ctx: e }) {
 							}), /* @__PURE__ */ h(Ie, {})]
 						}), /* @__PURE__ */ h("ul", {
 							className: "biography-entries",
-							children: xu.filter(({ field: e }) => i || n[e] !== "").map(({ field: e, label: t }) => /* @__PURE__ */ g("li", {
+							children: Eu.filter(({ field: e }) => i || n[e] !== "").map(({ field: e, label: t }) => /* @__PURE__ */ g("li", {
 								className: "form-group",
 								children: [/* @__PURE__ */ h("label", {
 									className: "biography-entry-label",
@@ -17342,7 +17520,7 @@ function wu({ ctx: e }) {
 									className: "form-fields",
 									children: /* @__PURE__ */ h("input", {
 										id: `${l}-${e}`,
-										maxLength: gu(e),
+										maxLength: xu(e),
 										type: "text",
 										className: "biography-entry-value",
 										disabled: !u,
@@ -17378,7 +17556,7 @@ function wu({ ctx: e }) {
 }
 //#endregion
 //#region src/projeto-rpg/components/AdjustmentPanel.tsx
-var Tu = [
+var Au = [
 	["ac", "CA"],
 	["hp_max", "PV máximos"],
 	["initiative", "Iniciativa"],
@@ -17388,7 +17566,7 @@ var Tu = [
 	["damage.weapon", "Dano com arma"],
 	["spell_save_dc", "CD de magia"]
 ];
-function Eu({ ctx: e }) {
+function ju({ ctx: e }) {
 	let { adapter: t, character: n, isGm: r } = e, [i, a] = f(""), [o, s] = f("ac"), [c, l] = f("1"), [u, p] = f(null), [m, _] = f(!1), v = d(!1);
 	async function y(e, t) {
 		if (r && !v.current) {
@@ -17439,7 +17617,7 @@ function Eu({ ctx: e }) {
 				onSubmit: (e) => {
 					e.preventDefault();
 					let r = /^[+-]?\d+$/.test(c.trim()) ? Number(c) : NaN;
-					!Number.isSafeInteger(r) || r === 0 || Math.abs(r) > 1e5 || !Tu.some(([e]) => e === o) ? p("Informe um modificador inteiro diferente de zero.") : y(() => t.addAdjustment(n.id, i, [{
+					!Number.isSafeInteger(r) || r === 0 || Math.abs(r) > 1e5 || !Au.some(([e]) => e === o) ? p("Informe um modificador inteiro diferente de zero.") : y(() => t.addAdjustment(n.id, i, [{
 						type: "flat_bonus",
 						target: o,
 						value: r
@@ -17460,7 +17638,7 @@ function Eu({ ctx: e }) {
 						/* @__PURE__ */ g("label", { children: ["Modificar", /* @__PURE__ */ h("select", {
 							value: o,
 							onChange: (e) => s(e.target.value),
-							children: Tu.map(([e, t]) => /* @__PURE__ */ h("option", {
+							children: Au.map(([e, t]) => /* @__PURE__ */ h("option", {
 								value: e,
 								children: t
 							}, e))
@@ -17491,8 +17669,8 @@ function Eu({ ctx: e }) {
 }
 //#endregion
 //#region src/projeto-rpg/tabs/EffectsTab.tsx
-function Du({ ctx: e }) {
-	let t = Bo("effects"), { character: n, view: r, canEdit: i, actions: a, slots: o } = e, s = new Set(n.conditions.active.map((e) => e.condition)), c = B(r.state);
+function Mu({ ctx: e }) {
+	let t = Go("effects"), { character: n, view: r, canEdit: i, actions: a, slots: o } = e, s = new Set(n.conditions.active.map((e) => e.condition)), c = B(r.state);
 	return /* @__PURE__ */ h("div", {
 		...t,
 		children: /* @__PURE__ */ h("div", {
@@ -17502,7 +17680,7 @@ function Du({ ctx: e }) {
 				children: [
 					/* @__PURE__ */ h("div", {
 						className: "tidy5e-embedded-panel",
-						children: o.adjustments ? o.adjustments({ ctx: e }) : /* @__PURE__ */ h(Eu, { ctx: e })
+						children: o.adjustments ? o.adjustments({ ctx: e }) : /* @__PURE__ */ h(ju, { ctx: e })
 					}),
 					/* @__PURE__ */ g("section", {
 						className: "tidy-table",
@@ -17524,12 +17702,12 @@ function Du({ ctx: e }) {
 										className: "condition-toggle-label effect-toggle",
 										"data-tidy-sheet-part": "condition-toggle",
 										children: [
-											/* @__PURE__ */ h(Go, { name: t }),
+											/* @__PURE__ */ h(Xo, { name: t }),
 											/* @__PURE__ */ h("span", {
 												className: "flex1 truncate",
 												children: Te[t]
 											}),
-											/* @__PURE__ */ h(Os, {
+											/* @__PURE__ */ h(Ns, {
 												checked: n,
 												disabled: !i,
 												label: Te[t],
@@ -17537,7 +17715,7 @@ function Du({ ctx: e }) {
 													a.toggleCondition(t, n);
 												}
 											}),
-											/* @__PURE__ */ h(Js, {
+											/* @__PURE__ */ h($s, {
 												active: e.favorites.has("condition:" + t),
 												toggle: () => e.toggleFavorite("condition:" + t)
 											})
@@ -17551,7 +17729,7 @@ function Du({ ctx: e }) {
 									className: "condition-toggle-label effect-toggle",
 									"data-tidy-sheet-part": "condition-toggle",
 									children: [
-										/* @__PURE__ */ h(Go, { name: "exhaustion" }),
+										/* @__PURE__ */ h(Xo, { name: "exhaustion" }),
 										/* @__PURE__ */ h("span", {
 											className: "flex1 truncate",
 											children: Te.exhaustion
@@ -17615,18 +17793,18 @@ function Du({ ctx: e }) {
 }
 //#endregion
 //#region src/projeto-rpg/tabs/SyncedJournalTab.tsx
-var Ou = 20, ku = 120, Au = 4e3;
-function ju(e) {
+var Nu = 20, Pu = 120, Fu = 4e3;
+function Iu(e) {
 	if (typeof e != "object" || !e) return !1;
 	let t = e;
-	return typeof t.title == "string" && typeof t.content == "string" && (t.visibility === "private" || t.visibility === "shared") && t.title.length <= ku && t.content.length <= Au;
+	return typeof t.title == "string" && typeof t.content == "string" && (t.visibility === "private" || t.visibility === "shared") && t.title.length <= Pu && t.content.length <= Fu;
 }
-function Mu(e) {
+function Lu(e) {
 	try {
 		let t = JSON.parse(globalThis.localStorage?.getItem(e) ?? "null");
 		if (typeof t != "object" || !t) return null;
 		let n = t;
-		return ju(n.entry) ? n.id === null && n.revision === null ? {
+		return Iu(n.entry) ? n.id === null && n.revision === null ? {
 			id: null,
 			revision: null,
 			entry: n.entry
@@ -17639,7 +17817,7 @@ function Mu(e) {
 		return null;
 	}
 }
-function Nu(e) {
+function Ru(e) {
 	try {
 		let t = JSON.parse(globalThis.localStorage?.getItem(e) ?? "[]");
 		return Array.isArray(t) ? t.flatMap((e) => {
@@ -17655,14 +17833,14 @@ function Nu(e) {
 		return [];
 	}
 }
-function Pu(e) {
+function zu(e) {
 	return {
 		title: e.title,
 		content: e.content,
 		visibility: e.visibility
 	};
 }
-function Fu() {
+function Bu() {
 	return {
 		id: null,
 		revision: null,
@@ -17673,11 +17851,11 @@ function Fu() {
 		}
 	};
 }
-function Iu({ ctx: e }) {
-	let t = Bo("journal"), { character: n, adapter: r, canEdit: i } = e, a = {
+function Vu({ ctx: e }) {
+	let t = Go("journal"), { character: n, adapter: r, canEdit: i } = e, a = {
 		campaignId: e.view.state.campaign.id,
 		playerId: e.view.info.playerId
-	}, o = v("vtt:tidy5e:journal-draft", a, n.id), c = v("vtt:tidy5e:journal", a, n.id), l = n.journal ?? [], [u, p] = f(null), [_, y] = f(""), [b, x] = f(() => i ? Mu(o) : null), [S, C] = f(() => i ? Nu(c) : []), [w, T] = f(""), [E, D] = f(null), [O, k] = f(!1), A = d(!1), j = l.filter((e) => (e.title + "\n" + e.content).toLocaleLowerCase().includes(_.trim().toLocaleLowerCase())), M = l.find((e) => e.id === u) ?? j[0], N = b?.id ? l.find((e) => e.id === b.id) : void 0, P = b !== null && b.id !== null && N?.revision !== b.revision;
+	}, o = v("vtt:tidy5e:journal-draft", a, n.id), c = v("vtt:tidy5e:journal", a, n.id), l = n.journal ?? [], [u, p] = f(null), [_, y] = f(""), [b, x] = f(() => i ? Lu(o) : null), [S, C] = f(() => i ? Ru(c) : []), [w, T] = f(""), [E, D] = f(null), [O, k] = f(!1), A = d(!1), j = l.filter((e) => (e.title + "\n" + e.content).toLocaleLowerCase().includes(_.trim().toLocaleLowerCase())), M = l.find((e) => e.id === u) ?? j[0], N = b?.id ? l.find((e) => e.id === b.id) : void 0, P = b !== null && b.id !== null && N?.revision !== b.revision;
 	s(() => {
 		if (i) try {
 			b ? globalThis.localStorage?.setItem(o, JSON.stringify(b)) : globalThis.localStorage?.removeItem(o);
@@ -17715,11 +17893,11 @@ function Iu({ ctx: e }) {
 			...b.entry,
 			title: b.entry.title.trim()
 		};
-		if (!e.title || !ju(e)) {
+		if (!e.title || !Iu(e)) {
 			D("Informe um título válido e respeite os limites de texto.");
 			return;
 		}
-		if (b.id === null && l.length >= Ou) {
+		if (b.id === null && l.length >= Nu) {
 			D("Limite de anotações atingido.");
 			return;
 		}
@@ -17730,10 +17908,10 @@ function Iu({ ctx: e }) {
 		});
 	}
 	function re() {
-		if (!i || b || A.current || l.length >= Ou) return;
+		if (!i || b || A.current || l.length >= Nu) return;
 		let e = S.find((e) => e.id === w);
-		e && (e.title.length > ku || e.content.length > Au ? D("Anotação local excede os limites. O original permanece intacto; reduza o texto antes de importar.") : (x({
-			...Fu(),
+		e && (e.title.length > Pu || e.content.length > Fu ? D("Anotação local excede os limites. O original permanece intacto; reduza o texto antes de importar.") : (x({
+			...Bu(),
 			entry: {
 				title: e.title,
 				content: e.content,
@@ -17743,16 +17921,16 @@ function Iu({ ctx: e }) {
 	}
 	return /* @__PURE__ */ g("div", {
 		...t,
-		children: [/* @__PURE__ */ h(za, {
+		children: [/* @__PURE__ */ h(Wa, {
 			value: _,
 			placeholder: "Buscar no diário…",
 			onChange: y,
 			trailing: i ? /* @__PURE__ */ h("button", {
 				type: "button",
 				className: "button button-primary button-small",
-				disabled: O || b !== null || l.length >= Ou,
+				disabled: O || b !== null || l.length >= Nu,
 				onClick: () => {
-					x(Fu()), D(null);
+					x(Bu()), D(null);
 				},
 				children: "Nova anotação"
 			}) : null
@@ -17765,7 +17943,7 @@ function Iu({ ctx: e }) {
 			children: [
 				/* @__PURE__ */ g("p", {
 					className: "color-text-lighter",
-					children: ["Privada: dono e mestre. Compartilhada: leitura por todos na mesa. ", i && `${l.length}/${Ou} entradas.`]
+					children: ["Privada: dono e mestre. Compartilhada: leitura por todos na mesa. ", i && `${l.length}/${Nu} entradas.`]
 				}),
 				i && S.length > 0 && /* @__PURE__ */ g("div", {
 					className: "flexrow",
@@ -17786,14 +17964,14 @@ function Iu({ ctx: e }) {
 						}),
 						/* @__PURE__ */ h("button", {
 							type: "button",
-							disabled: !w || O || b !== null || l.length >= Ou,
+							disabled: !w || O || b !== null || l.length >= Nu,
 							onClick: re,
 							children: "Importar como rascunho"
 						}),
 						/* @__PURE__ */ h("button", {
 							type: "button",
 							disabled: O || b !== null,
-							onClick: () => C(Nu(c)),
+							onClick: () => C(Ru(c)),
 							children: "Atualizar lista local"
 						})
 					]
@@ -17870,14 +18048,14 @@ function Iu({ ctx: e }) {
 										x({
 											id: N.id,
 											revision: N.revision,
-											entry: Pu(N)
+											entry: zu(N)
 										}), D(null);
 									},
 									children: "Carregar versão atual"
 								}),
 								/* @__PURE__ */ h("button", {
 									type: "button",
-									disabled: O || l.length >= Ou,
+									disabled: O || l.length >= Nu,
 									onClick: () => {
 										x({
 											id: null,
@@ -17900,7 +18078,7 @@ function Iu({ ctx: e }) {
 							children: [
 								/* @__PURE__ */ g("label", { children: ["Título", /* @__PURE__ */ h("input", {
 									required: !0,
-									maxLength: ku,
+									maxLength: Pu,
 									disabled: O,
 									value: b.entry.title,
 									onChange: (e) => te({ title: e.target.value })
@@ -17919,7 +18097,7 @@ function Iu({ ctx: e }) {
 								})] }),
 								/* @__PURE__ */ g("label", { children: ["Texto", /* @__PURE__ */ h("textarea", {
 									rows: 14,
-									maxLength: Au,
+									maxLength: Fu,
 									disabled: O,
 									value: b.entry.content,
 									onChange: (e) => te({ content: e.target.value }),
@@ -17933,7 +18111,7 @@ function Iu({ ctx: e }) {
 									children: [
 										b.entry.content.length,
 										"/",
-										Au
+										Fu
 									]
 								}),
 								/* @__PURE__ */ g("div", {
@@ -17979,7 +18157,7 @@ function Iu({ ctx: e }) {
 										x({
 											id: M.id,
 											revision: M.revision,
-											entry: Pu(M)
+											entry: zu(M)
 										}), D(null);
 									},
 									children: "Editar"
@@ -18001,7 +18179,7 @@ function Iu({ ctx: e }) {
 }
 //#endregion
 //#region src/projeto-rpg/tabs/JournalTab.tsx
-function Lu(e) {
+function Hu(e) {
 	try {
 		let t = globalThis.localStorage?.getItem(e);
 		if (!t) return [];
@@ -18015,11 +18193,11 @@ function Lu(e) {
 		return [];
 	}
 }
-function Ru({ ctx: e }) {
-	return e.character.journal === void 0 ? e.canEdit ? /* @__PURE__ */ h(Bu, { ctx: e }) : /* @__PURE__ */ h(zu, {}) : /* @__PURE__ */ h(Iu, { ctx: e });
+function Uu({ ctx: e }) {
+	return e.character.journal === void 0 ? e.canEdit ? /* @__PURE__ */ h(Gu, { ctx: e }) : /* @__PURE__ */ h(Wu, {}) : /* @__PURE__ */ h(Vu, { ctx: e });
 }
-function zu() {
-	let e = Bo("journal");
+function Wu() {
+	let e = Go("journal");
 	return /* @__PURE__ */ h("div", {
 		...e,
 		children: /* @__PURE__ */ h("p", {
@@ -18028,11 +18206,11 @@ function zu() {
 		})
 	});
 }
-function Bu({ ctx: e }) {
-	let t = Bo("journal"), { character: n, canEdit: r, theme: i } = e, o = v("vtt:tidy5e:journal", {
+function Gu({ ctx: e }) {
+	let t = Go("journal"), { character: n, canEdit: r, theme: i } = e, o = v("vtt:tidy5e:journal", {
 		campaignId: e.view.state.campaign.id,
 		playerId: e.view.info.playerId
-	}, n.id), [s, c] = f(() => Lu(o)), [l, u] = f(() => s[0]?.id ?? null), [d, p] = f(""), { openMenu: _ } = Ga(), y = a((e) => {
+	}, n.id), [s, c] = f(() => Hu(o)), [l, u] = f(() => s[0]?.id ?? null), [d, p] = f(""), { openMenu: _ } = Xa(), y = a((e) => {
 		c((t) => {
 			let n = e(t);
 			try {
@@ -18058,7 +18236,7 @@ function Bu({ ctx: e }) {
 				className: "tidy5e-stub-banner",
 				children: "Host anterior: as anotações ficam apenas neste navegador."
 			}),
-			/* @__PURE__ */ h(za, {
+			/* @__PURE__ */ h(Wa, {
 				value: d,
 				placeholder: "Buscar no diário…",
 				onChange: p,
@@ -18111,7 +18289,7 @@ function Bu({ ctx: e }) {
 										background: t ? "rgba(159, 146, 117, 0.2)" : void 0
 									},
 									onContextMenu: (t) => {
-										_(t, $a({
+										_(t, io({
 											canEdit: r,
 											onOpen: () => {
 												u(e.id);
@@ -18213,8 +18391,8 @@ function Bu({ ctx: e }) {
 }
 //#endregion
 //#region src/projeto-rpg/TidyCharacterSheet.tsx
-var Vu = {};
-function Hu(e, t, n) {
+var Ku = {};
+function qu(e, t, n) {
 	let [r, i] = f(null);
 	return s(() => {
 		let r = !0, a = (a) => {
@@ -18251,7 +18429,7 @@ function Hu(e, t, n) {
 		refreshing: !0
 	} : { status: "loading" };
 }
-function Uu(e) {
+function Ju(e) {
 	try {
 		let t = window.localStorage.getItem(e);
 		if (!t) return /* @__PURE__ */ new Set();
@@ -18261,28 +18439,28 @@ function Uu(e) {
 		return /* @__PURE__ */ new Set();
 	}
 }
-function Wu(e) {
+function Yu(e) {
 	try {
 		let t = window.localStorage.getItem(e);
-		if (!t) return bc;
+		if (!t) return Tc;
 		let n = JSON.parse(t);
-		return typeof n != "object" || !n ? bc : _u(n);
+		return typeof n != "object" || !n ? Tc : Su(n);
 	} catch {
-		return bc;
+		return Tc;
 	}
 }
-function Gu(e) {
+function Xu(e) {
 	let t = {
 		campaignId: e.view.state.campaign.id,
 		playerId: e.view.info.playerId
 	};
 	return /* @__PURE__ */ h(j, {
 		scope: t,
-		children: /* @__PURE__ */ h(Ku, { ...e }, v("character-sheet", t, e.characterId, e.view.info.role, e.view.state.characters[e.characterId]?.ownerId ?? ""))
+		children: /* @__PURE__ */ h(Zu, { ...e }, v("character-sheet", t, e.characterId, e.view.info.role, e.view.state.characters[e.characterId]?.ownerId ?? ""))
 	});
 }
-function Ku({ view: e, characterId: t, onClose: n, floating: r = !1, api: i = aa, slots: o = Vu, rollState: l }) {
-	let p = e.state.characters[t], _ = e.info.role === "gm", b = p !== void 0 && (_ || p.ownerId === e.info.playerId), x = Hu(i, t, u(() => JSON.stringify(p ?? null), [p])), [S, C] = f("actions"), [w] = P("truesight"), [T, E] = f(() => /* @__PURE__ */ new Set()), [D, O] = f(), k = a((e) => {
+function Zu({ view: e, characterId: t, onClose: n, floating: r = !1, api: i = ua, slots: o = Ku, rollState: l }) {
+	let p = e.state.characters[t], _ = e.info.role === "gm", b = p !== void 0 && (_ || p.ownerId === e.info.playerId), x = qu(i, t, u(() => JSON.stringify(p ?? null), [p])), [S, C] = f("actions"), [w] = P("truesight"), [T, E] = f(() => /* @__PURE__ */ new Set()), [D, O] = f(), k = a((e) => {
 		O(void 0), C(e), E(/* @__PURE__ */ new Set());
 	}, []), A = a((e) => {
 		b && o.buildPanel && (k("features"), O({ ...e }));
@@ -18298,7 +18476,7 @@ function Ku({ view: e, characterId: t, onClose: n, floating: r = !1, api: i = aa
 	s(() => {
 		w || E((e) => e.size === 0 ? e : /* @__PURE__ */ new Set());
 	}, [w]);
-	let [N, ee] = f(!1), [te, ne] = f(!1), [re, ie] = f(i.config.defaultTheme), oe = ra({
+	let [N, ee] = f(!1), [te, ne] = f(!1), [re, ie] = f(i.config.defaultTheme), oe = ca({
 		id: t,
 		documentName: "Actor",
 		type: "character"
@@ -18326,12 +18504,12 @@ function Ku({ view: e, characterId: t, onClose: n, floating: r = !1, api: i = aa
 	]), [ue, de] = f(!1), [me, he] = f(!1), [ge, ye] = f(null), [be, xe] = f(null), Se = {
 		campaignId: e.state.campaign.id,
 		playerId: e.info.playerId
-	}, F = v("vtt:tidy5e:favorites", Se, t), Ce = v("vtt:tidy5e:bio", Se, t), [we, Te] = f(() => Uu(F)), [Ee, De] = f(() => Wu(Ce)), Oe = bu(v("vtt:tidy5e:biography-draft", Se, t), t, p?.biography, Ee, b, i.adapter);
+	}, F = v("vtt:tidy5e:favorites", Se, t), Ce = v("vtt:tidy5e:bio", Se, t), [we, Te] = f(() => Ju(F)), [Ee, De] = f(() => Yu(Ce)), Oe = Tu(v("vtt:tidy5e:biography-draft", Se, t), t, p?.biography, Ee, b, i.adapter);
 	s(() => {
 		i.adapter.setUserIsGm(_);
 	}, [i, _]);
 	let ke = u(() => ({
-		roller: Ac(t, i.adapter, xe),
+		roller: Fc(t, i.adapter, xe),
 		error: be
 	}), [
 		t,
@@ -18367,7 +18545,7 @@ function Ku({ view: e, characterId: t, onClose: n, floating: r = !1, api: i = aa
 		});
 	}, [Ce]), Pe = x.status === "ready" ? x.view : null, Fe = Pe?.sheet ?? null, z = u(() => {
 		if (!p || !Pe || !Fe) return null;
-		let n = Oc(Fe, p), r = Dc(Fe, p), a = kc(Pe, Fe), s = Mc({
+		let n = Nc(Fe, p), r = Mc(Fe, p), a = Pc(Pe, Fe), s = Lc({
 			character: p,
 			sheet: Fe,
 			adapter: i.adapter,
@@ -18393,7 +18571,7 @@ function Ku({ view: e, characterId: t, onClose: n, floating: r = !1, api: i = aa
 			onProgressionRequestHandled: j,
 			theme: re,
 			setTheme: ie,
-			portraitSrc: xc(e, t),
+			portraitSrc: Ec(e, t),
 			portraitShape: oe,
 			setPortraitShape: le,
 			showDeathSaves: ue || n.value === 0 && n.max > 0,
@@ -18402,14 +18580,14 @@ function Ku({ view: e, characterId: t, onClose: n, floating: r = !1, api: i = aa
 			hd: r,
 			exhaustion: p.conditions.exhaustion,
 			isConcentrating: p.concentration !== null,
-			concentrationSave: yc(Fe.saves.con.total),
-			initiative: yc(Fe.initiative.total),
-			proficiencyBonus: yc(Fe.proficiencyBonus),
-			abilities: Sc(Fe),
-			skills: Cc(Fe),
-			speeds: wc(Fe),
-			senses: Tc(Fe),
-			classes: Ec(Fe, Pe.names),
+			concentrationSave: wc(Fe.saves.con.total),
+			initiative: wc(Fe.initiative.total),
+			proficiencyBonus: wc(Fe.proficiencyBonus),
+			abilities: Dc(Fe),
+			skills: Oc(Fe),
+			speeds: kc(Fe),
+			senses: Ac(Fe),
+			classes: jc(Fe, Pe.names),
 			speciesName: a.speciesName,
 			backgroundName: a.backgroundName,
 			sizeLabel: a.sizeLabel,
@@ -18423,7 +18601,7 @@ function Ku({ view: e, characterId: t, onClose: n, floating: r = !1, api: i = aa
 			favorites: we,
 			toggleFavorite: Me,
 			biographyEditor: Oe,
-			bioStub: Oe.supported ? Oe.values : b ? Ee : bc,
+			bioStub: Oe.supported ? Oe.values : b ? Ee : Tc,
 			setBioStubField: Oe.supported ? Oe.change : Ne
 		};
 	}, [
@@ -18454,7 +18632,7 @@ function Ku({ view: e, characterId: t, onClose: n, floating: r = !1, api: i = aa
 		Ee,
 		Ne,
 		Oe
-	]), B = z ? i.getRegisteredHeaderControls().filter((e) => pe(e.id, e.visible, z)) : [], Ie = z ? i.getRegisteredCharacterTabs().filter((e) => pe(e.id, e.enabled, z)) : [], Le = z ? i.getRegisteredCharacterContent().filter((e) => pe(e.id, e.enabled, z)) : [], Re = new Set(Io.map((e) => e.id)), ze = Ie.filter((e) => !Re.has(e.id)), Be = ae([...Io.map((e) => ({
+	]), B = z ? i.getRegisteredHeaderControls().filter((e) => pe(e.id, e.visible, z)) : [], Ie = z ? i.getRegisteredCharacterTabs().filter((e) => pe(e.id, e.enabled, z)) : [], Le = z ? i.getRegisteredCharacterContent().filter((e) => pe(e.id, e.enabled, z)) : [], Re = new Set(Vo.map((e) => e.id)), ze = Ie.filter((e) => !Re.has(e.id)), Be = ae([...Vo.map((e) => ({
 		id: e.id,
 		title: e.label,
 		iconClass: e.icon
@@ -18462,11 +18640,11 @@ function Ku({ view: e, characterId: t, onClose: n, floating: r = !1, api: i = aa
 		documentName: "Actor",
 		type: "character",
 		id: t
-	}), Ve = Be.map((e) => e.id), He = Ve.includes(S) ? S : Ve[0] ?? "actions", { expanded: Ue, toggle: We } = So("character", He), V = new Set(w && He === S ? Ve.filter((e) => e !== He && T.has(e)) : []), Ge = (e) => e === He || V.has(e);
+	}), Ve = Be.map((e) => e.id), He = Ve.includes(S) ? S : Ve[0] ?? "actions", { expanded: Ue, toggle: We } = Do("character", He), Ge = new Set(w && He === S ? Ve.filter((e) => e !== He && T.has(e)) : []), Ke = (e) => e === He || Ge.has(e);
 	if (!p) return null;
-	let Ke = e.state.players[p.ownerId]?.displayName ?? "Desconhecido", qe = b && o.abilityScoresEditor !== void 0 && (p.baseScores === null || me), Je = () => {
+	let qe = e.state.players[p.ownerId]?.displayName ?? "Desconhecido", Je = b && o.abilityScoresEditor !== void 0 && (p.baseScores === null || me), Ye = () => {
 		window.confirm(`Excluir ${p.name}? Isso não pode ser desfeito.`) && z && z.actions.remove();
-	}, Ye = /* @__PURE__ */ g("div", {
+	}, V = /* @__PURE__ */ g("div", {
 		className: `tidy5e-sheet application quadrone actor character themed ${re}${r ? " floating" : ""}`,
 		"data-tidy-sheet-id": t,
 		"data-tidy-theme-scope": y(Se),
@@ -18480,7 +18658,7 @@ function Ku({ view: e, characterId: t, onClose: n, floating: r = !1, api: i = aa
 				className: "window-header",
 				children: [/* @__PURE__ */ g("div", {
 					className: "window-header-left",
-					title: `${p.name} (${Ke})`,
+					title: `${p.name} (${qe})`,
 					children: [/* @__PURE__ */ h("h2", {
 						id: je,
 						className: "window-title character-window-title",
@@ -18507,7 +18685,7 @@ function Ku({ view: e, characterId: t, onClose: n, floating: r = !1, api: i = aa
 							context: z,
 							onError: xe
 						}),
-						/* @__PURE__ */ h(xo, {
+						/* @__PURE__ */ h(Eo, {
 							doc: {
 								documentName: "Actor",
 								type: "character",
@@ -18519,7 +18697,7 @@ function Ku({ view: e, characterId: t, onClose: n, floating: r = !1, api: i = aa
 							characterContext: z ?? void 0,
 							onOpenChange: ne,
 							controls: B,
-							tabs: [...Io.map((e) => ({
+							tabs: [...Vo.map((e) => ({
 								id: e.id,
 								title: e.label,
 								iconClass: e.icon
@@ -18539,7 +18717,7 @@ function Ku({ view: e, characterId: t, onClose: n, floating: r = !1, api: i = aa
 							className: "header-control danger",
 							title: "Excluir personagem",
 							"aria-label": "Excluir personagem",
-							onClick: Je,
+							onClick: Ye,
 							children: /* @__PURE__ */ h("i", { className: "fas fa-trash" })
 						}),
 						/* @__PURE__ */ h("button", {
@@ -18583,7 +18761,7 @@ function Ku({ view: e, characterId: t, onClose: n, floating: r = !1, api: i = aa
 							})
 						]
 					}),
-					qe && o.abilityScoresEditor && /* @__PURE__ */ h("div", {
+					Je && o.abilityScoresEditor && /* @__PURE__ */ h("div", {
 						style: {
 							padding: "0.75rem 1rem",
 							overflowY: "auto"
@@ -18625,12 +18803,12 @@ function Ku({ view: e, characterId: t, onClose: n, floating: r = !1, api: i = aa
 							children: "Os atributos ainda não foram definidos."
 						})
 					}),
-					z && /* @__PURE__ */ g(m, { children: [/* @__PURE__ */ h(Lo, {
+					z && /* @__PURE__ */ g(m, { children: [/* @__PURE__ */ h(Ho, {
 						ctx: z,
 						activeTab: He,
 						configuredTabs: Be,
 						onSelectTab: k,
-						extraTabs: V,
+						extraTabs: Ge,
 						onExtraTab: w ? M : void 0,
 						customTabs: ze,
 						sidebarExpanded: Ue,
@@ -18642,62 +18820,62 @@ function Ku({ view: e, characterId: t, onClose: n, floating: r = !1, api: i = aa
 						className: "sheet-body",
 						children: /* @__PURE__ */ g("div", {
 							className: "main-content",
-							children: [/* @__PURE__ */ h(vc, {
+							children: [/* @__PURE__ */ h(Cc, {
 								ctx: z,
 								expanded: Ue
 							}), /* @__PURE__ */ g("div", {
-								className: `tidy-tab-contents${Ge("attributes") ? " attributes" : ""}${V.size > 0 ? " tidy-multi-tab-contents" : ""}`,
-								style: V.size > 0 ? { gridTemplateColumns: `repeat(${V.size + 1}, minmax(0, 1fr))` } : void 0,
+								className: `tidy-tab-contents${Ke("attributes") ? " attributes" : ""}${Ge.size > 0 ? " tidy-multi-tab-contents" : ""}`,
+								style: Ge.size > 0 ? { gridTemplateColumns: `repeat(${Ge.size + 1}, minmax(0, 1fr))` } : void 0,
 								children: [
 									/* @__PURE__ */ h(Z, {
-										active: Ge("actions"),
+										active: Ke("actions"),
 										available: Ve.includes("actions"),
-										children: /* @__PURE__ */ h(ql, { ctx: z })
-									}),
-									/* @__PURE__ */ h(Z, {
-										active: Ge("attributes"),
-										available: Ve.includes("attributes"),
 										children: /* @__PURE__ */ h(Ql, { ctx: z })
 									}),
 									/* @__PURE__ */ h(Z, {
-										active: Ge("inventory"),
+										active: Ke("attributes"),
+										available: Ve.includes("attributes"),
+										children: /* @__PURE__ */ h(ru, { ctx: z })
+									}),
+									/* @__PURE__ */ h(Z, {
+										active: Ke("inventory"),
 										available: Ve.includes("inventory"),
-										children: /* @__PURE__ */ h(jl, { ctx: z })
+										children: /* @__PURE__ */ h(Il, { ctx: z })
 									}),
 									/* @__PURE__ */ h(Z, {
-										active: Ge("spellbook"),
+										active: Ke("spellbook"),
 										available: Ve.includes("spellbook"),
-										children: /* @__PURE__ */ h(zl, { ctx: z })
+										children: /* @__PURE__ */ h(Wl, { ctx: z })
 									}),
 									/* @__PURE__ */ h(Z, {
-										active: Ge("features") && !te,
+										active: Ke("features") && !te,
 										available: Ve.includes("features"),
-										children: /* @__PURE__ */ h(Uc, { ctx: z })
+										children: /* @__PURE__ */ h(Jc, { ctx: z })
 									}),
 									/* @__PURE__ */ h(Z, {
-										active: Ge("effects"),
+										active: Ke("effects"),
 										available: Ve.includes("effects"),
-										children: /* @__PURE__ */ h(Du, { ctx: z })
+										children: /* @__PURE__ */ h(Mu, { ctx: z })
 									}),
 									/* @__PURE__ */ h(Z, {
-										active: Ge("biography"),
+										active: Ke("biography"),
 										available: Ve.includes("biography"),
-										children: /* @__PURE__ */ h(wu, { ctx: z })
+										children: /* @__PURE__ */ h(ku, { ctx: z })
 									}),
 									/* @__PURE__ */ h(Z, {
-										active: Ge("journal"),
+										active: Ke("journal"),
 										available: Ve.includes("journal"),
-										children: /* @__PURE__ */ h(Ru, { ctx: z })
+										children: /* @__PURE__ */ h(Uu, { ctx: z })
 									}),
 									/* @__PURE__ */ h(Z, {
-										active: Ge("bastion"),
+										active: Ke("bastion"),
 										available: Ve.includes("bastion"),
-										children: /* @__PURE__ */ h(hu, { ctx: z })
+										children: /* @__PURE__ */ h(bu, { ctx: z })
 									}),
 									ze.filter((e) => Ve.includes(e.id)).map((e) => /* @__PURE__ */ h(Z, {
-										active: Ge(e.id),
+										active: Ke(e.id),
 										children: /* @__PURE__ */ h("div", {
-											...X(e.id, Ge(e.id)),
+											...X(e.id, Ke(e.id)),
 											"aria-label": e.title,
 											children: /* @__PURE__ */ h("div", {
 												className: "tab-content",
@@ -18754,18 +18932,18 @@ function Ku({ view: e, characterId: t, onClose: n, floating: r = !1, api: i = aa
 			})
 		]
 	});
-	return /* @__PURE__ */ h(Wa, { children: r ? Ye : /* @__PURE__ */ h("div", {
+	return /* @__PURE__ */ h(Ya, { children: r ? V : /* @__PURE__ */ h("div", {
 		className: "tidy5e-modal-backdrop",
 		role: "presentation",
 		onClick: (e) => {
 			e.target === e.currentTarget && n();
 		},
-		children: Ye
+		children: V
 	}) });
 }
 //#endregion
 //#region src/projeto-rpg/sheets/npc-gear.ts
-function qu(e, t, n) {
+function Qu(e, t, n) {
 	let r = t.trim().toLocaleLowerCase("pt-BR"), i = (e, t) => e.name.localeCompare(t.name, "pt-BR");
 	return e.map((e, t) => ({
 		item: e,
@@ -18774,7 +18952,7 @@ function qu(e, t, n) {
 }
 //#endregion
 //#region src/projeto-rpg/components/NpcTraits.tsx
-var Ju = {
+var $u = {
 	aberration: "Aberração",
 	beast: "Besta",
 	celestial: "Celestial",
@@ -18790,11 +18968,11 @@ var Ju = {
 	plant: "Planta",
 	undead: "Morto-vivo"
 };
-function Yu(e) {
-	let t = Ju[e.type] ?? Ae(e.type);
+function ed(e) {
+	let t = $u[e.type] ?? Ae(e.type);
 	return (e.swarmOf ? `Enxame de criaturas (${Ne(e.swarmOf)}) · ` : "") + t + (e.tags?.length ? ` (${e.tags.join(", ")})` : "");
 }
-function Xu(e) {
+function td(e) {
 	let t = [
 		["walk", "Caminhada"],
 		["fly", "Voo"],
@@ -18815,8 +18993,8 @@ function Xu(e) {
 		label: e.note
 	}), t;
 }
-var Zu = (e) => e?.map((e) => ({ label: e })) ?? [];
-function Qu({ creature: e }) {
+var nd = (e) => e?.map((e) => ({ label: e })) ?? [];
+function rd({ creature: e }) {
 	return /* @__PURE__ */ g("div", {
 		className: "list-entry traits-creature-type",
 		children: [/* @__PURE__ */ h("div", {
@@ -18832,18 +19010,18 @@ function Qu({ creature: e }) {
 			className: "list-content",
 			children: /* @__PURE__ */ h("div", {
 				className: "list-values trait-item",
-				children: /* @__PURE__ */ h(hc, { entries: [{ label: Yu(e) }] })
+				children: /* @__PURE__ */ h(bc, { entries: [{ label: ed(e) }] })
 			})
 		})]
 	});
 }
-function $u({ creature: e, base: t, effective: n, status: r }) {
-	let i = n ?? t, a = t?.senseEntries === void 0 ? Zu(t?.senses) : t.senseEntries.map((e) => ({
+function id({ creature: e, base: t, effective: n, status: r }) {
+	let i = n ?? t, a = t?.senseEntries === void 0 ? nd(t?.senses) : t.senseEntries.map((e) => ({
 		label: Me(e.sense),
 		value: e.feet,
 		units: "ft",
 		title: "Sentido do bloco"
-	})), o = Zu(e.languages ? [e.languages] : []);
+	})), o = nd(e.languages ? [e.languages] : []);
 	e.telepathy !== void 0 && o.push({
 		label: "Telepatia",
 		value: e.telepathy,
@@ -18859,7 +19037,7 @@ function $u({ creature: e, base: t, effective: n, status: r }) {
 				icon: "fa-solid fa-rabbit-running",
 				traitClass: "traits-speeds",
 				pillClass: "trait-speed",
-				entries: Xu(e.speed)
+				entries: td(e.speed)
 			}),
 			/* @__PURE__ */ h(Q, {
 				...s,
@@ -18874,9 +19052,9 @@ function $u({ creature: e, base: t, effective: n, status: r }) {
 				label: "Tamanho",
 				icon: "fa-solid fa-ruler-combined",
 				traitClass: "traits-size",
-				entries: Zu(e.size.map(Ne))
+				entries: nd(e.size.map(Ne))
 			}),
-			/* @__PURE__ */ h(Qu, { creature: e }),
+			/* @__PURE__ */ h(rd, { creature: e }),
 			r && /* @__PURE__ */ h("p", {
 				className: "font-default-small color-text-lighter",
 				role: "status",
@@ -18913,7 +19091,7 @@ function $u({ creature: e, base: t, effective: n, status: r }) {
 				icon: "fa-solid fa-shield-halved",
 				traitClass: "traits-resistances",
 				pillClass: "positive trait-resistance",
-				entries: Zu(i?.resistances)
+				entries: nd(i?.resistances)
 			}),
 			/* @__PURE__ */ h(Q, {
 				...s,
@@ -18921,7 +19099,7 @@ function $u({ creature: e, base: t, effective: n, status: r }) {
 				icon: "fa-solid fa-shield",
 				traitClass: "traits-damage-immunities",
 				pillClass: "positive trait-damage-immunity",
-				entries: Zu(i?.immunities)
+				entries: nd(i?.immunities)
 			}),
 			/* @__PURE__ */ h(Q, {
 				...s,
@@ -18929,7 +19107,7 @@ function $u({ creature: e, base: t, effective: n, status: r }) {
 				icon: "fa-solid fa-shield-virus",
 				traitClass: "traits-condition-immunities",
 				pillClass: "positive trait-condition-immunity",
-				entries: Zu(i?.conditionImmunities)
+				entries: nd(i?.conditionImmunities)
 			}),
 			/* @__PURE__ */ h(Q, {
 				...s,
@@ -18937,7 +19115,7 @@ function $u({ creature: e, base: t, effective: n, status: r }) {
 				icon: "fa-solid fa-heart-crack",
 				traitClass: "traits-vulnerabilities",
 				pillClass: "negative trait-vulnerability",
-				entries: Zu(i?.vulnerabilities)
+				entries: nd(i?.vulnerabilities)
 			}),
 			/* @__PURE__ */ h(Q, {
 				...s,
@@ -18998,10 +19176,10 @@ function $u({ creature: e, base: t, effective: n, status: r }) {
 }
 //#endregion
 //#region src/projeto-rpg/components/NpcRollDetails.tsx
-function ed(e) {
+function ad(e) {
 	return e.kind === "skill" ? "skill:" + e.skill : e.kind === "initiative" ? "initiative" : e.kind + ":" + e.ability;
 }
-function td(e) {
+function od(e) {
 	switch (e.kind) {
 		case "ability": return "Teste de " + F[e.ability].long;
 		case "save": return "Salvaguarda de " + F[e.ability].long;
@@ -19009,23 +19187,23 @@ function td(e) {
 		case "initiative": return "Iniciativa";
 	}
 }
-function nd(e, t) {
-	let n = ed(t);
-	return e?.find((e) => ed(e.target) === n);
+function sd(e, t) {
+	let n = ad(t);
+	return e?.find((e) => ad(e.target) === n);
 }
-function rd(e) {
+function cd(e) {
 	return e.mode === "advantage" ? "Vantagem" : e.mode === "disadvantage" ? "Desvantagem" : e.advantage.length && e.disadvantage.length ? "Normal (vantagem e desvantagem se anulam)" : "Normal";
 }
-function id(e, t) {
+function ld(e, t) {
 	return e ? [
 		t,
 		"Prévia contextual (estado visível): " + L(e.modifier),
-		rd(e),
+		cd(e),
 		...e.bonusDice.map((e) => (e.subtract ? "−" : "+") + e.dice + " (" + e.source + ")"),
 		"Consulte Modificadores para ver a conta. A rolagem é resolvida pelo Host."
 	].join("\n") : t;
 }
-function ad({ preview: e, base: t }) {
+function ud({ preview: e, base: t }) {
 	if (!e) return null;
 	let n = e.mode === "advantage" ? "fa-angles-up" : e.mode === "disadvantage" ? "fa-angles-down" : e.advantage.length && e.disadvantage.length ? "fa-equals" : e.modifier !== t || e.bonusDice.length || e.rules.length || e.reminders.length ? "fa-calculator" : null;
 	return n ? /* @__PURE__ */ h("i", {
@@ -19033,8 +19211,8 @@ function ad({ preview: e, base: t }) {
 		"aria-hidden": "true"
 	}) : null;
 }
-function od({ previews: e, target: t, onSelect: n, onClose: r }) {
-	let i = d(null), a = c(), o = ed(t), l = nd(e, t);
+function dd({ previews: e, target: t, onSelect: n, onClose: r }) {
+	let i = d(null), a = c(), o = ad(t), l = sd(e, t);
 	return s(() => {
 		let e = i.current;
 		return e && !e.open && e.showModal(), () => {
@@ -19064,16 +19242,16 @@ function od({ previews: e, target: t, onSelect: n, onClose: r }) {
 				children: ["Teste", /* @__PURE__ */ g("select", {
 					value: o,
 					onChange: (t) => {
-						let r = e?.find((e) => ed(e.target) === t.target.value);
+						let r = e?.find((e) => ad(e.target) === t.target.value);
 						r && n(r.target);
 					},
 					children: [!l && /* @__PURE__ */ h("option", {
 						value: o,
-						children: td(t)
+						children: od(t)
 					}), e?.map((e) => /* @__PURE__ */ h("option", {
-						value: ed(e.target),
-						children: td(e.target)
-					}, ed(e.target)))]
+						value: ad(e.target),
+						children: od(e.target)
+					}, ad(e.target)))]
 				})]
 			}),
 			l ? /* @__PURE__ */ g(m, { children: [
@@ -19084,7 +19262,7 @@ function od({ previews: e, target: t, onSelect: n, onClose: r }) {
 				/* @__PURE__ */ g("p", { children: [
 					/* @__PURE__ */ h("strong", { children: "Modo:" }),
 					" ",
-					rd(l)
+					cd(l)
 				] }),
 				l.advantage.length > 0 && /* @__PURE__ */ g("p", { children: ["Vantagem: ", l.advantage.join(", ")] }),
 				l.disadvantage.length > 0 && /* @__PURE__ */ g("p", { children: ["Desvantagem: ", l.disadvantage.join(", ")] }),
@@ -19119,8 +19297,8 @@ function od({ previews: e, target: t, onSelect: n, onClose: r }) {
 }
 //#endregion
 //#region src/projeto-rpg/components/SecondaryAbilityScore.tsx
-function sd({ ability: e, score: t, save: n, proficient: r = !1, onCheck: i, onSave: a, onCheckMenu: o, onSaveMenu: s, contextual: c = !1, checkPreview: l, savePreview: u }) {
-	let [d] = P("swapAbilityScoreAndBonus"), f = F[e].long, p = t === void 0 ? void 0 : yc(Math.floor((t - 10) / 2)), m = n === void 0 ? void 0 : yc(n), _ = `Teste de ${f} — ${c ? "rolagem contextual pelo Host; valor exibido do bloco" : "modificador do bloco"}`, v = n === void 0 ? `Salvaguarda de ${f}: não disponibilizada pelo Host` : `Salvaguarda de ${f} — modificador do bloco: ${n >= 0 ? "+" : ""}${n}${c ? "; rolagem contextual pelo Host" : ""}`, y = r ? /* @__PURE__ */ h("span", { className: "ability-proficiency-indicator" }) : null;
+function fd({ ability: e, score: t, save: n, proficient: r = !1, onCheck: i, onSave: a, onCheckMenu: o, onSaveMenu: s, contextual: c = !1, checkPreview: l, savePreview: u }) {
+	let [d] = P("swapAbilityScoreAndBonus"), f = F[e].long, p = t === void 0 ? void 0 : wc(Math.floor((t - 10) / 2)), m = n === void 0 ? void 0 : wc(n), _ = `Teste de ${f} — ${c ? "rolagem contextual pelo Host; valor exibido do bloco" : "modificador do bloco"}`, v = n === void 0 ? `Salvaguarda de ${f}: não disponibilizada pelo Host` : `Salvaguarda de ${f} — modificador do bloco: ${n >= 0 ? "+" : ""}${n}${c ? "; rolagem contextual pelo Host" : ""}`, y = r ? /* @__PURE__ */ h("span", { className: "ability-proficiency-indicator" }) : null;
 	return /* @__PURE__ */ g("div", {
 		className: `ability aux-config ${e}${r ? " has-proficiency" : ""}`,
 		"data-tidy-sheet-part": "ability-container",
@@ -19151,7 +19329,7 @@ function sd({ ability: e, score: t, save: n, proficient: r = !1, onCheck: i, onS
 					"data-ability": e,
 					"data-tidy-sheet-part": "ability-roller",
 					disabled: !i || !p,
-					title: id(l, _),
+					title: ld(l, _),
 					onClick: i,
 					onContextMenu: o,
 					children: [/* @__PURE__ */ h("span", {
@@ -19170,7 +19348,7 @@ function sd({ ability: e, score: t, save: n, proficient: r = !1, onCheck: i, onS
 								"data-tidy-sheet-part": "ability-value",
 								children: p?.value ?? "—"
 							}),
-							/* @__PURE__ */ h(ad, {
+							/* @__PURE__ */ h(ud, {
 								preview: l,
 								base: t === void 0 ? void 0 : Math.floor((t - 10) / 2)
 							})
@@ -19187,7 +19365,7 @@ function sd({ ability: e, score: t, save: n, proficient: r = !1, onCheck: i, onS
 					"data-type": "ability",
 					"data-ability": e,
 					"data-tidy-sheet-part": "ability-roller",
-					title: id(l, _),
+					title: ld(l, _),
 					disabled: !i || !p,
 					onClick: i,
 					onContextMenu: o,
@@ -19203,7 +19381,7 @@ function sd({ ability: e, score: t, save: n, proficient: r = !1, onCheck: i, onS
 							children: p?.value ?? "—"
 						}),
 						y,
-						/* @__PURE__ */ h(ad, {
+						/* @__PURE__ */ h(ud, {
 							preview: l,
 							base: t === void 0 ? void 0 : Math.floor((t - 10) / 2)
 						})
@@ -19227,8 +19405,8 @@ function sd({ ability: e, score: t, save: n, proficient: r = !1, onCheck: i, onS
 					"data-type": "ability",
 					"data-ability": e,
 					"data-tidy-sheet-part": "ability-save-roller",
-					title: id(u, v),
-					"aria-label": id(u, v),
+					title: ld(u, v),
+					"aria-label": ld(u, v),
 					disabled: !a || !m,
 					onClick: a,
 					onContextMenu: s,
@@ -19241,7 +19419,7 @@ function sd({ ability: e, score: t, save: n, proficient: r = !1, onCheck: i, onS
 							className: "value save font-data-medium color-text-default",
 							children: m?.value ?? "—"
 						}),
-						/* @__PURE__ */ h(ad, {
+						/* @__PURE__ */ h(ud, {
 							preview: u,
 							base: n
 						}),
@@ -19260,7 +19438,7 @@ function sd({ ability: e, score: t, save: n, proficient: r = !1, onCheck: i, onS
 }
 //#endregion
 //#region src/projeto-rpg/sheets/npc-hit-points.ts
-function cd(e, t) {
+function pd(e, t) {
 	let n = e?.max ?? t, r = e?.damage === void 0 ? e?.current ?? n : n - e.damage;
 	return {
 		max: n,
@@ -19268,7 +19446,7 @@ function cd(e, t) {
 		temp: e?.temp ?? 0
 	};
 }
-function ld(e, t) {
+function md(e, t) {
 	let n = e.trim();
 	if (!/^\d+$/.test(n)) return null;
 	let r = Number(n);
@@ -19276,7 +19454,7 @@ function ld(e, t) {
 }
 //#endregion
 //#region src/projeto-rpg/components/NpcSkillsCard.tsx
-function ud(e) {
+function hd(e) {
 	return [...e.skillEntries ?? be.flatMap((t) => {
 		let n = e.creature.skills?.[t];
 		return n === void 0 ? [] : [{
@@ -19287,8 +19465,8 @@ function ud(e) {
 		}];
 	})].sort((e, t) => Ce[e.key].localeCompare(Ce[t.key], "pt-BR"));
 }
-function dd({ block: e, sheetId: t, theme: n, canRoll: r, onRoll: i, onRollWithMode: a, previews: o, onInspect: s }) {
-	let [c] = P("npcSkillsExpanded"), [l] = P("useContextMenu"), u = M(), { openMenu: d } = Ga(), f = Object.hasOwn(c, t) && c[t] === !0, p = ud(e), m = f ? p : p.filter((e) => e.listed);
+function gd({ block: e, sheetId: t, theme: n, canRoll: r, onRoll: i, onRollWithMode: a, previews: o, onInspect: s }) {
+	let [c] = P("npcSkillsExpanded"), [l] = P("useContextMenu"), u = M(), { openMenu: d } = Xa(), f = Object.hasOwn(c, t) && c[t] === !0, p = hd(e), m = f ? p : p.filter((e) => e.listed);
 	return /* @__PURE__ */ g("div", {
 		className: "skills card",
 		children: [
@@ -19329,7 +19507,7 @@ function dd({ block: e, sheetId: t, theme: n, canRoll: r, onRoll: i, onRollWithM
 				className: "skill-list unlist use-ability-list",
 				"data-tidy-sheet-part": "skills-list",
 				children: m.map((e) => {
-					let t = Ce[e.key], c = yc(e.bonus), u = nd(o, {
+					let t = Ce[e.key], c = wc(e.bonus), u = sd(o, {
 						kind: "skill",
 						skill: e.key
 					}), f = () => {
@@ -19362,7 +19540,7 @@ function dd({ block: e, sheetId: t, theme: n, canRoll: r, onRoll: i, onRollWithM
 								disabled: !r,
 								onClick: f,
 								onContextMenu: (i) => {
-									l && r && d(i, Xa({
+									l && r && d(i, to({
 										label: t,
 										canRoll: r,
 										onRollNormal: f,
@@ -19371,11 +19549,11 @@ function dd({ block: e, sheetId: t, theme: n, canRoll: r, onRoll: i, onRollWithM
 										onInspect: u && s ? () => s(e.key) : void 0
 									}), n);
 								},
-								title: id(u, a ? "Rolar pelo Host com os efeitos atuais; valor exibido do bloco" : e.listed ? "Rolar com bônus publicado do bloco" : "Rolar com modificador base do atributo"),
+								title: ld(u, a ? "Rolar pelo Host com os efeitos atuais; valor exibido do bloco" : e.listed ? "Rolar com bônus publicado do bloco" : "Rolar com modificador base do atributo"),
 								children: [
 									t,
 									" ",
-									/* @__PURE__ */ h(ad, {
+									/* @__PURE__ */ h(ud, {
 										preview: u,
 										base: e.bonus
 									})
@@ -19409,8 +19587,8 @@ function dd({ block: e, sheetId: t, theme: n, canRoll: r, onRoll: i, onRollWithM
 }
 //#endregion
 //#region src/projeto-rpg/components/NpcLegendaries.tsx
-var fd = "legendary_actions", pd = "legendary_resistance";
-function md(e, t) {
+var _d = "legendary_actions", vd = "legendary_resistance";
+function yd(e, t) {
 	let n = [], r = (e, r, i, a) => {
 		let o = "recharge" in a ? 1 : t?.lair ? a.lairCount ?? a.count : a.count, s = t ? t.spent[e] ?? 0 : void 0;
 		n.push({
@@ -19422,17 +19600,17 @@ function md(e, t) {
 			remaining: s === void 0 ? void 0 : Math.max(0, o - s)
 		});
 	};
-	e.legendaryActionUses && r(fd, "Ações lendárias", "fa-dragon", {
+	e.legendaryActionUses && r(_d, "Ações lendárias", "fa-dragon", {
 		per: "round",
 		...e.legendaryActionUses
 	});
-	let i = e.traits?.find((e) => e.id === pd);
-	return i?.limit && r(pd, "Resistências lendárias", "fa-shield-halved", i.limit), n;
+	let i = e.traits?.find((e) => e.id === vd);
+	return i?.limit && r(vd, "Resistências lendárias", "fa-shield-halved", i.limit), n;
 }
-function hd(e) {
+function bd(e) {
 	return e.lairXp !== void 0 || e.legendaryActionUses?.lairCount !== void 0 || [...e.traits ?? [], ...e.actions ?? []].some((e) => e.limit && "lairCount" in e.limit && e.limit.lairCount !== void 0);
 }
-function gd({ pool: e, canEdit: t, pending: n, onChange: r, showFiligree: i }) {
+function xd({ pool: e, canEdit: t, pending: n, onChange: r, showFiligree: i }) {
 	return /* @__PURE__ */ g("div", {
 		className: `npc-score-tracker ${i ? "card" : "list-entry"}`,
 		"data-resource-id": e.id,
@@ -19497,15 +19675,15 @@ function gd({ pool: e, canEdit: t, pending: n, onChange: r, showFiligree: i }) {
 		})]
 	});
 }
-function _d({ creature: e, uses: t, canEdit: n, canSetLair: r, pending: i, onChange: a, onLair: o, showFiligree: s = !1 }) {
-	let c = md(e, t);
-	return /* @__PURE__ */ g(m, { children: [c.map((e) => /* @__PURE__ */ h(gd, {
+function Sd({ creature: e, uses: t, canEdit: n, canSetLair: r, pending: i, onChange: a, onLair: o, showFiligree: s = !1 }) {
+	let c = yd(e, t);
+	return /* @__PURE__ */ g(m, { children: [c.map((e) => /* @__PURE__ */ h(xd, {
 		pool: e,
 		canEdit: n && !!t,
 		pending: i,
 		onChange: a,
 		showFiligree: s
-	}, e.id)), hd(e) && /* @__PURE__ */ g("div", {
+	}, e.id)), bd(e) && /* @__PURE__ */ g("div", {
 		className: "npc-score-tracker card lair-tracker",
 		children: [s ? /* @__PURE__ */ h("div", {
 			className: "card-header flexrow",
@@ -19518,7 +19696,7 @@ function _d({ creature: e, uses: t, canEdit: n, canSetLair: r, pending: i, onCha
 			}), " No covil"]
 		}), /* @__PURE__ */ h("span", {
 			className: "card-content value",
-			children: t ? /* @__PURE__ */ h(Os, {
+			children: t ? /* @__PURE__ */ h(Ns, {
 				checked: t.lair,
 				label: "No covil",
 				disabled: !r || i,
@@ -19529,39 +19707,39 @@ function _d({ creature: e, uses: t, canEdit: n, canSetLair: r, pending: i, onCha
 }
 //#endregion
 //#region src/projeto-rpg/components/NpcStatblockTables.tsx
-var vd = [
+var Cd = [
 	["action", "Ações"],
 	["bonus_action", "Ações Bônus"],
 	["reaction", "Reações"],
 	["legendary", "Ações Lendárias"]
-], yd = {
+], wd = {
 	day: "por dia",
 	short_rest: "por descanso curto/longo",
 	long_rest: "por descanso longo",
 	turn: "por turno",
 	round: "por rodada"
-}, bd = "npc:legendary-trackers";
-function xd(e, t, n) {
+}, Td = "npc:legendary-trackers";
+function Ed(e, t, n) {
 	let r = "recharge" in e ? 1 : n?.lair ? e.lairCount ?? e.count : e.count, i = n ? n.spent[t] ?? 0 : void 0, a = i === void 0 ? void 0 : Math.max(0, r - i);
 	return {
 		max: r,
 		spent: i,
 		available: a,
-		text: "recharge" in e ? "Recarga " + (e.recharge === 6 ? "6" : e.recharge + "–6") + (a === 0 ? " · gasta" : "") : (a ?? "—") + "/" + r + " " + (yd[e.per] ?? e.per)
+		text: "recharge" in e ? "Recarga " + (e.recharge === 6 ? "6" : e.recharge + "–6") + (a === 0 ? " · gasta" : "") : (a ?? "—") + "/" + r + " " + (wd[e.per] ?? e.per)
 	};
 }
-function Sd(e) {
+function Dd(e) {
 	return "activation" in e || "kind" in e ? e : void 0;
 }
-function Cd(e) {
-	let t = e.actions ?? [], n = vd.map(([e]) => e);
+function Od(e) {
+	let t = e.actions ?? [], n = Cd.map(([e]) => e);
 	return [
 		{
 			key: "feature:npc:traits",
 			title: "Traços",
 			rows: e.traits ?? []
 		},
-		...vd.map(([e, n]) => ({
+		...Cd.map(([e, n]) => ({
 			key: "feature:npc:" + e,
 			title: n,
 			rows: t.filter((t) => (t.activation ?? "action") === e)
@@ -19573,7 +19751,7 @@ function Cd(e) {
 		}
 	].filter((e) => e.rows.length > 0);
 }
-var wd = [{
+var kd = [{
 	key: "roll",
 	label: "Acerto / CD",
 	widthRems: 4,
@@ -19584,24 +19762,24 @@ var wd = [{
 	widthRems: 6,
 	priority: 2
 }];
-function Td(e) {
-	let t = Sd(e);
+function Ad(e) {
+	let t = Dd(e);
 	return t ? t.kind === "save" && t.dc !== void 0 ? "CD " + t.dc + (t.ability ? " " + F[t.ability].short : "") : t.toHit === void 0 ? t.dc === void 0 ? "" : "CD " + t.dc : L(t.toHit) : "";
 }
-function Ed(e) {
-	let t = Sd(e);
+function jd(e) {
+	let t = Dd(e);
 	return t ? [
-		Td(e),
+		Ad(e),
 		t.damage?.map((e) => e.dice + " " + je(e.type)).join(" + "),
 		t.reach === void 0 ? "" : "Alcance corpo a corpo: " + t.reach + " ft",
 		t.range === void 0 ? "" : "Alcance: " + t.range + " ft"
 	].filter(Boolean).join(" · ") : "";
 }
-function Dd({ feature: e, sectionKey: t, columns: n, resources: r, sharedLegendary: i, combatActions: a, execute: o, activeAction: s, selectAction: c }) {
-	let [l, u] = f(!1), d = Sd(e), p = d?.activation === "legendary", _ = e.limit ? xd(e.limit, e.id, r.uses) : void 0, v = Ed(e), y = r.canEdit && !!r.uses, b = y && (_ !== void 0 || p && i !== void 0) && !r.pending && _?.available !== 0 && (!p || i !== 0), x = y && !!_?.spent && !r.pending, S = d?.kind === "attack" || d?.kind === "save" || d?.kind === "spellcasting", C = zo(), w = !!d && y && a?.actionIds.includes(e.id) === !0, T = !!p && i === 0, E = w && !r.pending && _?.available !== 0 && !T, D = C && w && s === e.id, O = () => {
+function Md({ feature: e, sectionKey: t, columns: n, resources: r, sharedLegendary: i, combatActions: a, execute: o, activeAction: s, selectAction: c }) {
+	let [l, u] = f(!1), d = Dd(e), p = d?.activation === "legendary", _ = e.limit ? Ed(e.limit, e.id, r.uses) : void 0, v = jd(e), y = r.canEdit && !!r.uses, b = y && (_ !== void 0 || p && i !== void 0) && !r.pending && _?.available !== 0 && (!p || i !== 0), x = y && !!_?.spent && !r.pending, S = d?.kind === "attack" || d?.kind === "save" || d?.kind === "spellcasting", C = Wo(), w = !!d && y && a?.actionIds.includes(e.id) === !0, T = !!p && i === 0, E = w && !r.pending && _?.available !== 0 && !T, D = C && w && s === e.id, O = () => {
 		E && c(D ? null : e.id);
 	}, k = S ? "Registrar gasto (sem executar ação)" : "Gastar uso (sem resolver efeitos)";
-	return /* @__PURE__ */ h(qs, {
+	return /* @__PURE__ */ h(Qs, {
 		id: t + ":" + e.id,
 		kind: "feat",
 		name: e.name,
@@ -19612,7 +19790,7 @@ function Dd({ feature: e, sectionKey: t, columns: n, resources: r, sharedLegenda
 		onUse: E ? O : void 0,
 		summary: /* @__PURE__ */ g(m, { children: [e.description || "Descrição não publicada.", S && !w && /* @__PURE__ */ h("p", { children: "Para resolver a ação com alvos, use os controles de combate do Host." })] }),
 		columns: n,
-		cell: (t) => t === "roll" ? Td(e) || "—" : _?.text ?? "—",
+		cell: (t) => t === "roll" ? Ad(e) || "—" : _?.text ?? "—",
 		actionWidthRems: y ? 6 : 0,
 		actions: y && /* @__PURE__ */ g(m, { children: [
 			w && /* @__PURE__ */ h("button", {
@@ -19686,7 +19864,7 @@ function Dd({ feature: e, sectionKey: t, columns: n, resources: r, sharedLegenda
 		})
 	});
 }
-function Od(e) {
+function Nd(e) {
 	let t = /* @__PURE__ */ new Map();
 	for (let n of e) {
 		let e = n.action?.count !== void 0 && !!n.action.id, r = e ? "multi:" + n.action.id : JSON.stringify([
@@ -19707,9 +19885,9 @@ function Od(e) {
 	}
 	return [...t.values()];
 }
-function kd(e) {
+function Pd(e) {
 	let t = /* @__PURE__ */ new Map();
-	for (let n of Od(e)) {
+	for (let n of Nd(e)) {
 		let e = n.multi ? "spell:npc:multi" : "spell:npc:" + n.level, r = n.multi ? "Conjuração múltipla" : n.level === 0 ? "Truques" : n.level + "º círculo", i = t.get(e);
 		i ? i.rows.push(n) : t.set(e, {
 			key: e,
@@ -19719,7 +19897,7 @@ function kd(e) {
 	}
 	return [...t.values()].sort((e, t) => (e.rows[0]?.multi ? 99 : e.rows[0]?.level ?? 0) - (t.rows[0]?.multi ? 99 : t.rows[0]?.level ?? 0));
 }
-function Ad(e) {
+function Fd(e) {
 	return e.action ? e.action.limit ? {
 		id: e.action.id,
 		limit: e.action.limit
@@ -19731,8 +19909,8 @@ function Ad(e) {
 		}
 	} : void 0;
 }
-function jd({ row: e, resources: t, onCast: n }) {
-	let r = e.entries[0], i = e.entries.find((e) => !e.replaces), a = e.multi ? r.action?.count ?? 0 : 1, [o, s] = f(!1), [c, l] = f(() => Array.from({ length: Math.max(0, Math.min(3, a)) }, () => i?.spellId ?? "")), u = c.map((t) => e.entries.find((e) => e.spellId === t)), d = !e.multi || a >= 1 && a <= 3 && u.length === a && u.every(Boolean) && u.filter((e) => e?.replaces).length <= 1, p = Ad(r), _ = p ? xd(p.limit, p.id, t.uses) : void 0, v = t.canEdit && !!t.uses && !t.pending && _?.available !== 0, y = () => {
+function Id({ row: e, resources: t, onCast: n }) {
+	let r = e.entries[0], i = e.entries.find((e) => !e.replaces), a = e.multi ? r.action?.count ?? 0 : 1, [o, s] = f(!1), [c, l] = f(() => Array.from({ length: Math.max(0, Math.min(3, a)) }, () => i?.spellId ?? "")), u = c.map((t) => e.entries.find((e) => e.spellId === t)), d = !e.multi || a >= 1 && a <= 3 && u.length === a && u.every(Boolean) && u.filter((e) => e?.replaces).length <= 1, p = Fd(r), _ = p ? Ed(p.limit, p.id, t.uses) : void 0, v = t.canEdit && !!t.uses && !t.pending && _?.available !== 0, y = () => {
 		if (v && d) {
 			if (e.multi) {
 				let [e, ...t] = c;
@@ -19745,7 +19923,7 @@ function jd({ row: e, resources: t, onCast: n }) {
 		_?.text,
 		r.note
 	].filter(Boolean).join(" · ");
-	return /* @__PURE__ */ h(qs, {
+	return /* @__PURE__ */ h(Qs, {
 		id: e.key,
 		kind: "spell",
 		name: e.name,
@@ -19800,42 +19978,42 @@ function jd({ row: e, resources: t, onCast: n }) {
 		})
 	});
 }
-function Md({ section: e, controls: t, resources: n, onCast: r }) {
-	return /* @__PURE__ */ h(Ks, {
+function Ld({ section: e, controls: t, resources: n, onCast: r }) {
+	return /* @__PURE__ */ h(Zs, {
 		sectionKey: e.key,
 		title: e.title,
 		rows: e.rows,
 		controls: t,
 		actionWidthRems: n.canEdit && n.uses ? 2 : 0,
-		renderRow: (e) => /* @__PURE__ */ h(jd, {
+		renderRow: (e) => /* @__PURE__ */ h(Id, {
 			row: e,
 			resources: n,
 			onCast: r
 		}, e.key)
 	});
 }
-function Nd(e, t) {
-	return kd(e).map((e) => ({
+function Rd(e, t) {
+	return Pd(e).map((e) => ({
 		...e,
-		rows: Hs(e.rows.filter((e) => Us(t.search, e.name, ...e.entries.flatMap((e) => [e.name, e.note ?? ""]))), t.sort, (e) => e.name)
+		rows: qs(e.rows.filter((e) => Js(t.search, e.name, ...e.entries.flatMap((e) => [e.name, e.note ?? ""]))), t.sort, (e) => e.name)
 	})).filter((e) => e.rows.length > 0);
 }
-function Pd({ creature: e, spells: t, sheetId: r, resources: i, onCast: a, canSetLair: o, onLair: s, combatActions: c, execute: l }) {
-	let u = Vs(r, "statblock"), d = zo(), [p, _] = f(null);
+function zd({ creature: e, spells: t, sheetId: r, resources: i, onCast: a, canSetLair: o, onLair: s, combatActions: c, execute: l }) {
+	let u = Ks(r, "statblock"), d = Wo(), [p, _] = f(null);
 	!d && p !== null && _(null);
-	let v = Cd(e), y = kd(t), b = md(e).length > 0 || hd(e), x = md(e, i.uses).find((e) => e.id === fd)?.remaining, S = v.map((e) => ({
+	let v = Od(e), y = Pd(t), b = yd(e).length > 0 || bd(e), x = yd(e, i.uses).find((e) => e.id === _d)?.remaining, S = v.map((e) => ({
 		...e,
-		rows: Hs(e.rows.filter((e) => Us(u.search, e.name, e.description ?? "", Ed(e))), u.sort, (e) => e.name)
-	})).filter((e) => e.rows.length > 0), C = Nd(t, u), w = [...S.map((e) => ({
+		rows: qs(e.rows.filter((e) => Js(u.search, e.name, e.description ?? "", jd(e))), u.sort, (e) => e.name)
+	})).filter((e) => e.rows.length > 0), C = Rd(t, u), w = [...S.map((e) => ({
 		key: e.key,
-		render: () => /* @__PURE__ */ h(Ks, {
+		render: () => /* @__PURE__ */ h(Zs, {
 			sectionKey: e.key,
 			title: e.title,
 			rows: e.rows,
 			controls: u,
-			columns: wd,
+			columns: kd,
 			actionWidthRems: i.canEdit && i.uses ? 6 : 0,
-			renderRow: (t, n) => /* @__PURE__ */ h(Dd, {
+			renderRow: (t, n) => /* @__PURE__ */ h(Md, {
 				feature: t,
 				sectionKey: e.key,
 				columns: n,
@@ -19849,18 +20027,18 @@ function Pd({ creature: e, spells: t, sheetId: r, resources: i, onCast: a, canSe
 		})
 	})), ...C.map((e) => ({
 		key: e.key,
-		render: () => /* @__PURE__ */ h(Md, {
+		render: () => /* @__PURE__ */ h(Ld, {
 			section: e,
 			controls: u,
 			resources: i,
 			onCast: a
 		})
 	}))], T = u.orderSections(w);
-	return p !== null && (!c?.actionIds.includes(p) || !i.canEdit || !S.some((e) => !u.collapsed.has(e.key) && !u.layout.sections.hidden.includes(e.key) && e.rows.some((e) => e.id === p))) && _(null), /* @__PURE__ */ g(m, { children: [/* @__PURE__ */ h(Ws, {
+	return p !== null && (!c?.actionIds.includes(p) || !i.canEdit || !S.some((e) => !u.collapsed.has(e.key) && !u.layout.sections.hidden.includes(e.key) && e.rows.some((e) => e.id === p))) && _(null), /* @__PURE__ */ g(m, { children: [/* @__PURE__ */ h(Ys, {
 		controls: u,
 		sectionKeys: w.map((e) => e.key),
 		configSections: [...b ? [{
-			key: bd,
+			key: Td,
 			label: "Recursos lendários"
 		}] : [], ...[...v, ...y].map((e) => ({
 			key: e.key,
@@ -19869,9 +20047,9 @@ function Pd({ creature: e, spells: t, sheetId: r, resources: i, onCast: a, canSe
 		placeholder: "Buscar traços, ações e magias…"
 	}), /* @__PURE__ */ g("div", {
 		className: "tab-content",
-		children: [b && !u.layout.sections.hidden.includes(bd) && /* @__PURE__ */ h("div", {
+		children: [b && !u.layout.sections.hidden.includes(Td) && /* @__PURE__ */ h("div", {
 			className: "legendaries cards-container flexrow",
-			children: /* @__PURE__ */ h(_d, {
+			children: /* @__PURE__ */ h(Sd, {
 				...i,
 				creature: e,
 				canSetLair: o,
@@ -19887,9 +20065,9 @@ function Pd({ creature: e, spells: t, sheetId: r, resources: i, onCast: a, canSe
 		})]
 	})] });
 }
-function Fd({ spells: e, sheetId: t, resources: n, onCast: r }) {
-	let i = Vs(t, "spellbook"), a = i.orderSections(Nd(e, i));
-	return /* @__PURE__ */ g(m, { children: [/* @__PURE__ */ h(Ws, {
+function Bd({ spells: e, sheetId: t, resources: n, onCast: r }) {
+	let i = Ks(t, "spellbook"), a = i.orderSections(Rd(e, i));
+	return /* @__PURE__ */ g(m, { children: [/* @__PURE__ */ h(Ys, {
 		controls: i,
 		sectionKeys: a.map((e) => e.key),
 		placeholder: "Buscar magias…"
@@ -19900,7 +20078,7 @@ function Fd({ spells: e, sheetId: t, resources: n, onCast: r }) {
 			children: [a.length === 0 && /* @__PURE__ */ h("div", {
 				className: "empty-state-container empty-state-description",
 				children: "Nenhuma magia visível."
-			}), a.map((e) => /* @__PURE__ */ h(Md, {
+			}), a.map((e) => /* @__PURE__ */ h(Ld, {
 				section: e,
 				controls: i,
 				resources: n,
@@ -19911,7 +20089,7 @@ function Fd({ spells: e, sheetId: t, resources: n, onCast: r }) {
 }
 //#endregion
 //#region src/projeto-rpg/components/NpcFormControl.tsx
-function Id({ controls: e, pending: t, execute: n, error: r }) {
+function Vd({ controls: e, pending: t, execute: n, error: r }) {
 	let i = d(null), a = c(), [o, s] = f(!1), l = () => {
 		i.current?.close(), s(!1);
 	};
@@ -19969,7 +20147,7 @@ function Id({ controls: e, pending: t, execute: n, error: r }) {
 }
 //#endregion
 //#region src/projeto-rpg/components/useActorTabs.ts
-function Ld(e, t, n, r) {
+function Hd(e, t, n, r) {
 	let [i] = P("truesight"), [o, c] = f(n), [l, u] = f(() => /* @__PURE__ */ new Set()), d = ae([...e.filter((e) => e.available !== !1), ...t.filter((t) => !e.some((e) => e.id === t.id))], r), p = d.map((e) => e.id), m = p.includes(o) ? o : p[0] ?? n, h = new Set(i && o === m ? p.filter((e) => e !== m && l.has(e)) : []), g = a((e) => {
 		c(e), u((e) => e.size === 0 ? e : /* @__PURE__ */ new Set());
 	}, []), _ = a((e) => {
@@ -20006,11 +20184,11 @@ function Ld(e, t, n, r) {
 }
 //#endregion
 //#region src/projeto-rpg/components/NpcBiography.tsx
-var Rd = {
+var Ud = {
 	field: "biography",
 	label: "Biografia privada",
 	icon: "fa-book"
-}, zd = [
+}, Wd = [
 	{
 		field: "appearance",
 		label: "Aparência",
@@ -20036,7 +20214,7 @@ var Rd = {
 		label: "Defeitos",
 		icon: "fa-heart-crack"
 	}
-], Bd = [
+], Gd = [
 	{
 		field: "alignment",
 		label: "Alinhamento"
@@ -20074,7 +20252,7 @@ var Rd = {
 		label: "Fé"
 	}
 ];
-function Vd({ value: e }) {
+function Kd({ value: e }) {
 	return /* @__PURE__ */ h("div", {
 		className: "user-select-text font-default-longform",
 		children: e.split(/\r?\n\s*\r?\n/).map((e, t) => /* @__PURE__ */ h("p", {
@@ -20083,8 +20261,8 @@ function Vd({ value: e }) {
 		}, t))
 	});
 }
-function Hd({ creature: e, editor: t, committed: n, canEdit: r, theme: i }) {
-	let a = c(), [o, s] = f(!1), [l, u] = f(null), [d, p] = f(/* @__PURE__ */ new Set()), [_, v] = f(null), { openMenu: y } = Ga(), [b] = P("useContextMenu"), x = r && t.supported, S = x && o && !t.busy, C = t.values, w = (e) => p((t) => {
+function qd({ creature: e, editor: t, committed: n, canEdit: r, theme: i }) {
+	let a = c(), [o, s] = f(!1), [l, u] = f(null), [d, p] = f(/* @__PURE__ */ new Set()), [_, v] = f(null), { openMenu: y } = Xa(), [b] = P("useContextMenu"), x = r && t.supported, S = x && o && !t.busy, C = t.values, w = (e) => p((t) => {
 		let n = new Set(t);
 		return n.has(e) ? n.delete(e) : n.add(e), n;
 	}), T = (e) => {
@@ -20159,10 +20337,10 @@ function Hd({ creature: e, editor: t, committed: n, canEdit: r, theme: i }) {
 				}), /* @__PURE__ */ h(Ie, {})]
 			}), c && /* @__PURE__ */ h("div", {
 				className: "editor",
-				children: /* @__PURE__ */ h(Vd, { value: a })
+				children: /* @__PURE__ */ h(Kd, { value: a })
 			})]
 		}, e);
-	}, D = [Rd, ...zd], O = D.some((e) => C[e.field]) || Bd.some((e) => C[e.field]);
+	}, D = [Ud, ...Wd], O = D.some((e) => C[e.field]) || Gd.some((e) => C[e.field]);
 	return /* @__PURE__ */ g("div", {
 		className: "tab-content",
 		children: [
@@ -20177,7 +20355,7 @@ function Hd({ creature: e, editor: t, committed: n, canEdit: r, theme: i }) {
 						role: "alert",
 						children: [
 							/* @__PURE__ */ h("p", { children: "Outro editor alterou os campos abaixo. Revise antes de salvar." }),
-							t.conflicts.map((e) => /* @__PURE__ */ g("details", { children: [/* @__PURE__ */ g("summary", { children: [[...D, ...Bd].find((t) => t.field === e)?.label ?? e, ": texto atual"] }), /* @__PURE__ */ h(Vd, { value: n?.[e] ?? "" })] }, e)),
+							t.conflicts.map((e) => /* @__PURE__ */ g("details", { children: [/* @__PURE__ */ g("summary", { children: [[...D, ...Gd].find((t) => t.field === e)?.label ?? e, ": texto atual"] }), /* @__PURE__ */ h(Kd, { value: n?.[e] ?? "" })] }, e)),
 							/* @__PURE__ */ h("button", {
 								type: "button",
 								disabled: t.busy || !x,
@@ -20232,7 +20410,7 @@ function Hd({ creature: e, editor: t, committed: n, canEdit: r, theme: i }) {
 					/* @__PURE__ */ h("textarea", {
 						id: a + "-long",
 						rows: 12,
-						maxLength: gu(l.field),
+						maxLength: xu(l.field),
 						disabled: !S,
 						value: C[l.field],
 						onChange: (e) => t.change(l.field, e.target.value)
@@ -20249,13 +20427,13 @@ function Hd({ creature: e, editor: t, committed: n, canEdit: r, theme: i }) {
 				]
 			}) : /* @__PURE__ */ g(m, { children: [/* @__PURE__ */ g("div", {
 				className: "tidy-tab-column flexcol",
-				children: [t.supported && (C.biography || S) && E("biography", Rd.label, Rd.icon, C.biography, Rd), e.notes?.length ? E("catalog-notes", "Notas do bloco (compêndio)", "fa-book-open", e.notes.join("\n\n")) : null]
+				children: [t.supported && (C.biography || S) && E("biography", Ud.label, Ud.icon, C.biography, Ud), e.notes?.length ? E("catalog-notes", "Notas do bloco (compêndio)", "fa-book-open", e.notes.join("\n\n")) : null]
 			}), /* @__PURE__ */ g("div", {
 				className: "tidy-tab-row flexrow",
-				children: [t.supported && (S || zd.some((e) => C[e.field])) && /* @__PURE__ */ h("div", {
+				children: [t.supported && (S || Wd.some((e) => C[e.field])) && /* @__PURE__ */ h("div", {
 					className: "tidy-tab-column flexcol",
-					children: zd.filter((e) => S || C[e.field]).map((e) => E(e.field, e.label, e.icon, C[e.field], e))
-				}), (e.alignment || t.supported && (S || Bd.some((e) => C[e.field]))) && /* @__PURE__ */ g("div", {
+					children: Wd.filter((e) => S || C[e.field]).map((e) => E(e.field, e.label, e.icon, C[e.field], e))
+				}), (e.alignment || t.supported && (S || Gd.some((e) => C[e.field]))) && /* @__PURE__ */ g("div", {
 					className: "tidy-tab-column flexcol",
 					children: [/* @__PURE__ */ g("div", {
 						className: "biography-editor-title title-underlined",
@@ -20277,7 +20455,7 @@ function Hd({ creature: e, editor: t, committed: n, canEdit: r, theme: i }) {
 								className: "form-fields user-select-text",
 								children: e.alignment
 							})]
-						}), t.supported && Bd.filter((e) => S || C[e.field]).map((e) => /* @__PURE__ */ g("li", {
+						}), t.supported && Gd.filter((e) => S || C[e.field]).map((e) => /* @__PURE__ */ g("li", {
 							className: "form-group",
 							children: [/* @__PURE__ */ h("label", {
 								className: "biography-entry-label",
@@ -20289,7 +20467,7 @@ function Hd({ creature: e, editor: t, committed: n, canEdit: r, theme: i }) {
 									id: a + "-" + e.field,
 									className: "biography-entry-value",
 									type: "text",
-									maxLength: gu(e.field),
+									maxLength: xu(e.field),
 									disabled: !S,
 									value: C[e.field],
 									onFocus: (e) => e.currentTarget.select(),
@@ -20329,7 +20507,7 @@ function Hd({ creature: e, editor: t, committed: n, canEdit: r, theme: i }) {
 }
 //#endregion
 //#region src/projeto-rpg/components/NpcJournalEditor.tsx
-function Ud(e) {
+function Jd(e) {
 	try {
 		let t = JSON.parse(globalThis.localStorage?.getItem(e) ?? "null");
 		if (!t || typeof t != "object") return null;
@@ -20342,8 +20520,8 @@ function Ud(e) {
 		return null;
 	}
 }
-function Wd({ tokenId: e, journal: t, canEdit: n, legacy: r, storageKey: i, save: a }) {
-	let [o, c] = f(() => n ? Ud(i) : null), [l, u] = f(!1), [p, m] = f(null), _ = d(!1), v = o !== null && o.revision !== t.revision && o.text !== t.text, y = o !== null && o.text !== t.text;
+function Yd({ tokenId: e, journal: t, canEdit: n, legacy: r, storageKey: i, save: a }) {
+	let [o, c] = f(() => n ? Jd(i) : null), [l, u] = f(!1), [p, m] = f(null), _ = d(!1), v = o !== null && o.revision !== t.revision && o.text !== t.text, y = o !== null && o.text !== t.text;
 	s(() => {
 		if (n) try {
 			o ? globalThis.localStorage?.setItem(i, JSON.stringify(o)) : globalThis.localStorage?.removeItem(i);
@@ -20445,19 +20623,19 @@ function Wd({ tokenId: e, journal: t, canEdit: n, legacy: r, storageKey: i, save
 }
 //#endregion
 //#region src/projeto-rpg/sheets/TidyNpcSheet.tsx
-function Gd(e) {
+function Xd(e) {
 	return e === .125 ? "1/8" : e === .25 ? "1/4" : e === .5 ? "1/2" : String(e);
 }
-function Kd(e) {
+function Zd(e) {
 	return Math.floor((e - 10) / 2);
 }
-function qd(e) {
+function Qd(e) {
 	return e.persistenceScope ? /* @__PURE__ */ h(j, {
 		scope: e.persistenceScope,
-		children: /* @__PURE__ */ h(Jd, { ...e })
-	}) : /* @__PURE__ */ h(Jd, { ...e });
+		children: /* @__PURE__ */ h($d, { ...e })
+	}) : /* @__PURE__ */ h($d, { ...e });
 }
-function Jd(e) {
+function $d(e) {
 	let { scope: t } = M(), n = JSON.stringify([
 		t?.campaignId,
 		t?.playerId,
@@ -20467,10 +20645,10 @@ function Jd(e) {
 		e.isGm ?? !1,
 		e.canControlToken ?? e.isGm ?? !1
 	]);
-	return /* @__PURE__ */ h(Wa, { children: /* @__PURE__ */ h(Yd, { ...e }) }, n);
+	return /* @__PURE__ */ h(Ya, { children: /* @__PURE__ */ h(ef, { ...e }) }, n);
 }
-function Yd({ token: e, block: t, resolvedBlockKey: n, formLabel: r, blockStatus: i, isGm: a = !1, canControlToken: o = a, inventoryPanel: c, actorEffectsPanel: l, combatActions: u, formControls: p, onNpcRoll: _, rollPreviews: y, npcBiography: b, effectiveDefenses: x, effectiveDefensesStatus: S, floating: C = !1, onClose: w, api: T = aa }) {
-	let [E, D] = f(null), { scope: O } = M(), [k, A] = f(null), [j, N] = f(T.config.defaultTheme), [ee, te] = f(""), [ne, re] = f("name"), ie = d(null), [ae, oe] = f(null), [se, ce] = f(null), le = d(!1), [ue, de] = f(!1), [fe, me] = f(!1), [he, ge] = f(null), [ve] = P("useContextMenu"), { openMenu: be } = Ga(), Se = e?.id ?? t?.creature.id ?? "npc", we = ra({
+function ef({ token: e, block: t, resolvedBlockKey: n, formLabel: r, blockStatus: i, isGm: a = !1, canControlToken: o = a, inventoryPanel: c, actorEffectsPanel: l, combatActions: u, formControls: p, onNpcRoll: _, rollPreviews: y, npcBiography: b, effectiveDefenses: x, effectiveDefensesStatus: S, floating: C = !1, onClose: w, api: T = ua }) {
+	let [E, D] = f(null), { scope: O } = M(), [k, A] = f(null), [j, N] = f(T.config.defaultTheme), [ee, te] = f(""), [ne, re] = f("name"), ie = d(null), [ae, oe] = f(null), [se, ce] = f(null), le = d(!1), [ue, de] = f(!1), [fe, me] = f(!1), [he, ge] = f(null), [ve] = P("useContextMenu"), { openMenu: be } = Xa(), Se = e?.id ?? t?.creature.id ?? "npc", we = ca({
 		id: Se,
 		documentName: "Actor",
 		type: "npc"
@@ -20499,18 +20677,18 @@ function Yd({ token: e, block: t, resolvedBlockKey: n, formLabel: r, blockStatus
 		t,
 		I
 	]);
-	let R = L?.creature ?? null, Me = qu(R?.gear ?? [], ee, ne), Pe = To(ie, ye.length, R !== null), Fe = L?.spells ?? [], z = x?.ac ?? R?.ac, B = e?.id, Ie = e?.uses ?? {
+	let R = L?.creature ?? null, Me = Qu(R?.gear ?? [], ee, ne), Pe = Ao(ie, ye.length, R !== null), Fe = L?.spells ?? [], z = x?.ac ?? R?.ac, B = e?.id, Ie = e?.uses ?? {
 		spent: {},
 		lair: !1
 	}, Le = e?.conditions ?? {
 		active: [],
 		exhaustion: 0
-	}, Re = new Set(Le.active.map((e) => e.condition)), { max: ze, current: Be, temp: Ve } = cd(e?.hp, R?.hp.average ?? 0), He = ze > 0 ? Math.max(0, Math.min(100, Math.round(Be / ze * 100))) : 0, Ue = o && B !== void 0, We = Ue && e?.hp != null, V = Ue && e?.characterId === null && e.monsterId !== null ? b ?? e.npcBiography : void 0, Ge = bu(Ee + ":biography-draft", B ?? "", V, _u(void 0), Ue, T.adapter, "npc"), Ke = e?.characterId === null && L && (!I || n) ? e.uses : void 0, qe = e?.image ? `vtt-asset://${e.image}` : null, Je = e?.name ?? R?.name ?? "PdM / Monstro", Ye = {
+	}, Re = new Set(Le.active.map((e) => e.condition)), { max: ze, current: Be, temp: Ve } = pd(e?.hp, R?.hp.average ?? 0), He = ze > 0 ? Math.max(0, Math.min(100, Math.round(Be / ze * 100))) : 0, Ue = o && B !== void 0, We = Ue && e?.hp != null, Ge = Ue && e?.characterId === null && e.monsterId !== null ? b ?? e.npcBiography : void 0, Ke = Tu(Ee + ":biography-draft", B ?? "", Ge, Su(void 0), Ue, T.adapter, "npc"), qe = e?.characterId === null && L && (!I || n) ? e.uses : void 0, Je = e?.image ? `vtt-asset://${e.image}` : null, Ye = e?.name ?? R?.name ?? "PdM / Monstro", V = {
 		sheetKind: "npc",
 		token: e,
 		block: L,
 		isGm: a
-	}, Xe = T.getRegisteredHeaderControls().filter((e) => pe(e.id, e.visible, Ye)), H = Ld([
+	}, Xe = T.getRegisteredHeaderControls().filter((e) => pe(e.id, e.visible, V)), H = Hd([
 		{
 			id: "statblock",
 			title: "Estatísticas",
@@ -20541,11 +20719,11 @@ function Yd({ token: e, block: t, resolvedBlockKey: n, formLabel: r, blockStatus
 			title: "Diário",
 			iconClass: "fas fa-feather"
 		}
-	], T.getRegisteredNpcTabs().filter((e) => pe(e.id, e.enabled, Ye)), "statblock", {
+	], T.getRegisteredNpcTabs().filter((e) => pe(e.id, e.enabled, V)), "statblock", {
 		documentName: "Actor",
 		type: "npc",
 		id: Se
-	}), Ze = So("npc", H.selectedTabId), Qe = (e) => {
+	}), Ze = Do("npc", H.selectedTabId), Qe = (e) => {
 		e.then((e) => {
 			A(e);
 		}, (e) => A(e instanceof Error ? e.message : String(e)));
@@ -20553,7 +20731,7 @@ function Yd({ token: e, block: t, resolvedBlockKey: n, formLabel: r, blockStatus
 		le.current || (le.current = !0, de(!0), Promise.resolve().then(e).then(A, (e) => A(e instanceof Error ? e.message : String(e))).finally(() => {
 			le.current = !1, de(!1);
 		}));
-	}, et = Ue && !!L && !!_, tt = et ? y : void 0, nt = (e) => nd(tt, e);
+	}, et = Ue && !!L && !!_, tt = et ? y : void 0, nt = (e) => sd(tt, e);
 	s(() => {
 		et || ge(null);
 	}, [et]);
@@ -20562,9 +20740,9 @@ function Yd({ token: e, block: t, resolvedBlockKey: n, formLabel: r, blockStatus
 			target: e,
 			mode: r,
 			visibility: fe ? "gm" : "public"
-		})) : r === "normal" && $e(() => T.adapter.rollAbilityCheck(Je, t, n)));
+		})) : r === "normal" && $e(() => T.adapter.rollAbilityCheck(Ye, t, n)));
 	}, at = (e, t, n) => (r) => {
-		ve && et && rt && be(r, Xa({
+		ve && et && rt && be(r, to({
 			label: t,
 			canRoll: rt,
 			onRollNormal: () => it(e, t, n),
@@ -20573,37 +20751,37 @@ function Yd({ token: e, block: t, resolvedBlockKey: n, formLabel: r, blockStatus
 			onInspect: nt(e) ? () => ge(e) : void 0
 		}), j);
 	}, ot = (e, t) => {
-		Ue && B && Ke && $e(() => T.adapter.monsterUse(B, e, t));
+		Ue && B && qe && $e(() => T.adapter.monsterUse(B, e, t));
 	}, st = (e) => {
-		a && B && Ke && $e(() => T.adapter.monsterSetLair(B, e));
+		a && B && qe && $e(() => T.adapter.monsterSetLair(B, e));
 	}, ct = () => {
 		let e = ae?.trim() ?? "";
 		if (oe(null), !We || !B || e === "") return;
 		let t = /^[+-]?\d+$/.test(e) ? Number(e) : NaN, n = /^[+-]/.test(e) ? t : t - Be;
 		!Number.isSafeInteger(t) || !Number.isSafeInteger(n) ? A("Informe um número inteiro válido de pontos de vida.") : n !== 0 && Qe(T.adapter.changeTokenHitPoints(B, n < 0 ? "damage" : "healing", Math.abs(n)));
-	}, U = (e) => {
+	}, lt = (e) => {
 		We && ce({
 			kind: e,
 			text: String(e === "max" ? ze : Ve)
 		});
-	}, W = () => {
+	}, ut = () => {
 		if (!We || !B || !se) return;
-		let e = ld(se.text, se.kind);
+		let e = md(se.text, se.kind);
 		e === null ? A("Informe um número inteiro válido de pontos de vida.") : (ce(null), e !== (se.kind === "max" ? ze : Ve) && Qe(T.adapter.changeTokenHitPoints(B, se.kind, e)));
-	}, lt = {
-		uses: Ke,
-		canEdit: Ue && !!Ke,
+	}, dt = {
+		uses: qe,
+		canEdit: Ue && !!qe,
 		pending: ue,
 		onChange: ot
-	}, ut = (e, t, n) => {
-		Ue && B && Ke && $e(() => T.adapter.monsterCast(B, e, t, n));
-	}, dt = [];
-	return R && (dt.push(`${R.speed.walk} ft`), R.speed.fly && dt.push(`Voo ${R.speed.fly} ft${R.speed.hover ? " (pairar)" : ""}`), R.speed.swim && dt.push(`Natação ${R.speed.swim} ft`), R.speed.climb && dt.push(`Escalada ${R.speed.climb} ft`), R.speed.burrow && dt.push(`Escavação ${R.speed.burrow} ft`)), /* @__PURE__ */ g(co, {
+	}, ft = (e, t, n) => {
+		Ue && B && qe && $e(() => T.adapter.monsterCast(B, e, t, n));
+	}, pt = [];
+	return R && (pt.push(`${R.speed.walk} ft`), R.speed.fly && pt.push(`Voo ${R.speed.fly} ft${R.speed.hover ? " (pairar)" : ""}`), R.speed.swim && pt.push(`Natação ${R.speed.swim} ft`), R.speed.climb && pt.push(`Escalada ${R.speed.climb} ft`), R.speed.burrow && pt.push(`Escavação ${R.speed.burrow} ft`)), /* @__PURE__ */ g(mo, {
 		sheetClass: "actor npc",
 		sheetId: Se,
 		floating: C,
-		title: Je,
-		subtitle: R ? `ND ${Gd(R.cr)} · ${R.xp} XP` : void 0,
+		title: Ye,
+		subtitle: R ? `ND ${Xd(R.cr)} · ${R.xp} XP` : void 0,
 		iconClass: "fas fa-skull",
 		theme: j,
 		onToggleTheme: () => {
@@ -20623,7 +20801,7 @@ function Yd({ token: e, block: t, resolvedBlockKey: n, formLabel: r, blockStatus
 					"aria-hidden": "true"
 				}), /* @__PURE__ */ h("span", { children: "Modificadores" })]
 			}),
-			et && he && /* @__PURE__ */ h(od, {
+			et && he && /* @__PURE__ */ h(dd, {
 				previews: tt,
 				target: he,
 				onSelect: ge,
@@ -20642,14 +20820,14 @@ function Yd({ token: e, block: t, resolvedBlockKey: n, formLabel: r, blockStatus
 					"aria-hidden": "true"
 				}), /* @__PURE__ */ h("span", { children: fe ? "Secreta" : "Pública" })]
 			}),
-			Ue && e?.characterId === null && p && /* @__PURE__ */ h(Id, {
+			Ue && e?.characterId === null && p && /* @__PURE__ */ h(Vd, {
 				controls: p,
 				pending: ue,
 				execute: $e,
 				error: k
 			})
 		] }),
-		controlContext: Ye,
+		controlContext: V,
 		errorBanner: k,
 		onDismissError: () => {
 			A(null);
@@ -20685,8 +20863,8 @@ function Yd({ token: e, block: t, resolvedBlockKey: n, formLabel: r, blockStatus
 									className: "actor-details-name-row",
 									children: [/* @__PURE__ */ h("h1", {
 										className: "actor-name flex1",
-										children: /* @__PURE__ */ h("span", { children: Je })
-									}), a && B !== void 0 && Ke && /* @__PURE__ */ g("div", {
+										children: /* @__PURE__ */ h("span", { children: Ye })
+									}), a && B !== void 0 && qe && /* @__PURE__ */ g("div", {
 										className: "sheet-header-actions flexrow",
 										children: [
 											/* @__PURE__ */ g("button", {
@@ -20733,7 +20911,7 @@ function Yd({ token: e, block: t, resolvedBlockKey: n, formLabel: r, blockStatus
 												children: [
 													R.size.map(Ne).join(" / "),
 													" · ",
-													Yu(R)
+													ed(R)
 												]
 											}),
 											r && /* @__PURE__ */ g(m, { children: [/* @__PURE__ */ h("div", { className: "divider-dot" }), /* @__PURE__ */ g("span", {
@@ -20747,7 +20925,7 @@ function Yd({ token: e, block: t, resolvedBlockKey: n, formLabel: r, blockStatus
 											/* @__PURE__ */ h("div", { className: "divider-dot" }),
 											/* @__PURE__ */ h("span", {
 												className: "font-default-medium color-text-default",
-												children: dt.join(", ")
+												children: pt.join(", ")
 											}),
 											/* @__PURE__ */ h("div", { className: "divider-dot" }),
 											/* @__PURE__ */ g("span", {
@@ -20765,7 +20943,7 @@ function Yd({ token: e, block: t, resolvedBlockKey: n, formLabel: r, blockStatus
 									children: "ND"
 								}), /* @__PURE__ */ h("span", {
 									className: "value font-data-xlarge color-text-default",
-									children: Gd(R.cr)
+									children: Xd(R.cr)
 								})]
 							})]
 						}), /* @__PURE__ */ h("div", {
@@ -20801,8 +20979,8 @@ function Yd({ token: e, block: t, resolvedBlockKey: n, formLabel: r, blockStatus
 										})]
 									}),
 									ye.map((e) => {
-										let t = R.abilities[e], n = Kd(t), r = R.saves?.[e] ?? n;
-										return /* @__PURE__ */ h(sd, {
+										let t = R.abilities[e], n = Zd(t), r = R.saves?.[e] ?? n;
+										return /* @__PURE__ */ h(fd, {
 											ability: e,
 											score: t,
 											save: r,
@@ -20841,7 +21019,7 @@ function Yd({ token: e, block: t, resolvedBlockKey: n, formLabel: r, blockStatus
 											children: /* @__PURE__ */ g("button", {
 												type: "button",
 												className: "ability-roll-button button-borderless",
-												title: id(nt({ kind: "initiative" }), et ? "Rolar iniciativa contextual (não altera a ordem de combate)" : "Rolar iniciativa do bloco"),
+												title: ld(nt({ kind: "initiative" }), et ? "Rolar iniciativa contextual (não altera a ordem de combate)" : "Rolar iniciativa do bloco"),
 												disabled: !rt,
 												onClick: () => it({ kind: "initiative" }, "Iniciativa", R.initiative),
 												onContextMenu: at({ kind: "initiative" }, "Iniciativa", R.initiative),
@@ -20851,7 +21029,7 @@ function Yd({ token: e, block: t, resolvedBlockKey: n, formLabel: r, blockStatus
 												}), /* @__PURE__ */ g("span", {
 													className: "ability-label-container initiative-bonus",
 													children: [
-														/* @__PURE__ */ h(ad, {
+														/* @__PURE__ */ h(ud, {
 															preview: nt({ kind: "initiative" }),
 															base: R.initiative
 														}),
@@ -20873,9 +21051,9 @@ function Yd({ token: e, block: t, resolvedBlockKey: n, formLabel: r, blockStatus
 						})]
 					}), /* @__PURE__ */ g("div", {
 						className: "actor-vitals-container",
-						children: [/* @__PURE__ */ h(ko, {
-							src: qe,
-							name: Je,
+						children: [/* @__PURE__ */ h(Po, {
+							src: Je,
+							name: Ye,
 							shape: we.portraitShape ?? T.config.defaultPortraitShape,
 							placeholderIcon: "fas fa-dragon"
 						}), /* @__PURE__ */ g("div", {
@@ -20926,7 +21104,7 @@ function Yd({ token: e, block: t, resolvedBlockKey: n, formLabel: r, blockStatus
 									title: "Alterar PV máximos deste token",
 									"aria-label": "Alterar PV máximos",
 									onClick: () => {
-										U("max");
+										lt("max");
 									},
 									children: "Max"
 								}), /* @__PURE__ */ g("button", {
@@ -20935,7 +21113,7 @@ function Yd({ token: e, block: t, resolvedBlockKey: n, formLabel: r, blockStatus
 									title: "Alterar PV temporários deste token",
 									"aria-label": "Alterar PV temporários",
 									onClick: () => {
-										U("temp");
+										lt("temp");
 									},
 									children: ["Temp ", Ve]
 								})] }) : Ve > 0 ? /* @__PURE__ */ g("span", {
@@ -20958,13 +21136,13 @@ function Yd({ token: e, block: t, resolvedBlockKey: n, formLabel: r, blockStatus
 											});
 										},
 										onKeyDown: (e) => {
-											e.key === "Enter" ? (e.preventDefault(), W()) : e.key === "Escape" && (e.preventDefault(), ce(null));
+											e.key === "Enter" ? (e.preventDefault(), ut()) : e.key === "Escape" && (e.preventDefault(), ce(null));
 										}
 									})] }),
 									/* @__PURE__ */ h("button", {
 										type: "button",
 										className: "button button-small",
-										onClick: W,
+										onClick: ut,
 										children: "Aplicar"
 									}),
 									/* @__PURE__ */ h("button", {
@@ -20981,10 +21159,10 @@ function Yd({ token: e, block: t, resolvedBlockKey: n, formLabel: r, blockStatus
 					})]
 				}), /* @__PURE__ */ g("div", {
 					className: "tabs-row",
-					children: [/* @__PURE__ */ h(Co, {
+					children: [/* @__PURE__ */ h(Oo, {
 						expanded: Ze.expanded,
 						onToggle: Ze.toggle
-					}), /* @__PURE__ */ h(Fo, {
+					}), /* @__PURE__ */ h(Bo, {
 						tabs: H.tabs,
 						selectedTabId: H.selectedTabId,
 						extraTabs: H.extraTabs,
@@ -20992,7 +21170,7 @@ function Yd({ token: e, block: t, resolvedBlockKey: n, formLabel: r, blockStatus
 						onExtraTab: H.onExtraTab,
 						cssClass: "actor-tabs",
 						label: "Seções do monstro",
-						tabContext: Ye
+						tabContext: V
 					})]
 				})]
 			}), /* @__PURE__ */ h("div", {
@@ -21006,13 +21184,13 @@ function Yd({ token: e, block: t, resolvedBlockKey: n, formLabel: r, blockStatus
 						children: /* @__PURE__ */ g("div", {
 							className: "sidebar-tab-contents flexcol",
 							children: [
-								/* @__PURE__ */ h($u, {
+								/* @__PURE__ */ h(id, {
 									creature: R,
 									base: L?.defenses,
 									effective: x,
 									status: S
 								}),
-								L && /* @__PURE__ */ h(dd, {
+								L && /* @__PURE__ */ h(gd, {
 									block: L,
 									sheetId: Se,
 									theme: j,
@@ -21031,11 +21209,11 @@ function Yd({ token: e, block: t, resolvedBlockKey: n, formLabel: r, blockStatus
 										skill: e
 									}, Ce[e], 0, t) : void 0
 								}),
-								/* @__PURE__ */ h(_d, {
+								/* @__PURE__ */ h(Sd, {
 									creature: R,
-									uses: Ke,
-									canEdit: Ue && !!Ke,
-									canSetLair: a && !!Ke,
+									uses: qe,
+									canEdit: Ue && !!qe,
+									canSetLair: a && !!qe,
 									pending: ue,
 									onChange: ot,
 									onLair: st
@@ -21051,15 +21229,15 @@ function Yd({ token: e, block: t, resolvedBlockKey: n, formLabel: r, blockStatus
 								available: H.isTabAvailable("statblock"),
 								children: /* @__PURE__ */ h("div", {
 									...X("statblock", H.isTabActive("statblock"), "tidy-tab statblock"),
-									children: /* @__PURE__ */ h(Pd, {
+									children: /* @__PURE__ */ h(zd, {
 										creature: R,
 										spells: Fe,
 										sheetId: Se,
-										resources: lt,
-										onCast: ut,
-										canSetLair: a && !!Ke,
+										resources: dt,
+										onCast: ft,
+										canSetLair: a && !!qe,
 										onLair: st,
-										combatActions: Ue && Ke ? u : void 0,
+										combatActions: Ue && qe ? u : void 0,
 										execute: $e
 									}, n ?? R.id)
 								})
@@ -21144,11 +21322,11 @@ function Yd({ token: e, block: t, resolvedBlockKey: n, formLabel: r, blockStatus
 								available: H.isTabAvailable("spellbook"),
 								children: /* @__PURE__ */ h("div", {
 									...X("spellbook", H.isTabActive("spellbook"), "tidy-tab"),
-									children: /* @__PURE__ */ h(Fd, {
+									children: /* @__PURE__ */ h(Bd, {
 										spells: Fe,
 										sheetId: Se,
-										resources: lt,
-										onCast: ut
+										resources: dt,
+										onCast: ft
 									}, n ?? R.id)
 								})
 							}),
@@ -21182,12 +21360,12 @@ function Yd({ token: e, block: t, resolvedBlockKey: n, formLabel: r, blockStatus
 															className: "condition-toggle-label effect-toggle",
 															"data-tidy-sheet-part": "condition-toggle",
 															children: [
-																/* @__PURE__ */ h(Go, { name: e }),
+																/* @__PURE__ */ h(Xo, { name: e }),
 																/* @__PURE__ */ h("span", {
 																	className: "flex1 truncate",
 																	children: Te[e]
 																}),
-																/* @__PURE__ */ h(Os, {
+																/* @__PURE__ */ h(Ns, {
 																	checked: t,
 																	disabled: !Ue,
 																	label: Te[e],
@@ -21205,7 +21383,7 @@ function Yd({ token: e, block: t, resolvedBlockKey: n, formLabel: r, blockStatus
 														className: "condition-toggle-label effect-toggle",
 														"data-tidy-sheet-part": "condition-toggle",
 														children: [
-															/* @__PURE__ */ h(Go, { name: "exhaustion" }),
+															/* @__PURE__ */ h(Xo, { name: "exhaustion" }),
 															/* @__PURE__ */ h("span", {
 																className: "flex1 truncate",
 																children: Te.exhaustion
@@ -21259,10 +21437,10 @@ function Yd({ token: e, block: t, resolvedBlockKey: n, formLabel: r, blockStatus
 								available: H.isTabAvailable("biography"),
 								children: /* @__PURE__ */ h("div", {
 									...X("biography", H.isTabActive("biography"), "tidy-tab biography"),
-									children: /* @__PURE__ */ h(Hd, {
+									children: /* @__PURE__ */ h(qd, {
 										creature: R,
-										editor: Ge,
-										committed: V,
+										editor: Ke,
+										committed: Ge,
 										canEdit: Ue,
 										theme: j
 									})
@@ -21275,7 +21453,7 @@ function Yd({ token: e, block: t, resolvedBlockKey: n, formLabel: r, blockStatus
 									...X("journal", H.isTabActive("journal"), "tidy-tab"),
 									children: /* @__PURE__ */ h("div", {
 										className: "tab-content",
-										children: B && e?.npcJournal !== void 0 ? /* @__PURE__ */ h(Wd, {
+										children: B && e?.npcJournal !== void 0 ? /* @__PURE__ */ h(Yd, {
 											tokenId: B,
 											journal: e.npcJournal,
 											canEdit: Ue,
@@ -21318,7 +21496,7 @@ function Yd({ token: e, block: t, resolvedBlockKey: n, formLabel: r, blockStatus
 										children: /* @__PURE__ */ h(_e, {
 											id: e.id,
 											render: e.render,
-											context: Ye
+											context: V
 										})
 									})
 								})
@@ -21332,31 +21510,31 @@ function Yd({ token: e, block: t, resolvedBlockKey: n, formLabel: r, blockStatus
 }
 //#endregion
 //#region src/projeto-rpg/sheets/item/effect-dependencies.ts
-var Xd = (e, t) => e + ":" + t;
-function Zd(e) {
+var tf = (e, t) => e + ":" + t;
+function nf(e) {
 	return e.filter((t) => !!t.id && e.filter((e) => e.id === t.id).length === 1);
 }
-function Qd(e, t, n) {
-	return n === "activities" ? Zd(e.activities ?? []).filter((e) => e.type !== "order") : Zd(e.effects ?? []).filter((e) => e.id !== t);
+function rf(e, t, n) {
+	return n === "activities" ? nf(e.activities ?? []).filter((e) => e.type !== "order") : nf(e.effects ?? []).filter((e) => e.id !== t);
 }
-function $d(e, t) {
+function af(e, t) {
 	return e.some((e) => e.configuration?.riders?.activities?.includes(t));
 }
-function ef(e, t) {
+function of(e, t) {
 	return e.some((e) => e.id !== t && e.configuration?.riders?.effects?.includes(t));
 }
-function tf(e, t) {
+function sf(e, t) {
 	return [...e.filter((e) => e.id !== t.id), t];
 }
-function nf(e, t, n) {
+function cf(e, t, n) {
 	let r = /* @__PURE__ */ new Map();
 	for (let t of e) {
-		let e = (t.configuration?.appliedEffects ?? []).map((e) => Xd("effects", e.effectId));
-		t.type === "forward" && t.forwardTargetId && e.push(Xd("activities", t.forwardTargetId)), r.set(Xd("activities", t.id), e);
+		let e = (t.configuration?.appliedEffects ?? []).map((e) => tf("effects", e.effectId));
+		t.type === "forward" && t.forwardTargetId && e.push(tf("activities", t.forwardTargetId)), r.set(tf("activities", t.id), e);
 	}
 	for (let e of t) {
 		let t = e.configuration?.riders;
-		r.set(Xd("effects", e.id), [...(t?.activities ?? []).map((e) => Xd("activities", e)), ...(t?.effects ?? []).map((e) => Xd("effects", e))]);
+		r.set(tf("effects", e.id), [...(t?.activities ?? []).map((e) => tf("activities", e)), ...(t?.effects ?? []).map((e) => tf("effects", e))]);
 	}
 	let i = /* @__PURE__ */ new Set(), a = [...r.get(n) ?? []];
 	for (; a.length;) {
@@ -21369,27 +21547,27 @@ function nf(e, t, n) {
 	}
 	return !1;
 }
-function rf(e, t) {
+function lf(e, t) {
 	let n = t.configuration?.riders;
 	if (!n) return !0;
 	if (t.configuration?.kind !== "enchantment") return !1;
 	for (let r of ["activities", "effects"]) {
-		let i = new Set(Qd(e, t.id, r).map((e) => e.id)), a = n[r] ?? [];
+		let i = new Set(rf(e, t.id, r).map((e) => e.id)), a = n[r] ?? [];
 		if (new Set(a).size !== a.length || a.some((e) => !i.has(e))) return !1;
 	}
-	return !nf(e.activities ?? [], tf(e.effects ?? [], t), Xd("effects", t.id));
+	return !cf(e.activities ?? [], sf(e.effects ?? [], t), tf("effects", t.id));
 }
-function af(e, t, n) {
-	return nf(tf(e, n), t, Xd("activities", n.id));
+function uf(e, t, n) {
+	return cf(sf(e, n), t, tf("activities", n.id));
 }
 //#endregion
 //#region src/projeto-rpg/sheets/item/effect-configuration.ts
-var of = {
+var df = {
 	base: "Base",
 	enchantment: "Encantamento",
 	condition: "Condição"
-}, sf = (e) => typeof e == "string" && !!e.trim() && e.length <= 512, cf = (e, t = 0) => e === void 0 || Number.isSafeInteger(e) && e >= t, lf = (e) => e === void 0 || typeof e == "boolean", uf = (e) => !e || new Set(e).size === e.length && e.every(sf);
-function df(e) {
+}, ff = (e) => typeof e == "string" && !!e.trim() && e.length <= 512, pf = (e, t = 0) => e === void 0 || Number.isSafeInteger(e) && e >= t, mf = (e) => e === void 0 || typeof e == "boolean", hf = (e) => !e || new Set(e).size === e.length && e.every(ff);
+function gf(e) {
 	if (e === void 0) return !0;
 	if (typeof e != "string" || e.length > 16384) return !1;
 	try {
@@ -21399,31 +21577,31 @@ function df(e) {
 		return !1;
 	}
 }
-function ff(e) {
+function _f(e) {
 	if (!e) return !0;
-	if (!Object.hasOwn(of, e.kind) || !lf(e.transfer) || !lf(e.magical) || !uf(e.statuses) || !df(e.conditions) || !uf(e.riderStatuses) || e.riders && (e.kind !== "enchantment" || !uf(e.riders.activities) || !uf(e.riders.effects) || !uf(e.riders.items)) || e.kind !== "base" && (e.conditions !== void 0 || e.riderStatuses !== void 0) || (e.kind === "condition" ? !e.condition || !sf(e.condition.type) || !cf(e.condition.level, 1) : e.condition !== void 0)) return !1;
+	if (!Object.hasOwn(df, e.kind) || !mf(e.transfer) || !mf(e.magical) || !hf(e.statuses) || !gf(e.conditions) || !hf(e.riderStatuses) || e.riders && (e.kind !== "enchantment" || !hf(e.riders.activities) || !hf(e.riders.effects) || !hf(e.riders.items)) || e.kind !== "base" && (e.conditions !== void 0 || e.riderStatuses !== void 0) || (e.kind === "condition" ? !e.condition || !ff(e.condition.type) || !pf(e.condition.level, 1) : e.condition !== void 0)) return !1;
 	let t = e.duration;
-	return t && (!cf(t.seconds) || !cf(t.rounds) || !cf(t.turns) || t.expiry !== void 0 && !sf(t.expiry) || t.seconds !== void 0 && (t.rounds !== void 0 || t.turns !== void 0)) ? !1 : uf(e.changes.map((e) => e.id)) && e.changes.every((e) => sf(e.key) && sf(e.type) && typeof e.value == "string" && e.value.length <= 16384 && cf(e.priority, -(2 ** 53 - 1)) && df(e.conditions) && (e.replacement === void 0 || e.replacement === "origin" || e.replacement === "target"));
+	return t && (!pf(t.seconds) || !pf(t.rounds) || !pf(t.turns) || t.expiry !== void 0 && !ff(t.expiry) || t.seconds !== void 0 && (t.rounds !== void 0 || t.turns !== void 0)) ? !1 : hf(e.changes.map((e) => e.id)) && e.changes.every((e) => ff(e.key) && ff(e.type) && typeof e.value == "string" && e.value.length <= 16384 && pf(e.priority, -(2 ** 53 - 1)) && gf(e.conditions) && (e.replacement === void 0 || e.replacement === "origin" || e.replacement === "target"));
 }
-function pf(e, t) {
+function vf(e, t) {
 	return (e.activities ?? []).some((e) => e.configuration?.appliedEffects?.some((e) => e.effectId === t));
 }
-function mf(e, t) {
-	return ef(e.effects ?? [], t) || pf(e, t) || (e.advancements ?? []).some((e) => e.configuration?.kind === "ModifyItem" && e.configuration.changes.some((e) => e.effectId === t));
+function yf(e, t) {
+	return of(e.effects ?? [], t) || vf(e, t) || (e.advancements ?? []).some((e) => e.configuration?.kind === "ModifyItem" && e.configuration.changes.some((e) => e.effectId === t));
 }
-function hf(e, t) {
+function bf(e, t) {
 	let n = (e.effects ?? []).filter((e) => e.id === t.id);
 	return n.length === 1 && JSON.stringify(n[0]) === JSON.stringify(t) ? n[0] : void 0;
 }
-function gf(e, t, n, r) {
+function xf(e, t, n, r) {
 	let i = e.effects ?? [];
-	if (r && sf(n.id) && sf(n.name) && (!t || hf(e, t) && t.id === n.id) && (t || !i.some((e) => e.id === n.id)) && (t && JSON.stringify(t.configuration) === JSON.stringify(n.configuration) || ff(n.configuration) && rf(e, n)) && !(pf(e, n.id) && (n.disabled || n.configuration?.transfer))) return t ? i.map((e) => e.id === n.id ? n : e) : [...i, n];
+	if (r && ff(n.id) && ff(n.name) && (!t || bf(e, t) && t.id === n.id) && (t || !i.some((e) => e.id === n.id)) && (t && JSON.stringify(t.configuration) === JSON.stringify(n.configuration) || _f(n.configuration) && lf(e, n)) && !(vf(e, n.id) && (n.disabled || n.configuration?.transfer))) return t ? i.map((e) => e.id === n.id ? n : e) : [...i, n];
 }
-function _f(e, t, n, r, i) {
-	if (!r || !hf(e, t)) return;
+function Sf(e, t, n, r, i) {
+	if (!r || !bf(e, t)) return;
 	let a = e.effects ?? [];
-	if (n === "delete") return mf(e, t.id) ? void 0 : a.filter((e) => e.id !== t.id);
-	if (n === "toggle") return pf(e, t.id) ? void 0 : gf(e, t, {
+	if (n === "delete") return yf(e, t.id) ? void 0 : a.filter((e) => e.id !== t.id);
+	if (n === "toggle") return vf(e, t.id) ? void 0 : xf(e, t, {
 		...t,
 		disabled: !t.disabled
 	}, r);
@@ -21435,13 +21613,13 @@ function _f(e, t, n, r, i) {
 			...e,
 			id: i + ":" + t
 		}))
-	}, gf(e, void 0, {
+	}, xf(e, void 0, {
 		...o,
 		id: i,
 		name: o.name + " (cópia)"
 	}, r);
 }
-function vf(e) {
+function Cf(e) {
 	let t = e?.duration;
 	if (!t) return;
 	let n = [
@@ -21454,7 +21632,7 @@ function vf(e) {
 }
 //#endregion
 //#region src/projeto-rpg/sheets/item/ItemEffectEditor.tsx
-function yf({ label: e, value: t, change: n }) {
+function wf({ label: e, value: t, change: n }) {
 	return /* @__PURE__ */ g("label", {
 		className: "flexcol",
 		children: [e, /* @__PURE__ */ h("input", {
@@ -21463,7 +21641,7 @@ function yf({ label: e, value: t, change: n }) {
 		})]
 	});
 }
-function bf({ label: e, value: t, change: n }) {
+function Tf({ label: e, value: t, change: n }) {
 	return /* @__PURE__ */ g("label", {
 		className: "flexcol",
 		children: [e, /* @__PURE__ */ h("textarea", {
@@ -21472,7 +21650,7 @@ function bf({ label: e, value: t, change: n }) {
 		})]
 	});
 }
-function xf({ label: e, value: t, min: n = 0, change: r }) {
+function Ef({ label: e, value: t, min: n = 0, change: r }) {
 	return /* @__PURE__ */ g("label", {
 		className: "flexcol",
 		children: [e, /* @__PURE__ */ h("input", {
@@ -21484,18 +21662,18 @@ function xf({ label: e, value: t, min: n = 0, change: r }) {
 		})]
 	});
 }
-function Sf(e, t, n) {
+function Df(e, t, n) {
 	let r = { ...e };
 	return n === void 0 || n === "" ? delete r[t] : r[t] = n, r;
 }
-function Cf({ label: e, values: t, change: n }) {
+function Of({ label: e, values: t, change: n }) {
 	return /* @__PURE__ */ g("div", {
 		className: "flexcol",
 		children: [
 			/* @__PURE__ */ g("span", { children: [e, " (IDs do Host)"] }),
 			t.map((r, i) => /* @__PURE__ */ g("div", {
 				className: "flexrow",
-				children: [/* @__PURE__ */ h(yf, {
+				children: [/* @__PURE__ */ h(wf, {
 					label: e + " " + (i + 1),
 					value: r,
 					change: (e) => n(t.map((t, n) => i === n ? e : t))
@@ -21515,7 +21693,7 @@ function Cf({ label: e, values: t, change: n }) {
 		]
 	});
 }
-function wf({ item: e, entry: t, linked: n, onSave: r, onCancel: i }) {
+function kf({ item: e, entry: t, linked: n, onSave: r, onCancel: i }) {
 	let [a, o] = f(() => t ? structuredClone(t) : {
 		id: crypto.randomUUID(),
 		name: "",
@@ -21523,7 +21701,7 @@ function wf({ item: e, entry: t, linked: n, onSave: r, onCancel: i }) {
 			kind: "base",
 			changes: []
 		}
-	}), [s, c] = f(""), l = a.configuration, u = (e) => o((t) => Sf(t, "configuration", e)), d = (e, t) => {
+	}), [s, c] = f(""), l = a.configuration, u = (e) => o((t) => Df(t, "configuration", e)), d = (e, t) => {
 		l && u({
 			...l,
 			changes: l.changes.map((n, r) => r === e ? t : n)
@@ -21537,7 +21715,7 @@ function wf({ item: e, entry: t, linked: n, onSave: r, onCancel: i }) {
 		},
 		children: [
 			/* @__PURE__ */ h("strong", { children: t ? "Editar efeito" : "Novo efeito" }),
-			/* @__PURE__ */ h(yf, {
+			/* @__PURE__ */ h(wf, {
 				label: "Nome",
 				value: a.name,
 				change: (e) => o({
@@ -21545,10 +21723,10 @@ function wf({ item: e, entry: t, linked: n, onSave: r, onCancel: i }) {
 					name: e
 				})
 			}),
-			/* @__PURE__ */ h(bf, {
+			/* @__PURE__ */ h(Tf, {
 				label: "Resumo",
 				value: a.summary,
-				change: (e) => o(Sf(a, "summary", e))
+				change: (e) => o(Df(a, "summary", e))
 			}),
 			/* @__PURE__ */ g("label", { children: [/* @__PURE__ */ h("input", {
 				type: "checkbox",
@@ -21585,16 +21763,16 @@ function wf({ item: e, entry: t, linked: n, onSave: r, onCancel: i }) {
 									}
 									t === "condition" ? n.condition = l.condition ?? { type: "" } : delete n.condition, u(n);
 								},
-								children: Object.entries(of).map(([e, t]) => /* @__PURE__ */ h("option", {
+								children: Object.entries(df).map(([e, t]) => /* @__PURE__ */ h("option", {
 									value: e,
 									children: t
 								}, e))
 							})]
 						}),
-						/* @__PURE__ */ h(bf, {
+						/* @__PURE__ */ h(Tf, {
 							label: "Descrição",
 							value: l.description,
-							change: (e) => u(Sf(l, "description", e))
+							change: (e) => u(Df(l, "description", e))
 						}),
 						/* @__PURE__ */ g("label", { children: [/* @__PURE__ */ h("input", {
 							type: "checkbox",
@@ -21613,7 +21791,7 @@ function wf({ item: e, entry: t, linked: n, onSave: r, onCancel: i }) {
 								magical: e.target.checked
 							})
 						}), " Mágico"] }),
-						/* @__PURE__ */ h(Cf, {
+						/* @__PURE__ */ h(Of, {
 							label: "Estado",
 							values: l.statuses ?? [],
 							change: (e) => u({
@@ -21621,11 +21799,11 @@ function wf({ item: e, entry: t, linked: n, onSave: r, onCancel: i }) {
 								statuses: e
 							})
 						}),
-						l.kind === "base" && /* @__PURE__ */ g(m, { children: [/* @__PURE__ */ h(bf, {
+						l.kind === "base" && /* @__PURE__ */ g(m, { children: [/* @__PURE__ */ h(Tf, {
 							label: "Condições de aplicação (objeto JSON)",
 							value: l.conditions,
-							change: (e) => u(Sf(l, "conditions", e))
-						}), /* @__PURE__ */ h(Cf, {
+							change: (e) => u(Df(l, "conditions", e))
+						}), /* @__PURE__ */ h(Of, {
 							label: "Estado adicional",
 							values: l.riderStatuses ?? [],
 							change: (e) => u({
@@ -21633,7 +21811,7 @@ function wf({ item: e, entry: t, linked: n, onSave: r, onCancel: i }) {
 								riderStatuses: e
 							})
 						})] }),
-						l.kind === "condition" && /* @__PURE__ */ g(m, { children: [/* @__PURE__ */ h(yf, {
+						l.kind === "condition" && /* @__PURE__ */ g(m, { children: [/* @__PURE__ */ h(wf, {
 							label: "Condição (ID do Host)",
 							value: l.condition?.type,
 							change: (e) => u({
@@ -21643,14 +21821,14 @@ function wf({ item: e, entry: t, linked: n, onSave: r, onCancel: i }) {
 									type: e
 								}
 							})
-						}), /* @__PURE__ */ h(xf, {
+						}), /* @__PURE__ */ h(Ef, {
 							label: "Nível da condição",
 							min: 1,
 							value: l.condition?.level,
 							change: (e) => {
 								l.condition && u({
 									...l,
-									condition: Sf(l.condition, "level", e)
+									condition: Df(l.condition, "level", e)
 								});
 							}
 						})] })
@@ -21661,7 +21839,7 @@ function wf({ item: e, entry: t, linked: n, onSave: r, onCancel: i }) {
 					children: [
 						/* @__PURE__ */ h("legend", { children: "Dependências do encantamento" }),
 						["activities", "effects"].map((t) => {
-							let n = l.riders?.[t] ?? [], r = Qd(e, a.id, t), i = new Set(r.map((e) => e.id));
+							let n = l.riders?.[t] ?? [], r = rf(e, a.id, t), i = new Set(r.map((e) => e.id));
 							return /* @__PURE__ */ g("label", {
 								className: "flexcol",
 								children: [t === "activities" ? "Atividades vinculadas" : "Efeitos vinculados", /* @__PURE__ */ g("select", {
@@ -21684,7 +21862,7 @@ function wf({ item: e, entry: t, linked: n, onSave: r, onCancel: i }) {
 								})]
 							}, t);
 						}),
-						/* @__PURE__ */ h(Cf, {
+						/* @__PURE__ */ h(Of, {
 							label: "Item vinculado",
 							values: l.riders?.items ?? [],
 							change: (e) => u({
@@ -21698,7 +21876,7 @@ function wf({ item: e, entry: t, linked: n, onSave: r, onCancel: i }) {
 						/* @__PURE__ */ h("button", {
 							type: "button",
 							className: "button button-borderless",
-							onClick: () => u(Sf(l, "riders", void 0)),
+							onClick: () => u(Df(l, "riders", void 0)),
 							children: "Limpar dependências"
 						}),
 						/* @__PURE__ */ h("p", {
@@ -21711,51 +21889,51 @@ function wf({ item: e, entry: t, linked: n, onSave: r, onCancel: i }) {
 					className: "flexcol",
 					children: [
 						/* @__PURE__ */ h("legend", { children: "Duração declarada" }),
-						/* @__PURE__ */ h(xf, {
+						/* @__PURE__ */ h(Ef, {
 							label: "Segundos",
 							value: l.duration?.seconds,
 							change: (e) => {
-								let t = Sf({ ...l.duration }, "seconds", e);
+								let t = Df({ ...l.duration }, "seconds", e);
 								e !== void 0 && (delete t.rounds, delete t.turns), u({
 									...l,
 									duration: t
 								});
 							}
 						}),
-						/* @__PURE__ */ h(xf, {
+						/* @__PURE__ */ h(Ef, {
 							label: "Rodadas",
 							value: l.duration?.rounds,
 							change: (e) => {
-								let t = Sf({ ...l.duration }, "rounds", e);
+								let t = Df({ ...l.duration }, "rounds", e);
 								e !== void 0 && delete t.seconds, u({
 									...l,
 									duration: t
 								});
 							}
 						}),
-						/* @__PURE__ */ h(xf, {
+						/* @__PURE__ */ h(Ef, {
 							label: "Turnos",
 							value: l.duration?.turns,
 							change: (e) => {
-								let t = Sf({ ...l.duration }, "turns", e);
+								let t = Df({ ...l.duration }, "turns", e);
 								e !== void 0 && delete t.seconds, u({
 									...l,
 									duration: t
 								});
 							}
 						}),
-						/* @__PURE__ */ h(yf, {
+						/* @__PURE__ */ h(wf, {
 							label: "Evento de expiração (ID do Host)",
 							value: l.duration?.expiry,
 							change: (e) => u({
 								...l,
-								duration: Sf({ ...l.duration }, "expiry", e)
+								duration: Df({ ...l.duration }, "expiry", e)
 							})
 						}),
 						/* @__PURE__ */ h("button", {
 							type: "button",
 							className: "button button-borderless",
-							onClick: () => u(Sf(l, "duration", void 0)),
+							onClick: () => u(Df(l, "duration", void 0)),
 							children: "Limpar duração"
 						})
 					]
@@ -21768,7 +21946,7 @@ function wf({ item: e, entry: t, linked: n, onSave: r, onCancel: i }) {
 							className: "flexcol",
 							children: [
 								/* @__PURE__ */ g("legend", { children: ["Modificação ", t + 1] }),
-								/* @__PURE__ */ h(yf, {
+								/* @__PURE__ */ h(wf, {
 									label: "Chave do atributo (caminho)",
 									value: e.key,
 									change: (n) => d(t, {
@@ -21776,7 +21954,7 @@ function wf({ item: e, entry: t, linked: n, onSave: r, onCancel: i }) {
 										key: n
 									})
 								}),
-								/* @__PURE__ */ h(yf, {
+								/* @__PURE__ */ h(wf, {
 									label: "Tipo de modificação (ID do Host)",
 									value: e.type,
 									change: (n) => d(t, {
@@ -21784,7 +21962,7 @@ function wf({ item: e, entry: t, linked: n, onSave: r, onCancel: i }) {
 										type: n
 									})
 								}),
-								/* @__PURE__ */ h(bf, {
+								/* @__PURE__ */ h(Tf, {
 									label: "Valor ou fórmula",
 									value: e.value,
 									change: (n) => d(t, {
@@ -21792,11 +21970,11 @@ function wf({ item: e, entry: t, linked: n, onSave: r, onCancel: i }) {
 										value: n
 									})
 								}),
-								/* @__PURE__ */ h(xf, {
+								/* @__PURE__ */ h(Ef, {
 									label: "Prioridade",
 									min: -(2 ** 53 - 1),
 									value: e.priority,
-									change: (n) => d(t, Sf(e, "priority", n))
+									change: (n) => d(t, Df(e, "priority", n))
 								}),
 								/* @__PURE__ */ g("label", {
 									className: "flexcol",
@@ -21804,7 +21982,7 @@ function wf({ item: e, entry: t, linked: n, onSave: r, onCancel: i }) {
 										value: e.replacement ?? "",
 										onChange: (n) => {
 											let r = n.target.value;
-											d(t, Sf(e, "replacement", r === "origin" || r === "target" ? r : void 0));
+											d(t, Df(e, "replacement", r === "origin" || r === "target" ? r : void 0));
 										},
 										children: [
 											/* @__PURE__ */ h("option", {
@@ -21822,10 +22000,10 @@ function wf({ item: e, entry: t, linked: n, onSave: r, onCancel: i }) {
 										]
 									})]
 								}),
-								/* @__PURE__ */ h(bf, {
+								/* @__PURE__ */ h(Tf, {
 									label: "Condições (objeto JSON)",
 									value: e.conditions,
-									change: (n) => d(t, Sf(e, "conditions", n))
+									change: (n) => d(t, Df(e, "conditions", n))
 								}),
 								/* @__PURE__ */ h("button", {
 									type: "button",
@@ -21902,10 +22080,10 @@ function wf({ item: e, entry: t, linked: n, onSave: r, onCancel: i }) {
 }
 //#endregion
 //#region src/projeto-rpg/sheets/item/ItemEffectsTab.tsx
-function Tf(e) {
+function Af(e) {
 	let { item: t, unlocked: n, theme: r, onChange: i } = e, a = n && i !== void 0, o = t.effects ?? [], c = d(e);
 	c.current = e;
-	let l = d(!0), { openMenu: u, closeMenu: p } = Ga(), { useContextMenu: _ } = N(), [v, y] = f(null), [b, x] = f(null), [S, C] = f("");
+	let l = d(!0), { openMenu: u, closeMenu: p } = Xa(), { useContextMenu: _ } = N(), [v, y] = f(null), [b, x] = f(null), [S, C] = f("");
 	s(() => (l.current = !0, () => {
 		l.current = !1, p();
 	}), [p]), s(() => {
@@ -21916,17 +22094,17 @@ function Tf(e) {
 		l.current && t.unlocked && t.onChange && (e && !(t.item.effects ?? []).some((t) => t.id === e.id && JSON.stringify(t) === JSON.stringify(e)) ? C("O efeito mudou. Abra novamente.") : (C(""), y(e ? { entry: e } : {})));
 	}, T = (e, t) => {
 		if (!l.current || !c.current.unlocked || !c.current.onChange || t === "delete" && !window.confirm("Remover este efeito?")) return;
-		let n = c.current, r = _f(n.item, e, t, n.unlocked, t === "duplicate" ? crypto.randomUUID() : void 0);
+		let n = c.current, r = Sf(n.item, e, t, n.unlocked, t === "duplicate" ? crypto.randomUUID() : void 0);
 		r ? (C(""), y((t) => t?.entry?.id === e.id ? null : t), n.onChange?.({ effects: r })) : C("O efeito mudou ou está vinculado. Revise os vínculos.");
-	}, E = a && v && /* @__PURE__ */ h(wf, {
+	}, E = a && v && /* @__PURE__ */ h(kf, {
 		item: t,
 		entry: v.entry,
-		linked: v.entry !== void 0 && pf(t, v.entry.id),
+		linked: v.entry !== void 0 && vf(t, v.entry.id),
 		onCancel: () => y(null),
 		onSave: (e) => {
 			let t = c.current;
 			if (!l.current || !t.onChange) return !1;
-			let n = gf(t.item, v.entry, e, t.unlocked);
+			let n = xf(t.item, v.entry, e, t.unlocked);
 			return n ? (t.onChange({ effects: n }), y(null), !0) : !1;
 		}
 	}, v.entry?.id ?? "new");
@@ -21969,7 +22147,7 @@ function Tf(e) {
 					}),
 					v && !v.entry && E,
 					o.map((e) => {
-						let n = pf(t, e.id), i = mf(t, e.id), o = e.configuration, s = vf(o), c = b === e.id, l = a ? [
+						let n = vf(t, e.id), i = yf(t, e.id), o = e.configuration, s = Cf(o), c = b === e.id, l = a ? [
 							{
 								id: "edit",
 								label: "Editar efeito",
@@ -22087,7 +22265,7 @@ function Tf(e) {
 									children: [
 										e.summary && /* @__PURE__ */ h("p", { children: e.summary }),
 										o && /* @__PURE__ */ g(m, { children: [
-											/* @__PURE__ */ g("p", { children: ["Tipo: ", of[o.kind] ?? o.kind] }),
+											/* @__PURE__ */ g("p", { children: ["Tipo: ", df[o.kind] ?? o.kind] }),
 											o.description && /* @__PURE__ */ h("p", {
 												className: "user-select-text",
 												children: o.description
@@ -22134,7 +22312,7 @@ function Tf(e) {
 }
 //#endregion
 //#region src/projeto-rpg/sheets/item/activity-roll-configuration.ts
-var Ef = {
+var jf = {
 	str: "Força",
 	dex: "Destreza",
 	con: "Constituição",
@@ -22143,14 +22321,14 @@ var Ef = {
 	cha: "Carisma",
 	hon: "Honra",
 	san: "Sanidade"
-}, Df = {
+}, Mf = {
 	melee: "Corpo a corpo",
 	ranged: "À distância"
-}, Of = {
+}, Nf = {
 	weapon: "Arma",
 	spell: "Magia",
 	unarmed: "Desarmado"
-}, kf = {
+}, Pf = {
 	acid: "Ácido",
 	bludgeoning: "Contundente",
 	cold: "Frio",
@@ -22164,19 +22342,19 @@ var Ef = {
 	radiant: "Radiante",
 	slashing: "Cortante",
 	thunder: "Trovejante"
-}, Af = {
+}, Ff = {
 	healing: "Cura",
 	temphp: "PV temporários",
 	maximum: "PV máximos"
-}, jf = {
+}, If = {
 	none: "Nenhum dano",
 	half: "Metade do dano",
 	full: "Dano integral"
-}, Mf = {
+}, Lf = {
 	custom: "Fórmula personalizada",
 	spellcasting: "Conjuração",
-	...Ef
-}, Nf = {
+	...jf
+}, Rf = {
 	acr: "Acrobacia",
 	ani: "Lidar com animais",
 	arc: "Arcanismo",
@@ -22195,10 +22373,10 @@ var Ef = {
 	slt: "Prestidigitação",
 	ste: "Furtividade",
 	sur: "Sobrevivência"
-}, Pf = {
+}, zf = {
 	whole: "Integral",
 	half: "Metade"
-}, Ff = [
+}, Bf = [
 	4,
 	6,
 	8,
@@ -22206,32 +22384,32 @@ var Ef = {
 	12,
 	20,
 	100
-], If = (e) => [
+], Vf = (e) => [
 	"attack",
 	"save",
 	"damage",
 	"heal",
 	"check"
-].includes(e), Lf = (e) => typeof e == "string" && e.trim().length > 0 && e.length <= 256, Rf = (e) => e === void 0 || Lf(e), zf = (e, t) => t === void 0 || Object.hasOwn(e, t), Bf = (e) => new Set(e).size === e.length, Vf = (e) => e === void 0 || typeof e == "boolean", Hf = (e) => e === void 0 || Object.hasOwn(Mf, e.calculation) && (e.calculation === "custom" ? Lf(e.formula) : e.formula === void 0), Uf = (e, t) => Lf(e.formula) && Bf(e.types) && e.types.every((e) => Object.hasOwn(t ? Af : kf, e)) && (!t || e.types.length === 1) && (!e.scaling || Object.hasOwn(Pf, e.scaling.mode) && Rf(e.scaling.formula) && (e.scaling.dice === void 0 || Number.isSafeInteger(e.scaling.dice) && e.scaling.dice >= 0));
-function Wf(e, t) {
+].includes(e), Hf = (e) => typeof e == "string" && e.trim().length > 0 && e.length <= 256, Uf = (e) => e === void 0 || Hf(e), Wf = (e, t) => t === void 0 || Object.hasOwn(e, t), Gf = (e) => new Set(e).size === e.length, Kf = (e) => e === void 0 || typeof e == "boolean", qf = (e) => e === void 0 || Object.hasOwn(Lf, e.calculation) && (e.calculation === "custom" ? Hf(e.formula) : e.formula === void 0), Jf = (e, t) => Hf(e.formula) && Gf(e.types) && e.types.every((e) => Object.hasOwn(t ? Ff : Pf, e)) && (!t || e.types.length === 1) && (!e.scaling || Object.hasOwn(zf, e.scaling.mode) && Uf(e.scaling.formula) && (e.scaling.dice === void 0 || Number.isSafeInteger(e.scaling.dice) && e.scaling.dice >= 0));
+function Yf(e, t) {
 	if (!e) return !0;
 	if (e.kind !== t) return !1;
 	switch (e.kind) {
-		case "attack": return zf({
-			...Ef,
+		case "attack": return Wf({
+			...jf,
 			none: "Nenhum"
-		}, e.ability) && zf(Df, e.attackType) && zf(Of, e.classification) && Rf(e.bonus) && Rf(e.criticalBonus) && Vf(e.flat) && Vf(e.includeBase) && (e.criticalThreshold === void 0 || Number.isSafeInteger(e.criticalThreshold) && e.criticalThreshold >= 1 && e.criticalThreshold <= 20) && e.parts.every((e) => Uf(e, !1));
-		case "save": return Bf(e.abilities) && e.abilities.every((e) => Object.hasOwn(Ef, e)) && Rf(e.bonus) && Hf(e.dc) && Vf(e.visible) && zf(jf, e.onSave) && e.parts.every((e) => Uf(e, !1));
-		case "damage": return Vf(e.critical) && Rf(e.criticalBonus) && e.parts.every((e) => Uf(e, !1));
-		case "heal": return e.part === void 0 || Uf(e.part, !0);
-		case "check": return zf({
-			...Ef,
+		}, e.ability) && Wf(Mf, e.attackType) && Wf(Nf, e.classification) && Uf(e.bonus) && Uf(e.criticalBonus) && Kf(e.flat) && Kf(e.includeBase) && (e.criticalThreshold === void 0 || Number.isSafeInteger(e.criticalThreshold) && e.criticalThreshold >= 1 && e.criticalThreshold <= 20) && e.parts.every((e) => Jf(e, !1));
+		case "save": return Gf(e.abilities) && e.abilities.every((e) => Object.hasOwn(jf, e)) && Uf(e.bonus) && qf(e.dc) && Kf(e.visible) && Wf(If, e.onSave) && e.parts.every((e) => Jf(e, !1));
+		case "damage": return Kf(e.critical) && Uf(e.criticalBonus) && e.parts.every((e) => Jf(e, !1));
+		case "heal": return e.part === void 0 || Jf(e.part, !0);
+		case "check": return Wf({
+			...jf,
 			spellcasting: "Conjuração"
-		}, e.ability) && Rf(e.bonus) && Hf(e.dc) && Vf(e.visible) && (!e.associated || Bf(e.associated) && e.associated.every(Lf));
+		}, e.ability) && Uf(e.bonus) && qf(e.dc) && Kf(e.visible) && (!e.associated || Gf(e.associated) && e.associated.every(Hf));
 		default: return !1;
 	}
 }
-function Gf(e) {
+function Xf(e) {
 	switch (e) {
 		case "attack": return {
 			kind: e,
@@ -22250,22 +22428,22 @@ function Gf(e) {
 		case "check": return { kind: e };
 	}
 }
-var Kf = (e, t) => Object.hasOwn(e, t) ? e[t] ?? t : t;
-function qf(e) {
+var Zf = (e, t) => Object.hasOwn(e, t) ? e[t] ?? t : t;
+function Qf(e) {
 	if (!e) return [];
 	let t = [], n = (e, n) => {
 		n !== void 0 && n !== "" && t.push(e + ": " + n);
 	};
-	e.kind === "attack" && (n("Atributo de ataque", e.ability === void 0 ? void 0 : Kf({
-		...Ef,
+	e.kind === "attack" && (n("Atributo de ataque", e.ability === void 0 ? void 0 : Zf({
+		...jf,
 		none: "Nenhum"
-	}, e.ability)), n("Tipo de ataque", e.attackType === void 0 ? void 0 : Kf(Df, e.attackType)), n("Classificação", e.classification === void 0 ? void 0 : Kf(Of, e.classification)), n("Limiar crítico", e.criticalThreshold), e.flat !== void 0 && n("Ataque fixo", e.flat ? "Sim" : "Não"), e.includeBase !== void 0 && n("Incluir dano base", e.includeBase ? "Sim" : "Não")), e.kind === "save" && (n("Salvaguardas", e.abilities.map((e) => Kf(Ef, e)).join(", ")), n("No sucesso", e.onSave === void 0 ? void 0 : Kf(jf, e.onSave))), e.kind === "check" && (n("Atributo do teste", e.ability === void 0 ? void 0 : Kf({
-		...Ef,
+	}, e.ability)), n("Tipo de ataque", e.attackType === void 0 ? void 0 : Zf(Mf, e.attackType)), n("Classificação", e.classification === void 0 ? void 0 : Zf(Nf, e.classification)), n("Limiar crítico", e.criticalThreshold), e.flat !== void 0 && n("Ataque fixo", e.flat ? "Sim" : "Não"), e.includeBase !== void 0 && n("Incluir dano base", e.includeBase ? "Sim" : "Não")), e.kind === "save" && (n("Salvaguardas", e.abilities.map((e) => Zf(jf, e)).join(", ")), n("No sucesso", e.onSave === void 0 ? void 0 : Zf(If, e.onSave))), e.kind === "check" && (n("Atributo do teste", e.ability === void 0 ? void 0 : Zf({
+		...jf,
 		spellcasting: "Conjuração"
-	}, e.ability)), n("Perícias / ferramentas", e.associated?.map((e) => Kf(Nf, e)).join(", "))), (e.kind === "attack" || e.kind === "save" || e.kind === "check") && n("Bônus", e.bonus), (e.kind === "save" || e.kind === "check") && (e.dc && n("CD declarada", e.dc.calculation === "custom" ? e.dc.formula : Kf(Mf, e.dc.calculation)), e.visible !== void 0 && n("Exibir CD", e.visible ? "Sim" : "Não")), e.kind === "damage" && e.critical !== void 0 && n("Permitir crítico", e.critical ? "Sim" : "Não"), (e.kind === "attack" || e.kind === "damage") && n("Bônus crítico", e.criticalBonus);
+	}, e.ability)), n("Perícias / ferramentas", e.associated?.map((e) => Zf(Rf, e)).join(", "))), (e.kind === "attack" || e.kind === "save" || e.kind === "check") && n("Bônus", e.bonus), (e.kind === "save" || e.kind === "check") && (e.dc && n("CD declarada", e.dc.calculation === "custom" ? e.dc.formula : Zf(Lf, e.dc.calculation)), e.visible !== void 0 && n("Exibir CD", e.visible ? "Sim" : "Não")), e.kind === "damage" && e.critical !== void 0 && n("Permitir crítico", e.critical ? "Sim" : "Não"), (e.kind === "attack" || e.kind === "damage") && n("Bônus crítico", e.criticalBonus);
 	let r = e.kind === "heal" ? e.part ? [e.part] : [] : e.kind === "check" ? [] : e.parts;
-	for (let t of r) n(e.kind === "heal" ? "Cura declarada" : "Dano declarado", [t.formula, ...t.types.map((t) => Kf(e.kind === "heal" ? Af : kf, t))].join(" · ")), t.scaling && n("Escala da fórmula", [
-		Kf(Pf, t.scaling.mode),
+	for (let t of r) n(e.kind === "heal" ? "Cura declarada" : "Dano declarado", [t.formula, ...t.types.map((t) => Zf(e.kind === "heal" ? Ff : Pf, t))].join(" · ")), t.scaling && n("Escala da fórmula", [
+		Zf(zf, t.scaling.mode),
 		t.scaling.dice === void 0 ? void 0 : "+" + t.scaling.dice + " dado(s)",
 		t.scaling.formula
 	].filter(Boolean).join(" · "));
@@ -22273,20 +22451,20 @@ function qf(e) {
 }
 //#endregion
 //#region src/projeto-rpg/sheets/item/activity-special-configuration.ts
-var Jf = {
+var $f = {
 	vocal: "Verbal",
 	somatic: "Somático",
 	material: "Material",
 	concentration: "Concentração",
 	ritual: "Ritual"
-}, Yf = {
+}, ep = {
 	tiny: "Miúdo",
 	sm: "Pequeno",
 	med: "Médio",
 	lg: "Grande",
 	huge: "Enorme",
 	grg: "Colossal"
-}, Xf = {
+}, tp = {
 	aberration: "Aberração",
 	beast: "Besta",
 	celestial: "Celestial",
@@ -22301,60 +22479,60 @@ var Jf = {
 	ooze: "Limo",
 	plant: "Planta",
 	undead: "Morto-vivo"
-}, Zf = {
+}, np = {
 	walk: "Caminhar",
 	burrow: "Escavar",
 	climb: "Escalar",
 	fly: "Voar",
 	jump: "Saltar",
 	swim: "Nadar"
-}, Qf = {
+}, rp = {
 	direct: "Criatura específica",
 	cr: "Nível de desafio"
-}, $f = {
-	...Qf,
+}, ip = {
+	...rp,
 	form: "Forma por efeito"
-}, ep = {
+}, ap = {
 	ft: "ft",
 	mi: "mi",
 	m: "m",
 	km: "km"
-}, tp = {
+}, op = {
 	ac: "CA",
 	hd: "Dados de vida",
 	hp: "PV",
 	attackDamage: "Dano de ataque",
 	saveDamage: "Dano de salvaguarda",
 	healing: "Cura"
-}, np = (e) => [
+}, sp = (e) => [
 	"cast",
 	"summon",
 	"transform",
 	"enchant",
 	"teleport"
-].includes(e), rp = (e) => typeof e == "string" && e.trim().length > 0 && e.length <= 256, ip = (e) => e === void 0 || rp(e), ap = (e, t) => t === void 0 || Object.hasOwn(e, t), op = (e) => e === void 0 || typeof e == "boolean", sp = (e, t = 2 ** 53 - 1) => e === void 0 || Number.isSafeInteger(e) && e >= 0 && e <= t, cp = (e, t) => !e || new Set(e).size === e.length && e.every((e) => rp(e) && (!t || Object.hasOwn(t, e)));
-function lp(e, t, n) {
+].includes(e), cp = (e) => typeof e == "string" && e.trim().length > 0 && e.length <= 256, lp = (e) => e === void 0 || cp(e), up = (e, t) => t === void 0 || Object.hasOwn(e, t), dp = (e) => e === void 0 || typeof e == "boolean", fp = (e, t = 2 ** 53 - 1) => e === void 0 || Number.isSafeInteger(e) && e >= 0 && e <= t, pp = (e, t) => !e || new Set(e).size === e.length && e.every((e) => cp(e) && (!t || Object.hasOwn(t, e)));
+function mp(e, t, n) {
 	let r = /* @__PURE__ */ new Set();
-	return e.every((e) => !rp(e.id) || r.has(e.id) || !rp(e.name) ? !1 : (r.add(e.id), ip(e.actorId) && ip(e.cr) && (t !== "direct" || rp(e.actorId)) && (t !== "cr" || rp(e.cr)) && sp(e.minLevel) && sp(e.maxLevel) && (e.minLevel === void 0 || e.maxLevel === void 0 || e.minLevel <= e.maxLevel) && (n ? rp(e.count) : e.count === void 0) && cp(e.types, Xf) && cp(e.sizes, Yf) && cp(e.movement, Zf)));
+	return e.every((e) => !cp(e.id) || r.has(e.id) || !cp(e.name) ? !1 : (r.add(e.id), lp(e.actorId) && lp(e.cr) && (t !== "direct" || cp(e.actorId)) && (t !== "cr" || cp(e.cr)) && fp(e.minLevel) && fp(e.maxLevel) && (e.minLevel === void 0 || e.maxLevel === void 0 || e.minLevel <= e.maxLevel) && (n ? cp(e.count) : e.count === void 0) && pp(e.types, tp) && pp(e.sizes, ep) && pp(e.movement, np)));
 }
-function up(e, t) {
+function hp(e, t) {
 	if (!e) return !0;
 	if (e.kind !== t) return !1;
 	switch (e.kind) {
-		case "cast": return ip(e.spellId) && ap(Ef, e.ability) && sp(e.level, 9) && cp(e.properties, Jf) && op(e.spellbook) && (!e.challenge || typeof e.challenge.override == "boolean" && (e.challenge.override ? ip(e.challenge.attack) && ip(e.challenge.save) : e.challenge.attack === void 0 && e.challenge.save === void 0));
-		case "summon": return Object.hasOwn(Qf, e.mode) && lp(e.profiles, e.mode, !0) && cp(e.sizes, Yf) && cp(e.types, Xf) && op(e.prompt) && (!e.match || ap(Ef, e.match.ability) && [
+		case "cast": return lp(e.spellId) && up(jf, e.ability) && fp(e.level, 9) && pp(e.properties, $f) && dp(e.spellbook) && (!e.challenge || typeof e.challenge.override == "boolean" && (e.challenge.override ? lp(e.challenge.attack) && lp(e.challenge.save) : e.challenge.attack === void 0 && e.challenge.save === void 0));
+		case "summon": return Object.hasOwn(rp, e.mode) && mp(e.profiles, e.mode, !0) && pp(e.sizes, ep) && pp(e.types, tp) && dp(e.prompt) && (!e.match || up(jf, e.match.ability) && [
 			e.match.attacks,
 			e.match.disposition,
 			e.match.proficiency,
 			e.match.saves
-		].every(op)) && (!e.bonuses || Object.entries(e.bonuses).every(([e, t]) => Object.hasOwn(tp, e) && ip(t))) && ip(e.tempHP);
-		case "transform": return Object.hasOwn($f, e.mode) && lp(e.profiles, e.mode, !1) && ip(e.preset) && op(e.customize) && op(e.formless);
-		case "enchant": return op(e.self) && op(e.allowMagical) && ip(e.itemType) && cp(e.categories) && cp(e.properties);
-		case "teleport": return typeof e.override == "boolean" && (e.override ? e.units !== void 0 && Object.hasOwn(ep, e.units) && ip(e.value) : e.units === void 0 && e.value === void 0);
+		].every(dp)) && (!e.bonuses || Object.entries(e.bonuses).every(([e, t]) => Object.hasOwn(op, e) && lp(t))) && lp(e.tempHP);
+		case "transform": return Object.hasOwn(ip, e.mode) && mp(e.profiles, e.mode, !1) && lp(e.preset) && dp(e.customize) && dp(e.formless);
+		case "enchant": return dp(e.self) && dp(e.allowMagical) && lp(e.itemType) && pp(e.categories) && pp(e.properties);
+		case "teleport": return typeof e.override == "boolean" && (e.override ? e.units !== void 0 && Object.hasOwn(ap, e.units) && lp(e.value) : e.units === void 0 && e.value === void 0);
 		default: return !1;
 	}
 }
-function dp(e) {
+function gp(e) {
 	switch (e) {
 		case "cast": return { kind: e };
 		case "summon": return {
@@ -22374,32 +22552,32 @@ function dp(e) {
 		};
 	}
 }
-var fp = (e, t) => Object.hasOwn(e, t) ? e[t] ?? t : t;
-function pp(e) {
+var _p = (e, t) => Object.hasOwn(e, t) ? e[t] ?? t : t;
+function vp(e) {
 	if (!e) return [];
 	let t = [], n = (e, n) => {
 		n !== void 0 && n !== "" && t.push(e + ": " + n);
 	}, r = (e, t) => {
 		t !== void 0 && n(e, t ? "Sim" : "Não");
-	}, i = (e, t, r = {}) => n(e, t?.map((e) => fp(r, e)).join(", "));
+	}, i = (e, t, r = {}) => n(e, t?.map((e) => _p(r, e)).join(", "));
 	switch (e.kind) {
 		case "cast":
-			n("Magia vinculada", e.spellId), n("Atributo de conjuração", e.ability === void 0 ? void 0 : fp(Ef, e.ability)), n("Círculo", e.level), i("Propriedades da magia", e.properties, Jf), r("Livro de magias", e.spellbook), e.challenge?.override && (n("Ataque mágico declarado", e.challenge.attack), n("CD mágica declarada", e.challenge.save));
+			n("Magia vinculada", e.spellId), n("Atributo de conjuração", e.ability === void 0 ? void 0 : _p(jf, e.ability)), n("Círculo", e.level), i("Propriedades da magia", e.properties, $f), r("Livro de magias", e.spellbook), e.challenge?.override && (n("Ataque mágico declarado", e.challenge.attack), n("CD mágica declarada", e.challenge.save));
 			break;
 		case "summon":
 		case "transform":
-			n("Modo", fp($f, e.mode));
+			n("Modo", _p(ip, e.mode));
 			for (let t of e.profiles) n("Perfil", [
 				t.name,
 				t.actorId,
 				t.cr === void 0 ? void 0 : "ND " + t.cr,
 				t.count === void 0 ? void 0 : "Quantidade " + t.count,
 				t.minLevel === void 0 && t.maxLevel === void 0 ? void 0 : "Nível " + (t.minLevel ?? "—") + "–" + (t.maxLevel ?? "—")
-			].filter(Boolean).join(" · ")), i("Tipos do perfil", t.types, Xf), i("Tamanhos do perfil", t.sizes, Yf), i("Movimento do perfil", t.movement, Zf);
+			].filter(Boolean).join(" · ")), i("Tipos do perfil", t.types, tp), i("Tamanhos do perfil", t.sizes, ep), i("Movimento do perfil", t.movement, np);
 			if (e.kind === "summon") {
-				i("Tamanhos", e.sizes, Yf), i("Tipos", e.types, Xf), r("Solicitar invocação", e.prompt);
-				for (let [t, r] of Object.entries(e.bonuses ?? {})) n("Bônus de " + fp(tp, t), r);
-				n("PV temporários", e.tempHP), e.match && (n("Atributo herdado", e.match.ability === void 0 ? void 0 : fp(Ef, e.match.ability)), r("Herdar ataques", e.match.attacks), r("Herdar disposição", e.match.disposition), r("Herdar proficiência", e.match.proficiency), r("Herdar salvaguardas", e.match.saves));
+				i("Tamanhos", e.sizes, ep), i("Tipos", e.types, tp), r("Solicitar invocação", e.prompt);
+				for (let [t, r] of Object.entries(e.bonuses ?? {})) n("Bônus de " + _p(op, t), r);
+				n("PV temporários", e.tempHP), e.match && (n("Atributo herdado", e.match.ability === void 0 ? void 0 : _p(jf, e.match.ability)), r("Herdar ataques", e.match.attacks), r("Herdar disposição", e.match.disposition), r("Herdar proficiência", e.match.proficiency), r("Herdar salvaguardas", e.match.saves));
 			} else n("Predefinição", e.preset), r("Personalizar transformação", e.customize), r("Forma original permitida", e.formless);
 			break;
 		case "enchant":
@@ -22411,7 +22589,7 @@ function pp(e) {
 }
 //#endregion
 //#region src/projeto-rpg/sheets/item/activity-configuration.ts
-var mp = {
+var yp = {
 	action: "Ação",
 	bonus: "Ação bônus",
 	reaction: "Reação",
@@ -22428,18 +22606,18 @@ var mp = {
 	lair: "Ação de covil",
 	crew: "Tripulação",
 	special: "Especial"
-}, hp = {
+}, bp = {
 	ft: "ft",
 	mi: "mi",
 	m: "m",
 	km: "km"
-}, gp = {
-	...hp,
+}, xp = {
+	...bp,
 	self: "Pessoal",
 	touch: "Toque",
 	spec: "Especial",
 	any: "Qualquer distância"
-}, _p = {
+}, Sp = {
 	self: "Próprio",
 	ally: "Aliado",
 	enemy: "Inimigo",
@@ -22449,7 +22627,7 @@ var mp = {
 	creatureOrObject: "Criatura ou objeto",
 	any: "Qualquer alvo",
 	willing: "Criatura voluntária"
-}, vp = {
+}, Cp = {
 	circle: "Círculo",
 	cone: "Cone",
 	cube: "Cubo",
@@ -22460,14 +22638,14 @@ var mp = {
 	sphere: "Esfera",
 	square: "Quadrado",
 	wall: "Parede"
-}, yp = {
+}, wp = {
 	activityUses: "Usos da atividade",
 	itemUses: "Usos do item",
 	material: "Material",
 	hitDice: "Dados de vida",
 	spellSlots: "Espaços de magia",
 	attribute: "Atributo"
-}, bp = {
+}, Tp = {
 	lr: "Descanso longo",
 	sr: "Descanso curto",
 	day: "Dia",
@@ -22478,20 +22656,20 @@ var mp = {
 	turnEnd: "Fim do turno",
 	turn: "Turno",
 	recharge: "Recarga (d6)"
-}, xp = {
+}, Ep = {
 	recoverAll: "Recuperar tudo",
 	loseAll: "Perder tudo",
 	formula: "Fórmula de recuperação"
-}, Sp = {
+}, Dp = {
 	amount: "Quantidade",
 	level: "Círculo de magia"
-}, Cp = {
+}, Op = {
 	2: "2–6",
 	3: "3–6",
 	4: "4–6",
 	5: "5–6",
 	6: "6"
-}, wp = {
+}, kp = {
 	turn: "Turno",
 	round: "Rodada",
 	minute: "Minuto",
@@ -22499,62 +22677,62 @@ var mp = {
 	day: "Dia",
 	month: "Mês",
 	year: "Ano"
-}, Tp = {
+}, Ap = {
 	inst: "Instantânea",
-	...wp,
+	...kp,
 	disp: "Até dissipar",
 	dstr: "Até dissipar ou ativar",
 	perm: "Permanente",
 	spec: "Especial"
-}, Ep = (e) => Object.hasOwn(wp, e), Dp = (e) => [
+}, jp = (e) => Object.hasOwn(kp, e), Mp = (e) => [
 	"minute",
 	"hour",
 	"day",
 	"legendary",
 	"mythic",
 	"crew"
-].includes(e), Op = (e) => Object.hasOwn(hp, e), kp = (e) => [
+].includes(e), Np = (e) => Object.hasOwn(bp, e), Pp = (e) => [
 	"line",
 	"ring",
 	"wall"
-].includes(e), Ap = (e) => [
+].includes(e), Fp = (e) => [
 	"cylinder",
 	"ring",
 	"wall"
-].includes(e), jp = (e, t) => Object.hasOwn(e, t) ? e[t] ?? t : t, Mp = (e) => typeof e == "string" && e.trim().length > 0 && e.length <= 256, Np = (e) => e === void 0 || Mp(e);
-function Pp(e, t) {
+].includes(e), Ip = (e, t) => Object.hasOwn(e, t) ? e[t] ?? t : t, Lp = (e) => typeof e == "string" && e.trim().length > 0 && e.length <= 256, Rp = (e) => e === void 0 || Lp(e);
+function zp(e, t) {
 	return (e === void 0 || Number.isSafeInteger(e) && e >= 0) && (t === void 0 || Number.isSafeInteger(t) && t >= 0) && (e === void 0 || t === void 0 || e <= t);
 }
-function Fp(e) {
+function Bp(e) {
 	return e.filter((t) => !!t.id && e.filter((e) => e.id === t.id).length === 1);
 }
-function Ip(e, t, n) {
+function Vp(e, t, n) {
 	if (!e) return !0;
-	if (!Wf(e.roll, t) || !up(e.special, t)) return !1;
+	if (!Yf(e.roll, t) || !hp(e.special, t)) return !1;
 	let { activation: r, range: i, target: a, consumption: o, consumptionScaling: s, limitedUses: c, duration: l, visibility: u, appliedEffects: d } = e;
-	if (r && (!Object.hasOwn(mp, r.type) || (Dp(r.type) ? !Number.isSafeInteger(r.value) || (r.value ?? -1) < 0 : r.value !== void 0)) || t === "forward" && (i || a || l || d?.length) || l && (!Object.hasOwn(Tp, l.units) || (Ep(l.units) ? !Mp(l.value) : l.value !== void 0) || l.concentration !== void 0 && typeof l.concentration != "boolean" || l.override !== void 0 && typeof l.override != "boolean") || u && (!Pp(u.minLevel, u.maxLevel) || !Np(u.identifier) || [
+	if (r && (!Object.hasOwn(yp, r.type) || (Mp(r.type) ? !Number.isSafeInteger(r.value) || (r.value ?? -1) < 0 : r.value !== void 0)) || t === "forward" && (i || a || l || d?.length) || l && (!Object.hasOwn(Ap, l.units) || (jp(l.units) ? !Lp(l.value) : l.value !== void 0) || l.concentration !== void 0 && typeof l.concentration != "boolean" || l.override !== void 0 && typeof l.override != "boolean") || u && (!zp(u.minLevel, u.maxLevel) || !Rp(u.identifier) || [
 		u.requireAttunement,
 		u.requireIdentification,
 		u.requireMagic
 	].some((e) => e !== void 0 && typeof e != "boolean"))) return !1;
 	if (d) {
-		let e = n === void 0 ? void 0 : Fp(n), t = /* @__PURE__ */ new Set();
+		let e = n === void 0 ? void 0 : Bp(n), t = /* @__PURE__ */ new Set();
 		for (let n of d) {
-			if (!Mp(n.effectId) || t.has(n.effectId) || !Pp(n.minLevel, n.maxLevel) || e && !e.some((e) => e.id === n.effectId)) return !1;
+			if (!Lp(n.effectId) || t.has(n.effectId) || !zp(n.minLevel, n.maxLevel) || e && !e.some((e) => e.id === n.effectId)) return !1;
 			t.add(n.effectId);
 		}
 	}
-	if (i && (!Object.hasOwn(gp, i.units) || (Op(i.units) ? !Mp(i.value) : i.value !== void 0)) || a?.affects && (!Object.hasOwn(_p, a.affects.type) || (a.affects.type === "self" ? a.affects.count !== void 0 : !Np(a.affects.count)))) return !1;
+	if (i && (!Object.hasOwn(xp, i.units) || (Np(i.units) ? !Lp(i.value) : i.value !== void 0)) || a?.affects && (!Object.hasOwn(Sp, a.affects.type) || (a.affects.type === "self" ? a.affects.count !== void 0 : !Rp(a.affects.count)))) return !1;
 	let f = a?.template;
-	return f && (!Object.hasOwn(vp, f.type) || !Op(f.units) || !Mp(f.size) || (kp(f.type) ? !Mp(f.width) : f.width !== void 0) || (Ap(f.type) ? !Mp(f.height) : f.height !== void 0)) || s && (typeof s.allowed != "boolean" || (s.allowed ? !Np(s.max) : s.max !== void 0)) || c && (!Mp(c.max) || !c.recovery.every((e) => !Object.hasOwn(bp, e.period) && !/^@scale\.[\w-]+\.[\w-]+$/.test(e.period) ? !1 : e.period === "recharge" ? e.type === "recoverAll" && Object.hasOwn(Cp, e.formula ?? "") : Object.hasOwn(xp, e.type) ? e.type === "formula" ? Mp(e.formula) : e.formula === void 0 : !1)) ? !1 : !o || o.every((e) => Object.hasOwn(yp, e.type) && Mp(e.value) && Np(e.target) && (!e.scaling || (e.scaling.mode === "amount" || e.scaling.mode === "level" && e.type === "spellSlots") && Np(e.scaling.formula)));
+	return f && (!Object.hasOwn(Cp, f.type) || !Np(f.units) || !Lp(f.size) || (Pp(f.type) ? !Lp(f.width) : f.width !== void 0) || (Fp(f.type) ? !Lp(f.height) : f.height !== void 0)) || s && (typeof s.allowed != "boolean" || (s.allowed ? !Rp(s.max) : s.max !== void 0)) || c && (!Lp(c.max) || !c.recovery.every((e) => !Object.hasOwn(Tp, e.period) && !/^@scale\.[\w-]+\.[\w-]+$/.test(e.period) ? !1 : e.period === "recharge" ? e.type === "recoverAll" && Object.hasOwn(Op, e.formula ?? "") : Object.hasOwn(Ep, e.type) ? e.type === "formula" ? Lp(e.formula) : e.formula === void 0 : !1)) ? !1 : !o || o.every((e) => Object.hasOwn(wp, e.type) && Lp(e.value) && Rp(e.target) && (!e.scaling || (e.scaling.mode === "amount" || e.scaling.mode === "level" && e.type === "spellSlots") && Rp(e.scaling.formula)));
 }
-function Lp(e, t = []) {
+function Hp(e, t = []) {
 	if (!e) return [];
-	let n = [...qf(e.roll), ...pp(e.special)];
+	let n = [...Qf(e.roll), ...vp(e.special)];
 	if (e.activation) {
 		let t = e.activation;
 		n.push([
-			"Ativação: " + jp(mp, t.type),
+			"Ativação: " + Ip(yp, t.type),
 			t.value,
 			t.condition
 		].filter((e) => e !== void 0 && e !== "").join(" · "));
@@ -22563,7 +22741,7 @@ function Lp(e, t = []) {
 		let t = e.duration;
 		n.push("Duração: " + [
 			t.value,
-			jp(Tp, t.units),
+			Ip(Ap, t.units),
 			t.special,
 			t.concentration === !0 ? "Concentração" : t.concentration === !1 ? "Sem concentração" : void 0,
 			t.override ? "Sobrescrever duração do item" : void 0
@@ -22580,36 +22758,36 @@ function Lp(e, t = []) {
 		].filter(Boolean);
 		i.length && n.push("Visibilidade declarada: " + i.join(" · "));
 	}
-	let i = Fp(t);
+	let i = Bp(t);
 	for (let t of e.appliedEffects ?? []) {
 		let e = i.find((e) => e.id === t.effectId);
 		n.push("Efeito declarado: " + [e?.name ?? t.effectId + " (indisponível)", r(t.minLevel, t.maxLevel)].filter(Boolean).join(" · "));
 	}
 	e.range && n.push("Alcance: " + [
 		e.range.value,
-		jp(gp, e.range.units),
+		Ip(xp, e.range.units),
 		e.range.special
 	].filter(Boolean).join(" "));
 	let a = e.target?.affects, o = e.target?.template;
 	a && n.push("Alvos: " + [
 		a.count,
-		jp(_p, a.type),
+		Ip(Sp, a.type),
 		a.special
-	].filter(Boolean).join(" · ")), o && n.push("Área: " + jp(vp, o.type) + " · " + [
+	].filter(Boolean).join(" · ")), o && n.push("Área: " + Ip(Cp, o.type) + " · " + [
 		o.size,
 		o.width,
 		o.height
 	].filter(Boolean).join(" × ") + " " + o.units), e.target?.prompt !== void 0 && n.push("Solicitar alvos: " + (e.target.prompt ? "Sim" : "Não"));
 	for (let t of e.consumption ?? []) n.push("Consumo: " + [
-		jp(yp, t.type),
+		Ip(wp, t.type),
 		t.value,
 		t.target
-	].filter(Boolean).join(" · ")), t.scaling && n.push("Escala do consumo: " + [jp(Sp, t.scaling.mode), t.scaling.formula].filter(Boolean).join(" · "));
+	].filter(Boolean).join(" · ")), t.scaling && n.push("Escala do consumo: " + [Ip(Dp, t.scaling.mode), t.scaling.formula].filter(Boolean).join(" · "));
 	if (e.consumptionScaling && n.push("Escalonamento: " + (e.consumptionScaling.allowed ? "Permitido" + (e.consumptionScaling.max ? " · Máximo: " + e.consumptionScaling.max : "") : "Não permitido")), e.limitedUses) {
 		n.push("Limite declarado de usos: " + e.limitedUses.max);
-		for (let t of e.limitedUses.recovery) n.push("Recuperação: " + (t.period === "recharge" ? jp(bp, t.period) + " · " + jp(Cp, t.formula ?? "") : [
-			jp(bp, t.period),
-			jp(xp, t.type),
+		for (let t of e.limitedUses.recovery) n.push("Recuperação: " + (t.period === "recharge" ? Ip(Tp, t.period) + " · " + Ip(Op, t.formula ?? "") : [
+			Ip(Tp, t.period),
+			Ip(Ep, t.type),
 			t.formula
 		].filter(Boolean).join(" · ")));
 	}
@@ -22617,42 +22795,42 @@ function Lp(e, t = []) {
 }
 //#endregion
 //#region src/projeto-rpg/sheets/item/advancement-configuration.ts
-var Rp = {
+var Up = {
 	string: "Texto",
 	number: "Número",
 	cr: "ND",
 	dice: "Dados",
 	distance: "Distância",
 	usage: "Usos"
-}, zp = {
+}, Wp = {
 	default: "Padrão",
 	expertise: "Especialização",
 	forcedExpertise: "Especialização forçada",
 	upgrade: "Aprimorar",
 	mastery: "Maestria"
-}, Bp = {
+}, Gp = {
 	atwill: "À vontade",
 	innate: "Inata",
 	ritual: "Ritual",
 	pact: "Pacto",
 	spell: "Magia"
-}, Vp = Object.fromEntries(Object.entries(bp).filter(([e]) => e !== "recharge")), Hp = (e) => typeof e == "string" && e.trim().length > 0 && e.length <= 256, Up = (e) => e === void 0 || Hp(e), Wp = (e, t = 0, n = 2 ** 53 - 1) => Number.isSafeInteger(e) && e >= t && e <= n, Gp = (e, t) => new Set(e).size === e.length && e.every((e) => Hp(e) && (!t || Object.hasOwn(t, e))), Kp = (e) => e === void 0 || typeof e == "boolean", qp = (e) => !e || (!e.abilities || Gp(e.abilities, Ef)) && (e.method === void 0 || Object.hasOwn(Bp, e.method)) && (e.prepared === void 0 || Wp(e.prepared, 0, 2)) && (!e.uses || Hp(e.uses.max) && Object.hasOwn(Vp, e.uses.per) && Kp(e.uses.requireSlot)), Jp = (e, t = 0) => new Set(e.map((e) => e.level)).size === e.length && e.every((e) => Wp(e.level, t, 20));
-function Yp(e, t) {
+}, Kp = Object.fromEntries(Object.entries(Tp).filter(([e]) => e !== "recharge")), qp = (e) => typeof e == "string" && e.trim().length > 0 && e.length <= 256, Jp = (e) => e === void 0 || qp(e), Yp = (e, t = 0, n = 2 ** 53 - 1) => Number.isSafeInteger(e) && e >= t && e <= n, Xp = (e, t) => new Set(e).size === e.length && e.every((e) => qp(e) && (!t || Object.hasOwn(t, e))), Zp = (e) => e === void 0 || typeof e == "boolean", Qp = (e) => !e || (!e.abilities || Xp(e.abilities, jf)) && (e.method === void 0 || Object.hasOwn(Gp, e.method)) && (e.prepared === void 0 || Yp(e.prepared, 0, 2)) && (!e.uses || qp(e.uses.max) && Object.hasOwn(Kp, e.uses.per) && Zp(e.uses.requireSlot)), $p = (e, t = 0) => new Set(e.map((e) => e.level)).size === e.length && e.every((e) => Yp(e.level, t, 20));
+function em(e, t) {
 	if (!e) return !0;
 	if (e.kind !== t) return !1;
 	switch (e.kind) {
-		case "AbilityScoreImprovement": return Wp(e.points) && Wp(e.cap, 1) && (e.max === void 0 || Wp(e.max, 1)) && (!e.locked || Gp(e.locked, Ef)) && (!e.fixed || Object.entries(e.fixed).every(([e, t]) => Object.hasOwn(Ef, e) && Number.isSafeInteger(t))) && Up(e.recommendation);
-		case "ItemChoice": return Jp(e.choices) && e.choices.every((e) => Wp(e.count) && Kp(e.replacement)) && Gp(e.pool) && Kp(e.allowDrops) && Up(e.itemType) && (!e.restriction || Up(e.restriction.level) && Up(e.restriction.subtype) && (!e.restriction.lists || Gp(e.restriction.lists)) && (!e.restriction.schools || Gp(e.restriction.schools))) && qp(e.spell);
-		case "ItemGrant": return Gp(e.items.map((e) => e.itemId)) && e.items.every((e) => Kp(e.optional)) && Kp(e.optional) && qp(e.spell);
-		case "ModifyItem": return Gp(e.changes.map((e) => e.id)) && e.changes.every((e) => Hp(e.effectId) && e.identifiers.length > 0 && Gp(e.identifiers));
-		case "ScaleValue": return Hp(e.identifier) && Object.hasOwn(Rp, e.valueType) && Jp(e.scale, 1) && (e.valueType === "distance" ? e.units !== void 0 && Object.hasOwn(ep, e.units) : e.units === void 0) && e.scale.every((t) => Hp(t.value) ? e.valueType === "dice" ? Wp(Number(t.value)) && /^\d+$/.test(t.value) && t.faces !== void 0 && Ff.some((e) => e === t.faces) && t.period === void 0 : t.faces === void 0 ? e.valueType === "usage" ? /^\d+$/.test(t.value) && Wp(Number(t.value)) && t.period !== void 0 && Object.hasOwn(Vp, t.period) : t.period === void 0 ? e.valueType === "string" || Number.isFinite(Number(t.value)) && (e.valueType !== "cr" || Number(t.value) >= 0) : !1 : !1 : !1);
-		case "Size": return e.sizes.length > 0 && Gp(e.sizes, Yf);
-		case "Subclass": return Up(e.suggested) && Kp(e.fixed) && (!e.fixed || Hp(e.suggested));
-		case "Trait": return Object.hasOwn(zp, e.mode) && Gp(e.grants) && e.choices.every((e) => Wp(e.count, 1) && e.pool.length > 0 && Gp(e.pool)) && Kp(e.allowReplacements);
+		case "AbilityScoreImprovement": return Yp(e.points) && Yp(e.cap, 1) && (e.max === void 0 || Yp(e.max, 1)) && (!e.locked || Xp(e.locked, jf)) && (!e.fixed || Object.entries(e.fixed).every(([e, t]) => Object.hasOwn(jf, e) && Number.isSafeInteger(t))) && Jp(e.recommendation);
+		case "ItemChoice": return $p(e.choices) && e.choices.every((e) => Yp(e.count) && Zp(e.replacement)) && Xp(e.pool) && Zp(e.allowDrops) && Jp(e.itemType) && (!e.restriction || Jp(e.restriction.level) && Jp(e.restriction.subtype) && (!e.restriction.lists || Xp(e.restriction.lists)) && (!e.restriction.schools || Xp(e.restriction.schools))) && Qp(e.spell);
+		case "ItemGrant": return Xp(e.items.map((e) => e.itemId)) && e.items.every((e) => Zp(e.optional)) && Zp(e.optional) && Qp(e.spell);
+		case "ModifyItem": return Xp(e.changes.map((e) => e.id)) && e.changes.every((e) => qp(e.effectId) && e.identifiers.length > 0 && Xp(e.identifiers));
+		case "ScaleValue": return qp(e.identifier) && Object.hasOwn(Up, e.valueType) && $p(e.scale, 1) && (e.valueType === "distance" ? e.units !== void 0 && Object.hasOwn(ap, e.units) : e.units === void 0) && e.scale.every((t) => qp(t.value) ? e.valueType === "dice" ? Yp(Number(t.value)) && /^\d+$/.test(t.value) && t.faces !== void 0 && Bf.some((e) => e === t.faces) && t.period === void 0 : t.faces === void 0 ? e.valueType === "usage" ? /^\d+$/.test(t.value) && Yp(Number(t.value)) && t.period !== void 0 && Object.hasOwn(Kp, t.period) : t.period === void 0 ? e.valueType === "string" || Number.isFinite(Number(t.value)) && (e.valueType !== "cr" || Number(t.value) >= 0) : !1 : !1 : !1);
+		case "Size": return e.sizes.length > 0 && Xp(e.sizes, ep);
+		case "Subclass": return Jp(e.suggested) && Zp(e.fixed) && (!e.fixed || qp(e.suggested));
+		case "Trait": return Object.hasOwn(Wp, e.mode) && Xp(e.grants) && e.choices.every((e) => Yp(e.count, 1) && e.pool.length > 0 && Xp(e.pool)) && Zp(e.allowReplacements);
 		default: return !1;
 	}
 }
-function Xp(e) {
+function tm(e) {
 	switch (e) {
 		case "AbilityScoreImprovement": return {
 			kind: e,
@@ -22692,7 +22870,7 @@ function Xp(e) {
 		default: return;
 	}
 }
-function Zp(e) {
+function nm(e) {
 	let t = typeof e == "string" && /^d?(6|8|10|12)$/.test(e) ? Number(e.replace(/^d/, "")) : typeof e == "number" ? e : void 0;
 	return t !== void 0 && [
 		6,
@@ -22705,7 +22883,7 @@ function Zp(e) {
 		"PV médios por nível (base): " + (t / 2 + 1)
 	] : ["Dado de vida e PV calculados pelo Host."];
 }
-function Qp(e) {
+function rm(e) {
 	if (!e) return [];
 	let t = [], n = (e, n) => {
 		n !== void 0 && n !== "" && t.push(e + ": " + n);
@@ -22742,7 +22920,7 @@ function Qp(e) {
 }
 //#endregion
 //#region src/projeto-rpg/sheets/item/AdvancementConfigurationFields.tsx
-function $p({ label: e, value: t, change: n }) {
+function im({ label: e, value: t, change: n }) {
 	return /* @__PURE__ */ g("label", {
 		className: "flexcol",
 		children: [e, /* @__PURE__ */ h("input", {
@@ -22751,7 +22929,7 @@ function $p({ label: e, value: t, change: n }) {
 		})]
 	});
 }
-function em({ label: e, value: t, change: n, min: r = 0, max: i }) {
+function am({ label: e, value: t, change: n, min: r = 0, max: i }) {
 	return /* @__PURE__ */ g("label", {
 		className: "flexcol",
 		children: [e, /* @__PURE__ */ h("input", {
@@ -22764,7 +22942,7 @@ function em({ label: e, value: t, change: n, min: r = 0, max: i }) {
 		})]
 	});
 }
-function tm({ label: e, value: t, options: n, change: r, required: i = !1 }) {
+function om({ label: e, value: t, options: n, change: r, required: i = !1 }) {
 	return /* @__PURE__ */ g("label", {
 		className: "flexcol",
 		children: [e, /* @__PURE__ */ g("select", {
@@ -22788,7 +22966,7 @@ function tm({ label: e, value: t, options: n, change: r, required: i = !1 }) {
 		})]
 	});
 }
-function nm({ label: e, values: t, options: n, change: r }) {
+function sm({ label: e, values: t, options: n, change: r }) {
 	return /* @__PURE__ */ g("label", {
 		className: "flexcol",
 		children: [e, /* @__PURE__ */ g("select", {
@@ -22805,7 +22983,7 @@ function nm({ label: e, values: t, options: n, change: r }) {
 		})]
 	});
 }
-function rm({ label: e, value: t, change: n }) {
+function cm({ label: e, value: t, change: n }) {
 	return /* @__PURE__ */ g("label", { children: [
 		/* @__PURE__ */ h("input", {
 			type: "checkbox",
@@ -22816,18 +22994,18 @@ function rm({ label: e, value: t, change: n }) {
 		e
 	] });
 }
-function im(e, t, n) {
+function lm(e, t, n) {
 	let r = { ...e };
 	return n === void 0 || n === "" ? delete r[t] : r[t] = n, r;
 }
-function am({ label: e, values: t, change: n }) {
+function um({ label: e, values: t, change: n }) {
 	return /* @__PURE__ */ g("div", {
 		className: "flexcol",
 		children: [
 			/* @__PURE__ */ g("span", { children: [e, " (IDs do Host)"] }),
 			t.map((r, i) => /* @__PURE__ */ g("div", {
 				className: "flexrow",
-				children: [/* @__PURE__ */ h($p, {
+				children: [/* @__PURE__ */ h(im, {
 					label: e + " " + (i + 1),
 					value: r,
 					change: (e) => n(t.map((t, n) => i === n ? e : t))
@@ -22847,27 +23025,27 @@ function am({ label: e, values: t, change: n }) {
 		]
 	});
 }
-function om({ value: e, change: t }) {
+function dm({ value: e, change: t }) {
 	return e ? /* @__PURE__ */ g("fieldset", {
 		className: "flexcol",
 		children: [
 			/* @__PURE__ */ h("legend", { children: "Magia concedida" }),
-			/* @__PURE__ */ h(nm, {
+			/* @__PURE__ */ h(sm, {
 				label: "Atributos de conjuração",
 				values: e.abilities ?? [],
-				options: Ef,
+				options: jf,
 				change: (n) => t({
 					...e,
 					abilities: n
 				})
 			}),
-			/* @__PURE__ */ h(tm, {
+			/* @__PURE__ */ h(om, {
 				label: "Método",
 				value: e.method,
-				options: Bp,
-				change: (n) => t(im(e, "method", n))
+				options: Gp,
+				change: (n) => t(lm(e, "method", n))
 			}),
-			/* @__PURE__ */ h(tm, {
+			/* @__PURE__ */ h(om, {
 				label: "Preparação",
 				value: e.prepared === void 0 ? "" : String(e.prepared),
 				options: {
@@ -22875,10 +23053,10 @@ function om({ value: e, change: t }) {
 					1: "Preparada",
 					2: "Sempre preparada"
 				},
-				change: (n) => t(im(e, "prepared", n === "" ? void 0 : Number(n)))
+				change: (n) => t(lm(e, "prepared", n === "" ? void 0 : Number(n)))
 			}),
 			e.uses ? /* @__PURE__ */ g(m, { children: [
-				/* @__PURE__ */ h($p, {
+				/* @__PURE__ */ h(im, {
 					label: "Máximo de usos (fórmula)",
 					value: e.uses.max,
 					change: (n) => {
@@ -22891,10 +23069,10 @@ function om({ value: e, change: t }) {
 						});
 					}
 				}),
-				/* @__PURE__ */ h(tm, {
+				/* @__PURE__ */ h(om, {
 					label: "Recuperação",
 					value: e.uses.per,
-					options: Vp,
+					options: Kp,
 					required: !0,
 					change: (n) => {
 						e.uses && t({
@@ -22906,7 +23084,7 @@ function om({ value: e, change: t }) {
 						});
 					}
 				}),
-				/* @__PURE__ */ h(rm, {
+				/* @__PURE__ */ h(cm, {
 					label: "Exigir espaço de magia",
 					value: e.uses.requireSlot,
 					change: (n) => {
@@ -22922,7 +23100,7 @@ function om({ value: e, change: t }) {
 				/* @__PURE__ */ h("button", {
 					type: "button",
 					className: "button button-borderless",
-					onClick: () => t(im(e, "uses", void 0)),
+					onClick: () => t(lm(e, "uses", void 0)),
 					children: "Remover usos declarados"
 				})
 			] }) : /* @__PURE__ */ h("button", {
@@ -22951,8 +23129,8 @@ function om({ value: e, change: t }) {
 		children: "Configurar magia concedida"
 	});
 }
-function sm({ type: e, value: t, onChange: n }) {
-	let r = Xp(e);
+function fm({ type: e, value: t, onChange: n }) {
+	let r = tm(e);
 	if (!r) return null;
 	let i = t?.kind === e ? t : void 0;
 	return i ? /* @__PURE__ */ g("fieldset", {
@@ -22960,7 +23138,7 @@ function sm({ type: e, value: t, onChange: n }) {
 		children: [
 			/* @__PURE__ */ h("legend", { children: "Configuração declarada" }),
 			i.kind === "AbilityScoreImprovement" && /* @__PURE__ */ g(m, { children: [
-				/* @__PURE__ */ h(em, {
+				/* @__PURE__ */ h(am, {
 					label: "Pontos disponíveis",
 					value: i.points,
 					change: (e) => n({
@@ -22968,7 +23146,7 @@ function sm({ type: e, value: t, onChange: n }) {
 						points: e ?? NaN
 					})
 				}),
-				/* @__PURE__ */ h(em, {
+				/* @__PURE__ */ h(am, {
 					label: "Limite por atributo",
 					min: 1,
 					value: i.cap,
@@ -22977,13 +23155,13 @@ function sm({ type: e, value: t, onChange: n }) {
 						cap: e ?? NaN
 					})
 				}),
-				/* @__PURE__ */ h(em, {
+				/* @__PURE__ */ h(am, {
 					label: "Máximo de atributo",
 					min: 1,
 					value: i.max,
-					change: (e) => n(im(i, "max", e))
+					change: (e) => n(lm(i, "max", e))
 				}),
-				Object.entries(Ef).map(([e, t]) => /* @__PURE__ */ h(em, {
+				Object.entries(jf).map(([e, t]) => /* @__PURE__ */ h(am, {
 					label: "Aumento fixo: " + t,
 					min: -20,
 					value: i.fixed?.[e],
@@ -22995,23 +23173,23 @@ function sm({ type: e, value: t, onChange: n }) {
 						});
 					}
 				}, e)),
-				/* @__PURE__ */ h(nm, {
+				/* @__PURE__ */ h(sm, {
 					label: "Atributos bloqueados",
 					values: i.locked ?? [],
-					options: Ef,
+					options: jf,
 					change: (e) => n({
 						...i,
 						locked: e
 					})
 				}),
-				/* @__PURE__ */ h($p, {
+				/* @__PURE__ */ h(im, {
 					label: "Talento recomendado (ID)",
 					value: i.recommendation,
-					change: (e) => n(im(i, "recommendation", e))
+					change: (e) => n(lm(i, "recommendation", e))
 				})
 			] }),
 			i.kind === "ItemChoice" && /* @__PURE__ */ g(m, { children: [
-				/* @__PURE__ */ h(rm, {
+				/* @__PURE__ */ h(cm, {
 					label: "Permitir outras opções",
 					value: i.allowDrops,
 					change: (e) => n({
@@ -23019,12 +23197,12 @@ function sm({ type: e, value: t, onChange: n }) {
 						allowDrops: e
 					})
 				}),
-				/* @__PURE__ */ h($p, {
+				/* @__PURE__ */ h(im, {
 					label: "Tipo de item (ID)",
 					value: i.itemType,
-					change: (e) => n(im(i, "itemType", e))
+					change: (e) => n(lm(i, "itemType", e))
 				}),
-				/* @__PURE__ */ h(am, {
+				/* @__PURE__ */ h(um, {
 					label: "Opção de item",
 					values: i.pool,
 					change: (e) => n({
@@ -23036,7 +23214,7 @@ function sm({ type: e, value: t, onChange: n }) {
 					className: "flexcol",
 					children: [
 						/* @__PURE__ */ g("legend", { children: ["Escolha ", t + 1] }),
-						/* @__PURE__ */ h(em, {
+						/* @__PURE__ */ h(am, {
 							label: "Nível",
 							max: 20,
 							value: e.level,
@@ -23048,7 +23226,7 @@ function sm({ type: e, value: t, onChange: n }) {
 								} : n)
 							})
 						}),
-						/* @__PURE__ */ h(em, {
+						/* @__PURE__ */ h(am, {
 							label: "Quantidade",
 							value: e.count,
 							change: (r) => n({
@@ -23059,7 +23237,7 @@ function sm({ type: e, value: t, onChange: n }) {
 								} : n)
 							})
 						}),
-						/* @__PURE__ */ h(rm, {
+						/* @__PURE__ */ h(cm, {
 							label: "Substituição",
 							value: e.replacement,
 							change: (r) => n({
@@ -23094,23 +23272,23 @@ function sm({ type: e, value: t, onChange: n }) {
 					disabled: i.choices.length >= 21,
 					children: "Adicionar escolha por nível"
 				}),
-				/* @__PURE__ */ h($p, {
+				/* @__PURE__ */ h(im, {
 					label: "Restrição de nível (expressão)",
 					value: i.restriction?.level,
 					change: (e) => n({
 						...i,
-						restriction: im({ ...i.restriction }, "level", e)
+						restriction: lm({ ...i.restriction }, "level", e)
 					})
 				}),
-				/* @__PURE__ */ h($p, {
+				/* @__PURE__ */ h(im, {
 					label: "Subtipo (ID)",
 					value: i.restriction?.subtype,
 					change: (e) => n({
 						...i,
-						restriction: im({ ...i.restriction }, "subtype", e)
+						restriction: lm({ ...i.restriction }, "subtype", e)
 					})
 				}),
-				/* @__PURE__ */ h(am, {
+				/* @__PURE__ */ h(um, {
 					label: "Lista de magia",
 					values: i.restriction?.lists ?? [],
 					change: (e) => n({
@@ -23121,7 +23299,7 @@ function sm({ type: e, value: t, onChange: n }) {
 						}
 					})
 				}),
-				/* @__PURE__ */ h(am, {
+				/* @__PURE__ */ h(um, {
 					label: "Escola",
 					values: i.restriction?.schools ?? [],
 					change: (e) => n({
@@ -23134,7 +23312,7 @@ function sm({ type: e, value: t, onChange: n }) {
 				})
 			] }),
 			i.kind === "ItemGrant" && /* @__PURE__ */ g(m, { children: [
-				/* @__PURE__ */ h(rm, {
+				/* @__PURE__ */ h(cm, {
 					label: "Concessão opcional",
 					value: i.optional,
 					change: (e) => n({
@@ -23145,7 +23323,7 @@ function sm({ type: e, value: t, onChange: n }) {
 				i.items.map((e, t) => /* @__PURE__ */ g("fieldset", {
 					className: "flexcol",
 					children: [
-						/* @__PURE__ */ h($p, {
+						/* @__PURE__ */ h(im, {
 							label: "Item concedido (ID)",
 							value: e.itemId,
 							change: (r) => n({
@@ -23156,7 +23334,7 @@ function sm({ type: e, value: t, onChange: n }) {
 								} : n)
 							})
 						}),
-						/* @__PURE__ */ h(rm, {
+						/* @__PURE__ */ h(cm, {
 							label: "Item opcional",
 							value: e.optional,
 							change: (r) => n({
@@ -23188,14 +23366,14 @@ function sm({ type: e, value: t, onChange: n }) {
 					children: "Adicionar item concedido"
 				})
 			] }),
-			(i.kind === "ItemChoice" || i.kind === "ItemGrant") && /* @__PURE__ */ h(om, {
+			(i.kind === "ItemChoice" || i.kind === "ItemGrant") && /* @__PURE__ */ h(dm, {
 				value: i.spell,
-				change: (e) => n(im(i, "spell", e))
+				change: (e) => n(lm(i, "spell", e))
 			}),
 			i.kind === "ModifyItem" && /* @__PURE__ */ g(m, { children: [i.changes.map((e, t) => /* @__PURE__ */ g("fieldset", {
 				className: "flexcol",
 				children: [
-					/* @__PURE__ */ h($p, {
+					/* @__PURE__ */ h(im, {
 						label: "Efeito de modificação (ID)",
 						value: e.effectId,
 						change: (r) => n({
@@ -23206,7 +23384,7 @@ function sm({ type: e, value: t, onChange: n }) {
 							} : n)
 						})
 					}),
-					/* @__PURE__ */ h(am, {
+					/* @__PURE__ */ h(um, {
 						label: "Identificador de item",
 						values: e.identifiers,
 						change: (r) => n({
@@ -23241,7 +23419,7 @@ function sm({ type: e, value: t, onChange: n }) {
 				children: "Adicionar modificação"
 			})] }),
 			i.kind === "ScaleValue" && /* @__PURE__ */ g(m, { children: [
-				/* @__PURE__ */ h($p, {
+				/* @__PURE__ */ h(im, {
 					label: "Identificador da escala",
 					value: i.identifier,
 					change: (e) => n({
@@ -23249,13 +23427,13 @@ function sm({ type: e, value: t, onChange: n }) {
 						identifier: e
 					})
 				}),
-				/* @__PURE__ */ h(tm, {
+				/* @__PURE__ */ h(om, {
 					label: "Tipo da escala",
 					value: i.valueType,
-					options: Rp,
+					options: Up,
 					required: !0,
 					change: (e) => {
-						if (!Object.hasOwn(Rp, e) || e === i.valueType || i.scale.length && !window.confirm("Alterar o tipo limpa os valores da escala. Continuar?")) return;
+						if (!Object.hasOwn(Up, e) || e === i.valueType || i.scale.length && !window.confirm("Alterar o tipo limpa os valores da escala. Continuar?")) return;
 						let t = {
 							...i,
 							valueType: e,
@@ -23264,10 +23442,10 @@ function sm({ type: e, value: t, onChange: n }) {
 						e === "distance" ? t.units = "ft" : delete t.units, n(t);
 					}
 				}),
-				i.valueType === "distance" && /* @__PURE__ */ h(tm, {
+				i.valueType === "distance" && /* @__PURE__ */ h(om, {
 					label: "Unidades",
 					value: i.units,
-					options: ep,
+					options: ap,
 					required: !0,
 					change: (e) => n({
 						...i,
@@ -23277,7 +23455,7 @@ function sm({ type: e, value: t, onChange: n }) {
 				i.scale.map((e, t) => /* @__PURE__ */ g("fieldset", {
 					className: "flexcol",
 					children: [
-						/* @__PURE__ */ h(em, {
+						/* @__PURE__ */ h(am, {
 							label: "Nível",
 							min: 1,
 							max: 20,
@@ -23290,7 +23468,7 @@ function sm({ type: e, value: t, onChange: n }) {
 								} : n)
 							})
 						}),
-						/* @__PURE__ */ h($p, {
+						/* @__PURE__ */ h(im, {
 							label: i.valueType === "dice" ? "Quantidade de dados" : "Valor",
 							value: e.value,
 							change: (r) => n({
@@ -23301,10 +23479,10 @@ function sm({ type: e, value: t, onChange: n }) {
 								} : n)
 							})
 						}),
-						i.valueType === "dice" && /* @__PURE__ */ h(tm, {
+						i.valueType === "dice" && /* @__PURE__ */ h(om, {
 							label: "Faces",
 							value: String(e.faces ?? 6),
-							options: Object.fromEntries(Ff.map((e) => [String(e), "d" + e])),
+							options: Object.fromEntries(Bf.map((e) => [String(e), "d" + e])),
 							required: !0,
 							change: (r) => n({
 								...i,
@@ -23314,10 +23492,10 @@ function sm({ type: e, value: t, onChange: n }) {
 								} : n)
 							})
 						}),
-						i.valueType === "usage" && /* @__PURE__ */ h(tm, {
+						i.valueType === "usage" && /* @__PURE__ */ h(om, {
 							label: "Período",
 							value: e.period,
-							options: Vp,
+							options: Kp,
 							required: !0,
 							change: (r) => n({
 								...i,
@@ -23354,20 +23532,20 @@ function sm({ type: e, value: t, onChange: n }) {
 					children: "Adicionar nível"
 				})
 			] }),
-			i.kind === "Size" && /* @__PURE__ */ h(nm, {
+			i.kind === "Size" && /* @__PURE__ */ h(sm, {
 				label: "Tamanhos permitidos",
 				values: i.sizes,
-				options: Yf,
+				options: ep,
 				change: (e) => n({
 					...i,
 					sizes: e
 				})
 			}),
-			i.kind === "Subclass" && /* @__PURE__ */ g(m, { children: [/* @__PURE__ */ h($p, {
+			i.kind === "Subclass" && /* @__PURE__ */ g(m, { children: [/* @__PURE__ */ h(im, {
 				label: "Subclasse sugerida (ID)",
 				value: i.suggested,
-				change: (e) => n(im(i, "suggested", e))
-			}), /* @__PURE__ */ h(rm, {
+				change: (e) => n(lm(i, "suggested", e))
+			}), /* @__PURE__ */ h(cm, {
 				label: "Subclasse obrigatória",
 				value: i.fixed,
 				change: (e) => n({
@@ -23376,17 +23554,17 @@ function sm({ type: e, value: t, onChange: n }) {
 				})
 			})] }),
 			i.kind === "Trait" && /* @__PURE__ */ g(m, { children: [
-				/* @__PURE__ */ h(tm, {
+				/* @__PURE__ */ h(om, {
 					label: "Modo",
 					value: i.mode,
-					options: zp,
+					options: Wp,
 					required: !0,
 					change: (e) => n({
 						...i,
 						mode: e
 					})
 				}),
-				/* @__PURE__ */ h(rm, {
+				/* @__PURE__ */ h(cm, {
 					label: "Permitir substituições",
 					value: i.allowReplacements,
 					change: (e) => n({
@@ -23394,7 +23572,7 @@ function sm({ type: e, value: t, onChange: n }) {
 						allowReplacements: e
 					})
 				}),
-				/* @__PURE__ */ h(am, {
+				/* @__PURE__ */ h(um, {
 					label: "Traço concedido",
 					values: i.grants,
 					change: (e) => n({
@@ -23405,7 +23583,7 @@ function sm({ type: e, value: t, onChange: n }) {
 				i.choices.map((e, t) => /* @__PURE__ */ g("fieldset", {
 					className: "flexcol",
 					children: [
-						/* @__PURE__ */ h(em, {
+						/* @__PURE__ */ h(am, {
 							label: "Quantidade",
 							min: 1,
 							value: e.count,
@@ -23417,7 +23595,7 @@ function sm({ type: e, value: t, onChange: n }) {
 								} : n)
 							})
 						}),
-						/* @__PURE__ */ h(am, {
+						/* @__PURE__ */ h(um, {
 							label: "Opção de traço",
 							values: e.pool,
 							change: (r) => n({
@@ -23468,7 +23646,7 @@ function sm({ type: e, value: t, onChange: n }) {
 }
 //#endregion
 //#region src/projeto-rpg/sheets/item/ActivityRollFields.tsx
-function cm({ label: e, choices: t, value: n, change: r }) {
+function pm({ label: e, choices: t, value: n, change: r }) {
 	return /* @__PURE__ */ g("label", {
 		className: "flexcol",
 		children: [e, /* @__PURE__ */ g("select", {
@@ -23492,7 +23670,7 @@ function cm({ label: e, choices: t, value: n, change: r }) {
 		})]
 	});
 }
-function lm({ label: e, value: t, change: n }) {
+function mm({ label: e, value: t, change: n }) {
 	return /* @__PURE__ */ g("label", {
 		className: "flexcol",
 		children: [e, /* @__PURE__ */ h("input", {
@@ -23501,7 +23679,7 @@ function lm({ label: e, value: t, change: n }) {
 		})]
 	});
 }
-function um({ label: e, value: t, change: n }) {
+function hm({ label: e, value: t, change: n }) {
 	return /* @__PURE__ */ g("label", {
 		className: "flexcol",
 		children: [e, /* @__PURE__ */ g("select", {
@@ -23524,7 +23702,7 @@ function um({ label: e, value: t, change: n }) {
 		})]
 	});
 }
-function dm({ label: e, value: t, min: n, max: r, change: i }) {
+function gm({ label: e, value: t, min: n, max: r, change: i }) {
 	return /* @__PURE__ */ g("label", {
 		className: "flexcol",
 		children: [e, /* @__PURE__ */ h("input", {
@@ -23537,11 +23715,11 @@ function dm({ label: e, value: t, min: n, max: r, change: i }) {
 		})]
 	});
 }
-function fm(e, t, n) {
+function _m(e, t, n) {
 	let r = { ...e };
 	return n === void 0 || n === "" ? delete r[t] : r[t] = n, r;
 }
-function pm({ label: e, choices: t, values: n, change: r }) {
+function vm({ label: e, choices: t, values: n, change: r }) {
 	return /* @__PURE__ */ g("label", {
 		className: "flexcol",
 		children: [e, /* @__PURE__ */ g("select", {
@@ -23558,16 +23736,16 @@ function pm({ label: e, choices: t, values: n, change: r }) {
 		})]
 	});
 }
-function mm({ value: e, change: t }) {
-	return /* @__PURE__ */ g(m, { children: [/* @__PURE__ */ h(cm, {
+function ym({ value: e, change: t }) {
+	return /* @__PURE__ */ g(m, { children: [/* @__PURE__ */ h(pm, {
 		label: "Cálculo da CD",
 		value: e?.calculation,
-		choices: Mf,
+		choices: Lf,
 		change: (n) => t(n ? {
 			calculation: n,
 			...n === "custom" ? { formula: e?.formula ?? "10" } : {}
 		} : void 0)
-	}), e?.calculation === "custom" && /* @__PURE__ */ h(lm, {
+	}), e?.calculation === "custom" && /* @__PURE__ */ h(mm, {
 		label: "Fórmula da CD",
 		value: e.formula,
 		change: (n) => t({
@@ -23576,11 +23754,11 @@ function mm({ value: e, change: t }) {
 		})
 	})] });
 }
-function hm({ part: e, healing: t, change: n, remove: r }) {
+function bm({ part: e, healing: t, change: n, remove: r }) {
 	return /* @__PURE__ */ g("div", {
 		className: "flexcol",
 		children: [
-			/* @__PURE__ */ h(lm, {
+			/* @__PURE__ */ h(mm, {
 				label: t ? "Fórmula de cura" : "Fórmula de dano",
 				value: e.formula,
 				change: (t) => n({
@@ -23601,32 +23779,32 @@ function hm({ part: e, healing: t, change: n, remove: r }) {
 					children: [/* @__PURE__ */ h("option", {
 						value: "",
 						children: "Escolher dado para iniciar fórmula"
-					}), Ff.map((e) => /* @__PURE__ */ g("option", {
+					}), Bf.map((e) => /* @__PURE__ */ g("option", {
 						value: e,
 						children: ["d", e]
 					}, e))]
 				})]
 			}),
-			t ? /* @__PURE__ */ h(cm, {
+			t ? /* @__PURE__ */ h(pm, {
 				label: "Tipo de cura",
 				value: e.types[0],
-				choices: Af,
+				choices: Ff,
 				change: (t) => n({
 					...e,
 					types: t ? [t] : []
 				})
-			}) : /* @__PURE__ */ h(pm, {
+			}) : /* @__PURE__ */ h(vm, {
 				label: "Tipos de dano",
 				values: e.types,
-				choices: kf,
+				choices: Pf,
 				change: (t) => n({
 					...e,
 					types: t
 				})
 			}),
-			/* @__PURE__ */ h(cm, {
+			/* @__PURE__ */ h(pm, {
 				label: "Escala da fórmula",
-				choices: Pf,
+				choices: zf,
 				value: e.scaling?.mode,
 				change: (t) => {
 					if (t === "whole" || t === "half") n({
@@ -23642,23 +23820,23 @@ function hm({ part: e, healing: t, change: n, remove: r }) {
 					}
 				}
 			}),
-			e.scaling && /* @__PURE__ */ g(m, { children: [/* @__PURE__ */ h(dm, {
+			e.scaling && /* @__PURE__ */ g(m, { children: [/* @__PURE__ */ h(gm, {
 				label: "Dados adicionais por etapa",
 				min: 0,
 				value: e.scaling.dice,
 				change: (t) => {
 					e.scaling && n({
 						...e,
-						scaling: fm(e.scaling, "dice", t)
+						scaling: _m(e.scaling, "dice", t)
 					});
 				}
-			}), /* @__PURE__ */ h(lm, {
+			}), /* @__PURE__ */ h(mm, {
 				label: "Fórmula adicional de escala",
 				value: e.scaling.formula,
 				change: (t) => {
 					e.scaling && n({
 						...e,
-						scaling: fm(e.scaling, "formula", t)
+						scaling: _m(e.scaling, "formula", t)
 					});
 				}
 			})] }),
@@ -23671,8 +23849,8 @@ function hm({ part: e, healing: t, change: n, remove: r }) {
 		]
 	});
 }
-function gm({ type: e, value: t, onChange: n }) {
-	if (!If(e)) return null;
+function xm({ type: e, value: t, onChange: n }) {
+	if (!Vf(e)) return null;
 	let r = t?.kind === e ? t : void 0;
 	return r ? /* @__PURE__ */ g("fieldset", {
 		className: "flexcol",
@@ -23683,100 +23861,100 @@ function gm({ type: e, value: t, onChange: n }) {
 				children: "Fórmulas e tipos são declarações. Não substituem as rolagens, bônus ou regras do Host."
 			}),
 			r.kind === "attack" && /* @__PURE__ */ g(m, { children: [
-				/* @__PURE__ */ h(cm, {
+				/* @__PURE__ */ h(pm, {
 					label: "Atributo de ataque",
 					value: r.ability,
 					choices: {
-						...Ef,
+						...jf,
 						none: "Nenhum"
 					},
-					change: (e) => n(fm(r, "ability", e))
+					change: (e) => n(_m(r, "ability", e))
 				}),
-				/* @__PURE__ */ h(cm, {
+				/* @__PURE__ */ h(pm, {
 					label: "Tipo de ataque",
 					value: r.attackType,
-					choices: Df,
-					change: (e) => n(fm(r, "attackType", e))
+					choices: Mf,
+					change: (e) => n(_m(r, "attackType", e))
 				}),
-				/* @__PURE__ */ h(cm, {
+				/* @__PURE__ */ h(pm, {
 					label: "Classificação do ataque",
 					value: r.classification,
-					choices: Of,
-					change: (e) => n(fm(r, "classification", e))
+					choices: Nf,
+					change: (e) => n(_m(r, "classification", e))
 				}),
-				/* @__PURE__ */ h(um, {
+				/* @__PURE__ */ h(hm, {
 					label: "Ataque fixo",
 					value: r.flat,
-					change: (e) => n(fm(r, "flat", e))
+					change: (e) => n(_m(r, "flat", e))
 				}),
-				/* @__PURE__ */ h(dm, {
+				/* @__PURE__ */ h(gm, {
 					label: "Limiar crítico",
 					min: 1,
 					max: 20,
 					value: r.criticalThreshold,
-					change: (e) => n(fm(r, "criticalThreshold", e))
+					change: (e) => n(_m(r, "criticalThreshold", e))
 				}),
-				/* @__PURE__ */ h(um, {
+				/* @__PURE__ */ h(hm, {
 					label: "Incluir dano base",
 					value: r.includeBase,
-					change: (e) => n(fm(r, "includeBase", e))
+					change: (e) => n(_m(r, "includeBase", e))
 				})
 			] }),
-			r.kind === "save" && /* @__PURE__ */ g(m, { children: [/* @__PURE__ */ h(pm, {
+			r.kind === "save" && /* @__PURE__ */ g(m, { children: [/* @__PURE__ */ h(vm, {
 				label: "Atributos de salvaguarda",
-				choices: Ef,
+				choices: jf,
 				values: r.abilities,
 				change: (e) => n({
 					...r,
 					abilities: e
 				})
-			}), /* @__PURE__ */ h(cm, {
+			}), /* @__PURE__ */ h(pm, {
 				label: "Dano após salvaguarda bem-sucedida",
-				choices: jf,
+				choices: If,
 				value: r.onSave,
-				change: (e) => n(fm(r, "onSave", e))
+				change: (e) => n(_m(r, "onSave", e))
 			})] }),
-			r.kind === "check" && /* @__PURE__ */ g(m, { children: [/* @__PURE__ */ h(cm, {
+			r.kind === "check" && /* @__PURE__ */ g(m, { children: [/* @__PURE__ */ h(pm, {
 				label: "Atributo do teste",
 				choices: {
-					...Ef,
+					...jf,
 					spellcasting: "Conjuração"
 				},
 				value: r.ability,
-				change: (e) => n(fm(r, "ability", e))
-			}), /* @__PURE__ */ h(pm, {
+				change: (e) => n(_m(r, "ability", e))
+			}), /* @__PURE__ */ h(vm, {
 				label: "Perícias associadas",
-				choices: Nf,
+				choices: Rf,
 				values: r.associated ?? [],
 				change: (e) => n({
 					...r,
 					associated: e
 				})
 			})] }),
-			(r.kind === "attack" || r.kind === "save" || r.kind === "check") && /* @__PURE__ */ h(lm, {
+			(r.kind === "attack" || r.kind === "save" || r.kind === "check") && /* @__PURE__ */ h(mm, {
 				label: "Bônus da rolagem",
 				value: r.bonus,
-				change: (e) => n(fm(r, "bonus", e))
+				change: (e) => n(_m(r, "bonus", e))
 			}),
-			(r.kind === "save" || r.kind === "check") && /* @__PURE__ */ g(m, { children: [/* @__PURE__ */ h(mm, {
+			(r.kind === "save" || r.kind === "check") && /* @__PURE__ */ g(m, { children: [/* @__PURE__ */ h(ym, {
 				value: r.dc,
-				change: (e) => n(fm(r, "dc", e))
-			}), /* @__PURE__ */ h(um, {
+				change: (e) => n(_m(r, "dc", e))
+			}), /* @__PURE__ */ h(hm, {
 				label: "Exibir CD",
 				value: r.visible,
-				change: (e) => n(fm(r, "visible", e))
+				change: (e) => n(_m(r, "visible", e))
 			})] }),
-			r.kind === "damage" && /* @__PURE__ */ h(um, {
+			r.kind === "damage" && /* @__PURE__ */ h(hm, {
 				label: "Permitir crítico",
 				value: r.critical,
-				change: (e) => n(fm(r, "critical", e))
+				change: (e) => n(_m(r, "critical", e))
 			}),
-			(r.kind === "attack" || r.kind === "damage") && /* @__PURE__ */ h(lm, {
+			(r.kind === "attack" || r.kind === "damage") && /* @__PURE__ */ h(mm, {
 				label: "Fórmula de bônus crítico",
 				value: r.criticalBonus,
-				change: (e) => n(fm(r, "criticalBonus", e))
+				change: (e) => n(_m(r, "criticalBonus", e))
 			}),
-			(r.kind === "attack" || r.kind === "save" || r.kind === "damage") && /* @__PURE__ */ g(m, { children: [r.parts.map((e, t) => /* @__PURE__ */ h(hm, {
+			(r.kind === "attack" || r.kind === "save" || r.kind === "damage") && /* @__PURE__ */ g(m, { children: [r.parts.map((e, t) => /* @__PURE__ */ h(bm, {
 				part: e,
 				healing: !1,
 				change: (e) => n({
@@ -23799,7 +23977,7 @@ function gm({ type: e, value: t, onChange: n }) {
 				}),
 				children: "Adicionar parte de dano"
 			})] }),
-			r.kind === "heal" && (r.part ? /* @__PURE__ */ h(hm, {
+			r.kind === "heal" && (r.part ? /* @__PURE__ */ h(bm, {
 				part: r.part,
 				healing: !0,
 				change: (e) => n({
@@ -23831,14 +24009,14 @@ function gm({ type: e, value: t, onChange: n }) {
 		children: [/* @__PURE__ */ h("legend", { children: "Rolagem declarada" }), /* @__PURE__ */ h("button", {
 			type: "button",
 			className: "button button-borderless",
-			onClick: () => n(Gf(e)),
+			onClick: () => n(Xf(e)),
 			children: "Configurar rolagem"
 		})]
 	});
 }
 //#endregion
 //#region src/projeto-rpg/sheets/item/ActivitySpecialFields.tsx
-function _m({ label: e, value: t, change: n }) {
+function Sm({ label: e, value: t, change: n }) {
 	return /* @__PURE__ */ g("label", {
 		className: "flexcol",
 		children: [e, /* @__PURE__ */ h("input", {
@@ -23847,7 +24025,7 @@ function _m({ label: e, value: t, change: n }) {
 		})]
 	});
 }
-function vm({ label: e, value: t, options: n, change: r, required: i = !1 }) {
+function Cm({ label: e, value: t, options: n, change: r, required: i = !1 }) {
 	return /* @__PURE__ */ g("label", {
 		className: "flexcol",
 		children: [e, /* @__PURE__ */ g("select", {
@@ -23871,7 +24049,7 @@ function vm({ label: e, value: t, options: n, change: r, required: i = !1 }) {
 		})]
 	});
 }
-function ym({ label: e, values: t, options: n, change: r }) {
+function wm({ label: e, values: t, options: n, change: r }) {
 	return /* @__PURE__ */ g("label", {
 		className: "flexcol",
 		children: [e, /* @__PURE__ */ g("select", {
@@ -23888,7 +24066,7 @@ function ym({ label: e, values: t, options: n, change: r }) {
 		})]
 	});
 }
-function bm({ label: e, value: t, change: n }) {
+function Tm({ label: e, value: t, change: n }) {
 	return /* @__PURE__ */ g("label", {
 		className: "flexcol",
 		children: [e, /* @__PURE__ */ g("select", {
@@ -23911,7 +24089,7 @@ function bm({ label: e, value: t, change: n }) {
 		})]
 	});
 }
-function xm({ label: e, value: t, max: n, change: r }) {
+function Em({ label: e, value: t, max: n, change: r }) {
 	return /* @__PURE__ */ g("label", {
 		className: "flexcol",
 		children: [e, /* @__PURE__ */ h("input", {
@@ -23928,14 +24106,14 @@ function $(e, t, n) {
 	let r = { ...e };
 	return n === void 0 || n === "" ? delete r[t] : r[t] = n, r;
 }
-function Sm({ label: e, values: t, change: n }) {
+function Dm({ label: e, values: t, change: n }) {
 	return /* @__PURE__ */ g("div", {
 		className: "flexcol",
 		children: [
 			/* @__PURE__ */ g("span", { children: [e, " (IDs do Host)"] }),
 			(t ?? []).map((r, i) => /* @__PURE__ */ g("div", {
 				className: "flexrow",
-				children: [/* @__PURE__ */ h(_m, {
+				children: [/* @__PURE__ */ h(Sm, {
 					label: e + " " + (i + 1),
 					value: r,
 					change: (e) => n((t ?? []).map((t, n) => n === i ? e : t))
@@ -23955,7 +24133,7 @@ function Sm({ label: e, values: t, change: n }) {
 		]
 	});
 }
-function Cm({ profiles: e, summon: t, mode: n, change: r }) {
+function Om({ profiles: e, summon: t, mode: n, change: r }) {
 	let i = (t, n) => r(e.map((e, r) => r === t ? n : e));
 	return /* @__PURE__ */ g("div", {
 		className: "flexcol",
@@ -23964,7 +24142,7 @@ function Cm({ profiles: e, summon: t, mode: n, change: r }) {
 				className: "flexcol",
 				children: [
 					/* @__PURE__ */ g("legend", { children: ["Perfil ", a + 1] }),
-					/* @__PURE__ */ h(_m, {
+					/* @__PURE__ */ h(Sm, {
 						label: "Nome do perfil",
 						value: n.name,
 						change: (e) => i(a, {
@@ -23972,17 +24150,17 @@ function Cm({ profiles: e, summon: t, mode: n, change: r }) {
 							name: e
 						})
 					}),
-					/* @__PURE__ */ h(_m, {
+					/* @__PURE__ */ h(Sm, {
 						label: "Referência da criatura (ID do Host)",
 						value: n.actorId,
 						change: (e) => i(a, $(n, "actorId", e))
 					}),
-					/* @__PURE__ */ h(_m, {
+					/* @__PURE__ */ h(Sm, {
 						label: "Nível de desafio (valor ou fórmula)",
 						value: n.cr,
 						change: (e) => i(a, $(n, "cr", e))
 					}),
-					t && /* @__PURE__ */ h(_m, {
+					t && /* @__PURE__ */ h(Sm, {
 						label: "Quantidade (valor ou fórmula)",
 						value: n.count,
 						change: (e) => i(a, {
@@ -23990,37 +24168,37 @@ function Cm({ profiles: e, summon: t, mode: n, change: r }) {
 							count: e
 						})
 					}),
-					/* @__PURE__ */ h(xm, {
+					/* @__PURE__ */ h(Em, {
 						label: "Nível mínimo",
 						value: n.minLevel,
 						change: (e) => i(a, $(n, "minLevel", e))
 					}),
-					/* @__PURE__ */ h(xm, {
+					/* @__PURE__ */ h(Em, {
 						label: "Nível máximo",
 						value: n.maxLevel,
 						change: (e) => i(a, $(n, "maxLevel", e))
 					}),
-					/* @__PURE__ */ h(ym, {
+					/* @__PURE__ */ h(wm, {
 						label: "Tipos de criatura",
 						values: n.types,
-						options: Xf,
+						options: tp,
 						change: (e) => i(a, {
 							...n,
 							types: e
 						})
 					}),
-					!t && /* @__PURE__ */ g(m, { children: [/* @__PURE__ */ h(ym, {
+					!t && /* @__PURE__ */ g(m, { children: [/* @__PURE__ */ h(wm, {
 						label: "Tamanhos",
 						values: n.sizes,
-						options: Yf,
+						options: ep,
 						change: (e) => i(a, {
 							...n,
 							sizes: e
 						})
-					}), /* @__PURE__ */ h(ym, {
+					}), /* @__PURE__ */ h(wm, {
 						label: "Movimentos",
 						values: n.movement,
-						options: Zf,
+						options: np,
 						change: (e) => i(a, {
 							...n,
 							movement: e
@@ -24052,8 +24230,8 @@ function Cm({ profiles: e, summon: t, mode: n, change: r }) {
 		]
 	});
 }
-function wm({ type: e, value: t, onChange: n }) {
-	if (!np(e)) return null;
+function km({ type: e, value: t, onChange: n }) {
+	if (!sp(e)) return null;
 	let r = t?.kind === e ? t : void 0;
 	return r ? /* @__PURE__ */ g("fieldset", {
 		className: "flexcol",
@@ -24064,38 +24242,38 @@ function wm({ type: e, value: t, onChange: n }) {
 				children: "Referências e fórmulas declaradas. Apenas o Host pode resolver documentos, criar criaturas, aplicar efeitos ou mover fichas."
 			}),
 			r.kind === "cast" && /* @__PURE__ */ g(m, { children: [
-				/* @__PURE__ */ h(_m, {
+				/* @__PURE__ */ h(Sm, {
 					label: "Magia vinculada (ID do Host)",
 					value: r.spellId,
 					change: (e) => n($(r, "spellId", e))
 				}),
-				/* @__PURE__ */ h(vm, {
+				/* @__PURE__ */ h(Cm, {
 					label: "Atributo de conjuração",
 					value: r.ability,
-					options: Ef,
+					options: jf,
 					change: (e) => n($(r, "ability", e))
 				}),
-				/* @__PURE__ */ h(xm, {
+				/* @__PURE__ */ h(Em, {
 					label: "Círculo de magia",
 					value: r.level,
 					max: 9,
 					change: (e) => n($(r, "level", e))
 				}),
-				/* @__PURE__ */ h(ym, {
+				/* @__PURE__ */ h(wm, {
 					label: "Propriedades da magia",
 					values: r.properties,
-					options: Jf,
+					options: $f,
 					change: (e) => n({
 						...r,
 						properties: e
 					})
 				}),
-				/* @__PURE__ */ h(bm, {
+				/* @__PURE__ */ h(Tm, {
 					label: "Livro de magias",
 					value: r.spellbook,
 					change: (e) => n($(r, "spellbook", e))
 				}),
-				/* @__PURE__ */ h(bm, {
+				/* @__PURE__ */ h(Tm, {
 					label: "Sobrescrever ataque e CD",
 					value: r.challenge?.override,
 					change: (e) => n($(r, "challenge", e === void 0 ? void 0 : e ? {
@@ -24103,7 +24281,7 @@ function wm({ type: e, value: t, onChange: n }) {
 						override: e
 					} : { override: e }))
 				}),
-				r.challenge?.override && /* @__PURE__ */ g(m, { children: [/* @__PURE__ */ h(_m, {
+				r.challenge?.override && /* @__PURE__ */ g(m, { children: [/* @__PURE__ */ h(Sm, {
 					label: "Fórmula de ataque mágico",
 					value: r.challenge.attack,
 					change: (e) => n({
@@ -24113,7 +24291,7 @@ function wm({ type: e, value: t, onChange: n }) {
 							override: !0
 						}, "attack", e)
 					})
-				}), /* @__PURE__ */ h(_m, {
+				}), /* @__PURE__ */ h(Sm, {
 					label: "Fórmula da CD mágica",
 					value: r.challenge.save,
 					change: (e) => n({
@@ -24125,10 +24303,10 @@ function wm({ type: e, value: t, onChange: n }) {
 					})
 				})] })
 			] }),
-			(r.kind === "summon" || r.kind === "transform") && /* @__PURE__ */ g(m, { children: [/* @__PURE__ */ h(vm, {
+			(r.kind === "summon" || r.kind === "transform") && /* @__PURE__ */ g(m, { children: [/* @__PURE__ */ h(Cm, {
 				label: "Modo do perfil",
 				value: r.mode,
-				options: r.kind === "summon" ? Qf : $f,
+				options: r.kind === "summon" ? rp : ip,
 				required: !0,
 				change: (e) => {
 					(e === "direct" || e === "cr" || e === "form" && r.kind === "transform") && n({
@@ -24136,7 +24314,7 @@ function wm({ type: e, value: t, onChange: n }) {
 						mode: e
 					});
 				}
-			}), /* @__PURE__ */ h(Cm, {
+			}), /* @__PURE__ */ h(Om, {
 				profiles: r.profiles,
 				mode: r.mode,
 				summon: r.kind === "summon",
@@ -24146,33 +24324,33 @@ function wm({ type: e, value: t, onChange: n }) {
 				})
 			})] }),
 			r.kind === "summon" && /* @__PURE__ */ g(m, { children: [
-				/* @__PURE__ */ h(ym, {
+				/* @__PURE__ */ h(wm, {
 					label: "Tamanhos permitidos",
 					values: r.sizes,
-					options: Yf,
+					options: ep,
 					change: (e) => n({
 						...r,
 						sizes: e
 					})
 				}),
-				/* @__PURE__ */ h(ym, {
+				/* @__PURE__ */ h(wm, {
 					label: "Tipos permitidos",
 					values: r.types,
-					options: Xf,
+					options: tp,
 					change: (e) => n({
 						...r,
 						types: e
 					})
 				}),
-				/* @__PURE__ */ h(bm, {
+				/* @__PURE__ */ h(Tm, {
 					label: "Solicitar escolha de invocação",
 					value: r.prompt,
 					change: (e) => n($(r, "prompt", e))
 				}),
-				/* @__PURE__ */ h(vm, {
+				/* @__PURE__ */ h(Cm, {
 					label: "Atributo herdado",
 					value: r.match?.ability,
-					options: Ef,
+					options: jf,
 					change: (e) => n({
 						...r,
 						match: $({ ...r.match }, "ability", e)
@@ -24183,7 +24361,7 @@ function wm({ type: e, value: t, onChange: n }) {
 					["disposition", "Herdar disposição"],
 					["proficiency", "Herdar proficiência"],
 					["saves", "Herdar salvaguardas"]
-				].map(([e, t]) => /* @__PURE__ */ h(bm, {
+				].map(([e, t]) => /* @__PURE__ */ h(Tm, {
 					label: t,
 					value: r.match?.[e],
 					change: (t) => n({
@@ -24191,7 +24369,7 @@ function wm({ type: e, value: t, onChange: n }) {
 						match: $({ ...r.match }, e, t)
 					})
 				}, e)),
-				Object.entries(tp).map(([e, t]) => /* @__PURE__ */ h(_m, {
+				Object.entries(op).map(([e, t]) => /* @__PURE__ */ h(Sm, {
 					label: "Bônus de " + t + " (fórmula)",
 					value: r.bonuses?.[e],
 					change: (t) => n({
@@ -24199,46 +24377,46 @@ function wm({ type: e, value: t, onChange: n }) {
 						bonuses: $({ ...r.bonuses }, e, t)
 					})
 				}, e)),
-				/* @__PURE__ */ h(_m, {
+				/* @__PURE__ */ h(Sm, {
 					label: "PV temporários (fórmula)",
 					value: r.tempHP,
 					change: (e) => n($(r, "tempHP", e))
 				})
 			] }),
 			r.kind === "transform" && /* @__PURE__ */ g(m, { children: [
-				/* @__PURE__ */ h(_m, {
+				/* @__PURE__ */ h(Sm, {
 					label: "Predefinição (ID do Host)",
 					value: r.preset,
 					change: (e) => n($(r, "preset", e))
 				}),
-				/* @__PURE__ */ h(bm, {
+				/* @__PURE__ */ h(Tm, {
 					label: "Personalizar transformação",
 					value: r.customize,
 					change: (e) => n($(r, "customize", e))
 				}),
-				/* @__PURE__ */ h(bm, {
+				/* @__PURE__ */ h(Tm, {
 					label: "Permitir forma original",
 					value: r.formless,
 					change: (e) => n($(r, "formless", e))
 				})
 			] }),
 			r.kind === "enchant" && /* @__PURE__ */ g(m, { children: [
-				/* @__PURE__ */ h(bm, {
+				/* @__PURE__ */ h(Tm, {
 					label: "Encantar o próprio item",
 					value: r.self,
 					change: (e) => n($(r, "self", e))
 				}),
-				/* @__PURE__ */ h(bm, {
+				/* @__PURE__ */ h(Tm, {
 					label: "Permitir itens mágicos",
 					value: r.allowMagical,
 					change: (e) => n($(r, "allowMagical", e))
 				}),
-				/* @__PURE__ */ h(_m, {
+				/* @__PURE__ */ h(Sm, {
 					label: "Tipo de item (ID do Host)",
 					value: r.itemType,
 					change: (e) => n($(r, "itemType", e))
 				}),
-				/* @__PURE__ */ h(Sm, {
+				/* @__PURE__ */ h(Dm, {
 					label: "Categoria",
 					values: r.categories,
 					change: (e) => n({
@@ -24246,7 +24424,7 @@ function wm({ type: e, value: t, onChange: n }) {
 						categories: e
 					})
 				}),
-				/* @__PURE__ */ h(Sm, {
+				/* @__PURE__ */ h(Dm, {
 					label: "Propriedade",
 					values: r.properties,
 					change: (e) => n({
@@ -24271,16 +24449,16 @@ function wm({ type: e, value: t, onChange: n }) {
 					kind: "teleport",
 					override: !1
 				})
-			}), " Sobrescrever alcance"] }), r.override && /* @__PURE__ */ g(m, { children: [/* @__PURE__ */ h(vm, {
+			}), " Sobrescrever alcance"] }), r.override && /* @__PURE__ */ g(m, { children: [/* @__PURE__ */ h(Cm, {
 				label: "Unidade de teleporte",
 				value: r.units,
-				options: ep,
+				options: ap,
 				required: !0,
 				change: (e) => n({
 					...r,
 					units: e
 				})
-			}), /* @__PURE__ */ h(_m, {
+			}), /* @__PURE__ */ h(Sm, {
 				label: "Distância (fórmula; vazio = ilimitada)",
 				value: r.value,
 				change: (e) => n($(r, "value", e))
@@ -24297,14 +24475,14 @@ function wm({ type: e, value: t, onChange: n }) {
 		children: [/* @__PURE__ */ h("legend", { children: "Configuração especializada" }), /* @__PURE__ */ h("button", {
 			type: "button",
 			className: "button button-borderless",
-			onClick: () => n(dp(e)),
+			onClick: () => n(gp(e)),
 			children: "Configurar atividade especializada"
 		})]
 	});
 }
 //#endregion
 //#region src/projeto-rpg/sheets/item/ActivityConfigurationFields.tsx
-function Tm({ label: e, value: t, choices: n, onChange: r, empty: i = !0 }) {
+function Am({ label: e, value: t, choices: n, onChange: r, empty: i = !0 }) {
 	return /* @__PURE__ */ g("label", {
 		className: "flexcol",
 		children: [e, /* @__PURE__ */ g("select", {
@@ -24328,7 +24506,7 @@ function Tm({ label: e, value: t, choices: n, onChange: r, empty: i = !0 }) {
 		})]
 	});
 }
-function Em({ label: e, value: t, onChange: n }) {
+function jm({ label: e, value: t, onChange: n }) {
 	return /* @__PURE__ */ g("label", {
 		className: "flexcol",
 		children: [e, /* @__PURE__ */ h("input", {
@@ -24337,14 +24515,14 @@ function Em({ label: e, value: t, onChange: n }) {
 		})]
 	});
 }
-function Dm({ type: e, value: t, effects: n, onChange: r }) {
+function Mm({ type: e, value: t, effects: n, onChange: r }) {
 	let i = t ?? {}, a = (e, t) => {
 		let n = { ...i };
 		t === void 0 ? delete n[e] : n[e] = t, r(n);
 	}, o = i.activation, s = i.range, c = i.target, l = c?.affects, u = c?.template, d = (e, t) => {
 		let n = { ...c };
 		t === void 0 ? delete n[e] : n[e] = t, a("target", Object.keys(n).length ? n : void 0);
-	}, f = i.consumption ?? [], p = i.limitedUses, _ = i.consumptionScaling, v = i.duration, y = i.visibility, b = i.appliedEffects ?? [], x = Fp(n), S = Object.fromEntries(x.map((e) => [e.id, e.name])), C = (e, t) => a("appliedEffects", b.map((n, r) => r === e ? t : n)), w = (e, t, n) => {
+	}, f = i.consumption ?? [], p = i.limitedUses, _ = i.consumptionScaling, v = i.duration, y = i.visibility, b = i.appliedEffects ?? [], x = Bp(n), S = Object.fromEntries(x.map((e) => [e.id, e.name])), C = (e, t) => a("appliedEffects", b.map((n, r) => r === e ? t : n)), w = (e, t, n) => {
 		let r = { ...e };
 		return n === "" ? delete r[t] : r[t] = Number(n), r;
 	}, T = (e, t, n) => /* @__PURE__ */ g("label", {
@@ -24370,12 +24548,12 @@ function Dm({ type: e, value: t, effects: n, onChange: r }) {
 				className: "color-text-lighter font-default-small",
 				children: "Metadados da definição. O Host valida fórmulas, referências, permissões e gastos. Não alteram recursos atuais nem executam ações."
 			}),
-			/* @__PURE__ */ h(gm, {
+			/* @__PURE__ */ h(xm, {
 				type: e,
 				value: i.roll,
 				onChange: (e) => a("roll", e)
 			}),
-			/* @__PURE__ */ h(wm, {
+			/* @__PURE__ */ h(km, {
 				type: e,
 				value: i.special,
 				onChange: (e) => a("special", e)
@@ -24384,17 +24562,17 @@ function Dm({ type: e, value: t, effects: n, onChange: r }) {
 				className: "flexcol",
 				children: [
 					/* @__PURE__ */ h("legend", { children: "Ativação" }),
-					/* @__PURE__ */ h(Tm, {
+					/* @__PURE__ */ h(Am, {
 						label: "Tipo de ativação",
-						choices: mp,
+						choices: yp,
 						value: o?.type ?? "",
 						onChange: (e) => a("activation", e ? {
 							type: e,
-							...Dp(e) ? { value: 1 } : {},
+							...Mp(e) ? { value: 1 } : {},
 							...o?.condition === void 0 ? {} : { condition: o.condition }
 						} : void 0)
 					}),
-					o && /* @__PURE__ */ g(m, { children: [Dp(o.type) && /* @__PURE__ */ g("label", {
+					o && /* @__PURE__ */ g(m, { children: [Mp(o.type) && /* @__PURE__ */ g("label", {
 						className: "flexcol",
 						children: ["Quantidade", /* @__PURE__ */ h("input", {
 							type: "number",
@@ -24406,7 +24584,7 @@ function Dm({ type: e, value: t, effects: n, onChange: r }) {
 								value: e.target.value === "" ? NaN : Number(e.target.value)
 							})
 						})]
-					}), /* @__PURE__ */ h(Em, {
+					}), /* @__PURE__ */ h(jm, {
 						label: "Condição",
 						value: o.condition,
 						onChange: (e) => a("activation", {
@@ -24421,9 +24599,9 @@ function Dm({ type: e, value: t, effects: n, onChange: r }) {
 					className: "flexcol",
 					children: [
 						/* @__PURE__ */ h("legend", { children: "Duração" }),
-						/* @__PURE__ */ h(Tm, {
+						/* @__PURE__ */ h(Am, {
 							label: "Unidade de duração",
-							choices: Tp,
+							choices: Ap,
 							value: v?.units ?? "",
 							onChange: (e) => {
 								if (!e) {
@@ -24434,11 +24612,11 @@ function Dm({ type: e, value: t, effects: n, onChange: r }) {
 									...v,
 									units: e
 								};
-								Ep(e) ? t.value = v?.value ?? "1" : delete t.value, a("duration", t);
+								jp(e) ? t.value = v?.value ?? "1" : delete t.value, a("duration", t);
 							}
 						}),
 						v && /* @__PURE__ */ g(m, { children: [
-							Ep(v.units) && /* @__PURE__ */ h(Em, {
+							jp(v.units) && /* @__PURE__ */ h(jm, {
 								label: "Duração (valor ou fórmula)",
 								value: v.value,
 								onChange: (e) => a("duration", {
@@ -24446,7 +24624,7 @@ function Dm({ type: e, value: t, effects: n, onChange: r }) {
 									value: e
 								})
 							}),
-							/* @__PURE__ */ h(Em, {
+							/* @__PURE__ */ h(jm, {
 								label: "Duração especial",
 								value: v.special,
 								onChange: (e) => a("duration", {
@@ -24493,23 +24671,23 @@ function Dm({ type: e, value: t, effects: n, onChange: r }) {
 					className: "flexcol",
 					children: [
 						/* @__PURE__ */ h("legend", { children: "Alcance" }),
-						/* @__PURE__ */ h(Tm, {
+						/* @__PURE__ */ h(Am, {
 							label: "Unidade de alcance",
-							choices: gp,
+							choices: xp,
 							value: s?.units ?? "",
 							onChange: (e) => a("range", e ? {
 								units: e,
-								...Op(e) ? { value: s?.value ?? "5" } : {}
+								...Np(e) ? { value: s?.value ?? "5" } : {}
 							} : void 0)
 						}),
-						s && /* @__PURE__ */ g(m, { children: [Op(s.units) && /* @__PURE__ */ h(Em, {
+						s && /* @__PURE__ */ g(m, { children: [Np(s.units) && /* @__PURE__ */ h(jm, {
 							label: "Distância (valor ou fórmula)",
 							value: s.value,
 							onChange: (e) => a("range", {
 								...s,
 								value: e
 							})
-						}), /* @__PURE__ */ h(Em, {
+						}), /* @__PURE__ */ h(jm, {
 							label: "Condição especial",
 							value: s.special,
 							onChange: (e) => a("range", {
@@ -24523,20 +24701,20 @@ function Dm({ type: e, value: t, effects: n, onChange: r }) {
 					className: "flexcol",
 					children: [
 						/* @__PURE__ */ h("legend", { children: "Alvos e área" }),
-						/* @__PURE__ */ h(Tm, {
+						/* @__PURE__ */ h(Am, {
 							label: "Tipo de alvo",
-							choices: _p,
+							choices: Sp,
 							value: l?.type ?? "",
 							onChange: (e) => d("affects", e ? { type: e } : void 0)
 						}),
-						l && /* @__PURE__ */ g(m, { children: [l.type !== "self" && /* @__PURE__ */ h(Em, {
+						l && /* @__PURE__ */ g(m, { children: [l.type !== "self" && /* @__PURE__ */ h(jm, {
 							label: "Quantidade de alvos (opcional)",
 							value: l.count,
 							onChange: (e) => {
 								let t = { ...l };
 								e.trim() ? t.count = e : delete t.count, d("affects", t);
 							}
-						}), /* @__PURE__ */ h(Em, {
+						}), /* @__PURE__ */ h(jm, {
 							label: "Restrição de alvo",
 							value: l.special,
 							onChange: (e) => d("affects", {
@@ -24544,22 +24722,22 @@ function Dm({ type: e, value: t, effects: n, onChange: r }) {
 								special: e
 							})
 						})] }),
-						/* @__PURE__ */ h(Tm, {
+						/* @__PURE__ */ h(Am, {
 							label: "Forma da área",
-							choices: vp,
+							choices: Cp,
 							value: u?.type ?? "",
 							onChange: (e) => d("template", e ? {
 								type: e,
 								units: u?.units ?? "ft",
 								size: u?.size ?? "5",
-								...kp(e) ? { width: u?.width ?? "5" } : {},
-								...Ap(e) ? { height: u?.height ?? "5" } : {}
+								...Pp(e) ? { width: u?.width ?? "5" } : {},
+								...Fp(e) ? { height: u?.height ?? "5" } : {}
 							} : void 0)
 						}),
 						u && /* @__PURE__ */ g(m, { children: [
-							/* @__PURE__ */ h(Tm, {
+							/* @__PURE__ */ h(Am, {
 								label: "Unidade da área",
-								choices: hp,
+								choices: bp,
 								value: u.units,
 								empty: !1,
 								onChange: (e) => d("template", {
@@ -24567,7 +24745,7 @@ function Dm({ type: e, value: t, effects: n, onChange: r }) {
 									units: e
 								})
 							}),
-							/* @__PURE__ */ h(Em, {
+							/* @__PURE__ */ h(jm, {
 								label: "Dimensão principal (valor ou fórmula)",
 								value: u.size,
 								onChange: (e) => d("template", {
@@ -24575,7 +24753,7 @@ function Dm({ type: e, value: t, effects: n, onChange: r }) {
 									size: e
 								})
 							}),
-							kp(u.type) && /* @__PURE__ */ h(Em, {
+							Pp(u.type) && /* @__PURE__ */ h(jm, {
 								label: "Largura / espessura",
 								value: u.width,
 								onChange: (e) => d("template", {
@@ -24583,7 +24761,7 @@ function Dm({ type: e, value: t, effects: n, onChange: r }) {
 									width: e
 								})
 							}),
-							Ap(u.type) && /* @__PURE__ */ h(Em, {
+							Fp(u.type) && /* @__PURE__ */ h(jm, {
 								label: "Altura",
 								value: u.height,
 								onChange: (e) => d("template", {
@@ -24621,7 +24799,7 @@ function Dm({ type: e, value: t, effects: n, onChange: r }) {
 				children: [
 					/* @__PURE__ */ h("legend", { children: "Visibilidade declarada" }),
 					y ? /* @__PURE__ */ g(m, { children: [
-						/* @__PURE__ */ h(Em, {
+						/* @__PURE__ */ h(jm, {
 							label: "Identificador de classe (opcional)",
 							value: y.identifier,
 							onChange: (e) => {
@@ -24672,7 +24850,7 @@ function Dm({ type: e, value: t, effects: n, onChange: r }) {
 					b.map((e, t) => /* @__PURE__ */ g("div", {
 						className: "flexcol",
 						children: [
-							/* @__PURE__ */ h(Tm, {
+							/* @__PURE__ */ h(Am, {
 								label: "Efeito " + (t + 1),
 								value: e.effectId,
 								choices: Object.fromEntries(Object.entries(S).filter(([t]) => t === e.effectId || !b.some((e) => e.effectId === t))),
@@ -24715,17 +24893,17 @@ function Dm({ type: e, value: t, effects: n, onChange: r }) {
 					f.map((e, t) => /* @__PURE__ */ g("div", {
 						className: "flexcol",
 						children: [
-							/* @__PURE__ */ h(Tm, {
+							/* @__PURE__ */ h(Am, {
 								label: "Tipo de consumo " + (t + 1),
 								value: e.type,
-								choices: yp,
+								choices: wp,
 								empty: !1,
 								onChange: (n) => D(t, {
 									type: n,
 									value: e.value
 								})
 							}),
-							/* @__PURE__ */ h(Em, {
+							/* @__PURE__ */ h(jm, {
 								label: "Quantidade ou fórmula",
 								value: e.value,
 								onChange: (n) => D(t, {
@@ -24733,7 +24911,7 @@ function Dm({ type: e, value: t, effects: n, onChange: r }) {
 									value: n
 								})
 							}),
-							/* @__PURE__ */ h(Em, {
+							/* @__PURE__ */ h(jm, {
 								label: "Referência do recurso (opcional; ID do Host)",
 								value: e.target,
 								onChange: (n) => {
@@ -24741,10 +24919,10 @@ function Dm({ type: e, value: t, effects: n, onChange: r }) {
 									n.trim() ? r.target = n : delete r.target, D(t, r);
 								}
 							}),
-							/* @__PURE__ */ h(Tm, {
+							/* @__PURE__ */ h(Am, {
 								label: "Modo de escalonamento do consumo",
 								value: e.scaling?.mode ?? "",
-								choices: e.type === "spellSlots" ? Sp : { amount: Sp.amount },
+								choices: e.type === "spellSlots" ? Dp : { amount: Dp.amount },
 								onChange: (n) => {
 									let r = { ...e };
 									n ? r.scaling = {
@@ -24753,7 +24931,7 @@ function Dm({ type: e, value: t, effects: n, onChange: r }) {
 									} : delete r.scaling, D(t, r);
 								}
 							}),
-							e.scaling && /* @__PURE__ */ h(Em, {
+							e.scaling && /* @__PURE__ */ h(jm, {
 								label: "Fórmula adicional de escalonamento (opcional)",
 								value: e.scaling.formula,
 								onChange: (n) => {
@@ -24814,7 +24992,7 @@ function Dm({ type: e, value: t, effects: n, onChange: r }) {
 							]
 						})]
 					}),
-					_?.allowed && /* @__PURE__ */ h(Em, {
+					_?.allowed && /* @__PURE__ */ h(jm, {
 						label: "Máximo de escalonamento (opcional)",
 						value: _.max,
 						onChange: (e) => {
@@ -24833,7 +25011,7 @@ function Dm({ type: e, value: t, effects: n, onChange: r }) {
 				children: [
 					/* @__PURE__ */ h("legend", { children: "Usos limitados e recuperação" }),
 					p ? /* @__PURE__ */ g(m, { children: [
-						/* @__PURE__ */ h(Em, {
+						/* @__PURE__ */ h(jm, {
 							label: "Máximo de usos (valor ou fórmula)",
 							value: p.max,
 							onChange: (e) => a("limitedUses", {
@@ -24844,11 +25022,11 @@ function Dm({ type: e, value: t, effects: n, onChange: r }) {
 						p.recovery.map((e, t) => /* @__PURE__ */ g("div", {
 							className: "flexcol",
 							children: [
-								/* @__PURE__ */ h(Tm, {
+								/* @__PURE__ */ h(Am, {
 									label: "Período de recuperação " + (t + 1),
 									value: e.period.startsWith("@scale") ? "@scale" : e.period,
 									choices: {
-										...bp,
+										...Tp,
 										"@scale": "Valor escalonado"
 									},
 									empty: !1,
@@ -24862,7 +25040,7 @@ function Dm({ type: e, value: t, effects: n, onChange: r }) {
 										...e.type === "formula" ? { formula: e.formula ?? "1" } : {}
 									})
 								}),
-								e.period.startsWith("@scale") && /* @__PURE__ */ h(Em, {
+								e.period.startsWith("@scale") && /* @__PURE__ */ h(jm, {
 									label: "Referência do período (@scale.classe.valor)",
 									value: e.period,
 									onChange: (n) => E(t, {
@@ -24870,27 +25048,27 @@ function Dm({ type: e, value: t, effects: n, onChange: r }) {
 										period: n.startsWith("@scale") ? n : "@scale." + n
 									})
 								}),
-								e.period === "recharge" ? /* @__PURE__ */ h(Tm, {
+								e.period === "recharge" ? /* @__PURE__ */ h(Am, {
 									label: "Resultado de recarga (d6)",
 									value: e.formula ?? "",
-									choices: Cp,
+									choices: Op,
 									empty: !1,
 									onChange: (n) => E(t, {
 										period: e.period,
 										type: "recoverAll",
 										formula: n
 									})
-								}) : /* @__PURE__ */ g(m, { children: [/* @__PURE__ */ h(Tm, {
+								}) : /* @__PURE__ */ g(m, { children: [/* @__PURE__ */ h(Am, {
 									label: "Tipo de recuperação",
 									value: e.type,
-									choices: xp,
+									choices: Ep,
 									empty: !1,
 									onChange: (n) => E(t, {
 										period: e.period,
 										type: n,
 										...n === "formula" ? { formula: e.formula ?? "1" } : {}
 									})
-								}), e.type === "formula" && /* @__PURE__ */ h(Em, {
+								}), e.type === "formula" && /* @__PURE__ */ h(jm, {
 									label: "Fórmula de recuperação",
 									value: e.formula,
 									onChange: (n) => E(t, {
@@ -24953,23 +25131,23 @@ function Dm({ type: e, value: t, effects: n, onChange: r }) {
 }
 //#endregion
 //#region src/projeto-rpg/sheets/item/activity-forward-links.ts
-function Om(e, t) {
+function Nm(e, t) {
 	return e.filter((n) => n.id && n.id !== t && n.type !== "forward" && n.type !== "order" && e.filter((e) => e.id === n.id).length === 1);
 }
-function km(e, t) {
-	if (t.type === "forward" && t.forwardTargetId) return Om(e, t.id).find((e) => e.id === t.forwardTargetId);
+function Pm(e, t) {
+	if (t.type === "forward" && t.forwardTargetId) return Nm(e, t.id).find((e) => e.id === t.forwardTargetId);
 }
-function Am(e, t, n) {
+function Fm(e, t, n) {
 	if (t.type !== "forward") return t;
 	let r = { ...t };
-	return n ? (r.forwardTargetId = n, km(e, r) ? r : void 0) : (delete r.forwardTargetId, r);
+	return n ? (r.forwardTargetId = n, Pm(e, r) ? r : void 0) : (delete r.forwardTargetId, r);
 }
-function jm(e, t) {
+function Im(e, t) {
 	return e.some((e) => e.id !== t && e.type === "forward" && e.forwardTargetId === t);
 }
 //#endregion
 //#region src/projeto-rpg/sheets/item/definition-editing.ts
-var Mm = [
+var Lm = [
 	{
 		value: "attack",
 		label: "Ataque"
@@ -25019,11 +25197,11 @@ var Mm = [
 		label: "Utilidade"
 	}
 ];
-function Nm(e) {
-	return Mm.find((t) => t.value === e)?.label ?? e;
+function Rm(e) {
+	return Lm.find((t) => t.value === e)?.label ?? e;
 }
-function Pm(e) {
-	let t = Mm.some((t) => t.value === e.type);
+function zm(e) {
+	let t = Lm.some((t) => t.value === e.type);
 	return {
 		damage: !t || [
 			"attack",
@@ -25035,7 +25213,7 @@ function Pm(e) {
 		damageLabel: e.type === "heal" ? "Fórmula de cura" : "Fórmula de dano"
 	};
 }
-function Fm(e) {
+function Bm(e) {
 	return {
 		name: e?.name ?? "",
 		type: e?.type ?? "",
@@ -25045,13 +25223,13 @@ function Fm(e) {
 		description: e?.description ?? ""
 	};
 }
-var Im = [
+var Vm = [
 	"background",
 	"class",
 	"feat",
 	"species",
 	"subclass"
-], Lm = [
+], Hm = [
 	{
 		value: "AbilityScoreImprovement",
 		label: "Aumento de atributos",
@@ -25072,25 +25250,25 @@ var Im = [
 	{
 		value: "ItemChoice",
 		label: "Escolha de itens",
-		subtypes: Im,
+		subtypes: Vm,
 		summaryLabel: "Opções e quantidade (descrição)"
 	},
 	{
 		value: "ItemGrant",
 		label: "Concessão de itens",
-		subtypes: Im,
+		subtypes: Vm,
 		summaryLabel: "Itens concedidos (descrição)"
 	},
 	{
 		value: "ModifyItem",
 		label: "Modificar item",
-		subtypes: Im,
+		subtypes: Vm,
 		summaryLabel: "Modificações (descrição)"
 	},
 	{
 		value: "ScaleValue",
 		label: "Valor escalonado",
-		subtypes: Im,
+		subtypes: Vm,
 		summaryLabel: "Valores por nível (descrição)"
 	},
 	{
@@ -25108,26 +25286,26 @@ var Im = [
 	{
 		value: "Trait",
 		label: "Traço",
-		subtypes: Im,
+		subtypes: Vm,
 		summaryLabel: "Traços e escolhas (descrição)"
 	}
-], Rm = {
+], Um = {
 	feature: "Característica",
 	feat: "Talento",
 	choice: "Escolha",
 	ability_increase: "Aumento de atributo",
 	effect: "Efeito"
 };
-function zm(e) {
-	return Lm.filter((t) => t.subtypes.includes(e));
+function Wm(e) {
+	return Hm.filter((t) => t.subtypes.includes(e));
 }
-function Bm(e) {
-	return Lm.find((t) => t.value === e)?.label ?? (Object.hasOwn(Rm, e) ? Rm[e] ?? e : e);
+function Gm(e) {
+	return Hm.find((t) => t.value === e)?.label ?? (Object.hasOwn(Um, e) ? Um[e] ?? e : e);
 }
-function Vm(e) {
-	return Lm.find((t) => t.value === e)?.summaryLabel ?? "Resumo";
+function Km(e) {
+	return Hm.find((t) => t.value === e)?.summaryLabel ?? "Resumo";
 }
-function Hm(e) {
+function qm(e) {
 	return {
 		title: e?.title ?? "",
 		type: e?.type ?? "",
@@ -25135,9 +25313,9 @@ function Hm(e) {
 		summary: e?.summary ?? ""
 	};
 }
-function Um(e, t, n) {
+function Jm(e, t, n) {
 	let r = t.name.trim(), i = n?.type ?? t.type.trim();
-	if (!e || !r || !i.trim() || i === "order" || n && (n.id !== e || t.type !== n.type) || !n && !Mm.some((e) => e.value === i)) return;
+	if (!e || !r || !i.trim() || i === "order" || n && (n.id !== e || t.type !== n.type) || !n && !Lm.some((e) => e.value === i)) return;
 	let a = {
 		...n,
 		id: e,
@@ -25155,9 +25333,9 @@ function Um(e, t, n) {
 	}
 	return a;
 }
-function Wm(e, t, n, r) {
+function Ym(e, t, n, r) {
 	let i = t.title.trim(), a = n?.type ?? t.type.trim(), o = Number(t.level);
-	if (!e || !i || !a || !/^\d+$/.test(t.level.trim()) || !Number.isInteger(o) || o < 0 || o > 20 || n && (n.id !== e || t.type !== n.type) || !n && !zm(r).some((e) => e.value === a)) return;
+	if (!e || !i || !a || !/^\d+$/.test(t.level.trim()) || !Number.isInteger(o) || o < 0 || o > 20 || n && (n.id !== e || t.type !== n.type) || !n && !Wm(r).some((e) => e.value === a)) return;
 	let s = {
 		...n,
 		id: e,
@@ -25167,16 +25345,16 @@ function Wm(e, t, n, r) {
 	};
 	return t.summary.trim() ? s.summary = t.summary.trim() : delete s.summary, s;
 }
-function Gm(e, t, n) {
+function Xm(e, t, n) {
 	let r = e.find((e) => e.id === n.id);
 	if (t === void 0) return r === void 0 ? [...e, n] : void 0;
 	if (t.id === n.id && r !== void 0 && JSON.stringify(r) === JSON.stringify(t)) return e.map((e) => e.id === n.id ? n : e);
 }
 //#endregion
 //#region src/projeto-rpg/sheets/item/DefinitionEditors.tsx
-var Km = "A entrada mudou no Host. Cancele e abra novamente.";
-function qm({ entries: e, entry: t, effects: n = [], onSave: r, onCancel: i }) {
-	let [a] = f(t), [o, s] = f(() => Fm(t)), [c, l] = f(t?.forwardTargetId ?? ""), [u, d] = f(t?.configuration), [p, m] = f(!1), [_, v] = f(""), y = (e, t) => /* @__PURE__ */ g("label", {
+var Zm = "A entrada mudou no Host. Cancele e abra novamente.";
+function Qm({ entries: e, entry: t, effects: n = [], onSave: r, onCancel: i }) {
+	let [a] = f(t), [o, s] = f(() => Bm(t)), [c, l] = f(t?.forwardTargetId ?? ""), [u, d] = f(t?.configuration), [p, m] = f(!1), [_, v] = f(""), y = (e, t) => /* @__PURE__ */ g("label", {
 		className: "flexcol",
 		children: [t, /* @__PURE__ */ h("input", {
 			value: o[e],
@@ -25185,28 +25363,28 @@ function qm({ entries: e, entry: t, effects: n = [], onSave: r, onCancel: i }) {
 				[e]: t.target.value
 			}))
 		})]
-	}), b = Pm(o), x = () => {
-		let t = Um(a?.id ?? crypto.randomUUID(), o, a);
+	}), b = zm(o), x = () => {
+		let t = Jm(a?.id ?? crypto.randomUUID(), o, a);
 		if (!t) {
 			v("Informe um nome e um tipo de atividade configurável.");
 			return;
 		}
-		let i = Am(e, t, c);
+		let i = Fm(e, t, c);
 		if (!i) {
 			v("Selecione uma atividade válida deste item.");
 			return;
 		}
-		if (p && !Ip(u, o.type, n)) {
+		if (p && !Vp(u, o.type, n)) {
 			v("Revise a configuração declarada, incluindo níveis e vínculos de efeitos.");
 			return;
 		}
-		if (p && (u && Object.keys(u).length ? i.configuration = u : delete i.configuration), af(e, n, i)) {
+		if (p && (u && Object.keys(u).length ? i.configuration = u : delete i.configuration), uf(e, n, i)) {
 			v("O vínculo criaria uma dependência circular.");
 			return;
 		}
-		let s = Gm(e, a, i);
-		s ? r(s) : v(Km);
-	}, S = Om(e, a?.id), C = c !== "" && !km(e, {
+		let s = Xm(e, a, i);
+		s ? r(s) : v(Zm);
+	}, S = Nm(e, a?.id), C = c !== "" && !Pm(e, {
 		id: a?.id ?? "",
 		type: "forward",
 		forwardTargetId: c
@@ -25224,7 +25402,7 @@ function qm({ entries: e, entry: t, effects: n = [], onSave: r, onCancel: i }) {
 				className: "flexcol",
 				children: ["Tipo", a ? /* @__PURE__ */ h("span", {
 					className: "font-label-medium",
-					children: Nm(a.type)
+					children: Rm(a.type)
 				}) : /* @__PURE__ */ g("select", {
 					value: o.type,
 					onChange: (e) => {
@@ -25236,7 +25414,7 @@ function qm({ entries: e, entry: t, effects: n = [], onSave: r, onCancel: i }) {
 					children: [/* @__PURE__ */ h("option", {
 						value: "",
 						children: "Selecionar tipo…"
-					}), Mm.map((e) => /* @__PURE__ */ h("option", {
+					}), Lm.map((e) => /* @__PURE__ */ h("option", {
 						value: e.value,
 						children: e.label
 					}, e.value))]
@@ -25271,7 +25449,7 @@ function qm({ entries: e, entry: t, effects: n = [], onSave: r, onCancel: i }) {
 				children: "O vínculo abre a atividade deste item. Consumo alternativo e execução do encaminhamento dependem do Host."
 			}),
 			y("activation", "Rótulo de ativação (texto)"),
-			o.type && Mm.some((e) => e.value === o.type) && /* @__PURE__ */ h(Dm, {
+			o.type && Lm.some((e) => e.value === o.type) && /* @__PURE__ */ h(Mm, {
 				type: o.type,
 				value: u,
 				effects: n,
@@ -25317,9 +25495,9 @@ function qm({ entries: e, entry: t, effects: n = [], onSave: r, onCancel: i }) {
 		]
 	});
 }
-function Jm({ entries: e, entry: t, subtype: n, hitDie: r, initialLevel: i = 1, onSave: a, onCancel: o }) {
+function $m({ entries: e, entry: t, subtype: n, hitDie: r, initialLevel: i = 1, onSave: a, onCancel: o }) {
 	let [s] = f(t), [c, l] = f(() => ({
-		...Hm(t),
+		...qm(t),
 		...t ? {} : { level: String(i) }
 	})), [u, d] = f(t?.configuration), [p, m] = f(!1), [_, v] = f("");
 	return /* @__PURE__ */ g("div", {
@@ -25344,7 +25522,7 @@ function Jm({ entries: e, entry: t, subtype: n, hitDie: r, initialLevel: i = 1, 
 				className: "flexcol",
 				children: ["Tipo", s ? /* @__PURE__ */ h("span", {
 					className: "font-label-medium",
-					children: Bm(s.type)
+					children: Gm(s.type)
 				}) : /* @__PURE__ */ g("select", {
 					value: c.type,
 					onChange: (e) => {
@@ -25356,7 +25534,7 @@ function Jm({ entries: e, entry: t, subtype: n, hitDie: r, initialLevel: i = 1, 
 					children: [/* @__PURE__ */ h("option", {
 						value: "",
 						children: "Selecionar tipo…"
-					}), zm(n).map((e) => /* @__PURE__ */ h("option", {
+					}), Wm(n).map((e) => /* @__PURE__ */ h("option", {
 						value: e.value,
 						children: e.label
 					}, e.value))]
@@ -25378,7 +25556,7 @@ function Jm({ entries: e, entry: t, subtype: n, hitDie: r, initialLevel: i = 1, 
 			}),
 			/* @__PURE__ */ g("label", {
 				className: "flexcol",
-				children: [Vm(c.type), /* @__PURE__ */ h("textarea", {
+				children: [Km(c.type), /* @__PURE__ */ h("textarea", {
 					value: c.summary,
 					onChange: (e) => l((t) => ({
 						...t,
@@ -25388,8 +25566,8 @@ function Jm({ entries: e, entry: t, subtype: n, hitDie: r, initialLevel: i = 1, 
 			}),
 			c.type === "HitPoints" ? /* @__PURE__ */ g("fieldset", {
 				className: "flexcol",
-				children: [/* @__PURE__ */ h("legend", { children: "Pontos de vida da classe" }), Zp(r).map((e) => /* @__PURE__ */ h("span", { children: e }, e))]
-			}) : /* @__PURE__ */ h(sm, {
+				children: [/* @__PURE__ */ h("legend", { children: "Pontos de vida da classe" }), nm(r).map((e) => /* @__PURE__ */ h("span", { children: e }, e))]
+			}) : /* @__PURE__ */ h(fm, {
 				type: c.type,
 				value: u,
 				onChange: (e) => {
@@ -25411,20 +25589,20 @@ function Jm({ entries: e, entry: t, subtype: n, hitDie: r, initialLevel: i = 1, 
 					className: "button button-primary",
 					disabled: !c.title.trim() || !c.type,
 					onClick: () => {
-						let t = Wm(s?.id ?? crypto.randomUUID(), c, s, n);
+						let t = Ym(s?.id ?? crypto.randomUUID(), c, s, n);
 						if (!t) {
 							v("Informe o título, um tipo permitido para este item e um nível inteiro de 0 a 20.");
 							return;
 						}
 						if (p) {
-							if (!Yp(u, t.type)) {
+							if (!em(u, t.type)) {
 								v("Revise a configuração da progressão.");
 								return;
 							}
 							u ? t.configuration = u : delete t.configuration;
 						}
-						let r = Gm(e, s, t);
-						r ? a(r) : v(Km);
+						let r = Xm(e, s, t);
+						r ? a(r) : v(Zm);
 					},
 					children: "Salvar progressão"
 				}), /* @__PURE__ */ h("button", {
@@ -25439,7 +25617,7 @@ function Jm({ entries: e, entry: t, subtype: n, hitDie: r, initialLevel: i = 1, 
 }
 //#endregion
 //#region src/projeto-rpg/sheets/item/advancement-management.ts
-function Ym(e) {
+function eh(e) {
 	let t = /* @__PURE__ */ new Map();
 	for (let n of e) {
 		let e = Number.isInteger(n.level) && n.level >= 0 && n.level <= 20 ? n.level : void 0, r = t.get(e) ?? [];
@@ -25452,7 +25630,7 @@ function Ym(e) {
 		rows: t
 	}));
 }
-function Xm(e, t, n, r, i) {
+function th(e, t, n, r, i) {
 	if (!r) return;
 	let a = e.find((e) => e.id === t.id);
 	if (a && JSON.stringify(a) === JSON.stringify(t)) {
@@ -25466,14 +25644,14 @@ function Xm(e, t, n, r, i) {
 }
 //#endregion
 //#region src/projeto-rpg/sheets/item/ItemAdvancementTab.tsx
-var Zm = [{
+var nh = [{
 	key: "value",
 	label: "Valor",
 	widthRems: 4,
 	priority: 250
-}], Qm = (e) => ({ "--tidy-table-column-width": e + "rem" });
-function $m(e) {
-	let { entries: t, subtype: n, hitDie: r, unlocked: i, theme: a, onChange: o } = e, c = i && o !== void 0, l = c && zm(n).length > 0, { openMenu: u, closeMenu: p } = Ga(), { useContextMenu: _ } = N(), v = d(null), y = Ba(v), [b, x] = f(null), [S, C] = f(""), w = d(e);
+}], rh = (e) => ({ "--tidy-table-column-width": e + "rem" });
+function ih(e) {
+	let { entries: t, subtype: n, hitDie: r, unlocked: i, theme: a, onChange: o } = e, c = i && o !== void 0, l = c && Wm(n).length > 0, { openMenu: u, closeMenu: p } = Xa(), { useContextMenu: _ } = N(), v = d(null), y = Ga(v), [b, x] = f(null), [S, C] = f(""), w = d(e);
 	w.current = e;
 	let T = d(!0);
 	s(() => (T.current = !0, () => {
@@ -25481,14 +25659,14 @@ function $m(e) {
 	}), [p]), s(() => {
 		c || x(null);
 	}, [c]);
-	let E = Ym(t), D = c ? As(3) : 0, O = Bs(Zm, y, typeof document > "u" ? 16 : parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, D), k = (e, t = 1) => {
+	let E = eh(t), D = c ? Fs(3) : 0, O = Gs(nh, y, typeof document > "u" ? 16 : parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, D), k = (e, t = 1) => {
 		let n = w.current;
-		T.current && n.unlocked && n.onChange && (e || zm(n.subtype).length) && (e && !n.entries.some((t) => t.id === e.id && JSON.stringify(t) === JSON.stringify(e)) ? C("A progressão mudou. Abra novamente.") : (C(""), x(e ? { entry: e } : { level: t })));
+		T.current && n.unlocked && n.onChange && (e || Wm(n.subtype).length) && (e && !n.entries.some((t) => t.id === e.id && JSON.stringify(t) === JSON.stringify(e)) ? C("A progressão mudou. Abra novamente.") : (C(""), x(e ? { entry: e } : { level: t })));
 	}, A = (e, t) => {
 		if (!T.current || !w.current.unlocked || !w.current.onChange || t === "delete" && !window.confirm("Remover esta progressão?")) return;
-		let n = w.current, r = Xm(n.entries, e, t, n.unlocked, t === "duplicate" ? crypto.randomUUID() : void 0);
+		let n = w.current, r = th(n.entries, e, t, n.unlocked, t === "duplicate" ? crypto.randomUUID() : void 0);
 		r ? (C(""), x((t) => t?.entry?.id === e.id ? null : t), n.onChange?.({ advancements: r })) : C("A progressão mudou. Abra novamente.");
-	}, j = c && b && /* @__PURE__ */ h(Jm, {
+	}, j = c && b && /* @__PURE__ */ h($m, {
 		entries: t,
 		entry: b.entry,
 		subtype: n,
@@ -25536,13 +25714,13 @@ function $m(e) {
 						O.map((e) => /* @__PURE__ */ h("div", {
 							className: "tidy-table-header-cell",
 							"data-tidy-column-key": e.key,
-							style: Qm(e.widthRems),
+							style: rh(e.widthRems),
 							children: e.label
 						}, e.key)),
 						c && /* @__PURE__ */ h("div", {
 							className: "tidy-table-header-cell header-cell-actions",
 							"data-tidy-column-key": "row-actions",
-							style: Qm(D),
+							style: rh(D),
 							children: l && /* @__PURE__ */ h("button", {
 								type: "button",
 								className: "tidy-table-button button button-borderless button-icon-only",
@@ -25598,7 +25776,7 @@ function $m(e) {
 											disabled: !c,
 											"aria-label": "Editar " + e.title,
 											onClick: () => k(e),
-											children: [/* @__PURE__ */ h(Go, {
+											children: [/* @__PURE__ */ h(Xo, {
 												name: "feature",
 												className: "item-image"
 											}), /* @__PURE__ */ h("span", {
@@ -25620,7 +25798,7 @@ function $m(e) {
 														children: e.title
 													}), /* @__PURE__ */ g("div", {
 														className: "advancement-cell-context",
-														children: [Bm(e.type), e.summary && /* @__PURE__ */ g(m, { children: [" · ", e.summary] })]
+														children: [Gm(e.type), e.summary && /* @__PURE__ */ g(m, { children: [" · ", e.summary] })]
 													})]
 												})
 											})
@@ -25628,7 +25806,7 @@ function $m(e) {
 										O.map((e) => /* @__PURE__ */ h("div", {
 											className: "tidy-table-cell",
 											"data-tidy-column-key": e.key,
-											style: Qm(e.widthRems),
+											style: rh(e.widthRems),
 											children: /* @__PURE__ */ h("span", {
 												className: "color-text-disabled",
 												children: "—"
@@ -25637,7 +25815,7 @@ function $m(e) {
 										c && /* @__PURE__ */ g("div", {
 											className: "tidy-table-cell tidy-table-actions",
 											"data-tidy-column-key": "row-actions",
-											style: Qm(D),
+											style: rh(D),
 											children: [
 												/* @__PURE__ */ h("button", {
 													type: "button",
@@ -25685,7 +25863,7 @@ function $m(e) {
 								(e.configuration || e.type === "HitPoints") && /* @__PURE__ */ h("div", {
 									className: "editor-rendered-content",
 									"data-tidy-sheet-part": "advancement-configuration",
-									children: (e.type === "HitPoints" ? Zp(r) : Qp(e.configuration)).map((e, t) => /* @__PURE__ */ h("p", { children: e }, t))
+									children: (e.type === "HitPoints" ? nm(r) : rm(e.configuration)).map((e, t) => /* @__PURE__ */ h("p", { children: e }, t))
 								}),
 								b?.entry?.id === e.id && j
 							]
@@ -25698,11 +25876,11 @@ function $m(e) {
 }
 //#endregion
 //#region src/projeto-rpg/sheets/item/activity-management.ts
-function eh(e, t, n, r, i, a = []) {
+function ah(e, t, n, r, i, a = []) {
 	if (!r || t.type === "order") return;
 	let o = e.find((e) => e.id === t.id);
 	if (o && JSON.stringify(o) === JSON.stringify(t)) {
-		if (n === "delete") return jm(e, o.id) || $d(a, o.id) ? void 0 : e.filter((e) => e.id !== o.id);
+		if (n === "delete") return Im(e, o.id) || af(a, o.id) ? void 0 : e.filter((e) => e.id !== o.id);
 		if (i && !e.some((e) => e.id === i)) return [...e, {
 			...structuredClone(o),
 			id: i,
@@ -25712,7 +25890,7 @@ function eh(e, t, n, r, i, a = []) {
 }
 //#endregion
 //#region src/projeto-rpg/sheets/item/activity-uses.ts
-function th(e) {
+function oh(e) {
 	if (!e || !Number.isSafeInteger(e.available) || !Number.isSafeInteger(e.max) || e.available < 0 || e.max < 0 || e.available > e.max || e.scope !== "item" && e.scope !== "activity") return;
 	let t = `${e.available}/${e.max}`;
 	return {
@@ -25726,7 +25904,7 @@ function th(e) {
 }
 //#endregion
 //#region src/projeto-rpg/sheets/item/ItemActivitiesTab.tsx
-var nh = [
+var sh = [
 	{
 		key: "uses",
 		label: "Usos",
@@ -25745,9 +25923,9 @@ var nh = [
 		widthRems: 5,
 		priority: 300
 	}
-], rh = (e) => ({ "--tidy-table-column-width": e + "rem" });
-function ih(e) {
-	let t = Bo("activities"), { itemId: n, entries: r, effects: i = [], unlocked: a, theme: o, onChange: c, onUseActivity: l, renderActivityControls: u } = e, p = a && c !== void 0, { openMenu: _, closeMenu: v } = Ga(), { useContextMenu: y } = N(), b = d(null), x = Ba(b), [S, C] = f(null), [w, T] = f(), [E, D] = f(""), O = d(e);
+], ch = (e) => ({ "--tidy-table-column-width": e + "rem" });
+function lh(e) {
+	let t = Go("activities"), { itemId: n, entries: r, effects: i = [], unlocked: a, theme: o, onChange: c, onUseActivity: l, renderActivityControls: u } = e, p = a && c !== void 0, { openMenu: _, closeMenu: v } = Xa(), { useContextMenu: y } = N(), b = d(null), x = Ga(b), [S, C] = f(null), [w, T] = f(), [E, D] = f(""), O = d(e);
 	O.current = e;
 	let k = d(!0);
 	s(() => (k.current = !0, () => {
@@ -25755,21 +25933,21 @@ function ih(e) {
 	}), [v]), s(() => {
 		p || C(null);
 	}, [p]);
-	let A = p ? 3 : +!!y, j = A ? As(A) : 0, M = Bs(nh, x, typeof document > "u" ? 16 : parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, j, 10), P = (e) => {
+	let A = p ? 3 : +!!y, j = A ? Fs(A) : 0, M = Gs(sh, x, typeof document > "u" ? 16 : parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, j, 10), P = (e) => {
 		let t = O.current.entries.find((t) => t.id === e.id);
 		return t && JSON.stringify(t) === JSON.stringify(e) ? t : void 0;
 	}, ee = (e) => {
 		k.current && O.current.unlocked && O.current.onChange && e?.type !== "order" && (e && !P(e) ? D("A atividade mudou. Abra novamente.") : (D(""), T(void 0), C(e ? { entry: e } : {})));
 	}, te = (e, t) => {
 		if (!k.current || !O.current.unlocked || !O.current.onChange || e.type === "order") return;
-		if (t === "delete" && (jm(O.current.entries, e.id) || $d(O.current.effects ?? [], e.id))) {
+		if (t === "delete" && (Im(O.current.entries, e.id) || af(O.current.effects ?? [], e.id))) {
 			D("Remova os vínculos de encaminhamento ou encantamento antes de excluir a atividade.");
 			return;
 		}
 		if (t === "delete" && !window.confirm("Remover esta atividade?")) return;
-		let n = O.current, r = eh(n.entries, e, t, n.unlocked, t === "duplicate" ? crypto.randomUUID() : void 0, n.effects ?? []);
+		let n = O.current, r = ah(n.entries, e, t, n.unlocked, t === "duplicate" ? crypto.randomUUID() : void 0, n.effects ?? []);
 		r ? (D(""), S?.entry?.id === e.id && C(null), w === e.id && T(void 0), n.onChange?.({ activities: r })) : D("A atividade mudou. Abra novamente.");
-	}, ne = p && S && /* @__PURE__ */ h(qm, {
+	}, ne = p && S && /* @__PURE__ */ h(Qm, {
 		entries: r,
 		entry: S.entry,
 		effects: i,
@@ -25808,13 +25986,13 @@ function ih(e) {
 						M.map((e) => /* @__PURE__ */ h("div", {
 							className: "tidy-table-header-cell",
 							"data-tidy-column-key": e.key,
-							style: rh(e.widthRems),
+							style: ch(e.widthRems),
 							children: e.label
 						}, e.key)),
 						j > 0 && /* @__PURE__ */ h("div", {
 							className: "tidy-table-header-cell header-cell-actions",
 							"data-tidy-column-key": "row-actions",
-							style: rh(j),
+							style: ch(j),
 							children: p && /* @__PURE__ */ h("button", {
 								type: "button",
 								className: "tidy-table-button button button-borderless button-icon-only",
@@ -25831,26 +26009,26 @@ function ih(e) {
 				}), /* @__PURE__ */ g("div", {
 					className: "item-table-body",
 					children: [S && !S.entry && ne, r.map((e) => {
-						let t = km(r, e), a = e.type !== "forward" || t !== void 0, s = a ? u?.(e) : void 0, c = s != null && s !== !1, d = () => k.current && P(e) && (e.type !== "forward" || km(O.current.entries, e) !== void 0), f = c ? () => {
+						let t = Pm(r, e), a = e.type !== "forward" || t !== void 0, s = a ? u?.(e) : void 0, c = s != null && s !== !1, d = () => k.current && P(e) && (e.type !== "forward" || Pm(O.current.entries, e) !== void 0), f = c ? () => {
 							d() && (C(null), T((t) => t === e.id ? void 0 : e.id));
 						} : a && !u && l ? () => {
 							d() && !O.current.renderActivityControls && O.current.onUseActivity?.(e.id);
 						} : void 0, v = () => {
 							if (!k.current || !P(e)) return;
-							let n = km(O.current.entries, e);
+							let n = Pm(O.current.entries, e);
 							if (!n || !t || n.id !== t.id) {
 								D("O vínculo mudou. Abra novamente.");
 								return;
 							}
 							let r = Array.from(b.current?.querySelectorAll("[data-activity-id]") ?? []).find((e) => e.dataset.activityId === n.id);
 							r && (r.scrollIntoView({ block: "nearest" }), r.focus());
-						}, x = p && e.type !== "order", E = Ya({
+						}, x = p && e.type !== "order", E = eo({
 							canEdit: x,
 							onUse: f,
 							onEdit: () => ee(e),
 							onDuplicate: () => te(e, "duplicate"),
 							onDelete: () => te(e, "delete")
-						}), A = (e) => _(e, E, o), N = th(e.uses), re = Lp(e.configuration, i), ie = {
+						}), A = (e) => _(e, E, o), N = oh(e.uses), re = Hp(e.configuration, i), ie = {
 							time: e.activation,
 							formulas: e.damage,
 							uses: N?.text
@@ -25877,7 +26055,7 @@ function ih(e) {
 											disabled: !f,
 											onClick: f,
 											"aria-expanded": c ? w === e.id : void 0,
-											children: [/* @__PURE__ */ h(Go, {
+											children: [/* @__PURE__ */ h(Xo, {
 												name: e.type === "attack" ? "weapon" : e.type === "cast" ? "spell" : "feature",
 												className: "item-image"
 											}), /* @__PURE__ */ h("span", {
@@ -25899,7 +26077,7 @@ function ih(e) {
 														children: e.name
 													}), /* @__PURE__ */ h("span", {
 														className: "cell-context",
-														children: Nm(e.type)
+														children: Rm(e.type)
 													})]
 												})
 											})
@@ -25907,7 +26085,7 @@ function ih(e) {
 										M.map((e) => /* @__PURE__ */ h("div", {
 											className: "tidy-table-cell" + (e.key === "uses" ? " inline-uses" : ""),
 											"data-tidy-column-key": e.key,
-											style: rh(e.widthRems),
+											style: ch(e.widthRems),
 											children: /* @__PURE__ */ h("span", {
 												className: ie[e.key] ? "truncate" : "color-text-disabled",
 												title: e.key === "uses" ? N?.title : ie[e.key],
@@ -25917,7 +26095,7 @@ function ih(e) {
 										j > 0 && /* @__PURE__ */ g("div", {
 											className: "tidy-table-cell tidy-table-actions",
 											"data-tidy-column-key": "row-actions",
-											style: rh(j),
+											style: ch(j),
 											children: [x && /* @__PURE__ */ g(m, { children: [
 												/* @__PURE__ */ h("button", {
 													type: "button",
@@ -26043,7 +26221,7 @@ function ih(e) {
 }
 //#endregion
 //#region src/projeto-rpg/sheets/item/ItemSubtypeDetails.tsx
-var ah = {
+var uh = {
 	weapon: [
 		{
 			key: "weaponType",
@@ -26710,8 +26888,8 @@ var ah = {
 		}
 	]
 };
-function oh({ subtype: e, details: t, editable: n, onChangeDetail: r }) {
-	let i = ah[e], a = new Set(i.map((e) => e.key)), o = Object.entries(t).filter(([e, t]) => !a.has(e) && t !== void 0 && t !== ""), s = {
+function dh({ subtype: e, details: t, editable: n, onChangeDetail: r }) {
+	let i = uh[e], a = new Set(i.map((e) => e.key)), o = Object.entries(t).filter(([e, t]) => !a.has(e) && t !== void 0 && t !== ""), s = {
 		background: "rgba(0, 0, 0, 0.22)",
 		color: "var(--t5e-color-text-default)",
 		border: "1px solid rgba(159, 146, 117, 0.35)",
@@ -26796,7 +26974,7 @@ function oh({ subtype: e, details: t, editable: n, onChangeDetail: r }) {
 }
 //#endregion
 //#region src/projeto-rpg/sheets/TidyItemSheet.tsx
-var sh = {
+var fh = {
 	background: {
 		label: "Antecedente",
 		icon: "fas fa-scroll",
@@ -26855,7 +27033,7 @@ var sh = {
 		icon: "fas fa-sword"
 	}
 };
-function ch(e) {
+function ph(e) {
 	let { scope: t } = M(), n = JSON.stringify([
 		t?.campaignId,
 		t?.playerId,
@@ -26863,16 +27041,16 @@ function ch(e) {
 		e.item.subtype,
 		e.canEdit ?? !1
 	]);
-	return /* @__PURE__ */ h(Wa, { children: /* @__PURE__ */ h(lh, { ...e }) }, n);
+	return /* @__PURE__ */ h(Ya, { children: /* @__PURE__ */ h(mh, { ...e }) }, n);
 }
-function lh({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, advancementPanel: i, initialTab: a = "description", onUseActivity: o, renderActivityControls: s, floating: c = !1, onClose: l, api: u = aa }) {
-	let [d, p] = f(a === "advancement" && (sh[e.subtype].hasAdvancement || e.advancements?.length || i != null) ? "advancement" : "description"), [m, _] = f(u.config.defaultTheme), [v, y] = f(!1), b = t && n !== void 0 && v;
-	ra({
+function mh({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, advancementPanel: i, initialTab: a = "description", onUseActivity: o, renderActivityControls: s, floating: c = !1, onClose: l, api: u = ua }) {
+	let [d, p] = f(a === "advancement" && (fh[e.subtype].hasAdvancement || e.advancements?.length || i != null) ? "advancement" : "description"), [m, _] = f(u.config.defaultTheme), [v, y] = f(!1), b = t && n !== void 0 && v;
+	ca({
 		id: e.id,
 		documentName: "Item",
 		type: e.subtype
 	});
-	let x = sh[e.subtype], S = !!(x.hasAdvancement || e.advancements && e.advancements.length > 0 || i != null), C = {
+	let x = fh[e.subtype], S = !!(x.hasAdvancement || e.advancements && e.advancements.length > 0 || i != null), C = {
 		sheetKind: "item",
 		item: e,
 		canEdit: t,
@@ -26911,7 +27089,7 @@ function lh({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, advanceme
 		type: e.subtype,
 		id: e.id
 	}), O = D.some((e) => e.id === d) ? d : D[0]?.id ?? "description", k = D.filter((e) => !E.some((t) => t.id === e.id));
-	return /* @__PURE__ */ g(co, {
+	return /* @__PURE__ */ g(mo, {
 		floating: c,
 		itemLayout: !0,
 		sheetClass: `item ${e.subtype}`,
@@ -26934,7 +27112,7 @@ function lh({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, advanceme
 		children: [/* @__PURE__ */ g("aside", {
 			className: "sidebar theme-dark",
 			children: [
-				/* @__PURE__ */ h(gl, {
+				/* @__PURE__ */ h(xl, {
 					image: e.image,
 					name: e.name,
 					icon: x.icon,
@@ -27030,7 +27208,7 @@ function lh({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, advanceme
 						})
 					]
 				}),
-				/* @__PURE__ */ h(Fo, {
+				/* @__PURE__ */ h(Bo, {
 					tabs: D,
 					selectedTabId: O,
 					onTabSelected: p,
@@ -27121,7 +27299,7 @@ function lh({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, advanceme
 												className: "tidy-table-header-cell header-label-cell primary",
 												children: /* @__PURE__ */ g("h3", { children: ["Detalhes — ", x.label] })
 											})
-										}), /* @__PURE__ */ h(oh, {
+										}), /* @__PURE__ */ h(dh, {
 											subtype: e.subtype,
 											details: e.details ?? {},
 											editable: b && t && n !== void 0,
@@ -27139,7 +27317,7 @@ function lh({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, advanceme
 						/* @__PURE__ */ h(Z, {
 							active: O === "activities",
 							available: D.some((e) => e.id === "activities"),
-							children: /* @__PURE__ */ h(ih, {
+							children: /* @__PURE__ */ h(lh, {
 								itemId: e.id,
 								entries: e.activities ?? [],
 								effects: e.effects ?? [],
@@ -27160,7 +27338,7 @@ function lh({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, advanceme
 									children: [i != null && /* @__PURE__ */ h("div", {
 										className: "tidy5e-embedded-panel",
 										children: i
-									}), /* @__PURE__ */ h($m, {
+									}), /* @__PURE__ */ h(ih, {
 										subtype: e.subtype,
 										hitDie: e.details?.hitDie,
 										entries: e.advancements ?? [],
@@ -27178,7 +27356,7 @@ function lh({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, advanceme
 								...X("effects", O === "effects", "tidy-tab effects"),
 								children: /* @__PURE__ */ h("div", {
 									className: "tab-content",
-									children: /* @__PURE__ */ h(Tf, {
+									children: /* @__PURE__ */ h(Af, {
 										item: e,
 										unlocked: b,
 										theme: m,
@@ -27210,7 +27388,7 @@ function lh({ item: e, canEdit: t = !1, onChange: n, instancePanel: r, advanceme
 }
 //#endregion
 //#region src/projeto-rpg/sheets/SecondaryActorPortrait.tsx
-function uh({ image: e, name: t, icon: n }) {
+function hh({ image: e, name: t, icon: n }) {
 	return /* @__PURE__ */ h("div", {
 		className: "actor-image round secondary-actor-image",
 		children: e ? /* @__PURE__ */ h("img", {
@@ -27229,18 +27407,18 @@ function uh({ image: e, name: t, icon: n }) {
 }
 //#endregion
 //#region src/projeto-rpg/sheets/TidyGroupSheet.tsx
-function dh(e) {
+function gh(e) {
 	let { scope: t } = M(), n = JSON.stringify([
 		t?.campaignId,
 		t?.playerId,
 		e.group.id,
 		e.isGm ?? !1
 	]);
-	return /* @__PURE__ */ h(Wa, { children: /* @__PURE__ */ h(fh, { ...e }) }, n);
+	return /* @__PURE__ */ h(Ya, { children: /* @__PURE__ */ h(_h, { ...e }) }, n);
 }
-function fh({ group: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, onGroupRest: i, restDisabled: a = !1, supportsBastions: o = !0, memberPanel: s, inventoryPanel: c, floating: l = !1, onClose: u, api: p = aa }) {
-	let [_, v] = f(p.config.defaultTheme), [y, b] = f(null), [x, S] = f(!1), C = d(!1), { openMenu: w } = Ga();
-	ra({
+function _h({ group: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, onGroupRest: i, restDisabled: a = !1, supportsBastions: o = !0, memberPanel: s, inventoryPanel: c, floating: l = !1, onClose: u, api: p = ua }) {
+	let [_, v] = f(p.config.defaultTheme), [y, b] = f(null), [x, S] = f(!1), C = d(!1), { openMenu: w } = Xa();
+	ca({
 		id: e.id,
 		documentName: "Actor",
 		type: "group"
@@ -27249,7 +27427,7 @@ function fh({ group: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, onGrou
 		sheetKind: "group",
 		group: e,
 		isGm: t
-	}, D = p.getRegisteredHeaderControls().filter((e) => pe(e.id, e.visible, E)), O = p.getRegisteredGroupTabs().filter((e) => pe(e.id, e.enabled, E)), k = Ld([
+	}, D = p.getRegisteredHeaderControls().filter((e) => pe(e.id, e.visible, E)), O = p.getRegisteredGroupTabs().filter((e) => pe(e.id, e.enabled, E)), k = Hd([
 		{
 			id: "members",
 			title: `Membros (${e.members.length})`,
@@ -27287,7 +27465,7 @@ function fh({ group: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, onGrou
 			}
 		}
 	};
-	return /* @__PURE__ */ g(co, {
+	return /* @__PURE__ */ g(mo, {
 		floating: l,
 		sheetClass: "actor group",
 		sheetId: e.id,
@@ -27357,7 +27535,7 @@ function fh({ group: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, onGrou
 					})]
 				}), /* @__PURE__ */ h("div", {
 					className: "actor-vitals-container secondary-actor-portrait",
-					children: /* @__PURE__ */ h(uh, {
+					children: /* @__PURE__ */ h(hh, {
 						image: e.image,
 						name: e.name,
 						icon: "fas fa-users"
@@ -27365,7 +27543,7 @@ function fh({ group: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, onGrou
 				})]
 			}), /* @__PURE__ */ h("div", {
 				className: "tabs-row",
-				children: /* @__PURE__ */ h(Fo, {
+				children: /* @__PURE__ */ h(Bo, {
 					tabs: k.tabs,
 					selectedTabId: k.selectedTabId,
 					extraTabs: k.extraTabs,
@@ -27403,9 +27581,9 @@ function fh({ group: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, onGrou
 												/* @__PURE__ */ h("div", {
 													className: "tidy-table-header-cell group-hp-column",
 													"data-tidy-column-key": "hp",
-													children: /* @__PURE__ */ h(hl, {
+													children: /* @__PURE__ */ h(bl, {
 														theme: _,
-														content: /* @__PURE__ */ h(sl, { members: e.members.filter((e) => e.hpKnown !== !1).map((e) => ({
+														content: /* @__PURE__ */ h(fl, { members: e.members.filter((e) => e.hpKnown !== !1).map((e) => ({
 															id: e.id,
 															name: e.name,
 															value: e.hp.value,
@@ -27440,7 +27618,7 @@ function fh({ group: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, onGrou
 												return /* @__PURE__ */ g("div", {
 													className: "tidy-table-row secondary-member-row",
 													onContextMenu: (i) => {
-														w(i, to({
+														w(i, oo({
 															canEdit: t,
 															onOpenSheet: n ? () => n(e.id) : void 0,
 															onRemoveMember: r ? () => r(e.id) : void 0
@@ -27449,7 +27627,7 @@ function fh({ group: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, onGrou
 													children: [
 														/* @__PURE__ */ g("div", {
 															className: "tidy-table-cell primary item-label secondary-member-name-cell",
-															children: [/* @__PURE__ */ h(uh, {
+															children: [/* @__PURE__ */ h(hh, {
 																image: e.image,
 																name: e.name,
 																icon: "fas fa-user"
@@ -27708,21 +27886,21 @@ function fh({ group: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, onGrou
 }
 //#endregion
 //#region src/projeto-rpg/sheets/TidyEncounterSheet.tsx
-function ph(e) {
+function vh(e) {
 	return e === .125 ? "1/8" : e === .25 ? "1/4" : e === .5 ? "1/2" : String(e);
 }
-function mh(e) {
+function yh(e) {
 	let { scope: t } = M(), n = JSON.stringify([
 		t?.campaignId,
 		t?.playerId,
 		e.encounter.id,
 		e.isGm ?? !1
 	]);
-	return /* @__PURE__ */ h(Wa, { children: /* @__PURE__ */ h(hh, { ...e }) }, n);
+	return /* @__PURE__ */ h(Ya, { children: /* @__PURE__ */ h(bh, { ...e }) }, n);
 }
-function hh({ encounter: e, isGm: t = !1, onStartCombat: n, combatPanel: r, managementPanel: i, lootPanel: a, onOpenMember: o, onRollMemberInitiative: s, onRemoveMember: c, floating: l = !1, onClose: u, api: d = aa }) {
-	let [p, m] = f(d.config.defaultTheme), { openMenu: _ } = Ga();
-	ra({
+function bh({ encounter: e, isGm: t = !1, onStartCombat: n, combatPanel: r, managementPanel: i, lootPanel: a, onOpenMember: o, onRollMemberInitiative: s, onRemoveMember: c, floating: l = !1, onClose: u, api: d = ua }) {
+	let [p, m] = f(d.config.defaultTheme), { openMenu: _ } = Xa();
+	ca({
 		id: e.id,
 		documentName: "Actor",
 		type: "encounter"
@@ -27731,7 +27909,7 @@ function hh({ encounter: e, isGm: t = !1, onStartCombat: n, combatPanel: r, mana
 		sheetKind: "encounter",
 		encounter: e,
 		isGm: t
-	}, S = d.getRegisteredHeaderControls().filter((e) => pe(e.id, e.visible, x)), C = d.getRegisteredEncounterTabs().filter((e) => pe(e.id, e.enabled, x)), w = Ld([
+	}, S = d.getRegisteredHeaderControls().filter((e) => pe(e.id, e.visible, x)), C = d.getRegisteredEncounterTabs().filter((e) => pe(e.id, e.enabled, x)), w = Hd([
 		{
 			id: "members",
 			title: `Criaturas (${v})`,
@@ -27758,7 +27936,7 @@ function hh({ encounter: e, isGm: t = !1, onStartCombat: n, combatPanel: r, mana
 		type: "encounter",
 		id: e.id
 	});
-	return /* @__PURE__ */ g(co, {
+	return /* @__PURE__ */ g(mo, {
 		floating: l,
 		sheetClass: "actor encounter",
 		sheetId: e.id,
@@ -27821,7 +27999,7 @@ function hh({ encounter: e, isGm: t = !1, onStartCombat: n, combatPanel: r, mana
 					}),
 					/* @__PURE__ */ h("div", {
 						className: "actor-vitals-container secondary-actor-portrait",
-						children: /* @__PURE__ */ h(uh, {
+						children: /* @__PURE__ */ h(hh, {
 							image: e.image,
 							name: e.name,
 							icon: "fas fa-skull"
@@ -27830,7 +28008,7 @@ function hh({ encounter: e, isGm: t = !1, onStartCombat: n, combatPanel: r, mana
 				]
 			}), /* @__PURE__ */ h("div", {
 				className: "tabs-row",
-				children: /* @__PURE__ */ h(Fo, {
+				children: /* @__PURE__ */ h(Bo, {
 					tabs: w.tabs,
 					selectedTabId: w.selectedTabId,
 					extraTabs: w.extraTabs,
@@ -27901,7 +28079,7 @@ function hh({ encounter: e, isGm: t = !1, onStartCombat: n, combatPanel: r, mana
 											}) : e.members.map((e) => /* @__PURE__ */ g("div", {
 												className: "tidy-table-row secondary-member-row",
 												onContextMenu: (n) => {
-													_(n, no({
+													_(n, so({
 														canEdit: t,
 														onOpenSheet: o ? () => o(e.id) : void 0,
 														onRollInitiative: s ? () => s(e.id) : void 0,
@@ -27911,7 +28089,7 @@ function hh({ encounter: e, isGm: t = !1, onStartCombat: n, combatPanel: r, mana
 												children: [
 													/* @__PURE__ */ g("div", {
 														className: "tidy-table-cell primary item-label secondary-member-name-cell",
-														children: [/* @__PURE__ */ h(uh, {
+														children: [/* @__PURE__ */ h(hh, {
 															image: e.image,
 															name: e.name,
 															icon: "fas fa-user"
@@ -27938,7 +28116,7 @@ function hh({ encounter: e, isGm: t = !1, onStartCombat: n, combatPanel: r, mana
 													/* @__PURE__ */ h("span", {
 														className: "tidy-table-cell encounter-cr-column font-data-medium color-text-gold",
 														"data-tidy-column-key": "cr",
-														children: e.crKnown === !1 ? "—" : ph(e.cr)
+														children: e.crKnown === !1 ? "—" : vh(e.cr)
 													}),
 													/* @__PURE__ */ g("span", {
 														className: "tidy-table-cell encounter-vitals-column font-default-small color-text-lighter",
@@ -27986,7 +28164,7 @@ function hh({ encounter: e, isGm: t = !1, onStartCombat: n, combatPanel: r, mana
 												className: `tidy-table-row secondary-member-row${e.current ? " current-turn" : ""}`,
 												children: [/* @__PURE__ */ g("div", {
 													className: "tidy-table-cell primary item-label secondary-member-name-cell",
-													children: [/* @__PURE__ */ h(uh, {
+													children: [/* @__PURE__ */ h(hh, {
 														image: e.image,
 														name: e.name,
 														icon: "fas fa-user"
@@ -28132,18 +28310,18 @@ function hh({ encounter: e, isGm: t = !1, onStartCombat: n, combatPanel: r, mana
 }
 //#endregion
 //#region src/projeto-rpg/sheets/TidyVehicleSheet.tsx
-function gh(e) {
+function xh(e) {
 	let { scope: t } = M(), n = JSON.stringify([
 		t?.campaignId,
 		t?.playerId,
 		e.vehicle.id,
 		e.isGm ?? !1
 	]);
-	return /* @__PURE__ */ h(Wa, { children: /* @__PURE__ */ h(_h, { ...e }) }, n);
+	return /* @__PURE__ */ h(Ya, { children: /* @__PURE__ */ h(Sh, { ...e }) }, n);
 }
-function _h({ vehicle: e, isGm: t = !1, onRollAbility: n, onRollSave: r, onSwitchMemberRole: i, onRemoveMember: a, hiredCrew: o = 0, supportsEffects: s = !0, statusPanel: c, crewPanel: l, cargoPanel: u, floating: p = !1, onClose: _, api: v = aa }) {
-	let y = d(null), b = To(y, ye.length, e.abilities !== void 0 || e.saves !== void 0), [x, S] = f(v.config.defaultTheme), { openMenu: C } = Ga();
-	ra({
+function Sh({ vehicle: e, isGm: t = !1, onRollAbility: n, onRollSave: r, onSwitchMemberRole: i, onRemoveMember: a, hiredCrew: o = 0, supportsEffects: s = !0, statusPanel: c, crewPanel: l, cargoPanel: u, floating: p = !1, onClose: _, api: v = ua }) {
+	let y = d(null), b = Ao(y, ye.length, e.abilities !== void 0 || e.saves !== void 0), [x, S] = f(v.config.defaultTheme), { openMenu: C } = Xa();
+	ca({
 		id: e.id,
 		documentName: "Actor",
 		type: "vehicle"
@@ -28152,7 +28330,7 @@ function _h({ vehicle: e, isGm: t = !1, onRollAbility: n, onRollSave: r, onSwitc
 		sheetKind: "vehicle",
 		vehicle: e,
 		isGm: t
-	}, O = v.getRegisteredHeaderControls().filter((e) => pe(e.id, e.visible, D)), k = v.getRegisteredVehicleTabs().filter((e) => pe(e.id, e.enabled, D)), A = Ld([
+	}, O = v.getRegisteredHeaderControls().filter((e) => pe(e.id, e.visible, D)), k = v.getRegisteredVehicleTabs().filter((e) => pe(e.id, e.enabled, D)), A = Hd([
 		{
 			id: "statblock",
 			title: "Veículo",
@@ -28183,8 +28361,8 @@ function _h({ vehicle: e, isGm: t = !1, onRollAbility: n, onRollSave: r, onSwitc
 		documentName: "Actor",
 		type: "vehicle",
 		id: e.id
-	}), j = So("vehicle", A.selectedTabId);
-	return /* @__PURE__ */ g(co, {
+	}), j = Do("vehicle", A.selectedTabId);
+	return /* @__PURE__ */ g(mo, {
 		floating: p,
 		sheetClass: "actor vehicle",
 		sheetId: e.id,
@@ -28264,7 +28442,7 @@ function _h({ vehicle: e, isGm: t = !1, onRollAbility: n, onRollSave: r, onSwitc
 											children: "CA"
 										})]
 									})
-								}), ye.map((i) => /* @__PURE__ */ h(sd, {
+								}), ye.map((i) => /* @__PURE__ */ h(fd, {
 									ability: i,
 									score: e.abilities?.[i],
 									save: e.saves?.[i],
@@ -28319,10 +28497,10 @@ function _h({ vehicle: e, isGm: t = !1, onRollAbility: n, onRollSave: r, onSwitc
 				})]
 			}), /* @__PURE__ */ g("div", {
 				className: "tabs-row",
-				children: [/* @__PURE__ */ h(Co, {
+				children: [/* @__PURE__ */ h(Oo, {
 					expanded: j.expanded,
 					onToggle: j.toggle
-				}), /* @__PURE__ */ h(Fo, {
+				}), /* @__PURE__ */ h(Bo, {
 					tabs: A.tabs,
 					selectedTabId: A.selectedTabId,
 					extraTabs: A.extraTabs,
@@ -28544,9 +28722,9 @@ function _h({ vehicle: e, isGm: t = !1, onRollAbility: n, onRollSave: r, onSwitc
 													className: "tidy-table-header-row theme-dark",
 													children: /* @__PURE__ */ g("div", {
 														className: "tidy-table-header-cell header-label-cell primary",
-														children: [/* @__PURE__ */ h(hl, {
+														children: [/* @__PURE__ */ h(bl, {
 															theme: x,
-															content: /* @__PURE__ */ h(fl, {
+															content: /* @__PURE__ */ h(_l, {
 																title: "Tripulação",
 																occupants: T.map((e) => ({
 																	id: e.id,
@@ -28577,7 +28755,7 @@ function _h({ vehicle: e, isGm: t = !1, onRollAbility: n, onRollSave: r, onSwitc
 														className: "tidy-table-row flexrow",
 														style: { padding: "0.4rem 0.65rem" },
 														onContextMenu: (n) => {
-															C(n, ro({
+															C(n, co({
 																canEdit: t,
 																role: "crew",
 																onSwitchRole: i ? () => i(e.id) : void 0,
@@ -28586,7 +28764,7 @@ function _h({ vehicle: e, isGm: t = !1, onRollAbility: n, onRollSave: r, onSwitc
 														},
 														children: [/* @__PURE__ */ g("div", {
 															className: "tidy-table-cell primary item-label secondary-member-name-cell",
-															children: [/* @__PURE__ */ h(uh, {
+															children: [/* @__PURE__ */ h(hh, {
 																image: e.image,
 																name: e.name,
 																icon: "fas fa-user"
@@ -28626,7 +28804,7 @@ function _h({ vehicle: e, isGm: t = !1, onRollAbility: n, onRollSave: r, onSwitc
 														style: { padding: "0.4rem 0.65rem" },
 														children: /* @__PURE__ */ g("div", {
 															className: "tidy-table-cell primary item-label secondary-member-name-cell",
-															children: [/* @__PURE__ */ h(uh, {
+															children: [/* @__PURE__ */ h(hh, {
 																image: e.image,
 																name: e.name,
 																icon: "fas fa-user"
@@ -28762,18 +28940,18 @@ function _h({ vehicle: e, isGm: t = !1, onRollAbility: n, onRollSave: r, onSwitc
 }
 //#endregion
 //#region src/projeto-rpg/sheets/TidyFactionSheet.tsx
-function vh(e) {
+function Ch(e) {
 	let { scope: t } = M(), n = JSON.stringify([
 		t?.campaignId,
 		t?.playerId,
 		e.faction.id,
 		e.isGm ?? !1
 	]);
-	return /* @__PURE__ */ h(Wa, { children: /* @__PURE__ */ h(yh, { ...e }) }, n);
+	return /* @__PURE__ */ h(Ya, { children: /* @__PURE__ */ h(wh, { ...e }) }, n);
 }
-function yh({ faction: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, managementPanel: i, relationshipsPanel: a, floating: o = !1, onClose: s, api: c = aa }) {
-	let [l, u] = f(c.config.defaultTheme), { openMenu: d } = Ga();
-	ra({
+function wh({ faction: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, managementPanel: i, relationshipsPanel: a, floating: o = !1, onClose: s, api: c = ua }) {
+	let [l, u] = f(c.config.defaultTheme), { openMenu: d } = Xa();
+	ca({
 		id: e.id,
 		documentName: "Actor",
 		type: "faction"
@@ -28782,7 +28960,7 @@ function yh({ faction: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, mana
 		sheetKind: "faction",
 		faction: e,
 		isGm: t
-	}, m = c.getRegisteredHeaderControls().filter((e) => pe(e.id, e.visible, p)), _ = c.getRegisteredFactionTabs().filter((e) => pe(e.id, e.enabled, p)), v = Ld([
+	}, m = c.getRegisteredHeaderControls().filter((e) => pe(e.id, e.visible, p)), _ = c.getRegisteredFactionTabs().filter((e) => pe(e.id, e.enabled, p)), v = Hd([
 		{
 			id: "members",
 			title: `Membros (${e.members.length})`,
@@ -28804,7 +28982,7 @@ function yh({ faction: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, mana
 		type: "faction",
 		id: e.id
 	});
-	return /* @__PURE__ */ g(co, {
+	return /* @__PURE__ */ g(mo, {
 		floating: o,
 		sheetClass: "actor group faction",
 		sheetId: e.id,
@@ -28843,7 +29021,7 @@ function yh({ faction: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, mana
 					})]
 				}), /* @__PURE__ */ h("div", {
 					className: "actor-vitals-container secondary-actor-portrait",
-					children: /* @__PURE__ */ h(uh, {
+					children: /* @__PURE__ */ h(hh, {
 						image: e.image,
 						name: e.name,
 						icon: "fas fa-flag"
@@ -28851,7 +29029,7 @@ function yh({ faction: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, mana
 				})]
 			}), /* @__PURE__ */ h("div", {
 				className: "tabs-row",
-				children: /* @__PURE__ */ h(Fo, {
+				children: /* @__PURE__ */ h(Bo, {
 					tabs: v.tabs,
 					selectedTabId: v.selectedTabId,
 					extraTabs: v.extraTabs,
@@ -28909,7 +29087,7 @@ function yh({ faction: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, mana
 											}) : e.members.map((e) => /* @__PURE__ */ g("div", {
 												className: "tidy-table-row secondary-member-row",
 												onContextMenu: (i) => {
-													d(i, to({
+													d(i, oo({
 														canEdit: t,
 														onOpenSheet: n ? () => n(e.id) : void 0,
 														onRemoveMember: r ? () => r(e.id) : void 0
@@ -28918,7 +29096,7 @@ function yh({ faction: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, mana
 												children: [
 													/* @__PURE__ */ g("div", {
 														className: "tidy-table-cell primary item-label secondary-member-name-cell",
-														children: [/* @__PURE__ */ h(uh, {
+														children: [/* @__PURE__ */ h(hh, {
 															image: e.image,
 															name: e.name,
 															icon: "fas fa-user"
@@ -29006,17 +29184,17 @@ function yh({ faction: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, mana
 }
 //#endregion
 //#region src/projeto-rpg/sheets/TidyActorLimitedSheet.tsx
-function bh(e) {
+function Th(e) {
 	let { scope: t } = M(), n = JSON.stringify([
 		t?.campaignId,
 		t?.playerId,
 		e.actor.id
 	]);
-	return /* @__PURE__ */ h(xh, { ...e }, n);
+	return /* @__PURE__ */ h(Eh, { ...e }, n);
 }
-function xh({ actor: e, floating: t = !1, onClose: n, api: r = aa }) {
+function Eh({ actor: e, floating: t = !1, onClose: n, api: r = ua }) {
 	let [i, a] = f(r.config.defaultTheme);
-	return /* @__PURE__ */ h(co, {
+	return /* @__PURE__ */ h(mo, {
 		floating: t,
 		sheetClass: "actor limited",
 		sheetId: e.id,
@@ -29128,10 +29306,10 @@ function xh({ actor: e, floating: t = !1, onClose: n, api: r = aa }) {
 }
 //#endregion
 //#region src/projeto-rpg/features/filtering.ts
-function Sh(e) {
+function Dh(e) {
 	return e === null || e !== !0 && null;
 }
-function Ch(e) {
+function Oh(e) {
 	let t = e.search.trim().toLowerCase(), n = e.items.filter((n) => {
 		if (t !== "" && !e.getSearchText(n).toLowerCase().includes(t)) return !1;
 		for (let t of e.filters) {
@@ -29152,7 +29330,7 @@ function Ch(e) {
 	let r = e.sortOptions.find((t) => t.id === e.sortMode);
 	return r ? [...n].sort(r.compare) : n;
 }
-function wh(e) {
+function kh(e) {
 	let [t, n] = f(""), [r, i] = f({}), [o, s] = f(e.initialSort ?? "manual");
 	return {
 		search: t,
@@ -29161,7 +29339,7 @@ function wh(e) {
 		toggleFilter: a((e) => {
 			i((t) => ({
 				...t,
-				[e]: Sh(t[e] ?? null)
+				[e]: Dh(t[e] ?? null)
 			}));
 		}, []),
 		clearFilters: a(() => {
@@ -29170,7 +29348,7 @@ function wh(e) {
 		activeFilterCount: u(() => Object.values(r).filter((e) => e !== null).length, [r]),
 		sortMode: o,
 		setSortMode: s,
-		visibleItems: u(() => Ch({
+		visibleItems: u(() => Oh({
 			items: e.items,
 			search: t,
 			getSearchText: e.getSearchText,
@@ -29194,6 +29372,6 @@ function wh(e) {
 	};
 }
 //#endregion
-export { ye as ABILITIES, F as ABILITY_LABEL, ql as ActionsTab, Eu as AdjustmentPanel, Ql as AttributesTab, il as AttunementSummaryTooltip, Ei as BASE_CARD_COLOR, Ti as BASE_THEME_FOREGROUNDS, hu as BastionTab, wu as BiographyTab, Te as CONDITION_LABEL, Pa as CollapsibleSection, Xc as CompendiumBrowser, al as ContainerCapacityTooltip, we as DAMAGE_LABEL, x as DEFAULT_TIDY_SETTINGS, lo as DocumentSheetDialog, bc as EMPTY_BIO_STUB, Du as EffectsTab, Uc as FeaturesTab, Ra as FiligreeDivider, nt as FoundryBridgeAdapter, ol as GroupAbilityTooltip, sl as GroupMemberHpTooltip, cl as GroupSkillTooltip, ll as GroupToolTooltip, ul as GroupTraitTooltip, ah as ITEM_SUBTYPE_FIELDS, Fa as InlineDrawer, jl as InventoryTab, oh as ItemSubtypeDetails, uo as JournalEntryDialog, Ru as JournalTab, dl as ListItemsTooltip, Se as MAX_EXHAUSTION_LEVEL, po as MaxPreparedSpellsDialog, ja as MeterBar, fl as OccupantSummaryTooltip, Ia as PillList, La as PinCard, Ma as PipTracker, ia as ProjetoRpgTidyApi, Ee as SENSE_LABEL, De as SIZE_LABEL, be as SKILLS, Ce as SKILL_LABEL, za as SearchActionBar, fo as SectionSelectorDialog, co as SheetWindow, zl as SpellbookTab, xe as TABLE_CONDITIONS, Si as TEXT_COLOR_DARK, xi as TEXT_COLOR_LIGHT, wi as THEME_CLASS_DARK, Ci as THEME_CLASS_LIGHT, Zc as TIDY_DRAG_MIME, oo as ThemeImportService, Ui as ThemeStylesProvider, bh as TidyActorLimitedSheet, Gu as TidyCharacterSheet, vl as TidyContainerSheet, Wa as TidyContextMenuProvider, mh as TidyEncounterSheet, vh as TidyFactionSheet, dh as TidyGroupSheet, Lo as TidyHeader, ch as TidyItemSheet, qd as TidyNpcSheet, j as TidySettingsScope, D as TidySettingsStore, mo as TidySheetSettingsDialog, vc as TidySidebar, ta as TidyThemeEngine, Na as TidyToggle, hl as TidyTooltip, gh as TidyVehicleSheet, _o as TidyWorldSettingsDialog, pl as WeightDistributionTooltip, Ch as applyTableFiltersAndSort, Fe as availableHitDice, Sc as buildAbilities, Ya as buildActivityContextMenu, Ja as buildEffectContextMenu, no as buildEncounterMemberContextMenu, eo as buildFacilityContextMenu, Za as buildFavoriteContextMenu, to as buildGroupMemberContextMenu, qa as buildItemContextMenu, $a as buildJournalContextMenu, Qa as buildSectionContextMenu, Tc as buildSenses, Xa as buildSkillRollContextMenu, Cc as buildSkills, wc as buildSpeeds, Ec as buildSubtitleClasses, ro as buildVehicleMemberContextMenu, io as buildWorldThemeContextMenu, zi as checkContrastBoth, B as combatantOptions, Dc as computeHitDiceSummary, Oc as computeHpSummary, R as conditionLabel, Ac as createDefaultRoller, tl as createDragHandlers, nl as createDropZoneHandlers, Mc as createTidyActions, Xe as createWindowVttBridge, Pe as currentHitPoints, Sh as cycleTriState, je as damageLabel, Di as deriveDarkerAccent, z as formatVisionSummary, Li as getColorWithContrast, Ri as getForegroundAtContrast, Ae as humanizeId, ke as isTableCondition, is as loadCustomSections, us as loadSheetPins, I as nameOf, el as parseDragPayload, rl as reorderArray, xc as resolveCharacterPortrait, kc as resolveHeaderMetadata, Zo as resolveVisibleColumns, as as saveCustomSections, v as scopedStorageKey, Me as senseLabel, Qc as serializeDragPayload, L as signed, Ne as sizeLabel, yc as splitModifier, aa as tidy5eProjetoRpgApi, O as tidySettingsStore, Y as tidyThemeEngine, os as useCustomSections, fs as useExpansionTracker, Ba as useResizeWidth, ds as useSheetPins, wh as useTableFilterSort, Ga as useTidyContextMenu, P as useTidySetting, N as useTidySettings, M as useTidySettingsStore, ra as useTidyTheme };
+export { ye as ABILITIES, F as ABILITY_LABEL, Ql as ActionsTab, ju as AdjustmentPanel, ru as AttributesTab, ll as AttunementSummaryTooltip, ji as BASE_CARD_COLOR, Ai as BASE_THEME_FOREGROUNDS, bu as BastionTab, ku as BiographyTab, Te as CONDITION_LABEL, za as CollapsibleSection, tl as CompendiumBrowser, ul as ContainerCapacityTooltip, we as DAMAGE_LABEL, x as DEFAULT_TIDY_SETTINGS, ho as DocumentSheetDialog, Tc as EMPTY_BIO_STUB, Mu as EffectsTab, Jc as FeaturesTab, Ua as FiligreeDivider, st as FoundryBridgeAdapter, dl as GroupAbilityTooltip, fl as GroupMemberHpTooltip, pl as GroupSkillTooltip, ml as GroupToolTooltip, hl as GroupTraitTooltip, uh as ITEM_SUBTYPE_FIELDS, Ba as InlineDrawer, Il as InventoryTab, dh as ItemSubtypeDetails, go as JournalEntryDialog, Uu as JournalTab, gl as ListItemsTooltip, Se as MAX_EXHAUSTION_LEVEL, vo as MaxPreparedSpellsDialog, Ia as MeterBar, _l as OccupantSummaryTooltip, Va as PillList, Ha as PinCard, La as PipTracker, la as ProjetoRpgTidyApi, Ee as SENSE_LABEL, De as SIZE_LABEL, be as SKILLS, Ce as SKILL_LABEL, Wa as SearchActionBar, _o as SectionSelectorDialog, mo as SheetWindow, Wl as SpellbookTab, xe as TABLE_CONDITIONS, Di as TEXT_COLOR_DARK, Ei as TEXT_COLOR_LIGHT, ki as THEME_CLASS_DARK, Oi as THEME_CLASS_LIGHT, nl as TIDY_DRAG_MIME, fo as ThemeImportService, Ji as ThemeStylesProvider, Th as TidyActorLimitedSheet, Xu as TidyCharacterSheet, Cl as TidyContainerSheet, Ya as TidyContextMenuProvider, yh as TidyEncounterSheet, Ch as TidyFactionSheet, gh as TidyGroupSheet, Ho as TidyHeader, ph as TidyItemSheet, Qd as TidyNpcSheet, j as TidySettingsScope, D as TidySettingsStore, yo as TidySheetSettingsDialog, Cc as TidySidebar, oa as TidyThemeEngine, Ra as TidyToggle, bl as TidyTooltip, xh as TidyVehicleSheet, So as TidyWorldSettingsDialog, vl as WeightDistributionTooltip, Oh as applyTableFiltersAndSort, Fe as availableHitDice, Dc as buildAbilities, eo as buildActivityContextMenu, $a as buildEffectContextMenu, so as buildEncounterMemberContextMenu, ao as buildFacilityContextMenu, no as buildFavoriteContextMenu, oo as buildGroupMemberContextMenu, Qa as buildItemContextMenu, io as buildJournalContextMenu, ro as buildSectionContextMenu, Ac as buildSenses, to as buildSkillRollContextMenu, Oc as buildSkills, kc as buildSpeeds, jc as buildSubtitleClasses, co as buildVehicleMemberContextMenu, lo as buildWorldThemeContextMenu, Wi as checkContrastBoth, B as combatantOptions, Mc as computeHitDiceSummary, Nc as computeHpSummary, R as conditionLabel, Fc as createDefaultRoller, ol as createDragHandlers, sl as createDropZoneHandlers, Lc as createTidyActions, et as createWindowVttBridge, Pe as currentHitPoints, Dh as cycleTriState, je as damageLabel, Mi as deriveDarkerAccent, z as formatVisionSummary, Hi as getColorWithContrast, Ui as getForegroundAtContrast, Ae as humanizeId, ke as isTableCondition, ls as loadCustomSections, hs as loadSheetPins, I as nameOf, al as parseDragPayload, cl as reorderArray, Ec as resolveCharacterPortrait, Pc as resolveHeaderMetadata, ns as resolveVisibleColumns, us as saveCustomSections, v as scopedStorageKey, Me as senseLabel, rl as serializeDragPayload, L as signed, Ne as sizeLabel, wc as splitModifier, ua as tidy5eProjetoRpgApi, O as tidySettingsStore, Y as tidyThemeEngine, ds as useCustomSections, _s as useExpansionTracker, Ga as useResizeWidth, gs as useSheetPins, kh as useTableFilterSort, Xa as useTidyContextMenu, P as useTidySetting, N as useTidySettings, M as useTidySettingsStore, ca as useTidyTheme };
 
 //# sourceMappingURL=tidy-5e-projeto-rpg.js.map

@@ -262,7 +262,13 @@ export interface SyncedSheetPreferenceRecord {
     revision: number;
     settings: SyncedSheetPreferences;
 }
+export interface BankedInspiration {
+    enabled: boolean;
+    gmOnly: boolean;
+    sources: Readonly<Record<string, string>>;
+}
 export interface SessionState {
+    bankedInspiration?: BankedInspiration;
     campaign: {
         id: string;
         name: string;
@@ -1807,6 +1813,20 @@ export type ProjetoRpgIntent = {
     data: {
         characterId: string;
         value: boolean;
+    };
+} | {
+    kind: 'banked_inspiration.source';
+    data: {
+        characterId: string;
+        resourceId: string | null;
+    };
+} | {
+    kind: 'banked_inspiration.change';
+    data: {
+        characterId: string;
+        resourceId: string;
+        direction: 'spend' | 'restore';
+        expectedAvailable: number;
     };
 } | {
     kind: 'rest.start';

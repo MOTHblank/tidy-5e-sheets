@@ -11,6 +11,7 @@ export declare function SpecialTraitsEditor({ ctx }: {
 export declare function SpellSourceAssignmentsEditor({ ctx }: {
     ctx: TidyCharacterContext;
 }): import("react").JSX.Element;
-export declare function HomebrewSettingsEditor({ hostPanel }: {
+export declare function HomebrewSettingsEditor({ hostPanel, bankedInspirationPanel }: {
     hostPanel?: ReactNode;
+    bankedInspirationPanel?: ReactNode;
 }): import("react").JSX.Element;
