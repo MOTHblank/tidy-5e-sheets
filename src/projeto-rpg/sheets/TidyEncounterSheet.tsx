@@ -10,6 +10,7 @@ import { SecondaryActorPortrait } from './SecondaryActorPortrait';
 import { extensionEnabled, SafeExtension } from '../components/ExtensionBoundary';
 import { TidyTabs } from '../components/TidyTabs';
 import { useActorTabs } from '../components/useActorTabs';
+import { TidyPersistentTab, tabPanelAttributes } from '../components/TidyPersistentTab';
 import { useTidySettingsStore } from '../settings/store';
 
 export interface TidyEncounterSheetProps {
@@ -141,8 +142,8 @@ function EncounterSheetInstance({
       <div className="sheet-body">
         <div className="main-content">
           <div className={tabSelection.contentsClass} style={tabSelection.contentsStyle}>
-            {tabSelection.isTabActive('members') && (
-              <div className="tidy-tab members active" data-tab="members">
+            <TidyPersistentTab active={tabSelection.isTabActive('members')} available={tabSelection.isTabAvailable('members')}>
+              <div {...tabPanelAttributes('members', tabSelection.isTabActive('members'), 'tidy-tab members')}>
                 <div className="tab-content">
                   {isGm && managementPanel != null && <div className="tidy5e-embedded-panel">{managementPanel}</div>}
                   <section className="tidy-table">
@@ -227,10 +228,10 @@ function EncounterSheetInstance({
                   </section>
                 </div>
               </div>
-            )}
+            </TidyPersistentTab>
 
-            {tabSelection.isTabActive('combat') && (
-              <div className="tidy-tab combat active" data-tab="combat">
+            <TidyPersistentTab active={tabSelection.isTabActive('combat')} available={tabSelection.isTabAvailable('combat')}>
+              <div {...tabPanelAttributes('combat', tabSelection.isTabActive('combat'), 'tidy-tab combat')}>
                 <div className="tab-content">
                   <section className="tidy-table">
                     <header className="tidy-table-header-row theme-dark">
@@ -258,10 +259,10 @@ function EncounterSheetInstance({
                   {combatPanel && <div className="tidy5e-embedded-panel">{combatPanel}</div>}
                 </div>
               </div>
-            )}
+            </TidyPersistentTab>
 
-            {tabSelection.isTabActive('inventory') && (
-              <div className="tidy-tab inventory active" data-tab="inventory">
+            <TidyPersistentTab active={tabSelection.isTabActive('inventory')} available={tabSelection.isTabAvailable('inventory')}>
+              <div {...tabPanelAttributes('inventory', tabSelection.isTabActive('inventory'), 'tidy-tab inventory')}>
                 <div className="tab-content">
                   {isGm && lootPanel != null && <div className="tidy5e-embedded-panel">{lootPanel}</div>}
                   <section className="tidy-table">
@@ -296,10 +297,10 @@ function EncounterSheetInstance({
                   <span className="font-data-small">{encounter.currency.cp} PC</span>
                 </div>
               </div>
-            )}
+            </TidyPersistentTab>
 
-            {tabSelection.isTabActive('description') && (
-              <div className="tidy-tab description active" data-tab="description">
+            <TidyPersistentTab active={tabSelection.isTabActive('description')} available={tabSelection.isTabAvailable('description')}>
+              <div {...tabPanelAttributes('description', tabSelection.isTabActive('description'), 'tidy-tab description')}>
                 <div className="tab-content">
                   <p className="font-default-longform color-text-default" style={{ whiteSpace: 'pre-wrap' }}>
                     {encounter.description && encounter.description.trim() !== ''
@@ -308,14 +309,32 @@ function EncounterSheetInstance({
                   </p>
                 </div>
               </div>
-            )}
+            </TidyPersistentTab>
 
-            {tabSelection.activeCustomTabs.map(activeCustomTab => (
-              <div key={activeCustomTab.id} className="tidy-tab active" data-tab={activeCustomTab.id} role="tabpanel" aria-label={activeCustomTab.title}>
-                <div className="tab-content">
-                  <SafeExtension id={activeCustomTab.id} render={activeCustomTab.render} context={sheetCtx} />
+            {tabSelection.customTabs.map(tab => (
+
+
+              <TidyPersistentTab key={tab.id} active={tabSelection.isTabActive(tab.id)}>
+
+
+                <div {...tabPanelAttributes(tab.id, tabSelection.isTabActive(tab.id))} aria-label={tab.title}>
+
+
+                  <div className="tab-content">
+
+
+                    <SafeExtension id={tab.id} render={tab.render} context={sheetCtx} />
+
+
+                  </div>
+
+
                 </div>
-              </div>
+
+
+              </TidyPersistentTab>
+
+
             ))}
           </div>
         </div>
