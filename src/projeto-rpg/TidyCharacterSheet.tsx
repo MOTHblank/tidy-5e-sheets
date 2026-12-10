@@ -28,7 +28,7 @@ import { signed } from './labels';
 import { scopedStorageKey, themeScopeAttribute } from './persistence-scope';
 import { TidySettingsScope } from './settings/store';
 import { TidyContextMenuProvider } from './context-menu/FloatingContextMenu';
-import { useTidyTheme } from './theme/engine';
+import { tidyThemeEngine, useTidyTheme } from './theme/engine';
 import { ActionsTab } from './tabs/ActionsTab';
 import { AttributesTab } from './tabs/AttributesTab';
 import { BastionTab } from './tabs/BastionTab';
@@ -164,9 +164,18 @@ function CharacterSheetInstance({
     documentName: 'Actor',
     type: 'character',
   });
-  const [portraitShape, setPortraitShape] = useState<PortraitShape>(
-    themeSettings.portraitShape ?? api.config.defaultPortraitShape,
-  );
+  const portraitShape = themeSettings.portraitShape ?? api.config.defaultPortraitShape;
+  const campaignId = view.state.campaign.id;
+  const playerId = view.info.playerId;
+  const setPortraitShape = useCallback((shape: PortraitShape) => {
+    if (!canEdit || !unlocked) return;
+    const scope = { campaignId, playerId };
+    const doc = { id: characterId, documentName: 'Actor', type: 'character', scope };
+    tidyThemeEngine.saveSheetThemeSettings(doc, {
+      ...tidyThemeEngine.getRawSheetThemeSettings(characterId, scope),
+      portraitShape: shape,
+    });
+  }, [canEdit, unlocked, characterId, campaignId, playerId]);
   const [showDeathSaves, setShowDeathSaves] = useState(false);
   const [editingScores, setEditingScores] = useState(false);
   const [detail, setDetail] = useState<SheetDetail | null>(null);
@@ -312,6 +321,7 @@ function CharacterSheetInstance({
     unlocked,
     theme,
     portraitShape,
+    setPortraitShape,
     showDeathSaves,
     rolls,
     roller,

@@ -437,27 +437,52 @@
   font-size: 3.5rem;
 }
 
-.tidy5e-sheet .actor-image.portrait-editable {
-  cursor: pointer;
+/* Foundry normally supplies video media sizing and ImagePopout. Use the same
+ * upstream portrait dimensions for video and a constrained native dialog for
+ * artwork; neither changes the original image/shape CSS. */
+.tidy5e-sheet.application.quadrone .actor-vitals-container .actor-image video {
+  border: none;
+  display: block;
+  width: var(--vitals-width);
+  height: var(--vitals-width);
+  object-fit: cover;
+  object-position: top center;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 1;
 }
 
-.tidy5e-sheet .actor-image.portrait-editable .portrait-edit-overlay {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(15, 17, 22, 0.55);
-  color: #f3ead8;
-  font-size: 1.75rem;
-  opacity: 0;
-  transition: opacity 150ms ease;
+.tidy5e-sheet.application.quadrone .actor-image.dead.transparent video,
+.tidy5e-sheet.application.quadrone .actor-image.death-saves-open.transparent video {
+  filter: grayscale(1);
+  opacity: 0.75;
+}
+
+/* The portrait interaction now belongs to the media element, as in Svelte.
+ * The decorative pulse must not intercept its pointer events. */
+.tidy5e-sheet.application.quadrone .actor-image.death-saves-open::after {
   pointer-events: none;
 }
 
-.tidy5e-sheet .actor-image.portrait-editable:hover .portrait-edit-overlay,
-.tidy5e-sheet .actor-image.portrait-editable:focus-visible .portrait-edit-overlay {
-  opacity: 1;
+.tidy5e-sheet .tidy-portrait-popout {
+  max-inline-size: min(90vw, 60rem);
+  max-block-size: 90vh;
+  overflow: auto;
+  color: var(--t5e-color-text-default);
+  background: var(--t5e-component-card-default);
+  border: var(--t5e-size-1) solid var(--t5e-color-gold);
+}
+
+.tidy5e-sheet .tidy-portrait-popout:not([open]) {
+  display: none;
+}
+
+.tidy5e-sheet .tidy-portrait-popout :is(img, video) {
+  display: block;
+  max-inline-size: 100%;
+  max-block-size: 75vh;
+  object-fit: contain;
+  margin-inline: auto;
 }
 
 /* Font Awesome Free fallbacks for Pro-only icon classes used in Tidy 5e (FA 6 & FA 7) */
