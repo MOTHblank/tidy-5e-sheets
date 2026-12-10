@@ -44,7 +44,7 @@ export { TidyVehicleSheet, type TidyVehicleSheetProps } from './sheets/TidyVehic
 export { TidyFactionSheet, type TidyFactionSheetProps } from './sheets/TidyFactionSheet';
 export { TidyActorLimitedSheet, type TidyActorLimitedSheetProps } from './sheets/TidyActorLimitedSheet';
 export { DocumentSheetDialog, JournalEntryDialog, MaxPreparedSpellsDialog, SectionSelectorDialog, type DocumentSheetDialogProps, } from './applications/Dialogs';
-export { TidySheetSettingsDialog, TidyWorldSettingsDialog, } from './applications/SettingsDialogs';
+export { TidySheetSettingsDialog, TidyWorldSettingsDialog, type TidySheetSettingsDialogProps, } from './applications/SettingsDialogs';
 export { ProjetoRpgTidyApi, tidy5eProjetoRpgApi, type ProjetoRpgContentDefinition, type ProjetoRpgHeaderControl, type ProjetoRpgSheetConfig, type ProjetoRpgTabDefinition, } from './ProjetoRpgTidyApi';
 export { FoundryBridgeAdapter } from './FoundryBridgeAdapter';
 export { TidyThemeEngine, tidyThemeEngine, useTidyTheme, } from './theme/engine';

@@ -7,6 +7,7 @@ interface TidyHeaderProps {
     extraTabs?: ReadonlySet<string>;
     onExtraTab?: (tab: TidyTabId) => void;
     customTabs?: readonly ProjetoRpgTabDefinition[];
+    configuredTabs?: readonly ProjetoRpgTabDefinition[];
     sidebarExpanded: boolean;
     onToggleSidebar: () => void;
     onOpenScoreEditor: () => void;
@@ -16,5 +17,5 @@ export declare const CHARACTER_TABS: readonly {
     label: string;
     icon: string;
 }[];
-export declare function TidyHeader({ ctx, activeTab, onSelectTab, extraTabs, onExtraTab, customTabs, sidebarExpanded, onToggleSidebar, onOpenScoreEditor, }: TidyHeaderProps): import("react").JSX.Element;
+export declare function TidyHeader({ ctx, activeTab, onSelectTab, extraTabs, onExtraTab, customTabs, configuredTabs, sidebarExpanded, onToggleSidebar, onOpenScoreEditor, }: TidyHeaderProps): import("react").JSX.Element;
 export {};
