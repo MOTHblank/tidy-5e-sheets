@@ -894,7 +894,8 @@ export type SheetRollTarget =
 
 export type DeclaredRollMode = 'normal' | 'advantage' | 'disadvantage';
 export type NpcRollTarget =
-  | { kind: 'ability' | 'save'; ability: Ability }
+  | { kind: 'ability'; ability: Ability }
+  | { kind: 'save'; ability: Ability }
   | { kind: 'skill'; skill: Skill }
   | { kind: 'initiative' };
 export interface NpcRollRequest {
