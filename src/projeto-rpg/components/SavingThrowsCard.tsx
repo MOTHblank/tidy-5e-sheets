@@ -1,4 +1,6 @@
-import type { MouseEvent } from 'react';
+import { useEffect, useId, useRef, useState, type MouseEvent } from 'react';
+import { useTabPanelActive } from './TidyPersistentTab';
+import { SafeExtension } from './ExtensionBoundary';
 import type { TidyAbilityEntry, TidyCharacterContext } from '../types';
 import { FiligreeCard } from './FiligreeCard';
 import { ProficiencyIndicator } from './ProficiencyIndicator';
@@ -37,6 +39,44 @@ function SavingThrowRow({ ctx, ability, order }: { ctx: TidyCharacterContext; ab
   </li>;
 }
 
+/** Reuse the host's concentration controls only while this dialog is open. */
+function ConcentrationConfiguration({ ctx }: { ctx: TidyCharacterContext }) {
+  const panelActive = useTabPanelActive();
+  const slot = ctx.slots.concentrationControl;
+  const enabled = ctx.canEdit && ctx.unlocked && panelActive && !!slot;
+  const dialog = useRef<HTMLDialogElement>(null);
+  const heading = useId();
+  const [open, setOpen] = useState(false);
+  const close = () => {
+    dialog.current?.close();
+    setOpen(false);
+  };
+  useEffect(() => {
+    const node = dialog.current;
+    if (!enabled) { node?.close(); setOpen(false); }
+    return () => { node?.close(); setOpen(false); };
+  }, [enabled]);
+  if (!enabled || !slot) return null;
+  return <>
+    <button type="button" className="button button-borderless button-icon-only aux-config-target"
+      data-action="showConfiguration" data-config="ability" data-ability="concentration"
+      aria-label="Configurar concentração" title="Configurar concentração"
+      aria-haspopup="dialog" aria-expanded={open}
+      onClick={() => { if (dialog.current && !dialog.current.open) { dialog.current.showModal(); setOpen(true); } }}>
+      <i className="fa-solid fa-cog" aria-hidden="true" />
+    </button>
+    <dialog ref={dialog} className="tidy-skill-config" aria-labelledby={heading}
+      onClose={() => setOpen(false)}
+      onCancel={event => { event.preventDefault(); event.stopPropagation(); close(); }}
+      onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(); } }}>
+      <h2 id={heading}>Concentração</h2>
+      <p>O Host resolve as salvaguardas de concentração ao sofrer dano. A rolagem manual é apenas uma salvaguarda de Constituição.</p>
+      {open && <SafeExtension id="concentration-configuration" context={ctx} render={() => slot({ ctx })} />}
+      <button type="button" className="button button-secondary" onClick={close}>Fechar</button>
+    </dialog>
+  </>;
+}
+
 function ConcentrationRow({ ctx }: { ctx: TidyCharacterContext }) {
   const con = ctx.abilities.find(ability => ability.key === 'con');
   const { openMenu } = useTidyContextMenu();
@@ -68,11 +108,7 @@ function ConcentrationRow({ ctx }: { ctx: TidyCharacterContext }) {
       <span className="font-label-medium color-text-lightest">{ctx.concentrationSave.sign}</span>
       <span className="font-data-medium">{ctx.concentrationSave.value}</span>
     </button>
-    {ctx.canEdit && ctx.unlocked && ctx.selectTab && ctx.slots.concentrationControl &&
-      <button type="button" className="button button-borderless button-icon-only aux-config-target"
-        data-action="showConfiguration" data-config="ability" data-ability="concentration"
-        title="Abrir controle de concentração em Magias" aria-label="Abrir controle de concentração em Magias"
-        onClick={() => ctx.selectTab?.('spellbook')}><i className="fa-solid fa-cog" aria-hidden="true" /></button>}
+    <ConcentrationConfiguration ctx={ctx} />
   </li>;
 }
 
