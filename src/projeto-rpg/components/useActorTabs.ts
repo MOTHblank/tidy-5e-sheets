@@ -55,7 +55,8 @@ export function useActorTabs(
     selectTab,
     onExtraTab: truesight ? addExtraTab : undefined,
     isTabActive,
-    activeCustomTabs: tabs.filter(tab => !builtIns.some(builtIn => builtIn.id === tab.id) && isTabActive(tab.id)),
+    isTabAvailable: (id: string) => ids.includes(id),
+    customTabs: tabs.filter(tab => !builtIns.some(builtIn => builtIn.id === tab.id)),
     contentsClass: `tidy-tab-contents${extraTabs.size ? ' tidy-multi-tab-contents' : ''}`,
     contentsStyle: extraTabs.size ? { gridTemplateColumns: `repeat(${extraTabs.size + 1}, minmax(0, 1fr))` } : undefined,
   };
