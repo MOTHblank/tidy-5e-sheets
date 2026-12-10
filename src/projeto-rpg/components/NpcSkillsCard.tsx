@@ -70,7 +70,7 @@ export function NpcSkillsCard({ block, sheetId, theme, canRoll, onRoll, onRollWi
           <span className="proficiency color-text-lighter" title={row.listed ? 'Bônus publicado; proficiência exata não informada' : 'Modificador base'} aria-hidden="true">—</span>
           <span className="skill-ability font-label-medium color-text-gold-emphasis" title="Atributo padrão">{row.ability ? ABILITY_LABEL[row.ability].short : '—'}</span>
           <button type="button" className="button button-borderless use-ability-roll-button"
-            data-action="roll" data-type="skill" data-key={row.key} data-tidy-sheet-part="skill-roller"
+            data-action="roll" data-type="skill" data-key={row.key} data-tidy-sheet-part="skill-roller" data-has-roll-modes={onRollWithMode ? "" : undefined}
             disabled={!canRoll} onClick={roll} onContextMenu={menu}
             title={npcRollTooltip(preview, onRollWithMode ? 'Rolar pelo Host com os efeitos atuais; valor exibido do bloco' : row.listed ? 'Rolar com bônus publicado do bloco' : 'Rolar com modificador base do atributo')}>{label} <NpcRollIndicator preview={preview} base={row.bonus} /></button>
           <span className="modifier">
