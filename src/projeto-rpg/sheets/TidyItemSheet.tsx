@@ -1,6 +1,6 @@
 import { useConfiguredTabs } from '../settings/sheet-configuration';
 import { TidyPersistentTab, tabPanelAttributes } from '../components/TidyPersistentTab';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
 import { TidyContextMenuProvider } from '../context-menu/FloatingContextMenu';
 import { ItemEffectsTab } from './item/ItemEffectsTab';
@@ -18,10 +18,14 @@ import { ItemSubtypeDetails } from './item/ItemSubtypeDetails';
 import { TidyTabs } from '../components/TidyTabs';
 import type { ProjetoRpgTabDefinition } from '../ProjetoRpgTidyApi';
 
+import { definitionDraftStatus, definitionSaveRequest, stageDefinitionPatch, type DefinitionDraft, type TidyItemDefinitionCommit } from './item-definition-save';
+
 export interface TidyItemSheetProps {
   item: TidyItemSheetData;
   canEdit?: boolean;
   onChange?: (patch: Partial<TidyItemSheetData>) => void;
+  /** Optional authoritative draft/save mode. Takes precedence over onChange. */
+  definitionCommit?: TidyItemDefinitionCommit;
   /** Host-owned instance controls; the definition can remain read-only. */
   instancePanel?: ReactNode;
   /** Native progression controls, separate from editable compendium definitions. */
@@ -60,8 +64,57 @@ const SUBTYPE_META: Record<TidyItemSubtype, { label: string; icon: string; hasAd
  */
 export function TidyItemSheet(props: TidyItemSheetProps) {
   const { scope } = useTidySettingsStore();
-  const key = JSON.stringify([scope?.campaignId, scope?.playerId, props.item.id, props.item.subtype, props.canEdit ?? false]);
-  return <TidyContextMenuProvider key={key}><ItemSheetInstance {...props} /></TidyContextMenuProvider>;
+  const key = JSON.stringify([scope?.campaignId, scope?.playerId, props.item.id, props.item.subtype, props.canEdit ?? false, props.definitionCommit !== undefined]);
+  return <TidyContextMenuProvider key={key}>{props.definitionCommit ? <AuthoritativeItemSheet {...props} definitionCommit={props.definitionCommit} /> : <ItemSheetInstance {...props} />}</TidyContextMenuProvider>;
+}
+
+/** The host remains authoritative; local edits are drafts until explicitly accepted. */
+function AuthoritativeItemSheet({ definitionCommit, ...props }: TidyItemSheetProps & { definitionCommit: TidyItemDefinitionCommit }) {
+  const [draft, setDraft] = useState<DefinitionDraft | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const pending = useRef(false);
+  const status = definitionDraftStatus(draft, definitionCommit.revision);
+  const blocked = busy || status === 'conflict' || status === 'awaiting-refresh';
+  const item = status === 'clean' ? props.item : { ...props.item, ...draft?.patch };
+  const change = (patch: Partial<TidyItemSheetData>) => {
+    if (!props.canEdit || pending.current) return;
+    setError('');
+    setDraft(current => stageDefinitionPatch(current, definitionCommit.revision, patch));
+  };
+  async function save() {
+    if (!props.canEdit || pending.current) return;
+    const request = definitionSaveRequest(props.item.id, draft, definitionCommit.revision);
+    if (!request) return;
+    pending.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      const result = await definitionCommit.save(request);
+      if (!result.ok) { setError(result.message); return; }
+      setDraft(current => current === draft && current ? { ...current, acknowledged: true } : current);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      pending.current = false;
+      setBusy(false);
+    }
+  }
+  const close = () => {
+    if (pending.current) return;
+    if ((status === 'dirty' || status === 'conflict') && !window.confirm('Descartar alterações não salvas da definição?')) return;
+    props.onClose();
+  };
+  return <ItemSheetInstance {...props} item={item} canEdit={props.canEdit && !blocked} onChange={change} onClose={close}
+    definitionStatusPanel={props.canEdit && status !== 'clean' ? <div className="inline-content-view flexcol" aria-label="Alterações da definição">
+      {status === 'conflict' && <p role="alert">A definição mudou no Host. Descarte o rascunho antes de editar a versão atual.</p>}
+      {status === 'awaiting-refresh' && <p role="status">Alterações aceitas. Aguardando a definição atualizada do Host.</p>}
+      {error && <p role="alert">{error}</p>}
+      {(status === 'dirty' || status === 'conflict') && <div className="flexrow">
+        <button type="button" className="button button-primary" disabled={blocked} onClick={() => void save()}>{busy ? 'Salvando…' : 'Salvar definição'}</button>
+        <button type="button" className="button button-secondary" disabled={busy} onClick={() => { if (!pending.current) { setDraft(null); setError(''); } }}>Descartar alterações</button>
+      </div>}
+    </div> : undefined} />;
 }
 
 function ItemSheetInstance({
@@ -76,7 +129,8 @@ function ItemSheetInstance({
   floating = false,
   onClose,
   api = tidy5eProjetoRpgApi,
-}: TidyItemSheetProps) {
+  definitionStatusPanel,
+}: TidyItemSheetProps & { definitionStatusPanel?: ReactNode }) {
   const [activeTab, setActiveTab] = useState<ItemTabId>(initialTab === 'advancement' && (SUBTYPE_META[item.subtype].hasAdvancement || !!item.advancements?.length || advancementPanel != null) ? 'advancement' : 'description');
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
   const [editMode, setUnlocked] = useState(false);
@@ -183,6 +237,7 @@ function ItemSheetInstance({
           <TidyTabs tabs={tabs} selectedTabId={selectedTab} onTabSelected={setActiveTab}
             cssClass="item-tabs" label="Seções do item" tabContext={sheetCtx} />
         <hr className="golden-fade" />
+        {definitionStatusPanel}
         <div className="tidy-tab-contents">
             <TidyPersistentTab active={selectedTab === 'description'} available={tabs.some(tab => tab.id === 'description')}>
               <div {...tabPanelAttributes('description', selectedTab === 'description', 'tidy-tab description')}>
