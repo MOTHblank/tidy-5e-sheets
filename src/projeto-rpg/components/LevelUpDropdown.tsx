@@ -3,7 +3,12 @@ import type { TidyCharacterContext } from '../types';
 type ClassEntry = TidyCharacterContext['sheet']['classes'][number];
 type LevelDelta = -1 | 1;
 
-export function classLevelOptions(ctx: TidyCharacterContext, entry: ClassEntry) {
+type LevelContext = {
+  sheet: Pick<TidyCharacterContext['sheet'], 'level' | 'complete' | 'levelUp'>;
+  character: Pick<TidyCharacterContext['character'], 'steps'>;
+};
+
+export function classLevelOptions(ctx: LevelContext, entry: ClassEntry) {
   const { sheet, character } = ctx;
   const next = sheet.levelUp?.find(option => option.classId === entry.classId && !option.multiclass);
   const last = character.steps?.at(-1);
