@@ -2,18 +2,19 @@ import { GameIcon } from './components/GameIcon';
 import { useTidySetting, useTidySettingsStore } from './settings/store';
 import { FiligreeCard } from './components/FiligreeCard';
 import { useTidyContextMenu } from './context-menu/FloatingContextMenu';
-import { buildFavoriteContextMenu, buildSkillRollContextMenu } from './context-menu/builders';
+import { buildSkillRollContextMenu } from './context-menu/builders';
 import {
   conditionLabel,
   damageLabel,
   formatVisionSummary,
   nameOf,
   senseLabel,
-  signed,
 } from './labels';
 import type { TidyCharacterContext } from './types';
 import { CharacterSidebarConfiguration, useCharacterSidebarTabs } from './components/CharacterSidebarTabs';
 import { TidyTabs } from './components/TidyTabs';
+import { CharacterFavorites } from './components/CharacterFavorites';
+import { FavoriteAction } from './components/TidyItemTable';
 import { TidyPersistentTab, tabPanelAttributes } from './components/TidyPersistentTab';
 
 interface TidySidebarProps {
@@ -131,6 +132,8 @@ export function CharacterSkillsCards({ ctx, showFiligree = false }: { ctx: TidyC
                           buildSkillRollContextMenu({
                             label: skill.label,
                             canRoll: canEdit,
+                            isFavorite: ctx.favorites.has('skill:' + skill.key),
+                            onToggleFavorite: () => ctx.toggleFavorite('skill:' + skill.key),
                             onRollNormal: () => actions.rollSkill(skill.key),
                             onInspect: () => setDetail({ title: skill.label, stat: skill.stat, signedTotal: true }),
                           }),
@@ -155,6 +158,8 @@ export function CharacterSkillsCards({ ctx, showFiligree = false }: { ctx: TidyC
                             buildSkillRollContextMenu({
                               label: skill.label,
                               canRoll: canEdit,
+                            isFavorite: ctx.favorites.has('skill:' + skill.key),
+                            onToggleFavorite: () => ctx.toggleFavorite('skill:' + skill.key),
                               onRollNormal: () => {
                                 actions.rollSkill(skill.key);
                               },
@@ -206,6 +211,7 @@ export function CharacterSkillsCards({ ctx, showFiligree = false }: { ctx: TidyC
                         <i className={tool.level === 'expertise' ? 'fas fa-angles-up' : 'fas fa-circle'} />
                       </span>
                       <span className="flex1 font-default-medium">{nameOf(tool.id, names)}</span>
+                      <FavoriteAction active={ctx.favorites.has('tool:' + tool.id)} toggle={() => ctx.toggleFavorite('tool:' + tool.id)} />
                     </li>
                   ))}
                 </ul> : <div className="tools-empty">Nenhuma ferramenta proficiente.</div>}
@@ -309,14 +315,6 @@ export function CharacterTraitPills({ ctx, includeIdentity = false }: { ctx: Tid
 
 export function TidySidebar({ ctx, expanded }: TidySidebarProps) {
   const { tabs, ids, selectedTabId, select, configure } = useCharacterSidebarTabs(ctx.character.id);
-  const { openMenu } = useTidyContextMenu();
-
-  const { sheet, setDetail, theme } = ctx;
-
-  const favoriteAttacks = sheet.attacks.filter((a) => ctx.favorites.has(`attack:${a.instanceId}`));
-  const favoriteItems = sheet.inventory.filter((i) => ctx.favorites.has(`item:${i.instanceId}`));
-  const favoriteFeatures = sheet.features.filter((f) => ctx.favorites.has(`feature:${f.source.id}:${f.feature.id}`));
-
   return (
     <div className={`sidebar flexcol${expanded ? ' expanded' : ''}`} data-tidy-sheet-part="sidebar-container" inert={!expanded}>
       <div className="sidebar-header" data-tidy-sheet-part="sidebar-header">
@@ -333,69 +331,7 @@ export function TidySidebar({ ctx, expanded }: TidySidebarProps) {
           <div {...tabPanelAttributes(tab.id, selectedTabId === tab.id, `tidy-tab ${tab.id} sidebar-tab-contents flexcol`)} aria-label={tab.title}>
             {(tab.id === 'skills' || tab.id === 'skills-and-traits') && <CharacterSkillsCards ctx={ctx} />}
             {(tab.id === 'traits' || tab.id === 'skills-and-traits') && <CharacterTraitPills ctx={ctx} />}
-            {tab.id === 'favorites' && (
-          <div className="favorites list">
-            {favoriteAttacks.length === 0 && favoriteItems.length === 0 && favoriteFeatures.length === 0 ? (
-              <div className="empty-state-container empty-state-description">
-                Clique na estrela em ataques, itens ou características para fixá-los aqui.
-              </div>
-            ) : (
-              <ul className="unlist" style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                {favoriteAttacks.map((a) => (
-                  <li key={`fav-atk-${a.instanceId}`} className="flexrow" style={{ gap: '0.35rem' }}>
-                    <button
-                      type="button"
-                      className="button button-secondary flex1"
-                      style={{ justifyContent: 'space-between' }}
-                      disabled={!ctx.roller}
-                      onClick={() => {
-                        ctx.roller?.attack(a);
-                      }}
-                      onContextMenu={(e) => {
-                        openMenu(
-                          e,
-                          buildFavoriteContextMenu({
-                            onUse: ctx.roller ? () => ctx.roller?.attack(a) : undefined,
-                            onRemoveFavorite: () => {
-                              ctx.toggleFavorite(`attack:${a.instanceId}`);
-                            },
-                          }),
-                          theme,
-                        );
-                      }}
-                    >
-                      <span>
-                        <i className="fas fa-sword" /> {a.name}
-                      </span>
-                      <strong>{signed(a.attack.total)}</strong>
-                    </button>
-                  </li>
-                ))}
-                {favoriteItems.map((item) => (
-                  <li key={`fav-item-${item.instanceId}`} className="flexrow" style={{ gap: '0.35rem' }}>
-                    <span className="pill pill-medium flex1">
-                      <i className="fas fa-box-open" /> {item.name} ×{item.quantity}
-                    </span>
-                  </li>
-                ))}
-                {favoriteFeatures.map((f, idx) => (
-                  <li key={`fav-feat-${f.source.id}-${f.feature.id}-${idx}`} className="flexrow" style={{ gap: '0.35rem' }}>
-                    <button
-                      type="button"
-                      className="button button-secondary flex1"
-                      style={{ justifyContent: 'flex-start' }}
-                      onClick={() => {
-                        setDetail({ title: f.feature.name, text: f.feature.description });
-                      }}
-                    >
-                      <i className="fas fa-star" /> {f.feature.name}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-            )}
+            {tab.id === 'favorites' && <CharacterFavorites ctx={ctx} visible={expanded && selectedTabId === tab.id} />}
           </div>
         </TidyPersistentTab>
       ))}
