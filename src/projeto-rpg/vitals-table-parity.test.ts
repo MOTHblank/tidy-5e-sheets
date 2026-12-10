@@ -21,7 +21,8 @@ describe('Quadrone vitals and table structure', () => {
 
   it('shares column sizing classes across inventory headers and rows', () => {
     const inventory = source('./tabs/InventoryTab.tsx');
-    expect(inventory).toContain('tidy-tab inventory active');
+    expect(inventory).toContain("const panel = useTabPanelAttributes('inventory')");
+    expect(inventory).toContain('<div {...panel}');
     const table = source('./components/TidyItemTable.tsx');
     expect(inventory).toContain("key: 'quantity', label: 'Qtd', widthRems: 5");
     expect(inventory).toContain("key: 'weight', label: 'Peso (lb)', widthRems: 5");
@@ -32,7 +33,8 @@ describe('Quadrone vitals and table structure', () => {
 
   it('uses actual table cells for spells and restores native footer variants', () => {
     const spellbook = source('./tabs/SpellbookTab.tsx');
-    expect(spellbook).toContain('tidy-tab spellbook active');
+    expect(spellbook).toContain("const panel = useTabPanelAttributes('spellbook')");
+    expect(spellbook).toContain('<div {...panel}>');
     expect(spellbook).toContain('<SpellTables');
     expect(source('./components/TidyItemTable.tsx')).toContain('tidy-table-cell primary item-label');
     const bridge = source('../css/foundry-bridge.css');
