@@ -31,6 +31,8 @@ import { useTidyTheme } from '../theme/engine';
 import type { TidyTheme } from '../types';
 import { SheetWindow } from './SheetWindow';
 import { extensionEnabled, SafeExtension } from '../components/ExtensionBoundary';
+import { TidyTabs } from '../components/TidyTabs';
+import { useActorTabs } from '../components/useActorTabs';
 import { NpcJournalEditor } from '../components/NpcJournalEditor';
 
 export interface TidyNpcSheetProps {
@@ -60,7 +62,6 @@ export interface TidyNpcSheetProps {
   api?: ProjetoRpgTidyApi;
 }
 
-type NpcTabId = 'statblock' | 'inventory' | 'spellbook' | 'effects' | 'biography' | 'journal' | (string & {});
 
 const ACTION_GROUPS = [
   { activation: 'action', title: 'Ações', icon: 'fas fa-dice-d20' },
@@ -130,7 +131,6 @@ function NpcSheetInstance({
   const [loaded, setLoaded] = useState<{ api: ProjetoRpgTidyApi; monsterId: string; block: MonsterBlockView | null } | null>(null);
   const { scope } = useTidySettingsStore();
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<NpcTabId>('statblock');
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
   const [search, setSearch] = useState('');
   const [gearSearch, setGearSearch] = useState('');
@@ -200,7 +200,14 @@ function NpcSheetInstance({
   const customTabs = api
     .getRegisteredNpcTabs()
     .filter((t) => extensionEnabled(t.id, t.enabled, sheetCtx));
-  const activeCustomTab = customTabs.find((t) => t.id === activeTab);
+  const tabSelection = useActorTabs([
+    { id: 'statblock', title: 'Estatísticas', iconClass: 'fas fa-scroll' },
+    { id: 'inventory', title: 'Equipamento', iconClass: 'fas fa-box-open' },
+    { id: 'spellbook', title: 'Magias', iconClass: 'fas fa-wand-sparkles' },
+    { id: 'effects', title: 'Efeitos', iconClass: 'fas fa-bolt' },
+    { id: 'biography', title: 'Notas', iconClass: 'fas fa-book-open' },
+    { id: 'journal', title: 'Diário', iconClass: 'fas fa-feather' },
+  ], customTabs, 'statblock');
 
   const runAction = (promise: Promise<string | null>): void => {
     void promise.then((err) => {
@@ -616,45 +623,10 @@ function NpcSheetInstance({
 
             {/* Tabs Row */}
             <div className="tabs-row">
-              <nav className="tidy-tabs actor-tabs" role="tablist" aria-label="Seções do monstro">
-                {[
-                  { id: 'statblock', label: 'Estatísticas', icon: 'fas fa-scroll' },
-                  { id: 'inventory', label: 'Equipamento', icon: 'fas fa-box-open' },
-                  { id: 'spellbook', label: 'Magias', icon: 'fas fa-wand-sparkles' },
-                  { id: 'effects', label: 'Efeitos', icon: 'fas fa-bolt' },
-                  { id: 'biography', label: 'Notas', icon: 'fas fa-book-open' },
-                  { id: 'journal', label: 'Diário', icon: 'fas fa-feather' },
-                ].map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={activeTab === tab.id}
-                    className={`tab-option item${activeTab === tab.id ? ' active' : ''}`}
-                    onClick={() => {
-                      setActiveTab(tab.id);
-                    }}
-                  >
-                    <i className={tab.icon} />
-                    <span className="tab-title">{tab.label}</span>
-                  </button>
-                ))}
-                {customTabs.map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={activeTab === tab.id}
-                    className={`tab-option item${activeTab === tab.id ? ' active' : ''}`}
-                    onClick={() => {
-                      setActiveTab(tab.id);
-                    }}
-                  >
-                    {tab.iconClass && <i className={tab.iconClass} />}
-                    <span className="tab-title">{tab.title}</span>
-                  </button>
-                ))}
-              </nav>
+              <TidyTabs tabs={tabSelection.tabs} selectedTabId={tabSelection.selectedTabId}
+              extraTabs={tabSelection.extraTabs} onTabSelected={tabSelection.selectTab}
+              onExtraTab={tabSelection.onExtraTab} cssClass="actor-tabs"
+              label="Seções do monstro" tabContext={sheetCtx} />
             </div>
           </header>
 
@@ -771,8 +743,8 @@ function NpcSheetInstance({
               </div>
 
               {/* Main Tab Contents */}
-              <div className="tidy-tab-contents">
-                {activeTab === 'statblock' && (
+              <div className={tabSelection.contentsClass} style={tabSelection.contentsStyle}>
+                {tabSelection.isTabActive('statblock') && (
                   <div className="tidy-tab statblock active" data-tab="statblock">
                     <div className="action-bar">
                       <div className="search-container flex1">
@@ -833,7 +805,7 @@ function NpcSheetInstance({
                   </div>
                 )}
 
-                {activeTab === 'inventory' && (
+                {tabSelection.isTabActive('inventory') && (
                   <div className="tidy-tab active" data-tab="inventory">
                     <div className="action-bar flexrow" style={{ gap: '0.5rem' }}>
                       <div className="search-container flex1">
@@ -874,7 +846,7 @@ function NpcSheetInstance({
                   </div>
                 )}
 
-                {activeTab === 'spellbook' && (
+                {tabSelection.isTabActive('spellbook') && (
                   <div className="tidy-tab active" data-tab="spellbook">
                     <div className="tab-content">
                       <section className="tidy-table">
@@ -926,7 +898,7 @@ function NpcSheetInstance({
                   </div>
                 )}
 
-                {activeTab === 'effects' && (
+                {tabSelection.isTabActive('effects') && (
                   <div className="tidy-tab active" data-tab="effects">
                     <div className="tab-content">
                       <section className="tidy-table">
@@ -996,7 +968,7 @@ function NpcSheetInstance({
                   </div>
                 )}
 
-                {activeTab === 'biography' && (
+                {tabSelection.isTabActive('biography') && (
                   <div className="tidy-tab active" data-tab="biography">
                     <div className="tab-content">
                       {creature.notes && creature.notes.length > 0 ? (
@@ -1019,7 +991,7 @@ function NpcSheetInstance({
                   </div>
                 )}
 
-                {activeTab === 'journal' && (
+                {tabSelection.isTabActive('journal') && (
                   <div className="tidy-tab active" data-tab="journal">
                     <div className="tab-content">
                       {tokenId && token?.npcJournal !== undefined ? <NpcJournalEditor tokenId={tokenId} journal={token.npcJournal} canEdit={canEdit} legacy={journalDraft} storageKey={journalKey + ':draft'} save={(revision, text) => api.adapter.updateNpcJournal(tokenId, revision, text)} /> : <textarea
@@ -1051,13 +1023,13 @@ function NpcSheetInstance({
                   </div>
                 )}
 
-                {activeCustomTab && (
-                  <div className="tidy-tab active" data-tab={activeCustomTab.id}>
+                {tabSelection.activeCustomTabs.map(activeCustomTab => (
+                  <div key={activeCustomTab.id} className="tidy-tab active" data-tab={activeCustomTab.id} role="tabpanel" aria-label={activeCustomTab.title}>
                     <div className="tab-content">
                       <SafeExtension id={activeCustomTab.id} render={activeCustomTab.render} context={sheetCtx} />
                     </div>
                   </div>
-                )}
+                ))}
               </div>
             </div>
           </div>
