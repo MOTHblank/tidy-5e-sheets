@@ -1,3 +1,4 @@
+import type { MouseEvent } from 'react';
 import type { Ability } from '../host-api';
 import { ABILITY_LABEL } from '../labels';
 import { splitModifier } from '../adapter';
@@ -5,21 +6,24 @@ import { useTidySetting } from '../settings/store';
 
 /** Read-only source data variant of AbilityScore.svelte. The caller supplies
  * only supported rolls. No score edit, inferred proficiency or fake save. */
-export function SecondaryAbilityScore({ ability, score, save, proficient = false, onCheck, onSave }: {
+export function SecondaryAbilityScore({ ability, score, save, proficient = false, onCheck, onSave, onCheckMenu, onSaveMenu, contextual = false }: {
   ability: Ability;
   score?: number;
   save?: number;
   proficient?: boolean;
   onCheck?: () => void;
   onSave?: () => void;
+  onCheckMenu?: (event: MouseEvent<HTMLButtonElement>) => void;
+  onSaveMenu?: (event: MouseEvent<HTMLButtonElement>) => void;
+  contextual?: boolean;
 }) {
   const [swap] = useTidySetting('swapAbilityScoreAndBonus');
   const label = ABILITY_LABEL[ability].long;
   const mod = score === undefined ? undefined : splitModifier(Math.floor((score - 10) / 2));
   const saveParts = save === undefined ? undefined : splitModifier(save);
-  const checkTitle = `Teste de ${label} — modificador do bloco`;
+  const checkTitle = `Teste de ${label} — ${contextual ? 'rolagem contextual pelo Host; valor exibido do bloco' : 'modificador do bloco'}`;
   const saveTitle = save === undefined ? `Salvaguarda de ${label}: não disponibilizada pelo Host`
-    : `Salvaguarda de ${label} — modificador do bloco: ${save >= 0 ? '+' : ''}${save}`;
+    : `Salvaguarda de ${label} — modificador do bloco: ${save >= 0 ? '+' : ''}${save}${contextual ? '; rolagem contextual pelo Host' : ''}`;
   const indicator = proficient ? <span className="ability-proficiency-indicator" /> : null;
   return <div className={`ability aux-config ${ability}${proficient ? ' has-proficiency' : ''}`} data-tidy-sheet-part="ability-container">
     <div className={`ability-bonus-container${proficient ? ' proficient' : ''}`} data-tidy-sheet-part="ability-mod-container">
@@ -28,7 +32,7 @@ export function SecondaryAbilityScore({ ability, score, save, proficient = false
         <span className="ability-label-container"><span className="value bonus font-data-xlarge color-text-default" data-tidy-sheet-part="ability-value">{score ?? '—'}</span></span>
       </div> : <button type="button" className="button-borderless ability-roll-button"
         data-action="roll" data-type="ability" data-ability={ability} data-tidy-sheet-part="ability-roller"
-        disabled={!onCheck || !mod} title={checkTitle} onClick={onCheck}>
+        disabled={!onCheck || !mod} title={checkTitle} onClick={onCheck} onContextMenu={onCheckMenu}>
         <span className="ability-abbr color-text-gold">{ABILITY_LABEL[ability].short}</span>
         <span className="ability-label-container">
           <span className="modifier font-label-xlarge color-text-lightest" data-tidy-sheet-part="ability-mod">{mod?.sign}</span>
@@ -39,7 +43,7 @@ export function SecondaryAbilityScore({ ability, score, save, proficient = false
     <div className={`ability-score-container${swap ? ' modifier-swapped' : ''}`}>
       {swap ? <button type="button" className="button-borderless ability-score modifier-swapped"
         data-action="roll" data-type="ability" data-ability={ability} data-tidy-sheet-part="ability-roller"
-        title={checkTitle} disabled={!onCheck || !mod} onClick={onCheck}>
+        title={checkTitle} disabled={!onCheck || !mod} onClick={onCheck} onContextMenu={onCheckMenu}>
         <span className="modifier font-default-large color-text-lightest" data-tidy-sheet-part="ability-mod">{mod?.sign}</span>
         <span className="font-label-large color-text-default" data-tidy-sheet-part="ability-value">{mod?.value ?? '—'}</span>{indicator}
       </button> : <div className="ability-score" data-tidy-sheet-part="ability-score" title={label}>
@@ -49,7 +53,7 @@ export function SecondaryAbilityScore({ ability, score, save, proficient = false
     <div className="ability-save-container">
       <button type="button" className="button-borderless ability-save flexrow saving-throw"
         data-action="roll" data-type="ability" data-ability={ability} data-tidy-sheet-part="ability-save-roller"
-        title={saveTitle} aria-label={saveTitle} disabled={!onSave || !saveParts} onClick={onSave}>
+        title={saveTitle} aria-label={saveTitle} disabled={!onSave || !saveParts} onClick={onSave} onContextMenu={onSaveMenu}>
         <span className="modifier font-label-medium color-text-lightest">{saveParts?.sign}</span>
         <span className="value save font-data-medium color-text-default">{saveParts?.value ?? '—'}</span>
         <span className="icon"><i className="fas fa-shield-heart" aria-hidden="true" /></span>
