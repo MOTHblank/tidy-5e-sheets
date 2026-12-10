@@ -327,6 +327,7 @@ export {
   type SheetRollTarget,
   type NpcRollTarget,
   type NpcRollRequest,
+  type NpcRollPreview,
   type Size,
   type Skill,
   type Stat,

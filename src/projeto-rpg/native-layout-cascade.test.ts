@@ -392,3 +392,23 @@ describe('contextual NPC roll integration', () => {
     expect(source('./components/SecondaryAbilityScore.tsx')).toContain('onContextMenu={onSaveMenu}');
   });
 });
+
+
+describe('contextual NPC modifier previews', () => {
+  it('keeps the published values and uses host-supplied preview markers and breakdowns', () => {
+    const npc = source('./sheets/TidyNpcSheet.tsx');
+    expect(npc).toContain('const previews = contextualRoll ? rollPreviews : undefined');
+    expect(npc).toContain('checkPreview={previewFor(');
+    expect(npc).toContain('savePreview={previewFor(');
+    expect(npc).toContain('previews={previews} onInspect=');
+    const details = source('./components/NpcRollDetails.tsx');
+    expect(details).toContain('if (!preview) return null');
+    expect(details).toContain('preview.advantage.length && preview.disadvantage.length');
+    expect(details).toContain('preview.parts.map');
+    expect(details).toContain('signed(preview.modifier)');
+    expect(details).toContain('preview.bonusDice.map');
+    expect(details).toContain('preview.reminders.map');
+    expect(details).toContain('Nenhum valor contextual foi presumido');
+    expect(source('./components/NpcSkillsCard.tsx')).toContain('splitModifier(row.bonus)');
+  });
+});

@@ -10,6 +10,7 @@ import { scopedStorageKey, type PersistenceScope } from '../persistence-scope';
 import { TidySettingsScope, useTidySettingsStore, useTidySetting } from '../settings/store';
 import { buildSkillRollContextMenu } from '../context-menu/builders';
 import { TidyContextMenuProvider, useTidyContextMenu } from '../context-menu/FloatingContextMenu';
+import { NpcRollDetails, NpcRollIndicator, findNpcRollPreview, npcRollTooltip } from '../components/NpcRollDetails';
 import { NpcSkillsCard } from '../components/NpcSkillsCard';
 import { NpcStatblockContents, NpcSpellbookContents, type NpcCombatActions } from '../components/NpcStatblockTables';
 import { NpcFormControl, type NpcFormControls } from '../components/NpcFormControl';
@@ -18,6 +19,7 @@ import type {
   MonsterBlockView,
   SessionToken,
   NpcRollRequest,
+  NpcRollPreview,
   NpcRollTarget,
   DeclaredRollMode,
 } from '../host-api';
@@ -65,6 +67,7 @@ export interface TidyNpcSheetProps {
   formControls?: NpcFormControls;
   /** Host computes the current token's modifier, effects and dice; never pass a statblock bonus. */
   onNpcRoll?: (request: NpcRollRequest) => Promise<string | null>;
+  rollPreviews?: readonly NpcRollPreview[];
   /** Current token defenses, derived by the host from visible state; never used to mutate the statblock. */
   effectiveDefenses?: NpcEffectiveDefenses;
   effectiveDefensesStatus?: 'loading' | 'unavailable';
@@ -114,6 +117,7 @@ function NpcSheetInstance({
   combatActions,
   formControls,
   onNpcRoll,
+  rollPreviews,
   effectiveDefenses,
   effectiveDefensesStatus,
   floating = false,
@@ -132,6 +136,7 @@ function NpcSheetInstance({
   const resourcePending = useRef(false);
   const [resourceBusy, setResourceBusy] = useState(false);
   const [secretRoll, setSecretRoll] = useState(false);
+  const [detailTarget, setDetailTarget] = useState<NpcRollTarget | null>(null);
   const [menusEnabled] = useTidySetting('useContextMenu');
   const { openMenu } = useTidyContextMenu();
   const sheetId = token?.id ?? providedBlock?.creature.id ?? 'npc';
@@ -224,6 +229,9 @@ function NpcSheetInstance({
     });
   };
   const contextualRoll = canEdit && !!loadedBlock && !!onNpcRoll;
+  const previews = contextualRoll ? rollPreviews : undefined;
+  const previewFor = (target: NpcRollTarget) => findNpcRollPreview(previews, target);
+  useEffect(() => { if (!contextualRoll) setDetailTarget(null); }, [contextualRoll]);
   const canRoll = canEdit && !resourceBusy;
   const requestRoll = (target: NpcRollTarget, label: string, base: number, mode: DeclaredRollMode = 'normal') => {
     if (!canRoll) return;
@@ -241,6 +249,7 @@ function NpcSheetInstance({
       onRollNormal: () => requestRoll(target, label, base),
       onRollAdvantage: () => requestRoll(target, label, base, 'advantage'),
       onRollDisadvantage: () => requestRoll(target, label, base, 'disadvantage'),
+      onInspect: previewFor(target) ? () => setDetailTarget(target) : undefined,
     }), theme);
   };
   const changeResource = (id: string, change: 'spend' | 'restore') => {
@@ -319,6 +328,8 @@ function NpcSheetInstance({
       }}
       headerControls={headerControls}
       extraHeaderActions={<>
+        {contextualRoll && <button type="button" className="header-control" title="Modificadores contextuais" aria-label="Modificadores contextuais" aria-haspopup="dialog" onClick={() => setDetailTarget({ kind: 'initiative' })}><i className="fas fa-calculator" aria-hidden="true" /><span>Modificadores</span></button>}
+        {contextualRoll && detailTarget && <NpcRollDetails previews={previews} target={detailTarget} onSelect={setDetailTarget} onClose={() => setDetailTarget(null)} />}
         {contextualRoll && <button type="button" className="header-control" aria-pressed={secretRoll}
           aria-label={secretRoll ? 'Rolagens secretas — mudar para públicas' : 'Rolagens públicas — mudar para secretas'}
           title={secretRoll ? 'Rolagens secretas para o mestre' : 'Rolagens públicas'}
@@ -449,6 +460,7 @@ function NpcSheetInstance({
                       return <SecondaryAbilityScore key={ab} ability={ab} score={score} save={saveBonus}
                         proficient={creature.saves?.[ab] !== undefined}
                         contextual={contextualRoll}
+                        checkPreview={previewFor({ kind: 'ability', ability: ab })} savePreview={previewFor({ kind: 'save', ability: ab })}
                         onCheck={canRoll ? () => requestRoll({ kind: 'ability', ability: ab }, ABILITY_LABEL[ab].long, mod) : undefined}
                         onSave={canRoll ? () => requestRoll({ kind: 'save', ability: ab }, `Salvaguarda de ${ABILITY_LABEL[ab].long}`, saveBonus) : undefined}
                         onCheckMenu={rollMenu({ kind: 'ability', ability: ab }, ABILITY_LABEL[ab].long, mod)}
@@ -460,13 +472,14 @@ function NpcSheetInstance({
                         <button
                           type="button"
                           className="ability-roll-button button-borderless"
-                          title={contextualRoll ? "Rolar iniciativa contextual (não altera a ordem de combate)" : "Rolar iniciativa do bloco"}
+                          title={npcRollTooltip(previewFor({ kind: 'initiative' }), contextualRoll ? "Rolar iniciativa contextual (não altera a ordem de combate)" : "Rolar iniciativa do bloco")}
                           disabled={!canRoll}
                           onClick={() => requestRoll({ kind: 'initiative' }, 'Iniciativa', creature.initiative)}
                           onContextMenu={rollMenu({ kind: 'initiative' }, 'Iniciativa', creature.initiative)}
                         >
                           <span className="ability-abbr color-text-gold">INI</span>
                           <span className="ability-label-container initiative-bonus">
+                            <NpcRollIndicator preview={previewFor({ kind: 'initiative' })} base={creature.initiative} />
                             <span className="modifier color-text-lightest">
                               {creature.initiative < 0 ? '-' : '+'}
                             </span>
@@ -580,6 +593,7 @@ function NpcSheetInstance({
                   <NpcTraits creature={creature} base={loadedBlock?.defenses} effective={effectiveDefenses} status={effectiveDefensesStatus} />
                   {loadedBlock && <NpcSkillsCard block={loadedBlock} sheetId={sheetId} theme={theme}
                     canRoll={canRoll} onRoll={(key, bonus) => requestRoll({ kind: 'skill', skill: key }, SKILL_LABEL[key], bonus)}
+                    previews={previews} onInspect={key => setDetailTarget({ kind: 'skill', skill: key })}
                     onRollWithMode={contextualRoll ? (key, mode) => requestRoll({ kind: 'skill', skill: key }, SKILL_LABEL[key], 0, mode) : undefined} />}
                   <NpcLegendaries creature={creature} uses={resourceUses}
                     canEdit={canEdit && !!resourceUses} canSetLair={isGm && !!resourceUses}

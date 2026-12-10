@@ -898,6 +898,19 @@ export type NpcRollTarget =
   | { kind: 'save'; ability: Ability }
   | { kind: 'skill'; skill: Skill }
   | { kind: 'initiative' };
+/** Local visible-snapshot preview, not an authoritative roll result. */
+export interface NpcRollPreview {
+  target: NpcRollTarget;
+  modifier: number;
+  mode: DeclaredRollMode;
+  parts: readonly { label: string; value: number }[];
+  advantage: readonly string[];
+  disadvantage: readonly string[];
+  bonusDice: readonly { dice: string; subtract: boolean; source: string }[];
+  reminders: readonly string[];
+  rules: readonly { rule: string; source: string }[];
+}
+
 export interface NpcRollRequest {
   target: NpcRollTarget;
   mode: DeclaredRollMode;
