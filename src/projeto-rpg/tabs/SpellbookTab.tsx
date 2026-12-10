@@ -296,7 +296,10 @@ export function SpellTables({ ctx, controls, sections, castingRowKey, onCastRow,
       setBusySlots(previous => { const next = new Set(previous); next.delete(pool.key); return next; });
     }
   };
-  const tracker = (pool: SpellSlotPool) => <SpellSlotTracker pool={pool} canEdit={canEdit} busy={busySlots.has(pool.key)} onChange={change => { void changeSlot(pool, change); }} />;
+  const tracker = (pool: SpellSlotPool) => <div className="flexrow flexshrink">
+    <SpellSlotTracker pool={pool} canEdit={canEdit} busy={busySlots.has(pool.key)} onChange={change => { void changeSlot(pool, change); }} />
+    <FavoriteAction active={ctx.favorites.has('slot:' + pool.key)} toggle={() => ctx.toggleFavorite('slot:' + pool.key)} />
+  </div>;
   const rowKeys = (section: SpellbookSection, spell: SpellbookSection['rows'][number]) => controls.actionKeys('spell', resolveRowActions(SPELL_ROW_ACTIONS, { cast: canCastSpellRow(spell, canEdit, Boolean(slots.castSpellForm), casting.canCast), prepare: Boolean(preparation && isWizardPreparationRow(section.key, spell)) }));
   return <>
     {slotError && <div role="alert">{slotError}</div>}
