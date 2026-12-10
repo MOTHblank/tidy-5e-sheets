@@ -539,7 +539,8 @@ function CharacterSheetInstance({
                 <div className="main-content">
                   <TidySidebar ctx={ctx} expanded={sidebarExpanded} />
 
-                  <div className={`tidy-tab-contents${isTabActive('attributes') ? ' attributes' : ''}${visibleExtraTabs.size > 0 ? ' tidy-multi-tab-contents' : ''}`}>
+                  <div className={`tidy-tab-contents${isTabActive('attributes') ? ' attributes' : ''}${visibleExtraTabs.size > 0 ? ' tidy-multi-tab-contents' : ''}`}
+                    style={visibleExtraTabs.size > 0 ? { gridTemplateColumns: `repeat(${visibleExtraTabs.size + 1}, minmax(0, 1fr))` } : undefined}>
                     {isTabActive('actions') && <ActionsTab ctx={ctx} />}
                     {isTabActive('attributes') && <AttributesTab ctx={ctx} />}
                     {isTabActive('inventory') && <InventoryTab ctx={ctx} />}
