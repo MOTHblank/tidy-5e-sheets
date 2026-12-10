@@ -39,8 +39,9 @@ function RetainedTab({ active, children }: { active: boolean; children: ReactNod
   const [visited, setVisited] = useState(active);
   const { closeMenu } = useTidyContextMenu();
   useEffect(() => {
-    if (active) setVisited(true);
-    else closeMenu();
+    if (!active) return;
+    setVisited(true);
+    return closeMenu;
   }, [active, closeMenu]);
 
   // Unlike Foundry, avoid eagerly mounting host panels that may load data
