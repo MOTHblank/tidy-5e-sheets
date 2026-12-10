@@ -13,7 +13,8 @@ describe('Quadrone actions, features and NPC parity', () => {
     expect(actions).toContain('<SpellTables');
     expect(actions).toContain('<FeatureTables');
     expect(actions).toContain('roller.damage(a.instanceId, true)');
-    expect(actions).toContain('tidy-tab actions active');
+    expect(actions).toContain("const panel = useTabPanelAttributes('actions')");
+    expect(actions).toContain('<div {...panel}>');
   });
 
   it('uses separate expandable feature rows and summaries', () => {
@@ -31,6 +32,7 @@ describe('Quadrone actions, features and NPC parity', () => {
     const npc = source('./sheets/TidyNpcSheet.tsx');
     expect(npc).toContain('level-container challenge-rating');
     expect(npc).toContain('useCharacterAbilityLayout(headerRef, ABILITIES.length, creature !== null)');
-    expect(npc).toContain('skill-list unlist use-ability-list');
+    expect(npc).toContain('<NpcSkillsCard block={loadedBlock}');
+    expect(source('./components/NpcSkillsCard.tsx')).toContain('className="skill-list unlist use-ability-list"');
   });
 });

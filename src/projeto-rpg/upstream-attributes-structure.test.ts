@@ -7,9 +7,12 @@ describe('Upstream Attributes structure', () => {
     const attrs = source('./tabs/AttributesTab.tsx');
     expect(attrs).toContain('className="columns"');
     expect(attrs).toContain('<CharacterSkillsCards ctx={ctx} showFiligree />');
-    expect(attrs).toContain('saving-throws-ability-column unlist use-ability-list');
+    expect(attrs).toContain('<SavingThrowsCard ctx={ctx} />');
+    expect(source('./components/SavingThrowsCard.tsx')).toContain('className="saving-throws-ability-column unlist use-ability-list"');
     expect(attrs).toContain('className="character-traits"');
-    expect(source('./TidySidebar.tsx')).toContain('<CharacterSkillsCards ctx={ctx} />');
+    const sidebar = source('./TidySidebar.tsx');
+    expect(sidebar).toContain('<CharacterSkillsCards ctx={ctx} visible={expanded && selectedTabId === tab.id} />');
+    expect(sidebar).toContain('showFiligree = false');
     expect(source('./components/FiligreeCard.tsx').match(/<svg\b/g)).toHaveLength(8);
   });
 });
