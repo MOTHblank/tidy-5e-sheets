@@ -21,3 +21,16 @@ describe('CharacterBiographyTab upstream structure', () => {
     expect(underline).toContain('gold-header-underline');
   });
 });
+
+it('uses the native singleton editor and journal reader without replacing host drafts', () => {
+  const bio = source('./tabs/BiographyTab.tsx');
+  const journal = source('./tabs/SyncedJournalTab.tsx');
+  expect(bio).toContain('flexible-editor-container singleton');
+  expect(bio).toContain('<DescriptionControls');
+  expect(journal).toContain('journal-entry-selector');
+  expect(journal).toContain('tidy-vertical-tabs flexcol include-numbers');
+  expect(journal).toContain('journal-entry-viewer');
+  expect(journal).toContain('journalSelection(filtered, selectedId)');
+  expect(journal).toContain('adapter.updateJournalEntry(character.id, id, revision, entry)');
+  expect(journal).not.toContain('dangerouslySetInnerHTML');
+});
