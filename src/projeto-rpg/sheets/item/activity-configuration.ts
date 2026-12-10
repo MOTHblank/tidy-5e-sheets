@@ -1,0 +1,50 @@
+import type { TidyActivityConfiguration } from '../../host-api';
+
+// Canonical configuration keys from DND5E config at 1e7d2d8.
+export const ACTIVATION = { action: 'Ação', bonus: 'Ação bônus', reaction: 'Reação', minute: 'Minuto', hour: 'Hora', day: 'Dia', longRest: 'Descanso longo', shortRest: 'Descanso curto', encounter: 'Encontro', turnStart: 'Início do turno', turnEnd: 'Fim do turno', legendary: 'Ação lendária', mythic: 'Ação mítica', lair: 'Ação de covil', crew: 'Tripulação', special: 'Especial' } as const;
+export const DISTANCE = { ft: 'ft', mi: 'mi', m: 'm', km: 'km' } as const;
+export const RANGE = { ...DISTANCE, self: 'Pessoal', touch: 'Toque', spec: 'Especial', any: 'Qualquer distância' } as const;
+export const AFFECTS = { self: 'Próprio', ally: 'Aliado', enemy: 'Inimigo', creature: 'Criatura', object: 'Objeto', space: 'Espaço', creatureOrObject: 'Criatura ou objeto', any: 'Qualquer alvo', willing: 'Criatura voluntária' } as const;
+export const AREA = { circle: 'Círculo', cone: 'Cone', cube: 'Cubo', cylinder: 'Cilindro', line: 'Linha', radius: 'Emanação', ring: 'Anel', sphere: 'Esfera', square: 'Quadrado', wall: 'Parede' } as const;
+export const CONSUMPTION = { activityUses: 'Usos da atividade', itemUses: 'Usos do item', material: 'Material', hitDice: 'Dados de vida', spellSlots: 'Espaços de magia', attribute: 'Atributo' } as const;
+export const scalarActivation = (type: string): boolean => ['minute', 'hour', 'day', 'legendary', 'mythic', 'crew'].includes(type);
+export const scalarRange = (units: string): boolean => Object.hasOwn(DISTANCE, units);
+export const areaWidth = (type: string): boolean => ['line', 'ring', 'wall'].includes(type);
+export const areaHeight = (type: string): boolean => ['cylinder', 'ring', 'wall'].includes(type);
+const label = (choices: Readonly<Record<string, string>>, key: string): string => Object.hasOwn(choices, key) ? choices[key] ?? key : key;
+const expression = (value: string | undefined): boolean => typeof value === 'string' && value.trim().length > 0 && value.length <= 256;
+const optionalExpression = (value: string | undefined): boolean => value === undefined || expression(value);
+
+/** Validate shape only. Formulas and actor references are opaque to the sheet. */
+export function validActivityConfiguration(configuration: TidyActivityConfiguration | undefined, type: string): boolean {
+  if (!configuration) return true;
+  const { activation, range, target, consumption } = configuration;
+  if (activation && (!Object.hasOwn(ACTIVATION, activation.type) ||
+    (scalarActivation(activation.type) ? !Number.isSafeInteger(activation.value) || (activation.value ?? -1) < 0 : activation.value !== undefined))) return false;
+  if (type === 'forward' && (range || target)) return false;
+  if (range && (!Object.hasOwn(RANGE, range.units) ||
+    (scalarRange(range.units) ? !expression(range.value) : range.value !== undefined))) return false;
+  if (target?.affects && (!Object.hasOwn(AFFECTS, target.affects.type) ||
+    (target.affects.type === 'self' ? target.affects.count !== undefined : !optionalExpression(target.affects.count)))) return false;
+  const area = target?.template;
+  if (area && (!Object.hasOwn(AREA, area.type) || !scalarRange(area.units) || !expression(area.size) ||
+    (areaWidth(area.type) ? !expression(area.width) : area.width !== undefined) ||
+    (areaHeight(area.type) ? !expression(area.height) : area.height !== undefined))) return false;
+  return !consumption || consumption.every(row => Object.hasOwn(CONSUMPTION, row.type) && expression(row.value) && optionalExpression(row.target));
+}
+
+export function activityConfigurationLabels(config: TidyActivityConfiguration | undefined): string[] {
+  if (!config) return [];
+  const result: string[] = [];
+  if (config.activation) {
+    const a = config.activation;
+    result.push(['Ativação: ' + label(ACTIVATION, a.type), a.value, a.condition].filter(value => value !== undefined && value !== '').join(' · '));
+  }
+  if (config.range) result.push('Alcance: ' + [config.range.value, label(RANGE, config.range.units), config.range.special].filter(Boolean).join(' '));
+  const affects = config.target?.affects, area = config.target?.template;
+  if (affects) result.push('Alvos: ' + [affects.count, label(AFFECTS, affects.type), affects.special].filter(Boolean).join(' · '));
+  if (area) result.push('Área: ' + label(AREA, area.type) + ' · ' + [area.size, area.width, area.height].filter(Boolean).join(' × ') + ' ' + area.units);
+  if (config.target?.prompt !== undefined) result.push('Solicitar alvos: ' + (config.target.prompt ? 'Sim' : 'Não'));
+  for (const row of config.consumption ?? []) result.push('Consumo: ' + [label(CONSUMPTION, row.type), row.value, row.target].filter(Boolean).join(' · '));
+  return result;
+}

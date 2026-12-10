@@ -538,6 +538,18 @@ export interface TidyActivityUses {
   recovery?: string;
 }
 
+/** Declarative configuration, not an executable activity or a live resource balance. */
+export interface TidyActivityConfiguration {
+  activation?: { type: string; value?: number; condition?: string };
+  range?: { units: string; value?: string; special?: string };
+  target?: {
+    affects?: { type: string; count?: string; special?: string };
+    template?: { type: string; units: string; size: string; width?: string; height?: string };
+    prompt?: boolean;
+  };
+  consumption?: readonly { type: string; target?: string; value: string }[];
+}
+
 export interface TidyItemActivity {
   id: string;
   name: string;
@@ -550,6 +562,7 @@ export interface TidyItemActivity {
   uses?: TidyActivityUses;
   /** Same-item activity ID; forwarding consumption is exclusively host-owned. */
   forwardTargetId?: string;
+  configuration?: TidyActivityConfiguration;
 }
 
 export interface TidyItemAdvancement {

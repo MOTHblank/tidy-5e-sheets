@@ -340,6 +340,7 @@ export {
   type TidyGroupSheetData,
   type TidyItemActivity,
   type TidyActivityUses,
+  type TidyActivityConfiguration,
   type TidyItemAdvancement,
   type TidyItemEffect,
   type TidyItemSheetData,

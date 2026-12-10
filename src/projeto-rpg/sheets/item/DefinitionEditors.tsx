@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { ActivityConfigurationFields } from './ActivityConfigurationFields';
+import { validActivityConfiguration } from './activity-configuration';
 import { forwardCandidates, resolveForwardTarget, withForwardTarget } from './activity-forward-links';
 import type { TidyItemActivity, TidyItemAdvancement, TidyItemSubtype } from '../../host-api';
 import { ACTIVITY_TYPE_CHOICES, activityTypeLabel, activityFieldVisibility, activityDraft, advancementDraft, advancementTypeChoices, advancementTypeLabel, advancementSummaryLabel, parseActivity, parseAdvancement, replaceEntry, type ActivityDraft, type AdvancementDraft } from './definition-editing';
@@ -16,6 +18,8 @@ export function ActivityEditor({ entries, entry, onSave, onCancel }: EditorProps
   const [before] = useState(entry);
   const [draft, setDraft] = useState(() => activityDraft(entry));
   const [targetId, setTargetId] = useState(entry?.forwardTargetId ?? '');
+  const [configuration, setConfiguration] = useState(entry?.configuration);
+  const [configurationChanged, setConfigurationChanged] = useState(false);
   const [error, setError] = useState('');
   const field = (key: keyof ActivityDraft, label: string) => (
     <label className="flexcol">{label}<input value={draft[key]} onChange={e => setDraft(d => ({ ...d, [key]: e.target.value }))} /></label>
@@ -26,6 +30,11 @@ export function ActivityEditor({ entries, entry, onSave, onCancel }: EditorProps
     if (!next) { setError('Informe um nome e um tipo de atividade configurável.'); return; }
     const linked = withForwardTarget(entries, next, targetId);
     if (!linked) { setError('Selecione uma atividade válida deste item.'); return; }
+    if (configurationChanged && !validActivityConfiguration(configuration, draft.type)) { setError('Revise os campos de ativação, alvos e consumo.'); return; }
+    if (configurationChanged) {
+      if (configuration && Object.keys(configuration).length) linked.configuration = configuration;
+      else delete linked.configuration;
+    }
     const result = replaceEntry(entries, before, linked);
     if (!result) { setError(conflict); return; }
     onSave(result);
@@ -37,7 +46,7 @@ export function ActivityEditor({ entries, entry, onSave, onCancel }: EditorProps
       <strong>{before ? 'Editar atividade' : 'Nova atividade'}</strong>
       {field('name', 'Nome')}
       <label className="flexcol">Tipo{before ? <span className="font-label-medium">{activityTypeLabel(before.type)}</span> :
-        <select value={draft.type} onChange={e => { setDraft(d => ({ ...d, type: e.target.value })); setError(''); }}>
+        <select value={draft.type} onChange={e => { setDraft(d => ({ ...d, type: e.target.value })); setConfiguration(undefined); setConfigurationChanged(false); setError(''); }}>
           <option value="">Selecionar tipo…</option>
           {ACTIVITY_TYPE_CHOICES.map(choice => <option key={choice.value} value={choice.value}>{choice.label}</option>)}
         </select>}</label>
@@ -47,7 +56,8 @@ export function ActivityEditor({ entries, entry, onSave, onCancel }: EditorProps
         {targets.map(target => <option key={target.id} value={target.id}>{target.name}</option>)}
       </select></label>}
       {draft.type === 'forward' && <p className="color-text-lighter font-default-small">O vínculo abre a atividade deste item. Consumo alternativo e execução do encaminhamento dependem do Host.</p>}
-      {field('activation', 'Ativação')}
+      {field('activation', 'Rótulo de ativação (texto)')}
+      {draft.type && ACTIVITY_TYPE_CHOICES.some(choice => choice.value === draft.type) && <ActivityConfigurationFields type={draft.type} value={configuration} onChange={next => { setConfigurationChanged(true); setConfiguration(next); setError(''); }} />}
       {(fields.damage || !!before?.damage) && field('damage', fields.damageLabel)}{(fields.save || !!before?.save) && field('save', 'Salvaguarda')}
       <p className="color-text-lighter font-default-small">Dados descritivos. Fórmulas, alvos, consumo e execução dependem da configuração do Host.</p>
       <label className="flexcol">Descrição<textarea value={draft.description} onChange={e => setDraft(d => ({ ...d, description: e.target.value }))} /></label>
