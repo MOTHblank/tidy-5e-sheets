@@ -206,3 +206,21 @@ describe('native character trait entries', () => {
     expect(sidebar.indexOf('trait="weapon"')).toBeLessThan(sidebar.indexOf('trait="languages"'));
   });
 });
+
+
+describe('native identity progression rows', () => {
+  it('resolves progression sources by kind and id and preserves native subclass hierarchy', () => {
+    const rows = source('./components/CharacterIdentityRows.tsx');
+    expect(rows).toContain('source.kind === kind && source.id === id');
+    expect(rows).toContain('list-entry list-sub-entry');
+    expect(rows).toContain('icon-class-original');
+    expect(rows).toContain('sheet.level < 20');
+    expect(rows).toContain('const editing = canBuild && ctx.unlocked');
+    expect(rows).toContain('ctx.setDetail');
+  });
+  it('forwards only the active Features panel request and consumes it by identity', () => {
+    expect(source('./tabs/FeaturesTab.tsx')).toContain('progressionRequest: panelActive ? ctx.progressionRequest : undefined');
+    expect(source('./TidyCharacterSheet.tsx')).toContain('previous === request ? undefined : previous');
+    expect(source('./TidyCharacterSheet.tsx')).toContain("selectTab('features')");
+  });
+});
