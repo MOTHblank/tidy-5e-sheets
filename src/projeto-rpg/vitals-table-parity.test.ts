@@ -7,9 +7,14 @@ const source = (path: string) => readFileSync(new URL(path, import.meta.url), 'u
 describe('Quadrone vitals and table structure', () => {
   it('preserves upstream meter, portrait and death-save selectors', () => {
     const header = source('./TidyHeader.tsx');
-    for (const part of ['actor-vitals-container', 'hp-overlay-bar', 'death-save-roller', 'hit-die view-only', 'meter progress hit-points']) {
+    for (const part of ['actor-vitals-container', 'hp-overlay-bar', 'death-save-roller', 'meter progress hit-points']) {
       expect(header).toContain(part);
     }
+    expect(header).toContain('<TidyHitDice ctx={ctx} />');
+    const hitDice = source('./components/TidyHitDice.tsx');
+    expect(hitDice).toContain('meter progress hit-die view-only');
+    expect(hitDice).toContain('data-config="hitDice"');
+    expect(hitDice).toContain('slots.hitDiceControl');
     expect(header).toContain('aria-pressed={filled}');
     expect(header).toContain("openHpOverlay('max')");
   });
