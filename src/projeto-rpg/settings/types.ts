@@ -52,6 +52,7 @@ export interface TidySettingsState {
   /** Per-document presentation override, keyed by category, subtype and ID. */
   documentTabConfiguration: Record<string, SheetTabsConfiguration>;
   headerControlConfiguration: HeaderControlConfiguration;
+  documentHeaderControlConfiguration: Record<string, SheetHeaderControlConfiguration>;
   useGroupSheetMemberSecurity: boolean;
   defaultDeathSaveRoll: 'normal' | 'advantage' | 'disadvantage';
   actionListLimitActionsToCantrips: boolean;

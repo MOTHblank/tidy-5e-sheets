@@ -25,6 +25,7 @@ export const DEFAULT_TIDY_SETTINGS: TidySettingsState = {
   tabConfiguration: {},
   documentTabConfiguration: {},
   headerControlConfiguration: {},
+  documentHeaderControlConfiguration: {},
   useGroupSheetMemberSecurity: false,
   defaultDeathSaveRoll: 'normal',
   actionListLimitActionsToCantrips: false,
@@ -85,6 +86,8 @@ function validSetting(key: TidySettingKey, value: unknown): boolean {
     case 'sidebarExpansionState':
     case 'sectionExpansionState':
       return isMapOf(value, (scope) => isMapOf(scope, (entry) => typeof entry === 'boolean'));
+    case 'documentHeaderControlConfiguration':
+      return isMapOf(value, (entry) => isRecord(entry) && isStringList(entry.header) && isStringList(entry.menu));
     case 'headerControlConfiguration':
       return isMapOf(value, (doc) => isMapOf(doc, (entry) =>
         isRecord(entry) && isStringList(entry.header) && isStringList(entry.menu)));

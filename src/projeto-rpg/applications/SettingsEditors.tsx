@@ -1,0 +1,199 @@
+import { useState, useRef, useId } from 'react';
+import { tidy5eProjetoRpgApi, type ProjetoRpgTidyApi } from '../ProjetoRpgTidyApi';
+import { configuredTabRows, documentConfigurationKey, effectiveHeaderConfiguration, effectiveTabConfiguration, toTabConfiguration, type ConfigurableTab, type ConfigurableControl, type SheetConfigurationTarget } from '../settings/sheet-configuration';
+import { useTidySettingsStore } from '../settings/store';
+import type { SheetHeaderControlConfiguration } from '../settings/types';
+import { SIDEBAR_TABS, normalizeSidebarTabs } from '../components/CharacterSidebarTabs';
+import type { TidySidebarTabId } from '../types';
+
+const labels: Record<string,string> = { actions:'Ações', attributes:'Atributos', inventory:'Inventário', spellbook:'Magias', features:'Características', effects:'Efeitos', biography:'Biografia', journal:'Diário', bastion:'Bastião', statblock:'Estatísticas', members:'Membros', bastions:'Bastiões', description:'Descrição', combat:'Combate', crew:'Tripulação', cargo:'Carga', relationships:'Relações', contents:'Conteúdo', details:'Detalhes', activities:'Atividades', advancement:'Progressão' };
+const actorTabs: Record<string,string[]> = {
+  character:['actions','attributes','inventory','spellbook','features','effects','biography','journal','bastion'],
+  npc:['statblock','inventory','spellbook','effects','biography','journal'],
+  group:['members','inventory','bastions','description'],
+  encounter:['members','combat','inventory','description'],
+  vehicle:['statblock','crew','cargo','effects','description'],
+  faction:['members','description','relationships'],
+};
+const itemTypes = ['background','class','consumable','equipment','facility','feat','loot','renown','species','spell','subclass','tool','weapon','container'];
+export const SETTINGS_TARGETS: readonly SheetConfigurationTarget[] = [
+  ...Object.keys(actorTabs).map(type => ({ documentName:'Actor',type })),
+  ...itemTypes.map(type => ({ documentName:'Item',type })),
+];
+const typeLabels: Record<string,string> = { character:'Personagem', npc:'NPC', group:'Grupo', encounter:'Encontro', vehicle:'Veículo', faction:'Facção', background:'Antecedente', class:'Classe', consumable:'Consumível', equipment:'Equipamento', facility:'Instalação', feat:'Talento', loot:'Tesouro', renown:'Renome', species:'Espécie', spell:'Magia', subclass:'Subclasse', tool:'Ferramenta', weapon:'Arma', container:'Contêiner' };
+export const sheetTypeLabel = (type: string) => typeLabels[type] ?? type;
+export function settingsTabsFor(target: SheetConfigurationTarget, api: ProjetoRpgTidyApi): ConfigurableTab[] {
+  const ids = target.documentName === 'Actor' ? actorTabs[target.type] ?? [] :
+    target.documentName === 'Item' ? target.type === 'container' ? ['contents','details'] : ['description','details','activities','advancement','effects'] : [];
+  const built = ids.map(id => ({ id, title: labels[id] ?? id }));
+  const ext = target.documentName === 'Actor' ? (
+    target.type === 'character' ? api.getRegisteredCharacterTabs() : target.type === 'npc' ? api.getRegisteredNpcTabs() :
+    target.type === 'group' ? api.getRegisteredGroupTabs() : target.type === 'encounter' ? api.getRegisteredEncounterTabs() :
+    target.type === 'vehicle' ? api.getRegisteredVehicleTabs() : target.type === 'faction' ? api.getRegisteredFactionTabs() : []
+  ) : target.documentName === 'Item' ? target.type === 'container' ? api.getRegisteredContainerTabs() : api.getRegisteredItemTabs() : [];
+  return [...built, ...ext.filter(t => !ids.includes(t.id))];
+}
+
+type TabRow = ConfigurableTab & { show: boolean };
+/** SortableListbox.svelte and TabConfigurationSortableListbox.svelte: preserve
+ * native list hierarchy and keyboard reorder, without Foundry's ownership levels. */
+export function TabConfigurationEditor({ target, tabs, onSaved }: {
+  target: SheetConfigurationTarget;
+  tabs: readonly ConfigurableTab[];
+  onSaved?: () => void;
+}) {
+  const store = useTidySettingsStore();
+  const key = documentConfigurationKey(target);
+  const read = () => effectiveTabConfiguration(store.getSnapshot(), target);
+  const [rows,setRows] = useState<TabRow[]>(() => configuredTabRows(tabs,read()));
+  const [selected,setSelected] = useState<string | null>(null);
+  const [message,setMessage] = useState('');
+  const dragged = useRef<string | null>(null);
+  const move = (from: string, to: string) => {
+    setRows(prev => {
+      const i = prev.findIndex(x => x.id === from), j = prev.findIndex(x => x.id === to);
+      if (i < 0 || j < 0 || i === j) return prev;
+      const next = [...prev]; const row = next.splice(i,1)[0]; if (!row) return prev;
+      next.splice(j,0,row); return next;
+    });
+    setSelected(from); setMessage('');
+  };
+  const selectedIndex = rows.findIndex(row => row.id === selected);
+  const shift = (delta: number) => {
+    const from = rows[selectedIndex], to = rows[selectedIndex + delta];
+    if (from && to) move(from.id,to.id);
+  };
+  const save = () => {
+    if (!rows.some(row => row.show)) return;
+    const next = toTabConfiguration(rows,read());
+    if (target.id !== undefined) store.set('documentTabConfiguration', { ...store.get('documentTabConfiguration'), [key]:next });
+    else {
+      const all = store.get('tabConfiguration');
+      store.set('tabConfiguration',{ ...all,[target.documentName]:{ ...all[target.documentName],[target.type]:next } });
+    }
+    setMessage('Configuração salva.'); onSaved?.();
+  };
+  const reset = () => {
+    if (target.id !== undefined) {
+      const all = { ...store.get('documentTabConfiguration') }; delete all[key]; store.set('documentTabConfiguration',all);
+    } else {
+      const all = { ...store.get('tabConfiguration') };
+      const category = { ...all[target.documentName] }; delete category[target.type];
+      store.set('tabConfiguration',{ ...all,[target.documentName]:category });
+    }
+    setRows(configuredTabRows(tabs,read())); setMessage('Padrão restaurado.');
+  };
+  if (!rows.length) return <p className="hint">Nenhuma aba configurável disponível.</p>;
+  return <div className="dialog-content-container flexcol">
+    <h2>Configuração de abas — {sheetTypeLabel(target.type)}</h2>
+    <p className="settings-description">Ordene as abas e selecione as que deseja exibir. As permissões e a disponibilidade continuam sob controle da mesa.</p>
+    <fieldset className="sortable-listbox">
+      <div className="sortable-listbox-header"><span className="sortable-listbox-header-label font-label-medium tabs-label">Abas</span><span className="sortable-listbox-header-label visibility-label">Visível</span></div>
+      <div className="sortable-listbox-body">
+        <div className="controls">
+          <button type="button" className="button button-primary button-icon-only" aria-label="Mover para cima" disabled={selectedIndex <= 0} onClick={() => shift(-1)}><i className="fas fa-arrow-up" aria-hidden="true" /></button>
+          <button type="button" className="button button-primary button-icon-only" aria-label="Mover para baixo" disabled={selectedIndex < 0 || selectedIndex >= rows.length-1} onClick={() => shift(1)}><i className="fas fa-arrow-down" aria-hidden="true" /></button>
+        </div>
+        <ul className="sortable-listbox-items-list" aria-label="Ordem das abas">
+          {rows.map(row => <li key={row.id} className={`listbox-item${selected === row.id ? ' focused theme-dark' : ''}${row.show ? '' : ' marked-as-hidden'}`}
+            draggable onDragStart={e => { dragged.current = row.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain',row.id); }}
+            onDragEnd={() => { dragged.current = null; }} onDragOver={e => { if (dragged.current) e.preventDefault(); }} onDrop={e => { e.preventDefault(); if (dragged.current) move(dragged.current,row.id); dragged.current = null; }}>
+            <i className="drag-grip fa-solid fa-grip-lines fa-fw" aria-hidden="true" />
+            {row.iconClass && <i className={row.iconClass + ' fa-fw tab-row-icon'} aria-hidden="true" />}
+            <button type="button" className="button button-borderless sortable-listbox-item-label" aria-pressed={selected === row.id} onClick={() => setSelected(row.id)}
+              onKeyDown={e => { if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); const i=rows.findIndex(x=>x.id===row.id); const other=rows[i+(e.key==='ArrowUp'?-1:1)]; if(other) move(row.id,other.id); } }}>{row.title}</button>
+            <label className="tab-visibility-switch"><input type="checkbox" aria-label={`Exibir ${row.title}`} checked={row.show} onChange={e => { const show = e.target.checked; setRows(prev => prev.map(x => x.id === row.id ? {...x,show}:x)); setMessage(''); }} /></label>
+          </li>)}
+        </ul>
+      </div>
+    </fieldset>
+    <div className="controls-row flexrow">
+      <button type="button" className="button button-secondary" onClick={reset}>{target.id !== undefined ? 'Usar padrão da mesa' : 'Restaurar padrão'}</button>
+      <button type="button" className="button button-primary" disabled={!rows.some(row => row.show)} onClick={save}>Salvar abas</button>
+    </div>
+    {!rows.some(row => row.show) && <p role="alert">Mantenha pelo menos uma aba visível.</p>}
+    {message && <p role="status">{message}</p>}
+  </div>;
+}
+
+/** Header control configuration applies only to registered optional controls.
+ * Lock, close, host actions and permissions remain outside this editor. */
+export function HeaderControlConfigurationEditor({ target, controls }: { target: SheetConfigurationTarget; controls: readonly ConfigurableControl[] }) {
+  const store = useTidySettingsStore();
+  const key = documentConfigurationKey(target);
+  const read = () => effectiveHeaderConfiguration(store.getSnapshot(),target);
+  const [menu,setMenu] = useState<string[]>(() => [...(read()?.menu ?? [])]);
+  const [message,setMessage] = useState('');
+  const name = useId();
+  const save = () => {
+    const old = read();
+    const ids = new Set(controls.map(c=>c.id));
+    const config: SheetHeaderControlConfiguration = {
+      header:[...(old?.header ?? []).filter(id=>!ids.has(id)), ...controls.filter(c=>!menu.includes(c.id)).map(c=>c.id)],
+      menu:[...new Set([...menu.filter(id=>!ids.has(id)), ...controls.filter(c=>menu.includes(c.id)).map(c=>c.id)])],
+    };
+    if (target.id !== undefined) store.set('documentHeaderControlConfiguration',{...store.get('documentHeaderControlConfiguration'),[key]:config});
+    else {
+      const all = store.get('headerControlConfiguration');
+      store.set('headerControlConfiguration',{...all,[target.documentName]:{...all[target.documentName],[target.type]:config}});
+    }
+    setMessage('Configuração salva.');
+  };
+  const reset = () => {
+    if (target.id !== undefined) {
+      const all={...store.get('documentHeaderControlConfiguration')}; delete all[key]; store.set('documentHeaderControlConfiguration',all);
+    } else {
+      const all={...store.get('headerControlConfiguration')}; const category={...all[target.documentName]}; delete category[target.type]; store.set('headerControlConfiguration',{...all,[target.documentName]:category});
+    }
+    setMenu([...(read()?.menu ?? [])]); setMessage('Padrão restaurado.');
+  };
+  return <div className="dialog-content-container flexcol">
+    <h2>Controles do cabeçalho</h2>
+    <p className="settings-description">Mova os controles opcionais registrados entre o cabeçalho e o menu. Os controles obrigatórios da ficha não são alterados.</p>
+    <div className="header-controls-preview flexrow">
+      <span className="header-controls-preview-label font-label-medium flex1">Prévia</span>
+      <i className="fas fa-ellipsis-vertical" aria-hidden="true" />
+      {controls.filter(c=>!menu.includes(c.id)).map(c=><i key={c.id} className={c.icon} title={c.label} />)}
+      <i className="fas fa-close" aria-hidden="true" />
+    </div>
+    {!controls.length ? <p className="hint">Nenhum controle opcional registrado para configurar.</p> :
+      <table className="sheet-preferences-table"><thead><tr><th>Controle</th><th>Cabeçalho</th><th>Menu</th></tr></thead><tbody>
+        {controls.map(control => <tr key={control.id}><td><i className={control.icon} aria-hidden="true" /> {control.label}</td>
+          <td><input type="radio" name={name+control.id} aria-label={control.label+' no cabeçalho'} checked={!menu.includes(control.id)} onChange={()=>{setMenu(prev=>prev.filter(id=>id!==control.id));setMessage('');}} /></td>
+          <td><input type="radio" name={name+control.id} aria-label={control.label+' no menu'} checked={menu.includes(control.id)} onChange={()=>{setMenu(prev=>[...prev.filter(id=>id!==control.id),control.id]);setMessage('');}} /></td></tr>)}
+      </tbody></table>}
+    <div className="controls-row flexrow">
+      <button type="button" className="button button-secondary" onClick={reset}>Restaurar padrão</button>
+      <button type="button" className="button button-primary" disabled={!controls.length} onClick={save}>Salvar controles</button>
+    </div>{message && <p role="status">{message}</p>}
+  </div>;
+}
+export function SidebarPreferencesEditor({ characterId }: { characterId: string }) {
+  const store=useTidySettingsStore();
+  const [ids,setIds]=useState<TidySidebarTabId[]>(()=>normalizeSidebarTabs(store.get('characterSidebarTabs')[characterId]));
+  const [message,setMessage]=useState('');
+  const move=(i:number,delta:number)=>setIds(prev=>{const next=[...prev];const j=i+delta;const a=next[i],b=next[j];if(a===undefined||b===undefined)return prev;next[i]=b;next[j]=a;return next;});
+  return <div className="dialog-content-container flexcol"><h2>Abas da barra lateral</h2>
+    {SIDEBAR_TABS.map(t=><label className="checkbox" key={t.id}><input type="checkbox" checked={ids.includes(t.id)} onChange={e=>{const checked=e.target.checked;setIds(prev=>checked?[...prev,t.id]:prev.filter(id=>id!==t.id));setMessage('');}} /> {t.title}</label>)}
+    <ul className="sortable-listbox-items-list">{ids.map((id,i)=><li className="listbox-item flexrow" key={id}><span className="flex1">{SIDEBAR_TABS.find(t=>t.id===id)?.title}</span>
+      <button type="button" className="button button-icon-only" aria-label="Mover para cima" disabled={i===0} onClick={()=>move(i,-1)}><i className="fas fa-arrow-up" /></button>
+      <button type="button" className="button button-icon-only" aria-label="Mover para baixo" disabled={i===ids.length-1} onClick={()=>move(i,1)}><i className="fas fa-arrow-down" /></button></li>)}</ul>
+    <button type="button" className="button button-primary" disabled={!ids.length} onClick={()=>{store.set('characterSidebarTabs',{...store.get('characterSidebarTabs'),[characterId]:normalizeSidebarTabs(ids)});setMessage('Configuração salva.');}}>Salvar barra lateral</button>
+    {message&&<p role="status">{message}</p>}
+  </div>;
+}
+export function WorldSheetConfiguration({ api=tidy5eProjetoRpgApi }: {api?:ProjetoRpgTidyApi}) {
+  const [index,setIndex]=useState(0);
+  const [pane,setPane]=useState<'tabs'|'header'>('tabs');
+  const target=SETTINGS_TARGETS[index] ?? SETTINGS_TARGETS[0]!;
+  return <div className="dialog-content-container flexcol">
+    <h2>Preferências padrão das fichas</h2>
+    <p className="settings-description">Preferências deste jogador nesta campanha. As fichas podem substituir estes padrões individualmente.</p>
+    <label className="form-group"><span>Tipo de ficha</span><select value={index} onChange={e=>setIndex(Number(e.target.value))}>{SETTINGS_TARGETS.map((t,i)=><option key={t.documentName+t.type} value={i}>{sheetTypeLabel(t.type)}</option>)}</select></label>
+    <div className="tabs-row tab-configuration-tabs"><div className="tidy-tabs item-tabs" role="tablist" aria-label="Configuração">
+      <button type="button" role="tab" aria-selected={pane==='tabs'} className={`tab-option item${pane==='tabs'?' active':''}`} onClick={()=>setPane('tabs')}>Abas</button>
+      <button type="button" role="tab" aria-selected={pane==='header'} className={`tab-option item${pane==='header'?' active':''}`} onClick={()=>setPane('header')}>Cabeçalho</button>
+    </div><hr className="golden-fade" /></div>
+    {pane==='tabs'?<TabConfigurationEditor key={index} target={target} tabs={settingsTabsFor(target,api)} />:<HeaderControlConfigurationEditor key={index} target={target} controls={api.getRegisteredHeaderControls()} />}
+  </div>;
+}

@@ -46,5 +46,6 @@ export function partitionHeaderControls<T extends ConfigurableControl>(controls:
   return { header: ordered(controls.filter(c => !menu.has(c.id)), headerOrder), menu: ordered(controls.filter(c => menu.has(c.id)), config?.menu ?? []) };
 }
 export function effectiveHeaderConfiguration(settings: TidySettingsState, target: SheetConfigurationTarget): SheetHeaderControlConfiguration | undefined {
-  return settings.headerControlConfiguration[target.documentName]?.[target.type];
+  const personal = target.id === undefined ? undefined : settings.documentHeaderControlConfiguration[documentConfigurationKey(target)];
+  return personal ?? settings.headerControlConfiguration[target.documentName]?.[target.type];
 }
