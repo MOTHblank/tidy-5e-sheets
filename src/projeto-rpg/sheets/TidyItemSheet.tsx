@@ -13,6 +13,8 @@ import { ItemArtwork } from './item/ItemArtwork';
 import { extensionEnabled, SafeExtension } from '../components/ExtensionBoundary';
 import { useTidySettingsStore } from '../settings/store';
 import { ItemSubtypeDetails } from './item/ItemSubtypeDetails';
+import { TidyTabs } from '../components/TidyTabs';
+import type { ProjetoRpgTabDefinition } from '../ProjetoRpgTidyApi';
 
 export interface TidyItemSheetProps {
   item: TidyItemSheetData;
@@ -90,7 +92,16 @@ function ItemSheetInstance({
   const customTabs = api
     .getRegisteredItemTabs()
     .filter((t) => extensionEnabled(t.id, t.enabled, sheetCtx));
-  const activeCustomTab = customTabs.find((t) => t.id === activeTab);
+  const builtInTabs: ProjetoRpgTabDefinition[] = [
+    { id: 'description', title: 'Descrição', iconClass: 'fas fa-book-open' },
+    { id: 'details', title: 'Detalhes', iconClass: 'fas fa-sliders' },
+    { id: 'activities', title: 'Atividades', iconClass: 'fas fa-dice-d20', itemCount: () => item.activities?.length ?? 0 },
+    ...(showAdvancement ? [{ id: 'advancement', title: 'Progressão', iconClass: 'fas fa-arrow-up-right-dots', itemCount: () => item.advancements?.length ?? 0 }] : []),
+    { id: 'effects', title: 'Efeitos', iconClass: 'fas fa-bolt', itemCount: () => item.effects?.length ?? 0 },
+  ];
+  const tabs = [...builtInTabs, ...customTabs.filter(tab => !builtInTabs.some(builtIn => builtIn.id === tab.id))];
+  const selectedTab = tabs.some(tab => tab.id === activeTab) ? activeTab : 'description';
+  const activeCustomTab = tabs.find(tab => tab.id === selectedTab && !builtInTabs.some(builtIn => builtIn.id === tab.id));
 
   return (
     <SheetWindow
@@ -168,88 +179,11 @@ function ItemSheetInstance({
             </div>
           )}
         </div>
-          <nav className="tidy-tabs item-tabs" role="tablist" aria-label="Seções do item">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'description'}
-              className={`tab-option item${activeTab === 'description' ? ' active' : ''}`}
-              onClick={() => {
-                setActiveTab('description');
-              }}
-            >
-              <i className="fas fa-book-open" />
-              <span className="tab-title">Descrição</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'details'}
-              className={`tab-option item${activeTab === 'details' ? ' active' : ''}`}
-              onClick={() => {
-                setActiveTab('details');
-              }}
-            >
-              <i className="fas fa-sliders" />
-              <span className="tab-title">Detalhes</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'activities'}
-              className={`tab-option item${activeTab === 'activities' ? ' active' : ''}`}
-              onClick={() => {
-                setActiveTab('activities');
-              }}
-            >
-              <i className="fas fa-dice-d20" />
-              <span className="tab-title">Atividades</span>
-            </button>
-            {showAdvancement && (
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'advancement'}
-                className={`tab-option item${activeTab === 'advancement' ? ' active' : ''}`}
-                onClick={() => {
-                  setActiveTab('advancement');
-                }}
-              >
-                <i className="fas fa-arrow-up-right-dots" />
-                <span className="tab-title">Progressão</span>
-              </button>
-            )}
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'effects'}
-              className={`tab-option item${activeTab === 'effects' ? ' active' : ''}`}
-              onClick={() => {
-                setActiveTab('effects');
-              }}
-            >
-              <i className="fas fa-bolt" />
-              <span className="tab-title">Efeitos</span>
-            </button>
-            {customTabs.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={activeTab === tab.id}
-                className={`tab-option item${activeTab === tab.id ? ' active' : ''}`}
-                onClick={() => {
-                  setActiveTab(tab.id);
-                }}
-              >
-                {tab.iconClass && <i className={tab.iconClass} />}
-                <span className="tab-title">{tab.title}</span>
-              </button>
-            ))}
-          </nav>
+          <TidyTabs tabs={tabs} selectedTabId={activeTab} onTabSelected={setActiveTab}
+            cssClass="item-tabs" label="Seções do item" tabContext={sheetCtx} />
         <hr className="golden-fade" />
         <div className="tidy-tab-contents">
-            {activeTab === 'description' && (
+            {selectedTab === 'description' && (
               <div className="tidy-tab description active" data-tab="description">
                 <div className="tab-content item-descriptions">
                   {instancePanel != null && <div className="tidy5e-embedded-panel">{instancePanel}</div>}
@@ -322,7 +256,7 @@ function ItemSheetInstance({
               </div>
             )}
 
-            {activeTab === 'details' && (
+            {selectedTab === 'details' && (
               <div className="tidy-tab details active" data-tab="details">
                 <div className="tab-content">
                   <section className="tidy-table">
@@ -348,13 +282,13 @@ function ItemSheetInstance({
               </div>
             )}
 
-            {activeTab === 'activities' && (
+            {selectedTab === 'activities' && (
               <ItemActivitiesTab itemId={item.id} entries={item.activities ?? []}
                 unlocked={unlocked} theme={theme} onChange={onChange} onUseActivity={onUseActivity}
                 renderActivityControls={renderActivityControls} />
             )}
 
-            {activeTab === 'advancement' && showAdvancement && (
+            {selectedTab === 'advancement' && showAdvancement && (
               <div className="tidy-tab advancement active" data-tab="advancement">
                 <div className="tab-content">
                   {advancementPanel != null && <div className="tidy5e-embedded-panel">{advancementPanel}</div>}
@@ -363,7 +297,7 @@ function ItemSheetInstance({
               </div>
             )}
 
-            {activeTab === 'effects' && (
+            {selectedTab === 'effects' && (
               <div className="tidy-tab effects active" data-tab="effects">
                 <div className="tab-content">
                   <section className="tidy-table">

@@ -6,6 +6,7 @@ import { useCharacterAbilityLayout } from './components/character-ability-layout
 import { TidyAbilityScore } from './components/TidyAbilityScore';
 import { TidyActorPortrait } from './components/TidyActorPortrait';
 import { TidyHitDice } from './components/TidyHitDice';
+import { TidyTabs } from './components/TidyTabs';
 import type { Ability } from './host-api';
 import type { TidyCharacterContext, TidyTabId } from './types';
 
@@ -13,13 +14,15 @@ interface TidyHeaderProps {
   ctx: TidyCharacterContext;
   activeTab: TidyTabId;
   onSelectTab: (tab: TidyTabId) => void;
+  extraTabs?: ReadonlySet<string>;
+  onExtraTab?: (tab: TidyTabId) => void;
   customTabs?: readonly ProjetoRpgTabDefinition[];
   sidebarExpanded: boolean;
   onToggleSidebar: () => void;
   onOpenScoreEditor: () => void;
 }
 
-const TABS: readonly { id: TidyTabId; label: string; icon: string }[] = [
+export const CHARACTER_TABS: readonly { id: TidyTabId; label: string; icon: string }[] = [
   { id: 'actions', label: 'Ações', icon: 'fas fa-dice-d20' },
   { id: 'attributes', label: 'Atributos', icon: 'fas fa-sliders' },
   { id: 'inventory', label: 'Inventário', icon: 'fas fa-box-open' },
@@ -35,6 +38,8 @@ export function TidyHeader({
   ctx,
   activeTab,
   onSelectTab,
+  extraTabs,
+  onExtraTab,
   customTabs = [],
   sidebarExpanded,
   onToggleSidebar,
@@ -44,12 +49,7 @@ export function TidyHeader({
   const [swapAbilityScoreAndBonus] = useTidySetting('swapAbilityScoreAndBonus');
   const headerRef = useRef<HTMLElement>(null);
   const abilityLayout = useCharacterAbilityLayout(headerRef, ctx.abilities.length);
-  const tabs = [...TABS.map(tab => ({ id: tab.id, title: tab.label, iconClass: tab.icon })), ...customTabs];
-  const selectedTab = tabs.some(tab => tab.id === activeTab) ? activeTab : (tabs[0]?.id ?? 'actions');
-  useEffect(() => {
-    if (selectedTab !== activeTab) onSelectTab(selectedTab);
-  }, [selectedTab, activeTab, onSelectTab]);
-
+  const tabs = [...CHARACTER_TABS.map(tab => ({ id: tab.id, title: tab.label, iconClass: tab.icon })), ...customTabs];
   // The host owns creation-method validation and derived scores.
   const baseScores = character.baseScores;
   const scoreSnapshot = JSON.stringify(baseScores);
@@ -832,46 +832,9 @@ export function TidyHeader({
           )}
         </button>
 
-        <div className="tidy-tabs actor-tabs" role="tablist" aria-label="Seções da ficha">
-          {tabs.map((tab, index) => {
-            const active = selectedTab === tab.id;
-            const classes = [
-              'tab-option', 'item',
-              active && 'active',
-              index === 0 && 'first-tab',
-              index === tabs.length - 1 && 'no-border-on-last-tab',
-              tab.iconClass && 'icon-start',
-            ].filter(Boolean).join(' ');
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                tabIndex={active ? 0 : -1}
-                className={classes}
-                data-tab={tab.id}
-                data-tab-id={tab.id}
-                title={tab.title}
-                onClick={() => onSelectTab(tab.id)}
-                onKeyDown={(e) => {
-                  const delta = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1
-                    : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
-                  if (!delta) return;
-                  e.preventDefault();
-                  const nextIndex = (index + delta + tabs.length) % tabs.length;
-                  const nextTab = tabs[nextIndex];
-                  if (!nextTab) return;
-                  onSelectTab(nextTab.id);
-                  e.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[nextIndex]?.focus();
-                }}
-              >
-                {tab.iconClass && <i className={`tab-icon ${tab.iconClass}`} aria-hidden="true" />}
-                <span className="tab-title">{tab.title}</span>
-              </button>
-            );
-          })}
-        </div>
+        <TidyTabs tabs={tabs} selectedTabId={activeTab} extraTabs={extraTabs}
+          onTabSelected={onSelectTab} onExtraTab={onExtraTab}
+          cssClass="actor-tabs" label="Seções da ficha" tabContext={ctx} />
       </div>
     </header>
   );

@@ -49,21 +49,40 @@ describe('upstream character header structure', () => {
 
 describe('native character tab strip and vitals', () => {
   const header = source('./TidyHeader.tsx');
+  const tabs = source('./components/TidyTabs.tsx');
   it('shares one tab strip for built-in and extension tabs with native styling', () => {
     expect(header).toContain('...customTabs]');
-    expect(header).toContain('data-tab-id={tab.id}');
-    expect(header).toContain("'first-tab'");
-    expect(header).toContain("'no-border-on-last-tab'");
-    expect(header).toContain("'icon-start'");
-    expect(header).toContain('tab-icon');
+    expect(header).toContain('<TidyTabs');
+    expect(tabs).toContain('data-tab-id={tab.id}');
+    expect(tabs).toContain("'first-tab'");
+    expect(tabs).toContain("'no-border-on-last-tab'");
+    expect(tabs).toContain("'icon-start'");
+    expect(tabs).toContain('tab-icon');
   });
   it('uses roving focus and wraparound arrow-key navigation', () => {
-    expect(header).toContain('tabIndex={active ? 0 : -1}');
-    expect(header).toContain("e.key === 'ArrowRight' || e.key === 'ArrowDown'");
-    expect(header).toContain("e.key === 'ArrowLeft' || e.key === 'ArrowUp'");
-    expect(header).toContain('(index + delta + tabs.length) % tabs.length');
-    expect(header).toContain("if (selectedTab !== activeTab) onSelectTab(selectedTab)");
-    expect(header).toContain('if (!nextTab) return');
+    expect(tabs).toContain('tabIndex={active ? 0 : -1}');
+    expect(tabs).toContain("e.key === 'ArrowRight' || e.key === 'ArrowDown'");
+    expect(tabs).toContain("e.key === 'ArrowLeft' || e.key === 'ArrowUp'");
+    expect(tabs).toContain('(index + delta + tabs.length) % tabs.length');
+    expect(tabs).toContain('selectedTab !== selectedTabId) onTabSelected(selectedTab)');
+    expect(tabs).toContain('if (!nextTab) return');
+  });
+  it('only adds extra tabs via Ctrl-click when enabled by the character sheet', () => {
+    const sheet = source('./TidyCharacterSheet.tsx');
+    expect(tabs).toContain('event.ctrlKey && onExtraTab && selectedTab !== tab.id');
+    expect(sheet).toContain("useTidySetting('truesight')");
+    expect(sheet).toContain('onExtraTab={truesight ? addExtraTab : undefined}');
+    expect(sheet).toContain('setExtraTabs(new Set())');
+    expect(sheet).toContain('activeCustomTabs.map');
+  });
+  it('renders positive counters for actual item entries and extension callbacks', () => {
+    const item = source('./sheets/TidyItemSheet.tsx');
+    expect(tabs).toContain('tab.itemCount?.(context) ?? 0');
+    expect(tabs).toContain('itemCount > 0');
+    expect(tabs).toContain('tab-title-count font-label-medium theme-dark');
+    expect(item).toContain('item.activities?.length ?? 0');
+    expect(item).toContain('item.advancements?.length ?? 0');
+    expect(item).toContain('item.effects?.length ?? 0');
   });
   it('retains host permission checks and native bounded death save adjustments', () => {
     expect(header).toContain('if (canEdit && ctx.isGm) void actions.resetDeathSaves()');

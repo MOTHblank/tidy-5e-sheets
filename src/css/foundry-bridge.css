@@ -410,6 +410,22 @@
   overflow: hidden;
 }
 
+/* Upstream actor tabs are sibling columns of main-content. Retain the React
+ * wrapper for extension content and give Truesight panels separate columns. */
+.tidy5e-sheet.application.quadrone.character .tidy-multi-tab-contents {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  align-items: stretch;
+}
+
+.tidy5e-sheet.application.quadrone.character .tidy-multi-tab-contents > .tidy-tab {
+  min-width: 0;
+}
+
+.tidy5e-sheet.application.quadrone.character .tidy-multi-tab-contents > .tidy5e-custom-content {
+  grid-column: 1 / -1;
+}
+
 .tidy5e-sheet.application.quadrone .tidy-tab {
   display: flex;
   flex-direction: column;
@@ -1327,7 +1343,7 @@
 
 /* Attributes CSS expects the Foundry tab-content container. The React
  * wrapper is an extra level; provide the same named inline-size container. */
-.tidy5e-sheet.application.quadrone.character .tidy-tab-contents.attributes .tab-content {
+.tidy5e-sheet.application.quadrone.character .tidy-tab-contents > .tidy-tab.attributes > .tab-content {
   container: tab-content / inline-size;
 }
 
