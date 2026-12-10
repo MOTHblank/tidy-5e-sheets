@@ -1,3 +1,4 @@
+import { useTabPanelAttributes } from '../components/TidyPersistentTab';
 import { useEffect, useRef, useState } from 'react';
 import { SearchActionBar } from '../components/QuadronePrimitives';
 import type { CharacterJournalEntry, JournalDraft } from '../host-api';
@@ -53,6 +54,7 @@ function blank(): EditDraft {
 }
 
 export function SyncedJournalTab({ ctx }: { ctx: TidyCharacterContext }) {
+  const panel = useTabPanelAttributes('journal');
   const { character, adapter, canEdit } = ctx;
   const scope = { campaignId: ctx.view.state.campaign.id, playerId: ctx.view.info.playerId };
   const key = scopedStorageKey('vtt:tidy5e:journal-draft', scope, character.id);
@@ -124,7 +126,7 @@ export function SyncedJournalTab({ ctx }: { ctx: TidyCharacterContext }) {
     setLegacyId('');
   }
 
-  return <div className="tidy-tab active" data-tab="journal">
+  return <div {...panel}>
     <SearchActionBar value={search} placeholder="Buscar no diário…" onChange={setSearch} trailing={canEdit ?
       <button type="button" className="button button-primary button-small" disabled={busy || draft !== null || entries.length >= MAX_ENTRIES}
         onClick={() => { setDraft(blank()); setError(null); }}>Nova anotação</button> : null} />
