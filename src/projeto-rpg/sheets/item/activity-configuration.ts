@@ -38,7 +38,7 @@ export function validActivityConfiguration(configuration: TidyActivityConfigurat
   if (consumptionScaling && (typeof consumptionScaling.allowed !== 'boolean' ||
     (consumptionScaling.allowed ? !optionalExpression(consumptionScaling.max) : consumptionScaling.max !== undefined))) return false;
   if (limitedUses && (!expression(limitedUses.max) || !limitedUses.recovery.every(row => {
-    if (!Object.hasOwn(RECOVERY_PERIOD, row.period) && !/^@scale\\.[\\w-]+\\.[\\w-]+$/.test(row.period)) return false;
+    if (!Object.hasOwn(RECOVERY_PERIOD, row.period) && !/^@scale\.[\w-]+\.[\w-]+$/.test(row.period)) return false;
     if (row.period === 'recharge') return row.type === 'recoverAll' && Object.hasOwn(RECHARGE_THRESHOLD, row.formula ?? '');
     if (!Object.hasOwn(RECOVERY_TYPE, row.type)) return false;
     return row.type === 'formula' ? expression(row.formula) : row.formula === undefined;

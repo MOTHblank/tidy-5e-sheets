@@ -93,7 +93,7 @@ export function ActivityConfigurationFields({ type, value, onChange }: {
           changeCost(i, next);
         }} />
         {cost.scaling && <Expression label="Fórmula adicional de escalonamento (opcional)" value={cost.scaling.formula} onChange={text => {
-          const next = { ...cost.scaling, mode: cost.scaling?.mode ?? 'amount' };
+          const next = { mode: cost.scaling?.mode ?? 'amount', ...cost.scaling };
           if (text.trim()) next.formula = text; else delete next.formula;
           changeCost(i, { ...cost, scaling: next });
         }} />}
@@ -116,9 +116,10 @@ export function ActivityConfigurationFields({ type, value, onChange }: {
       {!limited ? <button type="button" className="button button-borderless" onClick={() => update('limitedUses', { max: '1', recovery: [] })}>Configurar usos limitados</button> : <>
         <Expression label="Máximo de usos (valor ou fórmula)" value={limited.max} onChange={text => update('limitedUses', { ...limited, max: text })} />
         {limited.recovery.map((row, i) => <div className="flexcol" key={i}>
-          <Choice label={'Período de recuperação ' + (i + 1)} value={row.period} choices={RECOVERY_PERIOD} empty={false} onChange={period => changeRecovery(i, period === 'recharge'
+          <Choice label={'Período de recuperação ' + (i + 1)} value={row.period.startsWith('@scale') ? '@scale' : row.period} choices={{ ...RECOVERY_PERIOD, '@scale': 'Valor escalonado' }} empty={false} onChange={period => changeRecovery(i, period === 'recharge'
             ? { period, type: 'recoverAll', formula: '6' }
-            : { period, type: row.type, ...(row.type === 'formula' ? { formula: row.formula ?? '1' } : {}) })} />
+            : { period: period === '@scale' ? '@scale.' : period, type: row.type, ...(row.type === 'formula' ? { formula: row.formula ?? '1' } : {}) })} />
+          {row.period.startsWith('@scale') && <Expression label="Referência do período (@scale.classe.valor)" value={row.period} onChange={period => changeRecovery(i, { ...row, period: period.startsWith('@scale') ? period : '@scale.' + period })} />}
           {row.period === 'recharge' ? <Choice label="Resultado de recarga (d6)" value={row.formula ?? ''} choices={RECHARGE_THRESHOLD} empty={false} onChange={formula => changeRecovery(i, { period: row.period, type: 'recoverAll', formula })} />
             : <>
               <Choice label="Tipo de recuperação" value={row.type} choices={RECOVERY_TYPE} empty={false} onChange={type => changeRecovery(i, { period: row.period, type, ...(type === 'formula' ? { formula: row.formula ?? '1' } : {}) })} />
