@@ -32,8 +32,8 @@ export function ItemEffectEditor({ entry, linked, onSave, onCancel }: { entry?: 
     <strong>{entry ? 'Editar efeito' : 'Novo efeito'}</strong>
     <Field label="Nome" value={draft.name} change={name => setDraft({ ...draft, name })} />
     <Area label="Resumo" value={draft.summary} change={summary => setDraft(set(draft, 'summary', summary))} />
-    <label><input type="checkbox" disabled={linked} checked={draft.disabled ?? false} onChange={e => setDraft({ ...draft, disabled: e.target.checked })} /> Desativado</label>
-    {linked && <p className="color-text-lighter font-default-small">Vinculado a uma atividade. A transferência automática e desativação não podem ser configuradas aqui.</p>}
+    <label><input type="checkbox" disabled={linked && !draft.disabled} checked={draft.disabled ?? false} onChange={e => setDraft({ ...draft, disabled: e.target.checked })} /> Desativado</label>
+    {linked && <p className="color-text-lighter font-default-small">Vinculado a uma atividade. A transferência automática e desativação não podem ser ativadas enquanto houver vínculo. Desmarque valores importados incompatíveis antes de salvar.</p>}
     {!config ? <button type="button" className="button button-borderless" onClick={() => update({ kind: 'base', changes: [] })}>Configurar efeito</button> : <>
       <fieldset className="flexcol">
         <legend>Detalhes</legend>
@@ -46,7 +46,7 @@ export function ItemEffectEditor({ entry, linked, onSave, onCancel }: { entry?: 
           update(next);
         }}>{Object.entries(EFFECT_KINDS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
         <Area label="Descrição" value={config.description} change={description => update(set(config, 'description', description))} />
-        <label><input type="checkbox" disabled={linked} checked={config.transfer ?? false} onChange={e => update({ ...config, transfer: e.target.checked })} /> Transferência automática declarada</label>
+        <label><input type="checkbox" disabled={linked && !config.transfer} checked={config.transfer ?? false} onChange={e => update({ ...config, transfer: e.target.checked })} /> Transferência automática declarada</label>
         <label><input type="checkbox" checked={config.magical ?? false} onChange={e => update({ ...config, magical: e.target.checked })} /> Mágico</label>
         <IDs label="Estado" values={config.statuses ?? []} change={statuses => update({ ...config, statuses })} />
         {config.kind === 'base' && <>
