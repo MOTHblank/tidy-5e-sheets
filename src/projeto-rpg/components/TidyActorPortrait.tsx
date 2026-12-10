@@ -50,8 +50,8 @@ export function TidyActorPortrait({
     const element = video.current;
     if (!element || !isVideo) return;
     if (dead) element.pause();
-    else void element.play().catch(() => { /* Browser may restrict autoplay. */ });
-  }, [dead, isVideo, src]);
+    else if (src !== failedSrc) void element.play().catch(() => { /* Browser may restrict autoplay. */ });
+  }, [dead, isVideo, src, failedSrc]);
 
   const closeViewer = () => {
     dialog.current?.close();
@@ -62,7 +62,8 @@ export function TidyActorPortrait({
     // A changed asset must not leave stale artwork open.
     dialog.current?.close();
     setViewing(false);
-  }, [src]);
+    setFailedSrc(null);
+  }, [src, isVideo]);
 
   const activate = () => {
     if (onEdit) {
@@ -148,7 +149,7 @@ export function TidyActorPortrait({
         <div className="flexrow">
           <h2 id={titleId} className="flex1">{name}</h2>
           <button type="button" className="button button-borderless button-icon-only"
-            autoFocus aria-label="Fechar arte" title="Fechar arte" onClick={closeViewer}>
+            aria-label="Fechar arte" title="Fechar arte" onClick={closeViewer}>
             <i className="fas fa-times" />
           </button>
         </div>
