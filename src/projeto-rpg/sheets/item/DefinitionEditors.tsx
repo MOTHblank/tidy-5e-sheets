@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { AdvancementConfigurationFields } from './AdvancementConfigurationFields';
+import { validAdvancementConfiguration, hitDieLabels } from './advancement-configuration';
 import { ActivityConfigurationFields } from './ActivityConfigurationFields';
 import { validActivityConfiguration } from './activity-configuration';
 import { forwardCandidates, resolveForwardTarget, withForwardTarget } from './activity-forward-links';
@@ -70,9 +72,11 @@ export function ActivityEditor({ entries, entry, effects = [], onSave, onCancel 
   );
 }
 
-export function AdvancementEditor({ entries, entry, subtype, initialLevel = 1, onSave, onCancel }: EditorProps<TidyItemAdvancement> & { initialLevel?: number; subtype: TidyItemSubtype }) {
+export function AdvancementEditor({ entries, entry, subtype, hitDie, initialLevel = 1, onSave, onCancel }: EditorProps<TidyItemAdvancement> & { initialLevel?: number; subtype: TidyItemSubtype; hitDie?: string | number | boolean | undefined }) {
   const [before] = useState(entry);
   const [draft, setDraft] = useState(() => ({ ...advancementDraft(entry), ...(entry ? {} : { level: String(initialLevel) }) }));
+  const [configuration, setConfiguration] = useState(entry?.configuration);
+  const [changed, setChanged] = useState(false);
   const [error, setError] = useState('');
   const field = (key: keyof AdvancementDraft, label: string) => (
     <label className="flexcol">{label}<input value={draft[key]} onChange={e => setDraft(d => ({ ...d, [key]: e.target.value }))} /></label>
@@ -80,6 +84,10 @@ export function AdvancementEditor({ entries, entry, subtype, initialLevel = 1, o
   const save = () => {
     const next = parseAdvancement(before?.id ?? crypto.randomUUID(), draft, before, subtype);
     if (!next) { setError('Informe o título, um tipo permitido para este item e um nível inteiro de 0 a 20.'); return; }
+    if (changed) {
+      if (!validAdvancementConfiguration(configuration, next.type)) { setError('Revise a configuração da progressão.'); return; }
+      if (configuration) next.configuration = configuration; else delete next.configuration;
+    }
     const result = replaceEntry(entries, before, next);
     if (!result) { setError(conflict); return; }
     onSave(result);
@@ -89,13 +97,14 @@ export function AdvancementEditor({ entries, entry, subtype, initialLevel = 1, o
       <strong>{before ? 'Editar progressão' : 'Nova progressão'}</strong>
       {field('title', 'Título')}
       <label className="flexcol">Tipo{before ? <span className="font-label-medium">{advancementTypeLabel(before.type)}</span> :
-        <select value={draft.type} onChange={e => { setDraft(d => ({ ...d, type: e.target.value })); setError(''); }}>
+        <select value={draft.type} onChange={e => { setDraft(d => ({ ...d, type: e.target.value })); setConfiguration(undefined); setChanged(false); setError(''); }}>
           <option value="">Selecionar tipo…</option>
           {advancementTypeChoices(subtype).map(choice => <option key={choice.value} value={choice.value}>{choice.label}</option>)}
         </select>}</label>
       <label className="flexcol">Nível<input type="number" min={0} max={20} step={1} value={draft.level} onChange={e => setDraft(d => ({ ...d, level: e.target.value }))} /></label>
       <label className="flexcol">{advancementSummaryLabel(draft.type)}<textarea value={draft.summary} onChange={e => setDraft(d => ({ ...d, summary: e.target.value }))} /></label>
-      <p className="color-text-lighter font-default-small">Definição descritiva. Escolhas, concessões, fórmulas e valores efetivos são configurados e validados no Host.</p>
+      {draft.type === 'HitPoints' ? <fieldset className="flexcol"><legend>Pontos de vida da classe</legend>{hitDieLabels(hitDie).map(label => <span key={label}>{label}</span>)}</fieldset> : <AdvancementConfigurationFields type={draft.type} value={configuration} onChange={value => { setConfiguration(value); setChanged(true); setError(''); }} />}
+      <p className="color-text-lighter font-default-small">Definição declarada. Escolhas, concessões, fórmulas e valores efetivos são resolvidos e validados no Host.</p>
       {error && <p role="alert">{error}</p>}
       <div className="flexrow">
         <button type="button" className="button button-primary" disabled={!draft.title.trim() || !draft.type} onClick={save}>Salvar progressão</button>
