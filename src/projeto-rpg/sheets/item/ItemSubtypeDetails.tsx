@@ -257,7 +257,7 @@ type DetailGroup = { label: string; keys: readonly string[]; split?: { label: st
 
 // Port upstream subtype fieldset order using only
 // fields already supported by the host. No Foundry-only defaults or rules.
-export const ITEM_DETAIL_GROUPS: Partial<Record<TidyItemSubtype, readonly DetailGroup[]>> = {
+export const ITEM_DETAIL_GROUPS: Record<TidyItemSubtype, readonly DetailGroup[]> = {
   weapon: [
     { label: 'Detalhes da arma', keys: ['weaponType', 'proficient', 'mastery', 'magicalBonus'] },
     { label: 'Alcance', keys: ['rangeNormal', 'rangeLong'], split: { label: 'Distância', keys: ['rangeNormal', 'rangeLong'] } },
@@ -305,6 +305,14 @@ export const ITEM_DETAIL_GROUPS: Partial<Record<TidyItemSubtype, readonly Detail
   background: [
     { label: 'Detalhes do antecedente', keys: ['abilityScores', 'originFeat', 'skills', 'tool'] },
     { label: 'Equipamento inicial', keys: ['startingEquipment'] },
+  ],
+  facility: [
+    { label: 'Detalhes da instalação', keys: ['facilityType', 'facilitySize', 'minLevel', 'order', 'hirelings', 'defenders', 'disabled'],
+      split: { label: 'Ocupantes', keys: ['hirelings', 'defenders'] } },
+  ],
+  renown: [
+    { label: 'Renome', keys: ['renownLevel', 'organization', 'rank', 'benefits'],
+      split: { label: 'Modificador de renome', keys: ['renownLevel', 'organization'] } },
   ],
 };
 

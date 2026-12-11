@@ -77,7 +77,7 @@ it('renders projected weapon, equipment and spell details in Quadrone form group
 });
 
 
-it.each(['weapon', 'equipment', 'spell', 'consumable', 'feat', 'tool', 'loot', 'class', 'subclass', 'species', 'background'] as const)('groups every projected %s field exactly once', subtype => {
+it.each(['weapon', 'equipment', 'spell', 'consumable', 'feat', 'tool', 'loot', 'class', 'subclass', 'species', 'background', 'facility', 'renown'] as const)('groups every projected %s field exactly once', subtype => {
   const groups = ITEM_DETAIL_GROUPS[subtype] ?? [];
   const keys = groups.flatMap(group => group.keys);
   expect([...keys].sort()).toEqual(ITEM_SUBTYPE_FIELDS[subtype].map(field => field.key).sort());
@@ -105,4 +105,13 @@ it('preserves the progression layout boundaries without converting scalar fields
   expect(ITEM_DETAIL_GROUPS.background?.at(-1)?.keys).toEqual(['startingEquipment']);
   expect(ITEM_DETAIL_GROUPS.species?.[0]?.keys).toContain('creatureType');
   expect(physicalDetailRows('class', { quantity: 1 })).toEqual([]);
+});
+
+
+it('covers all item subtype layouts and groups facility occupants and renown values', () => {
+  expect(Object.keys(ITEM_DETAIL_GROUPS).sort()).toEqual(Object.keys(ITEM_SUBTYPE_FIELDS).sort());
+  expect(ITEM_DETAIL_GROUPS.facility[0]?.split?.keys).toEqual(['hirelings', 'defenders']);
+  expect(ITEM_DETAIL_GROUPS.renown[0]?.split?.keys).toEqual(['renownLevel', 'organization']);
+  expect(physicalDetailRows('facility', { quantity: 1 })).toEqual([]);
+  expect(physicalDetailRows('renown', { quantity: 1 })).toEqual([]);
 });
