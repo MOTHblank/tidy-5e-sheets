@@ -1,7 +1,22 @@
 import type { WeaponAttack } from '../host-api';
+export declare const CASTING_TIMES: {
+    readonly action: {
+        readonly label: "Ação";
+        readonly abbr: "A";
+    };
+    readonly bonus: {
+        readonly label: "Ação bônus";
+        readonly abbr: "AB";
+    };
+    readonly reaction: {
+        readonly label: "Reação";
+        readonly abbr: "R";
+    };
+};
 /** Like native ItemTimeColumn, show the type in the column without losing the trigger. */
-export declare function SpellCastingTimeCell({ time }: {
+export declare function SpellCastingTimeCell({ time, compact }: {
     time?: string;
+    compact?: boolean;
 }): import("react").JSX.Element;
 export declare function SpellComponentsCell({ value, concentration, ritual }: {
     value: string;

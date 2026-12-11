@@ -1,7 +1,10 @@
 import type { ProjetoRpgDerivedSheet, TidySpellPresentation } from './host-api';
 type Spellcasting = ProjetoRpgDerivedSheet['spellcasting'];
 export type SpellFilter = 'all' | 'ritual' | 'concentration' | 'prepared' | 'unprepared';
-export type SpellFilterKey = 'ritual' | 'concentration' | 'prepared';
+export declare const SPELL_TIMING_KEYS: readonly ["action", "bonus", "reaction"];
+export type SpellTimingKey = typeof SPELL_TIMING_KEYS[number];
+type SpellPropertyFilter = 'ritual' | 'concentration' | 'prepared';
+export type SpellFilterKey = SpellPropertyFilter | SpellTimingKey;
 export type SpellFilterChoices = Readonly<Partial<Record<SpellFilterKey, boolean>>>;
 export type SpellFilterQuery = SpellFilter | SpellFilterChoices;
 export type SpellSort = 'name' | 'level';
