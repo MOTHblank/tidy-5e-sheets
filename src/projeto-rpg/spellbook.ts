@@ -145,7 +145,7 @@ export function spellDescription(details: Readonly<Record<string, string>> | und
 /** Do not conflate a preparation draft, availability, or granted spells
  * with the authoritative preparation status. */
 export function spellPreparationPresentation(row: Pick<SpellbookRow, 'level' | 'prepared'>) {
-  if (row.level === 0) return { className: 'cannot-prepare', label: 'Truque', icon: 'fa-wand-sparkles' };
+  if (row.level === 0) return { className: 'cannot-prepare', label: 'Truque', icon: 'fa-feather-pointed' };
   if (row.prepared === true) return { className: 'can-prepare prepared', label: 'Preparada', icon: 'fa-book' };
   if (row.prepared === false) return { className: 'can-prepare diminished', label: 'Não preparada', icon: 'fa-book-open' };
   return { className: 'cannot-prepare', label: 'Preparação não informada', icon: 'fa-circle-info' };

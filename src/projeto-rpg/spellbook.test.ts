@@ -159,3 +159,9 @@ it('composes explicit timing with other filters without classifying unknown or m
   expect(hasSpellFilters({ bonus: false })).toBe(true);
   expect(toggleSpellFilter({ bonus: false }, 'bonus', false)).toEqual({});
 });
+
+it('uses visually distinct cantrip and preparation markers, not the casting wand', () => {
+  expect(spellPreparationPresentation({ level: 0, prepared: undefined }).icon).toBe('fa-feather-pointed');
+  expect(spellPreparationPresentation({ level: 1, prepared: true }).icon).toBe('fa-book');
+  expect(spellPreparationPresentation({ level: 1, prepared: false }).icon).toBe('fa-book-open');
+});

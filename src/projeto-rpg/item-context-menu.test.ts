@@ -13,3 +13,12 @@ describe('item command parity',()=>{
     expect(buildItemContextMenu({canEdit:true,onTogglePrepare:action})).toEqual([]);
   });
 });
+
+it('labels the supported spell route as opening options, not casting or preparing', () => {
+  const action = () => {};
+  const items = buildItemContextMenu({ canEdit: true, onInspect: action, onUse: action, useLabel: 'Opções de conjuração', useIcon: 'fa-solid fa-wand-sparkles' });
+  expect(items.map(({ id, label }) => ({ id, label }))).toEqual([
+    { id: 'inspect', label: 'Ver detalhes' },
+    { id: 'use', label: 'Opções de conjuração' },
+  ]);
+});

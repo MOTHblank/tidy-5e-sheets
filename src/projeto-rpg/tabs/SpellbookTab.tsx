@@ -313,7 +313,7 @@ export function SpellTables({ ctx, controls, sections, castingRowKey, onCastRow,
     <SpellSlotTracker pool={pool} canEdit={canEdit && panelActive} busy={busySlots.has(pool.key)} onChange={change => { void changeSlot(pool, change); }} />
     <FavoriteAction active={ctx.favorites.has('slot:' + pool.key)} toggle={() => ctx.toggleFavorite('slot:' + pool.key)} />
   </div>;
-  const rowKeys = (section: SpellbookSection, spell: SpellbookSection['rows'][number]) => controls.actionKeys('spell', resolveRowActions(SPELL_ROW_ACTIONS, { cast: canCastSpellRow(spell, canEdit, Boolean(slots.castSpellForm), casting.canCast), prepare: Boolean(preparation && isWizardPreparationRow(section.key, spell)) }));
+  const rowKeys = (section: SpellbookSection, spell: SpellbookSection['rows'][number]) => controls.actionKeys('spell', resolveRowActions(SPELL_ROW_ACTIONS, { cast: canCastSpellRow(spell, canEdit, Boolean(slots.castSpellForm), casting.canCast), prepare: Boolean(preparation && isWizardPreparationRow(section.key, spell)), menu: menusEnabled && panelActive }));
   return <>
     {slotError && <div role="alert">{slotError}</div>}
     {standaloneSlots.length > 0 && <div className="spell-slot-strip" role="group" aria-label="Espaços de magia">
@@ -371,17 +371,24 @@ export function SpellTables({ ctx, controls, sections, castingRowKey, onCastRow,
         now.preparation.toggle(spell.id);
       };
       const inspect = () => ctx.setDetail({ title: spell.name, text: description ?? 'Descrição não disponibilizada pelo Host.' });
-      return <TidyItemRow key={key} id={spell.id} kind="spell" className={"spellbook-entry " + presentation.className} name={spell.name} icon="spell" image={metadata?.image ?? undefined}
-        subtitle={context} expanded={open} onExpand={toggle} onUse={cast} useLabel={`Opções de conjuração: ${spell.name}`}
-        useIcon="fa-solid fa-wand-sparkles" useExpanded={castOpen} columns={visible} actionWidthRems={actionWidth}
-        state={!canPrepare && <i className={'item-state-indicator spell-row-icon fa-solid ' + presentation.icon} role="img" title={presentation.label} aria-label={presentation.label} />}
-        onContextMenu={menusEnabled && panelActive ? event => openMenu(event, [...buildItemContextMenu({ canEdit: canEdit && panelActive,
+      const showRowMenu = menusEnabled && panelActive ? (event: Parameters<typeof openMenu>[0]) => {
+        if (!currentRow()) return;
+        openMenu(event, [...buildItemContextMenu({
+          canEdit: canEdit && panelActive,
           onUse: cast ? () => { const now=currentRow(); if(now && canCastSpellRow(spell,now.ctx.canEdit,!!now.ctx.slots.castSpellForm,now.ctx.sheet.spellcasting.canCast))cast(); } : undefined,
+          useLabel: 'Opções de conjuração',
+          useIcon: 'fa-solid fa-wand-sparkles',
           onInspect: () => { if(currentRow())inspect(); },
           prepared: canPrepare ? preparation?.selected.has(spell.id) : undefined,
           onTogglePrepare: canPrepare && preparation && !preparation.disabled(spell.id) ? togglePreparation : undefined,
           isFavorite: ctx.favorites.has('spell:' + spell.id), onToggleFavorite: () => { const now=currentRow(); const id='spell:'+spell.id; if(now && now.ctx.favorites.has(id)===ctx.favorites.has(id))now.ctx.toggleFavorite(id); },
-        }), ...rowExtensions.menu], ctx.theme) : undefined}
+        }), ...rowExtensions.menu], ctx.theme);
+      } : undefined;
+      return <TidyItemRow key={key} id={spell.id} kind="spell" className={"spellbook-entry " + presentation.className} name={spell.name} icon="spell" image={metadata?.image ?? undefined}
+        subtitle={context} expanded={open} onExpand={toggle} onUse={cast} useLabel={`Opções de conjuração: ${spell.name}`}
+        useIcon="fa-solid fa-wand-sparkles" useExpanded={castOpen} columns={visible} actionWidthRems={actionWidth}
+        state={!canPrepare && <i className={'item-state-indicator spell-row-icon fa-solid ' + presentation.icon} role="img" title={presentation.label} aria-label={presentation.label} />}
+        onContextMenu={showRowMenu}
         cell={column => {
           const key = SPELL_COLUMNS.find(item => item.key === column)?.key;
           if (!key) return null;
@@ -399,11 +406,15 @@ export function SpellTables({ ctx, controls, sections, castingRowKey, onCastRow,
             aria-label={`Preparar magia: ${spell.name}`} aria-pressed={preparation.selected.has(spell.id)}
             title={preparation.selected.has(spell.id) ? 'Preparada (seleção)' : 'Não preparada (seleção)'}
             disabled={!panelActive || preparation.disabled(spell.id)} onClick={() => { if (panelActive) preparation.toggle(spell.id); }}>
-            <i aria-hidden="true" className={`spell-row-icon method-spell can-prepare fa-solid fa-book ${preparation.selected.has(spell.id) ? 'prepared' : 'unprepared'}`} />
+            <i aria-hidden="true" className={`spell-row-icon method-spell can-prepare fa-solid ${preparation.selected.has(spell.id) ? 'fa-book prepared' : 'fa-book-open unprepared'}`} />
           </button>,
           section: () => <SectionAssignmentAction controls={controls} id={'spell:'+spell.id} name={spell.name} />,
           favorite: () => <FavoriteAction active={ctx.favorites.has('spell:' + spell.id)} toggle={() => ctx.toggleFavorite('spell:' + spell.id)} />,
-          cast: () => <button type="button" className="button button-borderless button-icon-only" disabled={!cast} aria-expanded={castOpen} aria-label={`Opções de conjuração: ${spell.name}`} onClick={cast}><i className="fas fa-wand-sparkles" /></button>,
+          cast: () => <button type="button" className="button button-borderless button-icon-only" disabled={!cast} aria-expanded={castOpen} aria-label={`Opções de conjuração: ${spell.name}`} title="Opções de conjuração" onClick={cast}><i className="fas fa-wand-sparkles" aria-hidden="true" /></button>,
+          menu: () => showRowMenu && <button type="button" className="tidy-table-button button button-borderless button-icon-only"
+            aria-label={`Menu da magia: ${spell.name}`} title="Menu da magia" aria-haspopup="menu" onClick={showRowMenu}>
+            <i className="fa-solid fa-ellipsis-vertical" aria-hidden="true" />
+          </button>,
         }} /><RowExtensionActions actions={rowExtensions.inline} /></>} />;
     }} />; })}</>;
 }

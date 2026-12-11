@@ -69,7 +69,7 @@ export const COLUMN_OPTIONS: Record<TableDomain, LayoutEntry[]> = {
 };
 export const ACTION_LABELS: Record<string, string> = {
   section:'Escolher seção', favorite:'Favorito', inspect:'Inspecionar', read:'Ler pergaminho', use:'Usar', equip:'Equipar', attune:'Sintonizar', remove:'Remover',
-  attack:'Atacar', damage:'Rolar dano', critical:'Rolar dano crítico', cast:'Conjurar', prepare:'Preparar magia',
+  attack:'Atacar', damage:'Rolar dano', critical:'Rolar dano crítico', cast:'Opções de conjuração', prepare:'Preparar magia', menu:'Menu da magia',
 };
 
 /** Keep unavailable layout preferences when reordering the currently supplied rows. */

@@ -20,3 +20,8 @@ it('keeps preparation independent of casting eligibility', () => {
   expect(resolveRowActions(SPELL_ROW_ACTIONS, { cast: true, prepare: false })).toEqual(['favorite', 'cast', 'section']);
   expect(resolveRowActions(SPELL_ROW_ACTIONS, { cast: false, prepare: false })).toEqual(['favorite','section']);
 });
+
+it('keeps the spell menu available without implying a casting or preparation route', () => {
+  expect(resolveRowActions(SPELL_ROW_ACTIONS, { cast: false, prepare: false, menu: true })).toEqual(['favorite', 'section', 'menu']);
+  expect(resolveRowActions(SPELL_ROW_ACTIONS, { cast: true, prepare: true, menu: false })).toEqual(['prepare', 'favorite', 'cast', 'section']);
+});
