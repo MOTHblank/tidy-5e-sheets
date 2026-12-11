@@ -2,7 +2,7 @@ import {describe,it,expect,vi} from 'vitest';
 import {parseHostInventoryDrag,rootInventoryDrag,writeHostInventoryDrag,HOST_INVENTORY_DRAG_MIME,validContainerTransfer} from './features/host-inventory-drag';
 import type {InventoryLine} from './host-api';
 describe('host inventory drag contract',()=>{
- const line:InventoryLine={instanceId:'item',name:'Item',quantity:2,equipped:false,attuned:false};
+ const line:InventoryLine={instanceId:'item',name:'Item',quantity:2,equipped:false,attuned:false,requiresAttunement:false};
  const options={editable:true,inCombat:false,transformed:false,hasManager:true};
  const payload={characterId:'pc',instanceId:'item',sourceId:null,quantity:2,kind:'item'} as const;
  it('preserves native wire identity and quantity',()=>{
