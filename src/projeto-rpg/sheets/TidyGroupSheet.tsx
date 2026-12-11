@@ -21,6 +21,7 @@ import { RowActionsColumn } from '../components/RowActionsColumn';
 import { GroupStatisticsSidebar } from './GroupStatisticsSidebar';
 import { GroupInventoryTab } from './GroupInventoryTab';
 import { GroupBastionsTab, type GroupBastionActions } from './GroupBastionsTab';
+import { GroupHeader, GroupDescriptionTab, type GroupPresentationActions } from './GroupPresentation';
 
 export interface TidyGroupSheetProps {
   group: TidyGroupSheetData;
@@ -31,6 +32,7 @@ export interface TidyGroupSheetProps {
   restDisabled?: boolean;
   supportsBastions?: boolean;
   bastionActions?: GroupBastionActions;
+  presentationActions?: GroupPresentationActions;
   memberPanel?: ReactNode;
   inventoryPanel?: ReactNode;
   floating?: boolean;
@@ -58,6 +60,7 @@ function GroupSheetInstance({
   restDisabled = false,
   supportsBastions = true,
   bastionActions,
+  presentationActions,
   memberPanel,
   inventoryPanel,
   floating = false,
@@ -69,7 +72,9 @@ function GroupSheetInstance({
   const [restPending, setRestPending] = useState(false);
   const [emphasizedMemberId, setEmphasizedMemberId] = useState<string>();
   const restLock = useRef(false);
-  useTidyTheme({ id: group.id, documentName: 'Actor', type: 'group' });
+  const themeSettings = useTidyTheme({ id: group.id, documentName: 'Actor', type: 'group' });
+  const [unlocked, setUnlocked] = useState(false);
+  const canEditPresentation = isGm && !!presentationActions && Number.isSafeInteger(group.revision);
 
   const characterIds = group.members.filter((m) => groupMemberKind(m) === 'character').map((m) => m.id);
   const sheetCtx = { sheetKind: 'group' as const, group, isGm };
@@ -111,6 +116,9 @@ function GroupSheetInstance({
       onToggleTheme={() => {
         setTheme((t) => (t === 'theme-dark' ? 'theme-light' : 'theme-dark'));
       }}
+      canEdit={canEditPresentation}
+      unlocked={canEditPresentation && unlocked}
+      onToggleUnlocked={() => setUnlocked(value => !value)}
       headerControls={headerControls}
       controlContext={sheetCtx}
       errorBanner={errorBanner}
@@ -119,58 +127,14 @@ function GroupSheetInstance({
       }}
       onClose={onClose}
     >
-      <header className="sheet-header flexcol theme-dark">
-        <div className="sheet-header-content flexrow" style={{ padding: '0.5rem 1rem', gap: '0.75rem' }}>
-          <div className="actor-details-container flexcol flex1">
-            <div className="actor-details-name-row">
-              <h1 className="actor-name flex1">
-                <span>{group.name}</span>
-              </h1>
-              {isGm && characterIds.length > 0 && (
-                <div className="sheet-header-actions flexrow">
-                  <button
-                    type="button"
-                    className="button button-icon-only button-gold"
-                    title="Descanso curto para todo o grupo"
-                    aria-label="Descanso curto do grupo"
-                    disabled={restDisabled || restPending}
-                    onClick={() => {
-                      void triggerPartyRest('short');
-                    }}
-                  >
-                    <i className="fas fa-utensils" />
-                  </button>
-                  <button
-                    type="button"
-                    className="button button-icon-only button-gold"
-                    title="Descanso longo para todo o grupo"
-                    aria-label="Descanso longo do grupo"
-                    disabled={restDisabled || restPending}
-                    onClick={() => {
-                      void triggerPartyRest('long');
-                    }}
-                  >
-                    <i className="fas fa-campground" />
-                  </button>
-                </div>
-              )}
-            </div>
-            <div className="actor-subtitle flexrow" style={{ gap: '0.5rem' }}>
-              <span className="font-label-medium color-text-gold">Grupo / Equipe</span>
-              {group.travelPace && (
-                <>
-                  <div className="divider-dot" />
-                  <span className="font-default-small color-text-lighter">
-                    Ritmo: {group.travelPace}
-                  </span>
-                </>
-              )}
-            </div>
-          </div>
-          <div className="actor-vitals-container secondary-actor-portrait">
-            <SecondaryActorPortrait image={group.image} name={group.name} icon="fas fa-users" />
-          </div>
-        </div>
+      <header className={'sheet-header flexcol' + (themeSettings.useBasicTheme ? '' : ' theme-dark')}>
+        <GroupHeader group={group} isGm={isGm} unlocked={canEditPresentation && unlocked}
+          portraitShape={themeSettings.portraitShape ?? api.config.defaultPortraitShape}
+          actions={presentationActions} onError={setErrorBanner}
+          onSelectMembers={tabSelection.isTabAvailable('members') ? () => tabSelection.selectTab('members') : undefined}
+          onSelectInventory={tabSelection.isTabAvailable('inventory') ? () => tabSelection.selectTab('inventory') : undefined}
+          onRest={isGm && characterIds.length > 0 ? kind => { void triggerPartyRest(kind); } : undefined}
+          restDisabled={restDisabled || restPending} />
 
         <div className="tabs-row">
           <TidyTabs tabs={tabSelection.tabs} selectedTabId={tabSelection.selectedTabId}
@@ -189,9 +153,7 @@ function GroupSheetInstance({
                 <div className="tab-right-column">
                   <GroupMemberTables members={group.members} theme={theme} isGm={isGm}
                     onOpenMember={onOpenMember} onRemoveMember={onRemoveMember} onEmphasize={setEmphasizedMemberId} />
-                  <div className="tab-content">
-                    {memberPanel && <div className="tidy5e-embedded-panel">{memberPanel}</div>}
-                  </div>
+                  {memberPanel && <div className="tab-content"><div className="tidy5e-embedded-panel">{memberPanel}</div></div>}
                 </div>
               </div>
             </TidyPersistentTab>
@@ -210,13 +172,8 @@ function GroupSheetInstance({
 
             <TidyPersistentTab active={tabSelection.isTabActive('description')} available={tabSelection.isTabAvailable('description')}>
               <div {...tabPanelAttributes('description', tabSelection.isTabActive('description'), 'tidy-tab description')}>
-                <div className="tab-content">
-                  <p className="font-default-longform color-text-default" style={{ whiteSpace: 'pre-wrap' }}>
-                    {group.description && group.description.trim() !== ''
-                      ? group.description
-                      : 'Sem descrição do grupo.'}
-                  </p>
-                </div>
+                <GroupDescriptionTab group={group} theme={theme} isGm={isGm} actions={presentationActions}
+                  active={tabSelection.isTabActive('description')} onError={setErrorBanner} />
               </div>
             </TidyPersistentTab>
 
