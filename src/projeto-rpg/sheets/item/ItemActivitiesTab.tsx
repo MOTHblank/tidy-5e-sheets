@@ -1,4 +1,4 @@
-import { useTabPanelAttributes } from '../../components/TidyPersistentTab';
+import { useTabPanelAttributes, useTabPanelActive } from '../../components/TidyPersistentTab';
 import { useEffect, useRef, useState, type ReactNode, type CSSProperties } from 'react';
 import { ActivityEditor } from './DefinitionEditors';
 import { changeActivity } from './activity-management';
@@ -42,7 +42,10 @@ interface Props {
 export function ItemActivitiesTab(props: Props) {
   const panel = useTabPanelAttributes('activities');
   const { itemId, entries, effects = [], unlocked, theme, onChange, onUseActivity, renderActivityControls } = props;
-  const editable = unlocked && onChange !== undefined;
+  const panelActive = useTabPanelActive();
+  const activeRef = useRef(panelActive);
+  activeRef.current = panelActive;
+  const editable = unlocked && onChange !== undefined && panelActive;
   const { openMenu, closeMenu } = useTidyContextMenu();
   const { useContextMenu } = useTidySettings();
   const ref = useRef<HTMLDivElement>(null);
@@ -60,6 +63,7 @@ export function ItemActivitiesTab(props: Props) {
     return () => { mounted.current = false; closeMenu(); };
   }, [closeMenu]);
   useEffect(() => { if (!editable) setEditing(null); }, [editable]);
+  useEffect(() => { if (!panelActive) setActive(undefined); }, [panelActive]);
   const actionCount = editable ? 3 : useContextMenu ? 1 : 0;
   const actionWidth = actionCount ? calculateRowActionWidthRems(actionCount) : 0;
   const rootFont = typeof document === 'undefined' ? 16 : parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
@@ -69,13 +73,13 @@ export function ItemActivitiesTab(props: Props) {
     return current && JSON.stringify(current) === JSON.stringify(entry) ? current : undefined;
   };
   const edit = (entry?: TidyItemActivity) => {
-    if (!mounted.current || !latest.current.unlocked || !latest.current.onChange) return;
+    if (!mounted.current || !activeRef.current || !latest.current.unlocked || !latest.current.onChange) return;
     if (entry?.type === 'order') return;
     if (entry && !currentEntry(entry)) { setError('A atividade mudou. Abra novamente.'); return; }
     setError(''); setActive(undefined); setEditing(entry ? { entry } : {});
   };
   const mutate = (entry: TidyItemActivity, operation: 'duplicate' | 'delete') => {
-    if (!mounted.current || !latest.current.unlocked || !latest.current.onChange) return;
+    if (!mounted.current || !activeRef.current || !latest.current.unlocked || !latest.current.onChange) return;
     if (entry.type === 'order') return;
     if (operation === 'delete' && (hasForwardReferences(latest.current.entries, entry.id) || activityRiderReferenced(latest.current.effects ?? [], entry.id))) { setError('Remova os vínculos de encaminhamento ou encantamento antes de excluir a atividade.'); return; }
     if (operation === 'delete' && !window.confirm('Remover esta atividade?')) return;
@@ -88,7 +92,7 @@ export function ItemActivitiesTab(props: Props) {
     current.onChange?.({ activities: next });
   };
   const editor = editable && editing && <ActivityEditor key={editing.entry?.id ?? 'new'} entries={entries} entry={editing.entry} effects={effects}
-    onSave={activities => { if (mounted.current && latest.current.unlocked) latest.current.onChange?.({ activities }); setEditing(null); }} onCancel={() => setEditing(null)} />;
+    onSave={activities => { if (mounted.current && activeRef.current && latest.current.unlocked) latest.current.onChange?.({ activities }); setEditing(null); }} onCancel={() => setEditing(null)} />;
   const add = <button type="button" className="button button-primary" onClick={() => edit()}><i className="fas fa-plus" aria-hidden="true" /> Criar atividade</button>;
   return <div {...panel}>
     <div ref={ref} className="tab-content">
@@ -111,14 +115,14 @@ export function ItemActivitiesTab(props: Props) {
             // A read-only definition can still have executable instance controls.
             const target = resolveForwardTarget(entries, entry);
             const valid = entry.type !== 'forward' || target !== undefined;
-            const hostControls = valid ? renderActivityControls?.(entry) : undefined;
+            const hostControls = valid && panelActive ? renderActivityControls?.(entry) : undefined;
             const hasControls = hostControls != null && hostControls !== false;
-            const currentUsable = () => mounted.current && currentEntry(entry) &&
+            const currentUsable = () => mounted.current && activeRef.current && currentEntry(entry) &&
               (entry.type !== 'forward' || resolveForwardTarget(latest.current.entries, entry) !== undefined);
             const use = hasControls ? () => { if (currentUsable()) { setEditing(null); setActive(id => id === entry.id ? undefined : entry.id); } } :
               valid && !renderActivityControls && onUseActivity ? () => { if (currentUsable() && !latest.current.renderActivityControls) latest.current.onUseActivity?.(entry.id); } : undefined;
             const openTarget = () => {
-              if (!mounted.current || !currentEntry(entry)) return;
+              if (!mounted.current || !activeRef.current || !currentEntry(entry)) return;
               const current = resolveForwardTarget(latest.current.entries, entry);
               if (!current || !target || current.id !== target.id) { setError('O vínculo mudou. Abra novamente.'); return; }
               const row = Array.from(ref.current?.querySelectorAll<HTMLElement>('[data-activity-id]') ?? []).find(node => node.dataset.activityId === current.id);
