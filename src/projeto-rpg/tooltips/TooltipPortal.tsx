@@ -8,6 +8,10 @@ import {
   useState,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { useTabPanelActive } from '../components/TidyPersistentTab';
+import { createTooltipOwnership, isTooltipAnchorUsable } from './tooltip-lifecycle';
+
+const ownership = createTooltipOwnership();
 
 export interface TidyTooltipProps {
   content: ReactNode;
@@ -41,6 +45,7 @@ export function TidyTooltip({
   disabled = false,
   children,
 }: TidyTooltipProps) {
+  const active = useTabPanelActive();
   const tooltipId = useId();
   const hovered = useRef(false);
   const focused = useRef(false);
@@ -57,31 +62,43 @@ export function TidyTooltip({
     }
   }, []);
 
-  const show = useCallback(() => {
-    if (disabled) return;
-    clearTimer();
-    timerRef.current = window.setTimeout(() => {
-      timerRef.current = null;
-      setOpen(true);
-    }, delayMs);
-  }, [clearTimer, delayMs, disabled]);
-
   const hide = useCallback(() => {
     clearTimer();
+    ownership.release(hide);
+    hovered.current = false;
+    focused.current = false;
     setOpen(false);
   }, [clearTimer]);
 
-  useEffect(() => clearTimer, [clearTimer]);
-  useEffect(() => {
-    if (disabled) hide();
-  }, [disabled, hide]);
+  const show = useCallback(() => {
+    if (!active || disabled || !isTooltipAnchorUsable(triggerRef.current)) return;
+    if (ownership.owns(hide)) return;
+    ownership.claim(hide);
+    timerRef.current = window.setTimeout(() => {
+      timerRef.current = null;
+      if (!ownership.owns(hide)) return;
+      if (!isTooltipAnchorUsable(triggerRef.current) || document.hidden) {
+        hide();
+        return;
+      }
+      setOpen(true);
+    }, delayMs);
+  }, [active, disabled, delayMs, hide]);
+
+  // Activity disconnects layout effects when a retained tab is hidden.
+  // Invalidate both pending timers and retained open state before reactivation.
+  useLayoutEffect(() => {
+    if (!active || disabled) hide();
+    return hide;
+  }, [active, disabled, hide]);
 
   useLayoutEffect(() => {
-    if (!open || disabled) return;
+    if (!active || !open || disabled) return;
     const trigger = triggerRef.current;
     const tip = tooltipRef.current;
     if (!trigger || !tip) return;
     const reposition = () => {
+      if (!ownership.owns(hide) || !isTooltipAnchorUsable(trigger)) { hide(); return; }
       const next = getTooltipPosition(trigger.getBoundingClientRect(), tip.getBoundingClientRect(), window.innerWidth, window.innerHeight);
       setCoords((prev) => prev.left === next.left && prev.top === next.top ? prev : next);
     };
@@ -91,31 +108,43 @@ export function TidyTooltip({
     const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(reposition);
     observer?.observe(trigger);
     observer?.observe(tip);
+    const mutations = typeof MutationObserver === 'undefined' ? undefined : new MutationObserver(reposition);
+    for (let node: HTMLElement | null = trigger; node; node = node.parentElement) {
+      mutations?.observe(node, { childList: true, attributes: true, attributeFilter: ['hidden', 'inert', 'aria-hidden', 'style', 'class'] });
+    }
     return () => {
+      mutations?.disconnect();
       window.removeEventListener('resize', reposition);
       window.removeEventListener('scroll', reposition, true);
       observer?.disconnect();
     };
-  }, [open, disabled]);
+  }, [active, open, disabled, hide]);
 
   useEffect(() => {
-    if (!open || disabled) return;
+    if (!active || !open || disabled) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented || document.querySelector('.floating-context-menu[role="menu"]')) return;
+      if (!ownership.owns(hide) || event.isComposing || event.key !== 'Escape' || event.defaultPrevented || document.querySelector('.floating-context-menu[role="menu"]')) return;
       if (triggerRef.current?.contains(document.activeElement)) {
         event.preventDefault();
         hide();
       }
     };
+    const onVisibility = () => { if (document.hidden) hide(); };
     window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-  }, [open, disabled, hide]);
+    window.addEventListener('blur', hide);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('blur', hide);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [active, open, disabled, hide]);
 
   return (
     <span
       ref={triggerRef}
       style={{ display: 'inline-flex', alignItems: 'center' }}
-      aria-describedby={open && !disabled ? tooltipId : undefined}
+      aria-describedby={active && open && !disabled ? tooltipId : undefined}
       onMouseEnter={() => { hovered.current = true; show(); }}
       onMouseLeave={() => { hovered.current = false; if (!focused.current) hide(); }}
       onFocus={() => { focused.current = true; show(); }}
@@ -126,7 +155,7 @@ export function TidyTooltip({
       }}
     >
       {children}
-      {open &&
+      {active && open &&
         !disabled &&
         typeof document !== 'undefined' &&
         createPortal(
@@ -134,7 +163,7 @@ export function TidyTooltip({
             ref={tooltipRef}
             id={tooltipId}
             role="tooltip"
-            className={`tidy5e-sheet application tooltip tidy-tooltip themed ${theme}`}
+            className={`tidy5e-sheet application quadrone tooltip tidy-tooltip themed ${theme}`}
             style={{
               position: 'fixed',
               left: `${coords.left}px`,
