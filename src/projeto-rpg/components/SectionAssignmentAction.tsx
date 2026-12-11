@@ -1,3 +1,4 @@
+import {cancelTidyDrags} from '../features/drag-lifecycle';
 import { SECTION_ASSIGNMENT_MIME, assignmentDomain } from '../features/section-assignment-drag';
 import { useTabPanelActive } from './TidyPersistentTab';
 import { useEffect, useRef, useState } from 'react';
@@ -16,10 +17,10 @@ export function SectionAssignmentAction({ controls, id, name }: {controls:ItemTa
   latest.current={controls,id,active};
   const cancelDrag=()=>{
     const ref=latest.current.controls.sectionDrag;
-    if(ref.current?.source===button.current)ref.current=null;
+    if(ref.current?.source===button.current){ref.current=null;cancelTidyDrags();}
   };
   useEffect(()=>{const source=button.current;return ()=>{
-    if(controls.sectionDrag.current?.source===source)controls.sectionDrag.current=null;
+    if(controls.sectionDrag.current?.source===source){controls.sectionDrag.current=null;cancelTidyDrags();}
   };},[controls.sectionDrag,controls.customSections.scopeKey,id]);
   useEffect(()=>{if(!active){cancelDrag();setOpen(false);}},[active]);
   const [initialTheme,setInitialTheme] = useState<TidyTheme>();

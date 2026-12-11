@@ -1,3 +1,5 @@
+import {useDragCancellation} from '../features/use-drag-cancellation';
+import {staysInDropTarget} from '../features/drag-lifecycle';
 import { SECTION_ASSIGNMENT_MIME, liveSectionDrag, sectionAssignmentChange, type SectionAssignmentDrag } from '../features/section-assignment-drag';
 import { rowMenuKeyboard } from '../context-menu/secondary-row-menu';
 import { useTidyContextMenu } from '../context-menu/FloatingContextMenu';
@@ -39,6 +41,8 @@ export function useItemTableControls(documentId: string, tab: string) {
   const [layout, updateLayout] = useTableLayout(documentId, tab);
   const customSections = useCustomSections(JSON.stringify([documentId,tab]));
   const sectionDrag=useRef<SectionAssignmentDrag|null>(null);
+  useDragCancellation(()=>{sectionDrag.current=null;});
+  useEffect(()=>{sectionDrag.current=null;return ()=>{sectionDrag.current=null;};},[customSections.scopeKey]);
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<ItemSort>('original');
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
@@ -67,7 +71,8 @@ function useSectionAssignmentDrop(controls:ItemTableControls,targetKey:string|nu
   const active=useTabPanelActive();
   const latest=useRef({controls,targetKey,enabled,active});
   latest.current={controls,targetKey,enabled,active};
-  useEffect(()=>{if(!enabled||!active)setOver(false);},[enabled,active]);
+  useDragCancellation(()=>setOver(false));
+  useEffect(()=>{setOver(false);},[enabled,active,targetKey,controls.customSections.scopeKey]);
   const eligible=(event:import('react').DragEvent<HTMLElement>)=>{
     const now=latest.current;
     return now.active&&now.enabled&&event.dataTransfer.types.includes(SECTION_ASSIGNMENT_MIME)&&
@@ -79,7 +84,7 @@ function useSectionAssignmentDrop(controls:ItemTableControls,targetKey:string|nu
       event.preventDefault();event.stopPropagation();event.dataTransfer.dropEffect='move';setOver(true);
     },
     onDragLeave:(event:import('react').DragEvent<HTMLElement>)=>{
-      if(event.relatedTarget instanceof Node&&event.currentTarget.contains(event.relatedTarget))return;
+      if(staysInDropTarget(event.currentTarget,event.relatedTarget))return;
       setOver(false);
     },
     onDrop:(event:import('react').DragEvent<HTMLElement>)=>{

@@ -1,3 +1,5 @@
+import {useDragCancellation} from '../../features/use-drag-cancellation';
+import {staysInDropTarget} from '../../features/drag-lifecycle';
 import {useEffect,useRef,useState,type DragEvent,type KeyboardEvent} from 'react';
 import type {ContextMenuItem} from '../../context-menu/FloatingContextMenu';
 import {reorderDefinition,type DefinitionPosition} from './definition-order';
@@ -8,12 +10,8 @@ export function useDefinitionReorder<T extends Row>(params:{scope:string;rows:re
   const drag=useRef<{id:string;scope:string;snapshot:string;source:HTMLElement}|null>(null);
   const [hover,setHover]=useState<{id:string;position:DefinitionPosition}|null>(null);
   const clear=()=>{drag.current=null;setHover(null);};
-  useEffect(()=>{
-    clear();
-    const end=()=>clear();
-    window.addEventListener('dragend',end);
-    return ()=>{drag.current=null;window.removeEventListener('dragend',end);};
-  },[params.scope,params.enabled,snapshot]);
+  useDragCancellation(clear);
+  useEffect(()=>{clear();return ()=>{drag.current=null;};},[params.scope,params.enabled,snapshot]);
   const canMove=(id:string)=>{
     const now=latest.current;
     const row=now.rows.find(row=>row.id===id);
@@ -72,7 +70,7 @@ export function useDefinitionReorder<T extends Row>(params:{scope:string;rows:re
       setHover(previous=>previous?.id===id&&previous.position===next?previous:{id,position:next});
     },
     onDragLeave:(event:DragEvent<HTMLElement>)=>{
-      if(event.relatedTarget instanceof Node&&event.currentTarget.contains(event.relatedTarget))return;
+      if(staysInDropTarget(event.currentTarget,event.relatedTarget))return;
       setHover(previous=>previous?.id===id?null:previous);
     },
     onDrop:(event:DragEvent<HTMLElement>)=>{

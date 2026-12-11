@@ -1,0 +1,46 @@
+/** Shared native drag cancellation. Drop capture defers cleanup until the
+ * synchronous recipient has consumed the payload, even if it stops bubbling. */
+export function attachDragCancellation(win:EventTarget,doc:EventTarget,hidden:()=>boolean,cancel:()=>void):()=>void {
+  let listening=true;
+  let generation=0;
+  const reset=()=>{generation++;cancel();};
+  const drop=()=>{
+    const expected=generation;
+    queueMicrotask(()=>{if(listening&&generation===expected)reset();});
+  };
+  const key=(event:Event)=>{if((event as KeyboardEvent).key==='Escape')reset();};
+  const visibility=()=>{if(hidden())reset();};
+  win.addEventListener('dragstart',reset,true);
+  win.addEventListener('dragend',reset,true);
+  win.addEventListener('drop',drop,true);
+  win.addEventListener('blur',reset);
+  win.addEventListener('keydown',key,true);
+  doc.addEventListener('visibilitychange',visibility);
+  return ()=>{
+    listening=false;
+    win.removeEventListener('dragstart',reset,true);
+    win.removeEventListener('dragend',reset,true);
+    win.removeEventListener('drop',drop,true);
+    win.removeEventListener('blur',reset);
+    win.removeEventListener('keydown',key,true);
+    doc.removeEventListener('visibilitychange',visibility);
+  };
+}
+const subscribers=new Set<()=>void>();
+let detach:(()=>void)|undefined;
+export function cancelTidyDrags():void {
+  for(const cancel of [...subscribers])cancel();
+}
+export function subscribeDragCancellation(cancel:()=>void):()=>void {
+  if(typeof window==='undefined'||typeof document==='undefined')return ()=>{};
+  subscribers.add(cancel);
+  detach??=attachDragCancellation(window,document,()=>document.hidden,cancelTidyDrags);
+  return ()=>{
+    subscribers.delete(cancel);
+    if(!subscribers.size){detach?.();detach=undefined;}
+  };
+}
+/** Crossing descendants is not leaving the drop recipient. */
+export function staysInDropTarget(target:Node,related:EventTarget|null):boolean {
+  return typeof Node!=='undefined'&&related instanceof Node&&target.contains(related);
+}

@@ -1,3 +1,4 @@
+import {useDragCancellation} from '../features/use-drag-cancellation';
 import { useConfiguredTabs } from '../settings/sheet-configuration';
 import { TidyTabs } from '../components/TidyTabs';
 import { TidyPersistentTab, tabPanelAttributes } from '../components/TidyPersistentTab';
@@ -113,6 +114,7 @@ function ContainerSheetInstance({
     else setCurrencyError('');
   };
   const [dragOver, setDragOver] = useState(false);
+  useDragCancellation(()=>setDragOver(false));
   const { openMenu, closeMenu } = useTidyContextMenu();
   useTidyTheme({ id: container.id, documentName: 'Item', type: 'container' });
 
@@ -147,7 +149,7 @@ function ContainerSheetInstance({
   useEffect(() => {
     if (selectedTab !== 'contents' || !canEdit || !onDropItem) setDragOver(false);
     if (selectedTab !== 'contents') closeMenu();
-  }, [selectedTab, canEdit, onDropItem, closeMenu]);
+  }, [selectedTab, canEdit, onDropItem, closeMenu, container.id]);
   const inventoryActive = () => mounted.current && inventoryHost.current.selectedTab === 'contents' && inventoryHost.current.container.id === container.id;
   const dropHandlers = canEdit && onDropItem && selectedTab === 'contents' ? createDropZoneHandlers({
     accept: ['item','compendium-item'],

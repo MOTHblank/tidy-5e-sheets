@@ -1,3 +1,5 @@
+import {useDragCancellation} from '../features/use-drag-cancellation';
+import {staysInDropTarget} from '../features/drag-lifecycle';
 import { type CSSProperties, type ReactNode, type DragEvent, useEffect, useRef, useState } from 'react';
 import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
 import { SecondaryAbilityScore } from '../components/SecondaryAbilityScore';
@@ -112,12 +114,8 @@ function VehicleSheetInstance({
   roleHost.current={vehicle,isGm,crewActive,onSwitchMemberRole};
   const occupantsSnapshot=JSON.stringify(vehicle.crewAndPassengers??[]);
   const clearRoleDrag=()=>{drag.current=null;setRoleHover(null);};
-  useEffect(()=>{
-    clearRoleDrag();
-    const end=()=>clearRoleDrag();
-    window.addEventListener('dragend',end);
-    return ()=>{drag.current=null;window.removeEventListener('dragend',end);};
-  },[vehicle.id,dragEnabled,occupantsSnapshot]);
+  useDragCancellation(clearRoleDrag);
+  useEffect(()=>{clearRoleDrag();return ()=>{drag.current=null;};},[vehicle.id,dragEnabled,occupantsSnapshot]);
   const currentRole=(member:TidyVehiclePassenger)=>{
     const now=roleHost.current;
     return now.crewActive&&now.isGm&&now.onSwitchMemberRole&&now.vehicle.id===vehicle.id?vehicleRoleDrag(now.vehicle,member):undefined;
@@ -153,7 +151,7 @@ function VehicleSheetInstance({
         event.preventDefault();event.stopPropagation();event.dataTransfer.dropEffect='move';setRoleHover(role);
       },
       onDragLeave:(event:DragEvent<HTMLElement>)=>{
-        if(event.relatedTarget instanceof Node&&event.currentTarget.contains(event.relatedTarget))return;
+        if(staysInDropTarget(event.currentTarget,event.relatedTarget))return;
         setRoleHover(previous=>previous===role?null:previous);
       },
       onDrop:(event:DragEvent<HTMLElement>)=>{

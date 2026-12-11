@@ -1,3 +1,5 @@
+import {useDragCancellation} from './use-drag-cancellation';
+import {staysInDropTarget} from './drag-lifecycle';
 import { useEffect,useRef,useState,type DragEvent } from 'react';
 import type { TidyCharacterContext } from '../types';
 import type { ContextMenuItem } from '../context-menu/FloatingContextMenu';
@@ -15,12 +17,8 @@ export function useFavoriteReorder(ctx:TidyCharacterContext,visibleIds:readonly 
   const [hover,setHover]=useState<{id:string;position:FavoritePosition}|null>(null);
   const clear=()=>{drag.current=null;setHover(null);};
   const visibleKey=JSON.stringify(visibleIds),orderKey=JSON.stringify([...ctx.favorites]);
-  useEffect(()=>{
-    clear();
-    const end=()=>clear();
-    window.addEventListener('dragend',end);
-    return ()=>{drag.current=null;window.removeEventListener('dragend',end);};
-  },[scope,enabled,visibleKey,orderKey]);
+  useDragCancellation(clear);
+  useEffect(()=>{clear();return ()=>{drag.current=null;};},[scope,enabled,visibleKey,orderKey]);
   const move=(id:string,target:string,position:FavoritePosition)=>{
     const now=latest.current;
     if(now.scope!==scope||!now.enabled||!canReorderFavorites(now.ctx.favorites,now.visibleIds,id,target))return;
@@ -70,7 +68,7 @@ export function useFavoriteReorder(ctx:TidyCharacterContext,visibleIds:readonly 
       setHover(previous=>previous?.id===id&&previous.position===next?previous:{id,position:next});
     },
     onDragLeave:(event:DragEvent<HTMLElement>)=>{
-      if(event.relatedTarget instanceof Node&&event.currentTarget.contains(event.relatedTarget))return;
+      if(staysInDropTarget(event.currentTarget,event.relatedTarget))return;
       setHover(previous=>previous?.id===id?null:previous);
     },
     onDrop:(event:DragEvent<HTMLElement>)=>{
