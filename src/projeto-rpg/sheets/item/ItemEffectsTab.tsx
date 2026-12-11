@@ -1,4 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useResizeWidth } from '../../components/QuadronePrimitives';
+import { visibleItemColumns, type ItemColumn } from '../../components/TidyItemTable';
+import { calculateRowActionWidthRems } from '../../features/row-actions';
+import { useTabPanelActive } from '../../components/TidyPersistentTab';
 import type { TidyItemEffect, TidyItemSheetData } from '../../host-api';
 import type { TidyTheme } from '../../types';
 import { useTidyContextMenu, type ContextMenuItem } from '../../context-menu/FloatingContextMenu';
@@ -6,16 +10,30 @@ import { useTidySettings } from '../../settings/store';
 import { ItemEffectEditor } from './ItemEffectEditor';
 import { changeEffect, effectActivityLinked, effectReferenced, effectDurationLabel, saveEffect, EFFECT_KINDS } from './effect-configuration';
 
+// Upstream duration column is 6rem; source documents are not projected by the host.
+const COLUMNS: readonly ItemColumn[] = [{ key: 'duration', label: 'Duração', widthRems: 6, priority: 500 }];
+const widthStyle = (width: number): CSSProperties => ({ '--tidy-table-column-width': width + 'rem' } as CSSProperties);
+
 interface Props { item: TidyItemSheetData; unlocked: boolean; theme: TidyTheme; onChange?: ((patch: Partial<TidyItemSheetData>) => void) | undefined }
 export function ItemEffectsTab(props: Props) {
   const { item, unlocked, theme, onChange } = props;
-  const editable = unlocked && onChange !== undefined;
+  const panelActive = useTabPanelActive();
+  const editable = unlocked && onChange !== undefined && panelActive;
+  const activeRef = useRef(panelActive);
+  activeRef.current = panelActive;
+  const ref = useRef<HTMLDivElement>(null);
+  const width = useResizeWidth(ref);
   const entries = item.effects ?? [];
   const latest = useRef(props);
   latest.current = props;
   const mounted = useRef(true);
   const { openMenu, closeMenu } = useTidyContextMenu();
   const { useContextMenu } = useTidySettings();
+  const actionCount = editable ? entries.reduce((max, entry) => Math.max(max,
+    useContextMenu ? 2 : 2 + Number(!effectActivityLinked(item, entry.id)) + Number(!effectReferenced(item, entry.id))), 1) : 0;
+  const actionWidth = actionCount ? calculateRowActionWidthRems(actionCount) : 0;
+  const rootFont = typeof document === 'undefined' ? 16 : parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  const columns = visibleItemColumns(COLUMNS, width, rootFont, actionWidth, 10);
   const [editing, setEditing] = useState<{ entry?: TidyItemEffect } | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -23,12 +41,12 @@ export function ItemEffectsTab(props: Props) {
   useEffect(() => { if (!editable) setEditing(null); }, [editable]);
   const edit = (entry?: TidyItemEffect) => {
     const current = latest.current;
-    if (!mounted.current || !current.unlocked || !current.onChange) return;
+    if (!mounted.current || !activeRef.current || !current.unlocked || !current.onChange) return;
     if (entry && !(current.item.effects ?? []).some(row => row.id === entry.id && JSON.stringify(row) === JSON.stringify(entry))) { setError('O efeito mudou. Abra novamente.'); return; }
     setError(''); setEditing(entry ? { entry } : {});
   };
   const mutate = (entry: TidyItemEffect, action: 'toggle' | 'delete' | 'duplicate') => {
-    if (!mounted.current || !latest.current.unlocked || !latest.current.onChange) return;
+    if (!mounted.current || !activeRef.current || !latest.current.unlocked || !latest.current.onChange) return;
     if (action === 'delete' && !window.confirm('Remover este efeito?')) return;
     const current = latest.current;
     const next = changeEffect(current.item, entry, action, current.unlocked, action === 'duplicate' ? crypto.randomUUID() : undefined);
@@ -40,17 +58,18 @@ export function ItemEffectsTab(props: Props) {
     linked={editing.entry !== undefined && effectActivityLinked(item, editing.entry.id)} onCancel={() => setEditing(null)}
     onSave={next => {
       const current = latest.current;
-      if (!mounted.current || !current.onChange) return false;
+      if (!mounted.current || !activeRef.current || !current.onChange) return false;
       const effects = saveEffect(current.item, editing.entry, next, current.unlocked);
       if (!effects) return false;
       current.onChange({ effects }); setEditing(null); return true;
     }} />;
-  return <div className="tidy-table-container" data-tidy-sheet-part="item-effect-tables">
+  return <div ref={ref} className="tidy-table-container" data-tidy-sheet-part="item-effect-tables">
     {error && <p role="alert">{error}</p>}
     <section className="tidy-table">
-      <header className="tidy-table-header-row theme-dark" data-tidy-sheet-part="table-header-row">
+      <header className={'tidy-table-header-row theme-dark' + (!entries.length ? ' diminished' : '')} data-tidy-sheet-part="table-header-row">
         <div className="tidy-table-header-cell header-label-cell primary"><h3>Efeitos</h3><span className="table-header-count">{entries.length}</span></div>
-        {editable && <div className="tidy-table-header-cell header-cell-actions"><button type="button" className="tidy-table-button button button-borderless button-icon-only" aria-label="Criar efeito" onClick={() => edit()}><i className="fas fa-plus" aria-hidden="true" /></button></div>}
+        {columns.map(column => <div key={column.key} className="tidy-table-header-cell" data-tidy-column-key={column.key} style={widthStyle(column.widthRems)}>{column.label}</div>)}
+        {editable && <div className="tidy-table-header-cell header-cell-actions" data-tidy-column-key="row-actions" style={widthStyle(actionWidth)}><button type="button" className="tidy-table-button button button-borderless button-icon-only" aria-label="Criar efeito" onClick={() => edit()}><i className="fas fa-plus" aria-hidden="true" /></button></div>}
       </header>
       <div className="item-table-body">
         {!entries.length && <div className="empty-state-container">Nenhum efeito associado a este item.</div>}
@@ -74,7 +93,10 @@ export function ItemEffectsTab(props: Props) {
               </button></div>
               {entry.disabled && <span className="pill pill-small">Desativado</span>}
               {linked && <span className="pill pill-small">Atividade</span>}
-              {editable && <div className="tidy-table-cell tidy-table-actions">
+              {columns.map(column => <div key={column.key} className="tidy-table-cell" data-tidy-column-key={column.key} style={widthStyle(column.widthRems)}>
+                <span className={duration ? 'truncate' : 'color-text-disabled'} title={duration ? 'Duração declarada: ' + duration : 'Duração não informada'}>{duration ?? '—'}</span>
+              </div>)}
+              {editable && <div className="tidy-table-cell tidy-table-actions" data-tidy-column-key="row-actions" style={widthStyle(actionWidth)}>
                 <button type="button" className="tidy-table-button button button-borderless button-icon-only" aria-label={'Editar ' + entry.name} onClick={() => edit(entry)}><i className="fas fa-pen-to-square" /></button>
                 {useContextMenu ? <button type="button" className="tidy-table-button button button-borderless button-icon-only" aria-label={'Opções de ' + entry.name} onClick={event => openMenu(event, actions, theme)}><i className="fas fa-ellipsis-vertical" /></button> : <>
                   <button type="button" className="tidy-table-button button button-borderless button-icon-only" aria-label={'Duplicar ' + entry.name} onClick={() => mutate(entry, 'duplicate')}><i className="fas fa-copy" /></button>

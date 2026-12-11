@@ -48,3 +48,17 @@ it('accepts a native advancement panel independently of definition editing', () 
   expect(sheet).toContain('initialTab === \'advancement\'');
   expect(sheet).toContain('const unlocked = canEdit && onChange !== undefined && editMode');
 });
+
+
+it('uses responsive item effect duration cells and keeps the declared duration in the summary', () => {
+  const effects = source('./sheets/item/ItemEffectsTab.tsx');
+  expect(effects).toContain("key: 'duration', label: 'Duração', widthRems: 6");
+  expect(effects).toContain('visibleItemColumns(COLUMNS, width, rootFont, actionWidth, 10)');
+  expect(effects).toContain('data-tidy-column-key={column.key}');
+  expect(effects).toContain("duration ?? '—'");
+  expect(effects).toContain('Duração declarada: {duration}');
+  expect(effects).toContain('!activeRef.current');
+  const activities = source('./sheets/item/ItemActivitiesTab.tsx');
+  expect(activities).toContain('valid && panelActive ? renderActivityControls?.(entry)');
+  expect(activities).toContain('mounted.current && activeRef.current && currentEntry(entry)');
+});
