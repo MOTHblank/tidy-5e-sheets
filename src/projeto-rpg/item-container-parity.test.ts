@@ -307,3 +307,15 @@ it('uses declared effect categories, structured change summaries and finite ride
   expect(tab).toContain('inline-activity-arrow');
   expect(tab).toContain('itemEffectTags(entry)');
 });
+
+
+it('keeps activity execution separate from expandable declarations and linked effects', () => {
+  const tab = source('./sheets/item/ItemActivitiesTab.tsx');
+  expect(tab).toContain('activityIcon(entry.type)');
+  expect(tab).toContain('aria-expanded={open}');
+  expect(tab).toContain('activityEffectRows(entry, effects)');
+  expect(tab).toContain('data-tidy-sheet-part="activity-linked-effects"');
+  expect(tab).toContain('disabled={referenced}');
+  expect(tab).toContain('latest.current.itemId !== itemId');
+  expect(tab).toContain('visibleItemColumns(COLUMNS, width, rootFont, actionWidth, 10)');
+});
