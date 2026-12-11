@@ -1,5 +1,5 @@
 import { useTabPanelAttributes, useTabPanelActive } from '../components/TidyPersistentTab';
-import { applyCustomSections } from '../features/custom-item-sections';
+import { applyCustomSections, appendGlobalSections } from '../features/custom-item-sections';
 import { SectionAssignmentAction } from '../components/SectionAssignmentAction';
 import { RowActionsColumn } from '../components/RowActionsColumn';
 import { resolveRowActions, getRowActionWidthRems, INVENTORY_ROW_ACTIONS } from '../features/row-actions';
@@ -36,13 +36,13 @@ const KIND_GROUPS: readonly { kind: NonNullable<InventoryLine['kind']> | 'other'
 export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
   const panel = useTabPanelAttributes('inventory');
   const { sheet, canEdit, slots } = ctx;
-  const controls = useItemTableControls(ctx.character.id, 'inventory');
+  const controls = useItemTableControls(ctx.character.id, 'inventory', 'character');
   const [showAddDrawer, setShowAddDrawer] = useState(false);
   const [filter, setFilter] = useState<'all' | 'equipped' | 'attuned'>('all');
 
   const [currencyDraft, setCurrencyDraft] = useState<ContainerCurrencyDraft | null>(null);
 
-  const sections = inventorySections(ctx, controls, sheet.inventory.filter(line => filter === 'all' || line[filter]));
+  const sections = inventorySections(ctx, controls, sheet.inventory.filter(line => filter === 'all' || line[filter]), filter==='all');
   const containers = filter === 'all' ? filterContainerForest(containerForest(sheet.containers ?? []), controls.search) : [];
   const sectionKeys = [...sections.map(section => section.key), ...containerSectionKeys(containers)];
 
@@ -87,12 +87,12 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
 }
 
 /** Native InventoryTable sections; keep host-specific item types and unknowns. */
-export function inventorySections(ctx: TidyCharacterContext, controls: ItemTableControls, source: readonly InventoryLine[] = ctx.sheet.inventory) {
+export function inventorySections(ctx: TidyCharacterContext, controls: ItemTableControls, source: readonly InventoryLine[] = ctx.sheet.inventory, includeEmpty=true) {
   const grouped = KIND_GROUPS.map(({kind,label}) => ({
     key: 'inventory:' + kind, title: label,
     rows: sortItems(source.filter(line => kind === 'other' ? !KIND_GROUPS.some(group => group.kind !== 'other' && group.kind === line.kind) : line.kind === kind), controls.sort, line => line.name),
   })).filter(section => section.rows.length);
-  return applyCustomSections(grouped,'inventory',controls.customSections.assignments,line=>'item:'+line.instanceId).map(section=>({...section,rows:sortItems(section.rows.filter(line=>matchesItem(controls.search,line.name,section.title)),controls.sort,line=>line.name)})).filter(section=>section.rows.length);
+  return appendGlobalSections(applyCustomSections(grouped,'inventory',controls.customSections.assignments,line=>'item:'+line.instanceId).map(section=>({...section,rows:sortItems(section.rows.filter(line=>matchesItem(controls.search,line.name,section.title)),controls.sort,line=>line.name)})).filter(section=>section.rows.length),'inventory',controls.emptyGlobalSections,includeEmpty&&!controls.search.trim());
 }
 
 export function InventoryTables({ ctx, controls, sections, showActivityUses = false }: { ctx: TidyCharacterContext; controls: ItemTableControls; sections: ReturnType<typeof inventorySections>; showActivityUses?: boolean }) {

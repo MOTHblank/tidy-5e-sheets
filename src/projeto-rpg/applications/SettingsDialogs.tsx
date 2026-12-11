@@ -1,3 +1,4 @@
+import {GlobalSectionsEditor} from './GlobalSectionsEditor';
 import { exportVisualPreferences, importVisualPreferences } from '../settings/visual-preferences';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -167,7 +168,7 @@ function WorldSettingsInstance({ onClose, preferenceSync, homebrewPanel, bankedI
   const store = useTidySettingsStore();
   const { scope } = store;
   const settings = useTidySettings();
-  const [tab, setTab] = useState<'general' | 'themes' | 'sheets' | 'homebrew'>('general');
+  const [tab, setTab] = useState<'general' | 'themes' | 'sheets' | 'sections' | 'homebrew'>('general');
   const [editingTheme,setEditingTheme]=useState<WorldThemeSetting | null>(null);
   const [themeMessage,setThemeMessage]=useState('');
   const [themeChoice,setThemeChoice]=useState<{kind:'import'|'export';themes:WorldThemeSetting[]} | null>(null);
@@ -248,11 +249,13 @@ function WorldSettingsInstance({ onClose, preferenceSync, homebrewPanel, bankedI
             <i className="fas fa-palette nav-tab-icon" /><span className="nav-tab-title">Temas da Mesa ({worldThemes.length})</span>
           </button>
           <button type="button" className={`button nav-tab icon-start${tab === 'sheets' ? ' active' : ''}`} aria-pressed={tab === 'sheets'} onClick={()=>setTab('sheets')}><i className="fas fa-list nav-tab-icon" aria-hidden="true" /><span className="nav-tab-title">Configuração das fichas</span></button>
+          <button type="button" className={`button nav-tab icon-start${tab === 'sections'?' active':''}`} aria-pressed={tab==='sections'} onClick={()=>setTab('sections')}><i className="fas fa-folder-tree nav-tab-icon" aria-hidden="true"/><span className="nav-tab-title">Seções personalizadas</span></button>
           <button type="button" className={`button nav-tab icon-start${tab === 'homebrew' ? ' active' : ''}`} aria-pressed={tab === 'homebrew'} onClick={()=>setTab('homebrew')}><i className="fas fa-flask nav-tab-icon" aria-hidden="true"/><span className="nav-tab-title">Homebrew</span></button>
           </div>
         </nav>
         <div className="settings-pane">
         {tab==='sheets'&&<WorldSheetConfiguration />}
+        {tab==='sections'&&<GlobalSectionsEditor/>}
         {tab==='homebrew'&&<HomebrewSettingsEditor hostPanel={homebrewPanel} bankedInspirationPanel={bankedInspirationPanel}/>}
         {tab === 'general' && (
           <div className="settings-form-section flexcol" style={{ gap: '0.6rem' }}>
