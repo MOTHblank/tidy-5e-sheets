@@ -25180,18 +25180,20 @@ function oh({ type: e, value: t, onChange: n }) {
 }
 //#endregion
 //#region src/projeto-rpg/sheets/item/ActivitySpecialFields.tsx
-function sh({ label: e, value: t, change: n }) {
+function sh({ label: e, value: t, change: n, top: r = !1 }) {
 	return /* @__PURE__ */ g(Xm, {
 		label: e,
+		top: r,
 		children: /* @__PURE__ */ g("input", {
 			value: t ?? "",
 			onChange: (e) => n(e.target.value)
 		})
 	});
 }
-function ch({ label: e, value: t, options: n, change: r, required: i = !1 }) {
+function ch({ label: e, value: t, options: n, change: r, required: i = !1, top: a = !1 }) {
 	return /* @__PURE__ */ g(Xm, {
 		label: e,
+		top: a,
 		children: /* @__PURE__ */ _("select", {
 			value: t ?? "",
 			onChange: (e) => r(e.target.value),
@@ -25214,20 +25216,25 @@ function ch({ label: e, value: t, options: n, change: r, required: i = !1 }) {
 	});
 }
 function lh({ label: e, values: t, options: n, change: r }) {
-	return /* @__PURE__ */ g(Xm, {
-		label: e,
-		children: /* @__PURE__ */ _("select", {
-			multiple: !0,
-			value: [...t ?? []],
-			onChange: (e) => r(Array.from(e.target.selectedOptions, (e) => e.value)),
-			children: [Object.entries(n).map(([e, t]) => /* @__PURE__ */ g("option", {
-				value: e,
-				children: t
-			}, e)), (t ?? []).filter((e) => !Object.hasOwn(n, e)).map((e) => /* @__PURE__ */ _("option", {
-				value: e,
-				children: [e, " (importado)"]
-			}, e))]
-		})
+	let i = t ?? [], a = [...Object.entries(n), ...i.filter((e) => !Object.hasOwn(n, e)).map((e) => [e, e + " (importado)"])];
+	return /* @__PURE__ */ _("div", {
+		className: "form-group stacked checkbox-grid",
+		role: "group",
+		"aria-label": e,
+		children: [/* @__PURE__ */ g("span", {
+			className: "font-label-medium",
+			children: e
+		}), /* @__PURE__ */ g("div", {
+			className: "form-fields",
+			children: a.map(([e, t]) => /* @__PURE__ */ _("label", {
+				className: "checkbox",
+				children: [/* @__PURE__ */ g("input", {
+					type: "checkbox",
+					checked: i.includes(e),
+					onChange: (t) => r(t.target.checked ? [...i, e] : i.filter((t) => t !== e))
+				}), t]
+			}, e))
+		})]
 	});
 }
 function uh({ label: e, value: t, change: n }) {
@@ -25253,9 +25260,10 @@ function uh({ label: e, value: t, change: n }) {
 		})
 	});
 }
-function dh({ label: e, value: t, max: n, change: r }) {
+function dh({ label: e, value: t, max: n, change: r, top: i = !1 }) {
 	return /* @__PURE__ */ g(Xm, {
 		label: e,
+		top: i,
 		children: /* @__PURE__ */ g("input", {
 			type: "number",
 			min: 0,
@@ -25271,112 +25279,48 @@ function fh(e, t, n) {
 	return n === void 0 || n === "" ? delete r[t] : r[t] = n, r;
 }
 function ph({ label: e, values: t, change: n }) {
-	return /* @__PURE__ */ _("div", {
-		className: "flexcol",
-		children: [
-			/* @__PURE__ */ _("span", { children: [e, " (IDs do Host)"] }),
-			(t ?? []).map((r, i) => /* @__PURE__ */ _("div", {
-				className: "flexrow",
-				children: [/* @__PURE__ */ g(sh, {
-					label: e + " " + (i + 1),
-					value: r,
-					change: (e) => n((t ?? []).map((t, n) => n === i ? e : t))
-				}), /* @__PURE__ */ g("button", {
-					type: "button",
-					className: "button button-borderless",
-					onClick: () => n((t ?? []).filter((e, t) => t !== i)),
-					children: "Remover"
-				})]
-			}, i)),
-			/* @__PURE__ */ _("button", {
+	return /* @__PURE__ */ _("fieldset", { children: [
+		/* @__PURE__ */ g("legend", { children: /* @__PURE__ */ _("div", {
+			className: "legend-with-button",
+			children: [/* @__PURE__ */ _("span", { children: [e, " (IDs do Host)"] }), /* @__PURE__ */ _("button", {
 				type: "button",
 				className: "button button-borderless",
 				onClick: () => n([...t ?? [], ""]),
-				children: ["Adicionar ", e.toLowerCase()]
-			})
-		]
-	});
+				children: [
+					/* @__PURE__ */ g("i", {
+						className: "fas fa-plus",
+						"aria-hidden": "true"
+					}),
+					" Adicionar ",
+					e.toLowerCase()
+				]
+			})]
+		}) }),
+		!(t ?? []).length && /* @__PURE__ */ g("div", {
+			className: "empty",
+			children: "Nenhuma referência declarada."
+		}),
+		(t ?? []).map((r, i) => /* @__PURE__ */ _("div", {
+			className: "flexrow",
+			children: [/* @__PURE__ */ g(sh, {
+				label: e + " " + (i + 1),
+				value: r,
+				change: (e) => n((t ?? []).map((t, n) => n === i ? e : t))
+			}), /* @__PURE__ */ g("button", {
+				type: "button",
+				className: "button button-borderless",
+				onClick: () => n((t ?? []).filter((e, t) => t !== i)),
+				children: "Remover"
+			})]
+		}, i))
+	] });
 }
 function mh({ profiles: e, summon: t, mode: n, change: r }) {
 	let i = (t, n) => r(e.map((e, r) => r === t ? n : e));
-	return /* @__PURE__ */ _("div", {
-		className: "flexcol",
-		children: [
-			e.map((n, a) => /* @__PURE__ */ _("fieldset", {
-				className: "flexcol",
-				children: [
-					/* @__PURE__ */ _("legend", { children: ["Perfil ", a + 1] }),
-					/* @__PURE__ */ g(sh, {
-						label: "Nome do perfil",
-						value: n.name,
-						change: (e) => i(a, {
-							...n,
-							name: e
-						})
-					}),
-					/* @__PURE__ */ g(sh, {
-						label: "Referência da criatura (ID do Host)",
-						value: n.actorId,
-						change: (e) => i(a, fh(n, "actorId", e))
-					}),
-					/* @__PURE__ */ g(sh, {
-						label: "Nível de desafio (valor ou fórmula)",
-						value: n.cr,
-						change: (e) => i(a, fh(n, "cr", e))
-					}),
-					t && /* @__PURE__ */ g(sh, {
-						label: "Quantidade (valor ou fórmula)",
-						value: n.count,
-						change: (e) => i(a, {
-							...n,
-							count: e
-						})
-					}),
-					/* @__PURE__ */ g(dh, {
-						label: "Nível mínimo",
-						value: n.minLevel,
-						change: (e) => i(a, fh(n, "minLevel", e))
-					}),
-					/* @__PURE__ */ g(dh, {
-						label: "Nível máximo",
-						value: n.maxLevel,
-						change: (e) => i(a, fh(n, "maxLevel", e))
-					}),
-					/* @__PURE__ */ g(lh, {
-						label: "Tipos de criatura",
-						values: n.types,
-						options: Rp,
-						change: (e) => i(a, {
-							...n,
-							types: e
-						})
-					}),
-					!t && /* @__PURE__ */ _(h, { children: [/* @__PURE__ */ g(lh, {
-						label: "Tamanhos",
-						values: n.sizes,
-						options: Lp,
-						change: (e) => i(a, {
-							...n,
-							sizes: e
-						})
-					}), /* @__PURE__ */ g(lh, {
-						label: "Movimentos",
-						values: n.movement,
-						options: zp,
-						change: (e) => i(a, {
-							...n,
-							movement: e
-						})
-					})] }),
-					/* @__PURE__ */ g("button", {
-						type: "button",
-						className: "button button-borderless",
-						onClick: () => r(e.filter((e, t) => t !== a)),
-						children: "Remover perfil"
-					})
-				]
-			}, n.id)),
-			n !== "form" && /* @__PURE__ */ g("button", {
+	return /* @__PURE__ */ _("fieldset", { children: [
+		/* @__PURE__ */ g("legend", { children: /* @__PURE__ */ _("div", {
+			className: "legend-with-button",
+			children: [/* @__PURE__ */ g("span", { children: "Perfis de criatura" }), n !== "form" && /* @__PURE__ */ _("button", {
 				type: "button",
 				className: "button button-borderless",
 				onClick: () => r([...e, {
@@ -25385,22 +25329,113 @@ function mh({ profiles: e, summon: t, mode: n, change: r }) {
 					...t ? { count: "1" } : {},
 					...n === "cr" ? { cr: "1" } : {}
 				}]),
-				children: "Adicionar perfil"
-			}),
-			n === "form" && /* @__PURE__ */ g("p", {
-				className: "color-text-lighter font-default-small",
-				children: "As formas são definidas pelos vínculos de efeitos do item. Perfis de criaturas não são executados neste modo."
-			})
-		]
-	});
+				children: [/* @__PURE__ */ g("i", {
+					className: "fas fa-plus",
+					"aria-hidden": "true"
+				}), " Adicionar perfil"]
+			})]
+		}) }),
+		e.length === 0 && /* @__PURE__ */ g("div", {
+			className: "empty",
+			children: "Nenhum perfil declarado."
+		}),
+		e.map((n, a) => /* @__PURE__ */ _("fieldset", {
+			className: "card flexcol",
+			children: [
+				/* @__PURE__ */ _("legend", { children: ["Perfil ", a + 1] }),
+				/* @__PURE__ */ g(sh, {
+					label: "Nome do perfil",
+					value: n.name,
+					change: (e) => i(a, {
+						...n,
+						name: e
+					})
+				}),
+				/* @__PURE__ */ g(sh, {
+					label: "Referência da criatura (ID do Host)",
+					value: n.actorId,
+					change: (e) => i(a, fh(n, "actorId", e))
+				}),
+				/* @__PURE__ */ g(sh, {
+					label: "Nível de desafio (valor ou fórmula)",
+					value: n.cr,
+					change: (e) => i(a, fh(n, "cr", e))
+				}),
+				t && /* @__PURE__ */ g(sh, {
+					label: "Quantidade (valor ou fórmula)",
+					value: n.count,
+					change: (e) => i(a, {
+						...n,
+						count: e
+					})
+				}),
+				/* @__PURE__ */ _(Zm, {
+					label: "Níveis do perfil",
+					children: [/* @__PURE__ */ g(dh, {
+						label: "Nível mínimo",
+						top: !0,
+						value: n.minLevel,
+						change: (e) => i(a, fh(n, "minLevel", e))
+					}), /* @__PURE__ */ g(dh, {
+						label: "Nível máximo",
+						top: !0,
+						value: n.maxLevel,
+						change: (e) => i(a, fh(n, "maxLevel", e))
+					})]
+				}),
+				/* @__PURE__ */ g(lh, {
+					label: "Tipos de criatura",
+					values: n.types,
+					options: Rp,
+					change: (e) => i(a, {
+						...n,
+						types: e
+					})
+				}),
+				!t && /* @__PURE__ */ _(h, { children: [/* @__PURE__ */ g(lh, {
+					label: "Tamanhos",
+					values: n.sizes,
+					options: Lp,
+					change: (e) => i(a, {
+						...n,
+						sizes: e
+					})
+				}), /* @__PURE__ */ g(lh, {
+					label: "Movimentos",
+					values: n.movement,
+					options: zp,
+					change: (e) => i(a, {
+						...n,
+						movement: e
+					})
+				})] }),
+				/* @__PURE__ */ g("button", {
+					type: "button",
+					className: "button button-borderless",
+					onClick: () => r(e.filter((e, t) => t !== a)),
+					children: "Remover perfil"
+				})
+			]
+		}, n.id)),
+		n === "form" && /* @__PURE__ */ g("p", {
+			className: "color-text-lighter font-default-small",
+			children: "As formas são definidas pelos vínculos de efeitos do item. Perfis de criaturas não são executados neste modo."
+		})
+	] });
 }
 function hh({ type: e, value: t, onChange: n }) {
 	if (!Wp(e)) return null;
-	let r = t?.kind === e ? t : void 0;
+	let r = t?.kind === e ? t : void 0, i = {
+		cast: "Conjuração",
+		summon: "Invocação",
+		transform: "Transformação",
+		enchant: "Encantamento",
+		teleport: "Teleporte"
+	}[e];
 	return r ? /* @__PURE__ */ _("fieldset", {
 		className: "flexcol",
 		children: [
-			/* @__PURE__ */ g("legend", { children: "Configuração especializada" }),
+			/* @__PURE__ */ g("legend", { children: i }),
 			/* @__PURE__ */ g("p", {
 				className: "color-text-lighter font-default-small",
 				children: "Referências e fórmulas declaradas. Apenas o Host pode resolver documentos, criar criaturas, aplicar efeitos ou mover fichas."
@@ -25411,17 +25446,21 @@ function hh({ type: e, value: t, onChange: n }) {
 					value: r.spellId,
 					change: (e) => n(fh(r, "spellId", e))
 				}),
-				/* @__PURE__ */ g(ch, {
-					label: "Atributo de conjuração",
-					value: r.ability,
-					options: mp,
-					change: (e) => n(fh(r, "ability", e))
-				}),
-				/* @__PURE__ */ g(dh, {
-					label: "Círculo de magia",
-					value: r.level,
-					max: 9,
-					change: (e) => n(fh(r, "level", e))
+				/* @__PURE__ */ _(Zm, {
+					label: "Conjuração",
+					children: [/* @__PURE__ */ g(ch, {
+						label: "Atributo de conjuração",
+						top: !0,
+						value: r.ability,
+						options: mp,
+						change: (e) => n(fh(r, "ability", e))
+					}), /* @__PURE__ */ g(dh, {
+						label: "Círculo de magia",
+						top: !0,
+						value: r.level,
+						max: 9,
+						change: (e) => n(fh(r, "level", e))
+					})]
 				}),
 				/* @__PURE__ */ g(lh, {
 					label: "Propriedades da magia",
@@ -25445,27 +25484,32 @@ function hh({ type: e, value: t, onChange: n }) {
 						override: e
 					} : { override: e }))
 				}),
-				r.challenge?.override && /* @__PURE__ */ _(h, { children: [/* @__PURE__ */ g(sh, {
-					label: "Fórmula de ataque mágico",
-					value: r.challenge.attack,
-					change: (e) => n({
-						...r,
-						challenge: fh({
-							...r.challenge,
-							override: !0
-						}, "attack", e)
-					})
-				}), /* @__PURE__ */ g(sh, {
-					label: "Fórmula da CD mágica",
-					value: r.challenge.save,
-					change: (e) => n({
-						...r,
-						challenge: fh({
-							...r.challenge,
-							override: !0
-						}, "save", e)
-					})
-				})] })
+				r.challenge?.override && /* @__PURE__ */ _(Zm, {
+					label: "Ataque e CD",
+					children: [/* @__PURE__ */ g(sh, {
+						label: "Fórmula de ataque mágico",
+						top: !0,
+						value: r.challenge.attack,
+						change: (e) => n({
+							...r,
+							challenge: fh({
+								...r.challenge,
+								override: !0
+							}, "attack", e)
+						})
+					}), /* @__PURE__ */ g(sh, {
+						label: "Fórmula da CD mágica",
+						top: !0,
+						value: r.challenge.save,
+						change: (e) => n({
+							...r,
+							challenge: fh({
+								...r.challenge,
+								override: !0
+							}, "save", e)
+						})
+					})]
+				})
 			] }),
 			(r.kind === "summon" || r.kind === "transform") && /* @__PURE__ */ _(h, { children: [/* @__PURE__ */ g(ch, {
 				label: "Modo do perfil",
@@ -25511,41 +25555,47 @@ function hh({ type: e, value: t, onChange: n }) {
 					value: r.prompt,
 					change: (e) => n(fh(r, "prompt", e))
 				}),
-				/* @__PURE__ */ g(ch, {
-					label: "Atributo herdado",
-					value: r.match?.ability,
-					options: mp,
-					change: (e) => n({
-						...r,
-						match: fh({ ...r.match }, "ability", e)
+				/* @__PURE__ */ _("fieldset", { children: [
+					/* @__PURE__ */ g("legend", { children: "Herança" }),
+					/* @__PURE__ */ g(ch, {
+						label: "Atributo herdado",
+						value: r.match?.ability,
+						options: mp,
+						change: (e) => n({
+							...r,
+							match: fh({ ...r.match }, "ability", e)
+						})
+					}),
+					[
+						["attacks", "Herdar ataques"],
+						["disposition", "Herdar disposição"],
+						["proficiency", "Herdar proficiência"],
+						["saves", "Herdar salvaguardas"]
+					].map(([e, t]) => /* @__PURE__ */ g(uh, {
+						label: t,
+						value: r.match?.[e],
+						change: (t) => n({
+							...r,
+							match: fh({ ...r.match }, e, t)
+						})
+					}, e))
+				] }),
+				/* @__PURE__ */ _("fieldset", { children: [
+					/* @__PURE__ */ g("legend", { children: "Bônus declarados" }),
+					Object.entries(Up).map(([e, t]) => /* @__PURE__ */ g(sh, {
+						label: "Bônus de " + t + " (fórmula)",
+						value: r.bonuses?.[e],
+						change: (t) => n({
+							...r,
+							bonuses: fh({ ...r.bonuses }, e, t)
+						})
+					}, e)),
+					/* @__PURE__ */ g(sh, {
+						label: "PV temporários (fórmula)",
+						value: r.tempHP,
+						change: (e) => n(fh(r, "tempHP", e))
 					})
-				}),
-				[
-					["attacks", "Herdar ataques"],
-					["disposition", "Herdar disposição"],
-					["proficiency", "Herdar proficiência"],
-					["saves", "Herdar salvaguardas"]
-				].map(([e, t]) => /* @__PURE__ */ g(uh, {
-					label: t,
-					value: r.match?.[e],
-					change: (t) => n({
-						...r,
-						match: fh({ ...r.match }, e, t)
-					})
-				}, e)),
-				Object.entries(Up).map(([e, t]) => /* @__PURE__ */ g(sh, {
-					label: "Bônus de " + t + " (fórmula)",
-					value: r.bonuses?.[e],
-					change: (t) => n({
-						...r,
-						bonuses: fh({ ...r.bonuses }, e, t)
-					})
-				}, e)),
-				/* @__PURE__ */ g(sh, {
-					label: "PV temporários (fórmula)",
-					value: r.tempHP,
-					change: (e) => n(fh(r, "tempHP", e))
-				})
+				] })
 			] }),
 			r.kind === "transform" && /* @__PURE__ */ _(h, { children: [
 				/* @__PURE__ */ g(sh, {
@@ -25613,20 +25663,25 @@ function hh({ type: e, value: t, onChange: n }) {
 					kind: "teleport",
 					override: !1
 				})
-			}), " Sobrescrever alcance"] }), r.override && /* @__PURE__ */ _(h, { children: [/* @__PURE__ */ g(ch, {
-				label: "Unidade de teleporte",
-				value: r.units,
-				options: Hp,
-				required: !0,
-				change: (e) => n({
-					...r,
-					units: e
-				})
-			}), /* @__PURE__ */ g(sh, {
-				label: "Distância (fórmula; vazio = ilimitada)",
-				value: r.value,
-				change: (e) => n(fh(r, "value", e))
-			})] })] }),
+			}), " Sobrescrever alcance"] }), r.override && /* @__PURE__ */ _(Zm, {
+				label: "Distância de teleporte",
+				children: [/* @__PURE__ */ g(sh, {
+					label: "Distância (fórmula; vazio = ilimitada)",
+					top: !0,
+					value: r.value,
+					change: (e) => n(fh(r, "value", e))
+				}), /* @__PURE__ */ g(ch, {
+					label: "Unidade de teleporte",
+					top: !0,
+					value: r.units,
+					options: Hp,
+					required: !0,
+					change: (e) => n({
+						...r,
+						units: e
+					})
+				})]
+			})] }),
 			/* @__PURE__ */ g("button", {
 				type: "button",
 				className: "button button-borderless",
@@ -25636,7 +25691,7 @@ function hh({ type: e, value: t, onChange: n }) {
 		]
 	}) : /* @__PURE__ */ _("fieldset", {
 		className: "flexcol",
-		children: [/* @__PURE__ */ g("legend", { children: "Configuração especializada" }), /* @__PURE__ */ g("button", {
+		children: [/* @__PURE__ */ g("legend", { children: i }), /* @__PURE__ */ g("button", {
 			type: "button",
 			className: "button button-borderless",
 			onClick: () => n($p(e)),
