@@ -1,6 +1,6 @@
 import { useTabPanelAttributes, useTabPanelActive } from '../components/TidyPersistentTab';
 import { applyCustomSections, appendGlobalSections } from '../features/custom-item-sections';
-import { SectionAssignmentAction } from '../components/SectionAssignmentAction';
+import { SectionAssignmentAction, SectionAssignmentPicker } from '../components/SectionAssignmentAction';
 import { RowActionsColumn } from '../components/RowActionsColumn';
 import { RowExtensionActions } from '../components/RowExtensionActions';
 import { buildRowExtensionItems, characterRowCommandContext, emptyRowExtensionItems, type RowExtensionItems } from '../extensions/row-commands';
@@ -22,7 +22,7 @@ import { SpellSlotTracker } from '../components/SpellSlotTracker';
 import { SpellbookFilters } from '../components/SpellbookFilters';
 import { spellSlotPools, assignSpellSlotHeaders, groupSpellbookByCircle, spellbookCircleLevel, spellSlotSectionKey, spellSlotIntent, type SpellSlotPool } from '../spell-slots';
 import { ABILITY_LABEL, nameOf, signed } from '../labels';
-import { spellbookSections, spellDescription, spellPreparationPresentation, spellPreparationClass, type PreparationClass, toggleWizardPreparation, wizardPreparationLimit, wizardPreparationSelection, hasSpellFilters, type SpellFilterChoices, type SpellFilterQuery, type SpellSort, type SpellbookSection } from '../spellbook';
+import { spellbookSections, spellChatMessage, spellDescription, spellPreparationPresentation, spellPreparationClass, type PreparationClass, toggleWizardPreparation, wizardPreparationLimit, wizardPreparationSelection, hasSpellFilters, type SpellFilterChoices, type SpellFilterQuery, type SpellSort, type SpellbookSection } from '../spellbook';
 import type { TidyCharacterContext } from '../types';
 const SPELL_COLUMNS = [
   { key: 'components', label: 'Componentes', widthRems: 5.625, priority: 6 },
@@ -309,6 +309,8 @@ export function SpellTables({ ctx, controls, sections, castingRowKey, onCastRow,
   const panelActive = useTabPanelActive();
   const { openMenu } = useTidyContextMenu();
   const [menusEnabled] = useTidySetting('useContextMenu');
+  const [sectionPicker, setSectionPicker] = useState<{ id: string; name: string; isAvailable: () => boolean } | null>(null);
+  const pendingChat = useRef(new Set<string>());
   const [catalog, setCatalog] = useState<{ sectionKey: string; level: number; title: string; mode: 'browse' | 'grant' } | null>(null);
   const canBrowse = showSlotHeaders && panelActive && slots.spellbookCatalog !== undefined;
   const canGrant = canBrowse && controls.canConfigure && ctx.isGm && (slots.canGrantSpell?.(ctx) ?? false);
@@ -318,6 +320,7 @@ export function SpellTables({ ctx, controls, sections, castingRowKey, onCastRow,
   const casting = ctx.sheet.spellcasting;
   const latestMenu = useRef({ctx,controls,sections,preparations,panelActive,menusEnabled});
   latestMenu.current={ctx,controls,sections,preparations,panelActive,menusEnabled};
+  if (sectionPicker && (!panelActive || !menusEnabled || !controls.canConfigure || !sectionPicker.isAvailable())) setSectionPicker(null);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const [busySlots, setBusySlots] = useState<ReadonlySet<string>>(new Set());
   const [slotError, setSlotError] = useState<string | null>(null);
@@ -353,6 +356,8 @@ export function SpellTables({ ctx, controls, sections, castingRowKey, onCastRow,
   };
   const rowKeys = controls.actionKeys('spell', resolveRowActions(SPELL_ROW_ACTIONS, { menu: menusEnabled && panelActive }));
   return <>
+    {sectionPicker && <SectionAssignmentPicker controls={controls} id={sectionPicker.id} name={sectionPicker.name}
+      initialTheme={ctx.theme} isAvailable={sectionPicker.isAvailable} onClose={() => setSectionPicker(null)} />}
     {slotError && <div role="alert">{slotError}</div>}
     {catalogVisible && catalog && slots.spellbookCatalog && typeof document !== 'undefined' && createPortal(
       <DocumentSheetDialog title={catalog.mode === 'grant' ? 'Adicionar magia' : 'Compêndio de magias'}
@@ -431,6 +436,20 @@ export function SpellTables({ ctx, controls, sections, castingRowKey, onCastRow,
         currentPreparation.toggle(spell.id);
       };
       const inspect = () => ctx.setDetail({ title: spell.name, text: description ?? 'Descrição não disponibilizada pelo Host.' });
+      const shareInChat = async () => {
+        const now = currentRow();
+        if (!now?.ctx.canEdit || !now.menusEnabled || pendingChat.current.has(spell.id)) return;
+        pendingChat.current.add(spell.id);
+        try {
+          const message = spellChatMessage(spell, now.ctx.sheetView.spellDetails?.[spell.id], spellDescription(now.ctx.sheetView.details, spell.id));
+          const result = await now.ctx.adapter.dispatch({ kind: 'chat.message', data: { text: message } });
+          if (result && latestMenu.current.ctx.character.id === now.ctx.character.id) latestMenu.current.ctx.setErrorBanner(result);
+        } catch (error) {
+          if (latestMenu.current.ctx.character.id === now.ctx.character.id) latestMenu.current.ctx.setErrorBanner(error instanceof Error ? error.message : String(error));
+        } finally {
+          pendingChat.current.delete(spell.id);
+        }
+      };
       const showRowMenu = menusEnabled && panelActive ? (event: Parameters<typeof openMenu>[0]) => {
         if (!currentRow()) return;
         openMenu(event, [...buildItemContextMenu({
@@ -439,6 +458,14 @@ export function SpellTables({ ctx, controls, sections, castingRowKey, onCastRow,
           useLabel: 'Opções de conjuração',
           useIcon: 'fa-solid fa-wand-sparkles',
           onInspect: () => { if(currentRow())inspect(); },
+          onDisplayInChat: canEdit ? () => { void shareInChat(); } : undefined,
+          onChooseSection: controls.canConfigure ? () => {
+            const isAvailable = () => {
+              const now = currentRow();
+              return now?.controls.canConfigure === true && now.menusEnabled;
+            };
+            if (isAvailable()) setSectionPicker({ id: 'spell:' + spell.id, name: spell.name, isAvailable });
+          } : undefined,
           prepared: preparation?.selected.has(spell.id),
           onTogglePrepare: preparation && !preparation.disabled(spell.id) ? togglePreparation : undefined,
           isFavorite: ctx.favorites.has('spell:' + spell.id), onToggleFavorite: () => { const now=currentRow(); const id='spell:'+spell.id; if(now && now.ctx.favorites.has(id)===ctx.favorites.has(id))now.ctx.toggleFavorite(id); },

@@ -177,3 +177,7 @@ Pinned `TidyItemTable.svelte` delegates the trailing header cell to `SectionActi
 ### Compact spellcasting footer
 
 Pinned `ActorSpellbookFooter.svelte` swaps to compact cards when the end of the spell list is out of view; `SpellcastingClassSummaryCard.svelte` keeps the class left, primary marker and short ability, attack/DC and prep count at right. In React the compact card is the default sticky summary, with the class name toggling the expanded card. Show the original class marker only if the Host's first class is that caster; keep attack and save breakdowns available. Use the real prepared count and limit, or show only a labeled limit if the Host does not project preparation.
+
+### Spellbook contextual chat and section selection
+
+Pinned `context-menu/tidy5e-item-context-menu.ts` dispatches a display card independently of use and invokes the sheet's section selector for organization. The port sends the spell name, known metadata and description through the Host's ordinary 2,000-character `chat.message` in table chat; it does not open a cast form, spend a slot, set concentration or create spell effects. Validate current row/character and edit authority before sharing. The menu's Choose Section uses the same scoped, conditional assignment picker as the inline drag handle and is gated by Edit mode. It does not edit derived spell definitions or grant a spell.

@@ -22,3 +22,14 @@ it('labels the supported spell route as opening options, not casting or preparin
     { id: 'use', label: 'Opções de conjuração' },
   ]);
 });
+
+it('keeps sharing independent of casting and section assignment gated by editing', () => {
+  const display = vi.fn();
+  const assign = vi.fn();
+  const allowed = buildItemContextMenu({ canEdit: true, onDisplayInChat: display, onChooseSection: assign });
+  expect(allowed.map(item => item.id)).toEqual(['display-chat','section']);
+  allowed[0]?.onSelect();
+  expect(display).toHaveBeenCalledOnce();
+  expect(assign).not.toHaveBeenCalled();
+  expect(buildItemContextMenu({ canEdit: false, onDisplayInChat: display, onChooseSection: assign }).map(item => item.id)).toEqual(['display-chat']);
+});

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { spellbookSections, hasSpellFilters, toggleSpellFilter, spellDescription, spellPreparationPresentation, wizardPreparationLimit, wizardPreparationSelection, toggleWizardPreparation, isWizardPreparationRow, spellPreparationClass } from './spellbook';
+import { spellbookSections, hasSpellFilters, toggleSpellFilter, spellDescription, spellChatMessage, spellPreparationPresentation, wizardPreparationLimit, wizardPreparationSelection, toggleWizardPreparation, isWizardPreparationRow, spellPreparationClass } from './spellbook';
 import type { ProjetoRpgDerivedSheet } from './host-api';
 
 const stat = { total: 0, parts: [] };
@@ -180,4 +180,16 @@ it('uses the druid draft controls for class rows and treats always-prepared gran
   const granted = prepared.find(row => row.id === 'shield')!;
   expect(spellPreparationClass('spell:grant:Circle', granted)).toBeUndefined();
   expect(spellPreparationPresentation(granted).label).toBe('Sempre preparada');
+});
+
+it('builds a bounded plain-text spell reference from actual Host data', () => {
+  const row = { name: 'Healing Word', level: 1 };
+  expect(spellChatMessage(row, { castingTime: 'Bonus Action', range: '60 feet' }, 'Restores hit points.')).toBe(
+    'Magia: Healing Word\n\n1º círculo · Bonus Action · 60 feet\n\nRestores hit points.',
+  );
+  expect(spellChatMessage({name: 'Unknown', level: undefined}, undefined, undefined)).toBe('Magia: Unknown');
+  const large = spellChatMessage(row, undefined, '✨'.repeat(2100));
+  expect(large.length).toBe(2000);
+  expect(large.endsWith('…')).toBe(true);
+  expect(large).not.toContain('undefined');
 });

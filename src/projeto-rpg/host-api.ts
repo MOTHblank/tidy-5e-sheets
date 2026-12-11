@@ -1168,6 +1168,7 @@ export type ProjetoRpgIntent =
         pact?: boolean;
       };
     }
+  | { kind: 'chat.message'; data: { text: string } }
   | { kind: 'adjustment.add'; data: { characterId: string; name: string; effects: readonly unknown[] } }
   | { kind: 'adjustment.remove'; data: { characterId: string; adjustmentId: string } }
   | { kind: 'inventory.add'; data: { characterId: string; itemId: string; quantity?: number; variantId?: string; baseItemId?: string; spellId?: string } }
