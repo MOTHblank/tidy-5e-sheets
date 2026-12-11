@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { AdvancementEditor } from './DefinitionEditors';
 import { advancementConfigurationLabels, hitDieLabels, advancementValueLabel } from './advancement-configuration';
-import { advancementSections, changeAdvancement } from './advancement-management';
+import { advancementSections, changeAdvancement, saveAdvancement } from './advancement-management';
+import { useTabPanelActive } from '../../components/TidyPersistentTab';
 import { useResizeWidth } from '../../components/QuadronePrimitives';
 import { visibleItemColumns, type ItemColumn } from '../../components/TidyItemTable';
 import { GameIcon } from '../../components/GameIcon';
@@ -15,6 +16,7 @@ import type { TidyTheme } from '../../types';
 const COLUMNS: readonly ItemColumn[] = [{ key: 'value', label: 'Valor', widthRems: 4, priority: 250 }];
 const widthStyle = (width: number): CSSProperties => ({ '--tidy-table-column-width': width + 'rem' } as CSSProperties);
 interface Props {
+  itemId: string;
   entries: readonly TidyItemAdvancement[];
   subtype: TidyItemSubtype;
   hitDie?: string | number | boolean | undefined;
@@ -26,14 +28,17 @@ interface Props {
 /** ItemAdvancementTab.svelte / TidyAdvancementTableRow.svelte. The host's
  * separate progression panel owns all actual character changes. */
 export function ItemAdvancementTab(props: Props) {
-  const { entries, subtype, hitDie, unlocked, theme, onChange } = props;
-  const editable = unlocked && onChange !== undefined;
+  const { itemId, entries, subtype, hitDie, unlocked, theme, onChange } = props;
+  const panelActive = useTabPanelActive();
+  const activeRef = useRef(panelActive);
+  activeRef.current = panelActive;
+  const editable = unlocked && onChange !== undefined && panelActive;
   const canCreate = editable && advancementTypeChoices(subtype).length > 0;
   const { openMenu, closeMenu } = useTidyContextMenu();
   const { useContextMenu } = useTidySettings();
   const ref = useRef<HTMLDivElement>(null);
   const width = useResizeWidth(ref);
-  const [editing, setEditing] = useState<{ entry?: TidyItemAdvancement; level?: number } | null>(null);
+  const [editing, setEditing] = useState<{ itemId: string; subtype: TidyItemSubtype; entry?: TidyItemAdvancement; level?: number } | null>(null);
   const [error, setError] = useState('');
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const toggleSummary = (id: string) => setExpanded(previous => {
@@ -49,31 +54,36 @@ export function ItemAdvancementTab(props: Props) {
     return () => { mounted.current = false; closeMenu(); };
   }, [closeMenu]);
   useEffect(() => { if (!editable) setEditing(null); }, [editable]);
+  useEffect(() => { setEditing(previous => previous?.itemId === itemId && previous.subtype === subtype ? previous : null); setExpanded(new Set()); setError(''); }, [itemId, subtype]);
   const sections = advancementSections(entries);
   const actionWidth = editable ? calculateRowActionWidthRems(3) : 0;
   const rootFont = typeof document === 'undefined' ? 16 : parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
   const columns = visibleItemColumns(COLUMNS, width, rootFont, actionWidth);
   const edit = (entry?: TidyItemAdvancement, level = 1) => {
     const current = latest.current;
-    if (!mounted.current || !current.unlocked || !current.onChange || (!entry && !advancementTypeChoices(current.subtype).length)) return;
-    if (entry && !current.entries.some(row => row.id === entry.id && JSON.stringify(row) === JSON.stringify(entry))) {
+    if (!mounted.current || !activeRef.current || current.itemId !== itemId || current.subtype !== subtype || !current.unlocked || !current.onChange || (!entry && !advancementTypeChoices(current.subtype).length)) return;
+    if (entry && (current.entries.filter(row => row.id === entry.id).length !== 1 || !current.entries.some(row => row.id === entry.id && JSON.stringify(row) === JSON.stringify(entry)))) {
       setError('A progressão mudou. Abra novamente.'); return;
     }
-    setError(''); setEditing(entry ? { entry } : { level });
+    setError(''); setEditing(entry ? { itemId, subtype, entry } : { itemId, subtype, level });
   };
   const mutate = (entry: TidyItemAdvancement, operation: 'duplicate' | 'delete') => {
-    if (!mounted.current || !latest.current.unlocked || !latest.current.onChange) return;
+    if (!mounted.current || !activeRef.current || latest.current.itemId !== itemId || latest.current.subtype !== subtype || !latest.current.unlocked || !latest.current.onChange) return;
     if (operation === 'delete' && !window.confirm('Remover esta progressão?')) return;
     const current = latest.current;
+    if (!mounted.current || !activeRef.current || current.itemId !== itemId || current.subtype !== subtype || !current.onChange) return;
     const next = changeAdvancement(current.entries, entry, operation, current.unlocked, operation === 'duplicate' ? crypto.randomUUID() : undefined);
     if (!next) { setError('A progressão mudou. Abra novamente.'); return; }
     setError(''); setEditing(previous => previous?.entry?.id === entry.id ? null : previous);
     current.onChange?.({ advancements: next });
   };
-  const editor = editable && editing && <AdvancementEditor key={editing.entry?.id ?? 'new:' + editing.level} entries={entries} entry={editing.entry}
-    subtype={subtype} hitDie={hitDie} initialLevel={editing.level ?? 1} onSave={advancements => {
-      if (mounted.current && latest.current.unlocked) latest.current.onChange?.({ advancements });
-      setEditing(null);
+  const editor = editable && editing && editing.itemId === itemId && editing.subtype === subtype && <AdvancementEditor key={JSON.stringify([itemId, subtype, editing.entry?.id ?? 'new:' + editing.level])} entry={editing.entry}
+    subtype={subtype} hitDie={hitDie} initialLevel={editing.level ?? 1} onSave={next => {
+      const current = latest.current;
+      if (!mounted.current || !activeRef.current || current.itemId !== editing.itemId || current.subtype !== editing.subtype || !current.onChange) return false;
+      const advancements = saveAdvancement(current.entries, editing.entry, next, current.subtype, current.unlocked);
+      if (!advancements) return false;
+      current.onChange({ advancements }); setEditing(null); return true;
     }} onCancel={() => setEditing(null)} />;
   return <div ref={ref} className="tidy-table-container" data-tidy-sheet-part="advancement-tables">
     {error && <p role="alert">{error}</p>}
@@ -100,7 +110,7 @@ export function ItemAdvancementTab(props: Props) {
           { id: 'duplicate', label: 'Duplicar progressão', icon: 'fas fa-copy', onSelect: () => mutate(entry, 'duplicate') },
           { id: 'delete', label: 'Remover progressão', icon: 'fas fa-trash', group: 'danger', danger: true, onSelect: () => mutate(entry, 'delete') },
         ] : [];
-        const menu = (event: Parameters<typeof openMenu>[0]) => openMenu(event, items, theme);
+        const menu = (event: Parameters<typeof openMenu>[0]) => { if (editable && activeRef.current) openMenu(event, items, theme); };
         return <div className="tidy-table-row-container activity" data-id={entry.id} key={entry.id}>
           <div className={'tidy-table-row tidy-table-row-v2 advancement-item' + (open ? ' expanded' : '')} data-tidy-table-row="" data-tidy-sheet-part="advancement-table-row" onContextMenu={menu}>
             <div className="highlight" />

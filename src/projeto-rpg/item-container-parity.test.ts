@@ -284,3 +284,16 @@ it('renders responsive authoritative advancement values and level-local creation
   expect(tab).toContain('Valor informado pelo Host: {value}');
   expect(tab).toContain('section.level === editing.level && editor');
 });
+
+
+it('scopes advancement draft commits to the active item and latest host snapshot', () => {
+  const tab = source('./sheets/item/ItemAdvancementTab.tsx');
+  expect(tab).toContain('useTabPanelActive()');
+  expect(tab).toContain('!activeRef.current');
+  expect(tab).toContain('editing.itemId === itemId');
+  expect(tab).toContain('current.itemId !== editing.itemId');
+  expect(tab).toContain('saveAdvancement(current.entries, editing.entry, next, current.subtype, current.unlocked)');
+  const editor = source('./sheets/item/DefinitionEditors.tsx');
+  expect(editor).toContain('if (!onSave(next)) setError(conflict)');
+  expect(source('./sheets/TidyItemSheet.tsx')).toContain('<ItemAdvancementTab itemId={item.id}');
+});
