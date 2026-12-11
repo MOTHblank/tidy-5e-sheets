@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import type { ProjetoRpgOnExtensionVisible } from './extensions/extension-lifetime';
 import type { ProjetoRpgSectionCommand, RegisteredSectionCommand } from './extensions/section-commands';
 import type { ProjetoRpgRowCommand, RegisteredRowCommand } from './extensions/row-commands';
 import ApiConstants from '../api/ApiConstants';
@@ -16,7 +17,16 @@ import {
 import { tidySettingsStore } from './settings/store';
 import { tidyThemeEngine } from './theme/engine';
 
-export interface ProjetoRpgTabDefinition {
+let nextExtensionLifetimeKey = 0;
+
+interface ExtensionViewLifetime {
+  /** Start a visibility-scoped effect. Return a cleanup or use the abort signal. */
+  onVisible?: ProjetoRpgOnExtensionVisible;
+  /** Assigned by the API to each registration. */
+  readonly lifetimeKey?: number;
+}
+
+export interface ProjetoRpgTabDefinition extends ExtensionViewLifetime {
   id: string;
   title: string;
   iconClass?: string;
@@ -27,7 +37,7 @@ export interface ProjetoRpgTabDefinition {
   render?: (context: unknown) => unknown;
 }
 
-export interface ProjetoRpgContentDefinition {
+export interface ProjetoRpgContentDefinition extends ExtensionViewLifetime {
   id: string;
   injectParams: {
     selector: string;
@@ -274,7 +284,7 @@ export class ProjetoRpgTidyApi {
   }
 
   registerCharacterTab(tab: ProjetoRpgTabDefinition): () => void {
-    return this.registerExtension(this.characterTabs, { ...tab });
+    return this.registerExtension(this.characterTabs, { ...tab, lifetimeKey: ++nextExtensionLifetimeKey });
   }
 
   getRegisteredCharacterTabs(): readonly ProjetoRpgTabDefinition[] {
@@ -282,7 +292,7 @@ export class ProjetoRpgTidyApi {
   }
 
   registerCharacterContent(content: ProjetoRpgContentDefinition): () => void {
-    return this.registerExtension(this.characterContent, { ...content, injectParams: { ...content.injectParams } });
+    return this.registerExtension(this.characterContent, { ...content, injectParams: { ...content.injectParams }, lifetimeKey: ++nextExtensionLifetimeKey });
   }
 
   getRegisteredCharacterContent(): readonly ProjetoRpgContentDefinition[] {
@@ -290,7 +300,7 @@ export class ProjetoRpgTidyApi {
   }
 
   registerNpcTab(tab: ProjetoRpgTabDefinition): () => void {
-    return this.registerExtension(this.npcTabs, { ...tab });
+    return this.registerExtension(this.npcTabs, { ...tab, lifetimeKey: ++nextExtensionLifetimeKey });
   }
 
   getRegisteredNpcTabs(): readonly ProjetoRpgTabDefinition[] {
@@ -298,7 +308,7 @@ export class ProjetoRpgTidyApi {
   }
 
   registerItemTab(tab: ProjetoRpgTabDefinition): () => void {
-    return this.registerExtension(this.itemTabs, { ...tab });
+    return this.registerExtension(this.itemTabs, { ...tab, lifetimeKey: ++nextExtensionLifetimeKey });
   }
 
   getRegisteredItemTabs(): readonly ProjetoRpgTabDefinition[] {
@@ -306,7 +316,7 @@ export class ProjetoRpgTidyApi {
   }
 
   registerContainerTab(tab: ProjetoRpgTabDefinition): () => void {
-    return this.registerExtension(this.containerTabs, { ...tab });
+    return this.registerExtension(this.containerTabs, { ...tab, lifetimeKey: ++nextExtensionLifetimeKey });
   }
 
   getRegisteredContainerTabs(): readonly ProjetoRpgTabDefinition[] {
@@ -314,7 +324,7 @@ export class ProjetoRpgTidyApi {
   }
 
   registerGroupTab(tab: ProjetoRpgTabDefinition): () => void {
-    return this.registerExtension(this.groupTabs, { ...tab });
+    return this.registerExtension(this.groupTabs, { ...tab, lifetimeKey: ++nextExtensionLifetimeKey });
   }
 
   getRegisteredGroupTabs(): readonly ProjetoRpgTabDefinition[] {
@@ -322,7 +332,7 @@ export class ProjetoRpgTidyApi {
   }
 
   registerEncounterTab(tab: ProjetoRpgTabDefinition): () => void {
-    return this.registerExtension(this.encounterTabs, { ...tab });
+    return this.registerExtension(this.encounterTabs, { ...tab, lifetimeKey: ++nextExtensionLifetimeKey });
   }
 
   getRegisteredEncounterTabs(): readonly ProjetoRpgTabDefinition[] {
@@ -330,7 +340,7 @@ export class ProjetoRpgTidyApi {
   }
 
   registerVehicleTab(tab: ProjetoRpgTabDefinition): () => void {
-    return this.registerExtension(this.vehicleTabs, { ...tab });
+    return this.registerExtension(this.vehicleTabs, { ...tab, lifetimeKey: ++nextExtensionLifetimeKey });
   }
 
   getRegisteredVehicleTabs(): readonly ProjetoRpgTabDefinition[] {
@@ -338,7 +348,7 @@ export class ProjetoRpgTidyApi {
   }
 
   registerFactionTab(tab: ProjetoRpgTabDefinition): () => void {
-    return this.registerExtension(this.factionTabs, { ...tab });
+    return this.registerExtension(this.factionTabs, { ...tab, lifetimeKey: ++nextExtensionLifetimeKey });
   }
 
   getRegisteredFactionTabs(): readonly ProjetoRpgTabDefinition[] {

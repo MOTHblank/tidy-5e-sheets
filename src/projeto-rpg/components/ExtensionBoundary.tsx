@@ -1,4 +1,6 @@
-import { Component, type ReactNode } from 'react';
+import { Component, useEffect, type ReactNode } from 'react';
+import { startExtensionLifetime, type ProjetoRpgExtensionLifetime, type ProjetoRpgOnExtensionVisible } from '../extensions/extension-lifetime';
+import { useTabPanelActive } from './TidyPersistentTab';
 
 export function extensionEnabled(id: string, predicate: ((context: unknown) => boolean) | undefined, context: unknown): boolean {
   try {
@@ -44,10 +46,25 @@ class ExtensionBoundary extends Component<BoundaryProps, { failed: boolean }> {
   }
 }
 
-function ExtensionContent({ render, context }: { render?: (context: unknown) => unknown; context: unknown }) {
+interface SafeExtensionProps {
+  id: string;
+  render?: (context: unknown) => unknown;
+  context: unknown;
+  onVisible?: ProjetoRpgOnExtensionVisible;
+  lifetimeKey?: number;
+  surface?: ProjetoRpgExtensionLifetime['surface'];
+}
+
+function ExtensionContent({ id, render, context, onVisible, surface = 'tab' }: SafeExtensionProps) {
+  const active = useTabPanelActive();
+  useEffect(() => {
+    if (active && onVisible) return startExtensionLifetime(id, surface, onVisible);
+  }, [active, id, surface, onVisible]);
   return <>{(render?.(context) as ReactNode) ?? null}</>;
 }
 
-export function SafeExtension({ id, render, context }: { id: string; render?: (context: unknown) => unknown; context: unknown }) {
-  return <ExtensionBoundary key={id} id={id}><ExtensionContent render={render} context={context} /></ExtensionBoundary>;
+export function SafeExtension(props: SafeExtensionProps) {
+  return <ExtensionBoundary key={JSON.stringify([props.id, props.lifetimeKey])} id={props.id}>
+    <ExtensionContent {...props} />
+  </ExtensionBoundary>;
 }

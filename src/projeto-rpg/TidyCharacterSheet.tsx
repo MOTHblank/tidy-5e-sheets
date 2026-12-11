@@ -594,7 +594,7 @@ function CharacterSheetInstance({
                       <TidyPersistentTab key={tab.id} active={isTabActive(tab.id)}>
                         <div {...tabPanelAttributes(tab.id, isTabActive(tab.id))} aria-label={tab.title}>
                           <div className="tab-content">
-                            <SafeExtension id={tab.id} render={tab.render} context={ctx} />
+                            <SafeExtension id={tab.id} lifetimeKey={tab.lifetimeKey} onVisible={tab.onVisible} render={tab.render} context={ctx} />
                           </div>
                         </div>
                       </TidyPersistentTab>
@@ -603,7 +603,7 @@ function CharacterSheetInstance({
                       <div className="tidy5e-custom-content">
                         {registeredContent.map((entry) => (
                           <div key={entry.id} data-tidy-custom-content={entry.id}>
-                            <SafeExtension id={entry.id} render={entry.render} context={ctx} />
+                            <SafeExtension id={entry.id} lifetimeKey={entry.lifetimeKey} onVisible={entry.onVisible} surface="content" render={entry.render} context={ctx} />
                           </div>
                         ))}
                       </div>

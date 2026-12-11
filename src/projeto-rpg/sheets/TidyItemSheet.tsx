@@ -378,7 +378,7 @@ function ItemSheetInstance({
               <TidyPersistentTab key={tab.id} active={selectedTab === tab.id}>
               <div {...tabPanelAttributes(tab.id, selectedTab === tab.id)} aria-label={tab.title}>
                 <div className="tab-content">
-                  <SafeExtension id={tab.id} render={tab.render} context={sheetCtx} />
+                  <SafeExtension id={tab.id} lifetimeKey={tab.lifetimeKey} onVisible={tab.onVisible} render={tab.render} context={sheetCtx} />
                 </div>
               </div>
               </TidyPersistentTab>

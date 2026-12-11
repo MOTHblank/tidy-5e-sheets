@@ -198,7 +198,7 @@ function GroupSheetInstance({
                   <div className="tab-content">
 
 
-                    <SafeExtension id={tab.id} render={tab.render} context={sheetCtx} />
+                    <SafeExtension id={tab.id} lifetimeKey={tab.lifetimeKey} onVisible={tab.onVisible} render={tab.render} context={sheetCtx} />
 
 
                   </div>

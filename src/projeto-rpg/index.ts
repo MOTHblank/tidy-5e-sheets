@@ -396,3 +396,5 @@ export { HOST_INVENTORY_DRAG_MIME, parseHostInventoryDrag, writeHostInventoryDra
 export type { ProjetoRpgSectionCommand, ProjetoRpgSectionCommandContext, CharacterSectionCommandTab } from './extensions/section-commands';
 
 export type { ProjetoRpgRowCommand, ProjetoRpgRowCommandContext, ProjetoRpgRowCommandPlacement } from './extensions/row-commands';
+
+export type { ProjetoRpgExtensionLifetime, ProjetoRpgOnExtensionVisible } from './extensions/extension-lifetime';
