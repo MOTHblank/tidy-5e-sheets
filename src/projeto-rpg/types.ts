@@ -190,6 +190,9 @@ export interface TidyHostSlots {
   }) => ReactNode;
   concentrationControl?: (props: { ctx: TidyCharacterContext }) => ReactNode;
   spellSlotsControl?: (props: { ctx: TidyCharacterContext }) => ReactNode;
+  /** Optional authoritative compendium; only the host can grant a spell. */
+  spellbookCatalog?: (props: { ctx: TidyCharacterContext; level: number; mode: 'browse' | 'grant'; onDone: () => void }) => ReactNode;
+  canGrantSpell?: (ctx: TidyCharacterContext) => boolean;
   /** Optional spell selection opens the existing host casting workflow. */
   castSpellForm?: (props: { ctx: TidyCharacterContext; spellId?: string }) => ReactNode;
   buildPanel?: (props: { ctx: TidyCharacterContext; progressionRequest?: ProgressionRequest; onProgressionRequestHandled?: (request: ProgressionRequest) => void; panelActive?: boolean }) => ReactNode;

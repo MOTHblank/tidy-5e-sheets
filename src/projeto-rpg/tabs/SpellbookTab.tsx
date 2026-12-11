@@ -9,6 +9,8 @@ import { SheetPins } from '../components/SheetPins';
 import { SpellCastingTimeCell, SpellComponentsCell } from '../components/CombatRowPresentation';
 import { GameIcon } from '../components/GameIcon';
 import { FavoriteAction, ItemsActionBar, TidyItemRow, TidyItemTable, matchesItem, useItemTableControls, type ItemTableControls, type ItemColumn } from '../components/TidyItemTable';
+import { createPortal } from 'react-dom';
+import { DocumentSheetDialog } from '../applications/Dialogs';
 import { useRef, useState, type ReactNode } from 'react';
 import { useTidyContextMenu } from '../context-menu/FloatingContextMenu';
 import { useTidySetting } from '../settings/store';
@@ -18,7 +20,7 @@ import { canCastSpellRow, spellCastRowKey } from '../spell-casting-row';
 import { InlineSpellCasting } from '../components/InlineSpellCasting';
 import { SpellSlotTracker } from '../components/SpellSlotTracker';
 import { SpellbookFilters } from '../components/SpellbookFilters';
-import { spellSlotPools, assignSpellSlotHeaders, groupSpellbookByCircle, spellSlotSectionKey, spellSlotIntent, type SpellSlotPool } from '../spell-slots';
+import { spellSlotPools, assignSpellSlotHeaders, groupSpellbookByCircle, spellbookCircleLevel, spellSlotSectionKey, spellSlotIntent, type SpellSlotPool } from '../spell-slots';
 import { ABILITY_LABEL, nameOf, signed } from '../labels';
 import { spellbookSections, spellDescription, spellPreparationPresentation, spellPreparationClass, type PreparationClass, toggleWizardPreparation, wizardPreparationLimit, wizardPreparationSelection, hasSpellFilters, type SpellFilterChoices, type SpellFilterQuery, type SpellSort, type SpellbookSection } from '../spellbook';
 import type { TidyCharacterContext } from '../types';
@@ -302,6 +304,12 @@ export function SpellTables({ ctx, controls, sections, castingRowKey, onCastRow,
   const panelActive = useTabPanelActive();
   const { openMenu } = useTidyContextMenu();
   const [menusEnabled] = useTidySetting('useContextMenu');
+  const [catalog, setCatalog] = useState<{ sectionKey: string; level: number; title: string; mode: 'browse' | 'grant' } | null>(null);
+  const canBrowse = showSlotHeaders && panelActive && slots.spellbookCatalog !== undefined;
+  const canGrant = canBrowse && controls.canConfigure && ctx.isGm && (slots.canGrantSpell?.(ctx) ?? false);
+  const catalogVisible = canBrowse && catalog !== null && !controls.layout.sections.hidden.includes(catalog.sectionKey) && (catalog.mode === 'browse' || canGrant);
+  if (catalog !== null && !catalogVisible) setCatalog(null);
+  const closeCatalog = () => setCatalog(null);
   const casting = ctx.sheet.spellcasting;
   const latestMenu = useRef({ctx,controls,sections,preparations,panelActive,menusEnabled});
   latestMenu.current={ctx,controls,sections,preparations,panelActive,menusEnabled};
@@ -341,6 +349,13 @@ export function SpellTables({ ctx, controls, sections, castingRowKey, onCastRow,
   const rowKeys = controls.actionKeys('spell', resolveRowActions(SPELL_ROW_ACTIONS, { menu: menusEnabled && panelActive }));
   return <>
     {slotError && <div role="alert">{slotError}</div>}
+    {catalogVisible && catalog && slots.spellbookCatalog && typeof document !== 'undefined' && createPortal(
+      <DocumentSheetDialog title={catalog.mode === 'grant' ? 'Adicionar magia' : 'Compêndio de magias'}
+        subtitle={catalog.title} initialTheme={ctx.theme} dialogClass="tidy-spell-catalog-dialog"
+        iconClass={catalog.mode === 'grant' ? 'fa-solid fa-plus' : 'fa-solid fa-magnifying-glass'} onClose={closeCatalog}>
+        {slots.spellbookCatalog({ ctx, level: catalog.level, mode: catalog.mode, onDone: closeCatalog })}
+      </DocumentSheetDialog>, document.body)}
+
     {standaloneSlots.length > 0 && <div className="spell-slot-strip" role="group" aria-label="Espaços de magia">
       <span className="font-label-medium color-text-lighter">Espaços de magia</span>
       {standaloneSlots.map(({ pool }) =>
@@ -372,9 +387,23 @@ export function SpellTables({ ctx, controls, sections, castingRowKey, onCastRow,
           }));
         }
       }
-      const actionWidth = getRowActionWidthRems(section.rows, spell => [...rowKeys, ...(extensions.get(spell)?.inline.map(item => item.id) ?? [])]);
+      const level = canBrowse ? spellbookCircleLevel(section.key) : undefined;
+      const headerActions = level !== undefined ? <>
+        <button type="button" className="tidy-table-button button button-borderless button-icon-only"
+          aria-label={`Buscar no compêndio: ${section.title}`} title="Buscar no compêndio"
+          onClick={() => setCatalog({ sectionKey: section.key, level, title: section.title, mode: 'browse' })}>
+          <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
+        </button>
+        {canGrant && <button type="button" className="tidy-table-button button button-borderless button-icon-only"
+          aria-label={`Adicionar magia: ${section.title}`} title="Adicionar magia do compêndio"
+          onClick={() => setCatalog({ sectionKey: section.key, level, title: section.title, mode: 'grant' })}>
+          <i className="fa-solid fa-plus" aria-hidden="true" />
+        </button>}
+      </> : undefined;
+      const actionWidth = getRowActionWidthRems(section.rows, spell => [...rowKeys, ...(extensions.get(spell)?.inline.map(item => item.id) ?? [])],
+        level === undefined ? [] : canGrant ? ['browse', 'add'] : ['browse']);
       const slotHeader = slotHeaders.find(header => header.sectionKey === section.key);
-      return <TidyItemTable key={section.key} sectionKey={section.key} title={section.title} rows={section.rows} headerEnd={slotHeader && tracker(slotHeader.pool)}
+      return <TidyItemTable key={section.key} sectionKey={section.key} title={section.title} rows={section.rows} headerEnd={slotHeader && tracker(slotHeader.pool)} headerActions={headerActions}
     className={`spell-section${section.key.startsWith('spell:grant:') ? ' granted-spells' : ''}`} columns={SPELL_COLUMNS} controls={controls} actionWidthRems={actionWidth} minPrimaryRems={14}
     renderRow={(spell, visible) => {
       const rowExtensions = extensions.get(spell) ?? emptyRowExtensionItems;

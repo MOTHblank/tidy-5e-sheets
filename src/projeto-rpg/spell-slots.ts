@@ -39,6 +39,11 @@ export function spellSlotPools(casting: Casting, spent: Spent | undefined): Spel
 
 const circleKey = (level: number) => 'spell:circle:' + level;
 const pactKey = 'spell:pool:pact';
+/** A pool-only heading or user-defined section is not a compendium circle. */
+export function spellbookCircleLevel(sectionKey: string): number | undefined {
+  const match = /^spell:circle:([0-9])$/.exec(sectionKey);
+  return match ? Number(match[1]) : undefined;
+}
 export const spellSlotSectionKey = (pool: SpellSlotPool): string => pool.slot === 'pact' ? pactKey : circleKey(pool.level);
 
 /** Native circle headers are independent of spell sources and survive filtering.

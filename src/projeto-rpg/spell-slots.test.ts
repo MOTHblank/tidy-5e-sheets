@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { spellSlotPools, assignSpellSlotHeaders, spellSlotIntent, groupSpellbookByCircle } from './spell-slots';
+import { spellSlotPools, assignSpellSlotHeaders, spellbookCircleLevel, spellSlotIntent, groupSpellbookByCircle } from './spell-slots';
 import type { SpellbookSection } from './spellbook';
 
 const casting = { slots: [4, 0, 2], pactSlots: { level: 3, count: 2 } };
@@ -80,4 +80,12 @@ it('creates a single section per circle for class and verified slot grants, with
   expect(groupSpellbookByCircle([], pools).map(s => s.key)).toEqual([
     'spell:circle:1', 'spell:circle:2', 'spell:circle:3', 'spell:pool:pact',
   ]);
+});
+
+it('only sends real spell circles to the host catalog', () => {
+  expect(spellbookCircleLevel('spell:circle:0')).toBe(0);
+  expect(spellbookCircleLevel('spell:circle:9')).toBe(9);
+  for (const key of ['spell:pool:pact', 'custom:spell:Fire', 'spell:circle:10', 'spell:circle:1:other']) {
+    expect(spellbookCircleLevel(key)).toBeUndefined();
+  }
 });

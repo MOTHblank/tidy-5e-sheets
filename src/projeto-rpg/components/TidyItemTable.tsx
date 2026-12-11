@@ -148,9 +148,9 @@ export function ItemsActionBar({ controls, sectionKeys, configSections, children
 function widthStyle(widthRems: number): CSSProperties {
   return { '--tidy-table-column-width': widthRems + 'rem' } as CSSProperties;
 }
-export function TidyItemTable<T>({ sectionKey, title, rows, columns = [], actionWidthRems = 0, minPrimaryRems, controls, renderRow, className = '', empty, headerEnd, forceOpen = false }: {
+export function TidyItemTable<T>({ sectionKey, title, rows, columns = [], actionWidthRems = 0, minPrimaryRems, controls, renderRow, className = '', empty, headerEnd, headerActions, forceOpen = false }: {
   sectionKey: string; title: ReactNode; rows: readonly T[]; columns?: readonly ItemColumn[]; actionWidthRems?: number; minPrimaryRems?: number; controls: ItemTableControls;
-  renderRow: (row: T, columns: readonly ItemColumn[], index: number) => ReactNode; className?: string; empty?: ReactNode; headerEnd?: ReactNode; forceOpen?: boolean;
+  renderRow: (row: T, columns: readonly ItemColumn[], index: number) => ReactNode; className?: string; empty?: ReactNode; headerEnd?: ReactNode; headerActions?: ReactNode; forceOpen?: boolean;
 }) {
   const ref = useRef<HTMLElement>(null);
   const width = useResizeWidth(ref);
@@ -198,7 +198,7 @@ export function TidyItemTable<T>({ sectionKey, title, rows, columns = [], action
         {menusEnabled && panelActive && (controls.canConfigure && (!forceOpen || customTitle) || extensionItems.length > 0) && <button type="button" className="tidy-table-button button button-borderless button-icon-only" aria-label="Opções da seção" aria-haspopup="menu" onClick={menu}><i className="fa-solid fa-ellipsis-vertical" aria-hidden="true"/></button>}
       </div>
       {visible.map(column => <div key={column.key} className="tidy-table-header-cell" data-tidy-column-key={column.key} style={widthStyle(column.widthRems)}>{column.label}</div>)}
-      {actionWidthRems > 0 && <div className="tidy-table-header-cell header-cell-actions" data-tidy-column-key="row-actions" style={widthStyle(actionWidthRems)} />}
+      {actionWidthRems > 0 && <div className="tidy-table-header-cell header-cell-actions" data-tidy-column-key="row-actions" style={widthStyle(actionWidthRems)}>{headerActions}</div>}
     </header>
     {open && <div className="item-table-body">{rows.length ? rows.map((row, index) => renderRow(row, visible, index)) : empty}</div>}
     {controls.canConfigure && panelActive && renameTheme && customTitle && typeof document!=='undefined' && createPortal(<SectionSelectorDialog itemName={customTitle} currentSection={customTitle} availableSections={[...new Set(Object.values(controls.customSections.assignments))]} initialTheme={renameTheme} onSelectSection={name=>{if(current() && latest.current.controls.canConfigure)latest.current.controls.customSections.renameSection(sectionKey,name);}} onClose={()=>setRenameTheme(null)}/>,document.body)}
