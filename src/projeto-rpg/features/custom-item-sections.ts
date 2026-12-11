@@ -23,3 +23,14 @@ export function applyCustomSections<T>(sections: readonly ItemSection<T>[], doma
   }
   return [...defaults,...custom.values()];
 }
+
+/** Rename all local assignments in the custom section's domain, including filtered-out rows. */
+export function renameCustomSection(assignments: Readonly<Record<string,string>>, sectionKey: string, name: string | null): Record<string,string> {
+  const match=/^custom:(inventory|spell|feature|attack):(.+)$/.exec(sectionKey);
+  if(!match)return {...assignments};
+  const prefix=match[1]==='inventory'?'item:':match[1]+':';
+  const current=match[2];
+  const next=name?.trim();
+  return Object.fromEntries(Object.entries(assignments).flatMap(([id,value]) =>
+    id.startsWith(prefix)&&value.trim()===current ? (next?[[id,next]]:[]) : [[id,value]]));
+}

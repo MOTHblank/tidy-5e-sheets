@@ -197,9 +197,20 @@ export function CharacterFavorites({ ctx, visible }: { ctx: TidyCharacterContext
   }
   const favorites = [...ctx.favorites].flatMap(id => { const row = rows.get(id); return row ? [row] : []; });
   const canSort = visible && !!ctx.moveFavorite && favorites.length > 1;
+  const latestMenu=useRef({ctx,visible,menusEnabled,rows,favorites});
+  latestMenu.current={ctx,visible,menusEnabled,rows,favorites};
+  const commands=(row:FavoriteRow,context:TidyCharacterContext)=>row.menu ?? buildFavoriteContextMenu({onUse:row.use,onInspect:row.inspect,onRemoveFavorite:()=>context.toggleFavorite(row.id)});
+  const invoke=(id:string,expected:ContextMenuItem)=>{
+    const now=latestMenu.current;
+    const row=now.rows.get(id);
+    if(!now.visible||!now.menusEnabled||!row||!now.ctx.favorites.has(id))return;
+    const action=commands(row,now.ctx).find(command=>command.id===expected.id && command.label===expected.label && command.visible!==false && !command.disabled);
+    action?.onSelect();
+  };
   const move = (id: string, targetId: string, position: 'before' | 'after') => {
-    if (!canSort || !rows.has(id) || !rows.has(targetId) || !ctx.favorites.has(id) || !ctx.favorites.has(targetId)) return;
-    ctx.moveFavorite?.(id, targetId, position);
+    const now=latestMenu.current;
+    if (!now.visible || !now.rows.has(id) || !now.rows.has(targetId) || !now.ctx.favorites.has(id) || !now.ctx.favorites.has(targetId)) return;
+    now.ctx.moveFavorite?.(id, targetId, position);
   };
   const inspectLine = visible && inspecting !== null && ctx.favorites.has('item:' + inspecting)
     ? sheet.inventory.find(line => line.instanceId === inspecting) : undefined;
@@ -213,10 +224,10 @@ export function CharacterFavorites({ ctx, visible }: { ctx: TidyCharacterContext
           ...(previous ? [{ id: 'favorite-up', label: 'Mover para cima', icon: 'fas fa-arrow-up', group: 'organize', onSelect: () => move(row.id, previous.id, 'before') }] : []),
           ...(next ? [{ id: 'favorite-down', label: 'Mover para baixo', icon: 'fas fa-arrow-down', group: 'organize', onSelect: () => move(row.id, next.id, 'after') }] : []),
         ] : [];
-        const menu = (event: Parameters<typeof openMenu>[0]) => { if (!visible || !menusEnabled) return; openMenu(event, [...(row.menu ?? [
-          ...buildFavoriteContextMenu({ onUse: row.use, onRemoveFavorite: () => ctx.toggleFavorite(row.id) }),
-          ...(row.inspect ? [{ id: 'inspect-favorite', label: 'Ver detalhes', icon: 'fas fa-book-open', group: 'info', onSelect: row.inspect }] : []),
-        ]), ...orderMenu], ctx.theme); };
+        const menu = (event: Parameters<typeof openMenu>[0]) => {
+          if (!visible || !menusEnabled) return;
+          openMenu(event,[...commands(row,ctx).map(action=>({...action,onSelect:()=>invoke(row.id,action)})),...orderMenu],ctx.theme);
+        };
         return <Fragment key={row.id}>
           <div className={`list-entry favorite${row.disabledEffect ? ' effect-disabled' : ''}`}
             data-favorite-id={row.id} data-favorite-type={row.type} data-tidy-sheet-part="favorite-entry"
@@ -224,6 +235,9 @@ export function CharacterFavorites({ ctx, visible }: { ctx: TidyCharacterContext
             tabIndex={canSort ? 0 : undefined} aria-label={canSort ? row.name + ' — Alt+seta para reordenar' : undefined}
             aria-keyshortcuts={canSort ? 'Alt+ArrowUp Alt+ArrowDown' : undefined}
             onKeyDown={event => {
+              if (menusEnabled && (event.key==='ContextMenu'||(event.shiftKey&&event.key==='F10')) && event.target instanceof HTMLElement) {
+                const rect=event.target.getBoundingClientRect();menu({clientX:rect.left,clientY:rect.bottom,preventDefault:()=>event.preventDefault(),stopPropagation:()=>event.stopPropagation()});return;
+              }
               if (!canSort || event.target !== event.currentTarget || !event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
               if (event.key === 'ArrowUp' && previous) { event.preventDefault(); event.stopPropagation(); move(row.id, previous.id, 'before'); }
               if (event.key === 'ArrowDown' && next) { event.preventDefault(); event.stopPropagation(); move(row.id, next.id, 'after'); }
@@ -254,7 +268,7 @@ export function CharacterFavorites({ ctx, visible }: { ctx: TidyCharacterContext
               {row.primary && <span className="primary">{row.primary}</span>}
               {row.secondary && <span className="secondary font-default-medium">{row.secondary}</span>}
             </div>}
-            {menusEnabled ? <button type="button" className="button button-borderless button-icon-only" title="Opções" aria-label={'Opções de ' + row.name}
+            {menusEnabled ? <button type="button" className="button button-borderless button-icon-only" title="Opções" aria-haspopup="menu" aria-label={'Opções de ' + row.name}
               onClick={menu}><i className="fas fa-ellipsis-vertical" aria-hidden="true" /></button> : <FavoriteAction active toggle={() => ctx.toggleFavorite(row.id)} /> }
           </div>
           {row.after}
