@@ -20,7 +20,7 @@ export declare function spellSlotPools(casting: Casting, spent: Spent | undefine
 /** A shared pool is not owned by a class. Place it in an unambiguous level
  * header only, or a dedicated resource header when sorting/filtering or
  * multiclass grouping makes that association ambiguous. Pact is always separate. */
-export declare function assignSpellSlotHeaders(pools: readonly SpellSlotPool[], visibleSections: readonly SpellbookSection[]): {
+export declare function assignSpellSlotHeaders(pools: readonly SpellSlotPool[], visibleSections: readonly SpellbookSection[], hiddenSectionKeys?: readonly string[]): {
     pool: SpellSlotPool;
     sectionKey?: string;
 }[];

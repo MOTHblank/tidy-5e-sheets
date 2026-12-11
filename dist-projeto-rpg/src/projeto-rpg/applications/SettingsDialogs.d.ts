@@ -18,6 +18,7 @@ export interface TidySheetSettingsDialogProps {
     tabs?: readonly ConfigurableTab[];
     controls?: readonly ConfigurableControl[];
     characterContext?: TidyCharacterContext;
+    initialPane?: 'theme' | 'traits';
 }
 export declare function TidySheetSettingsDialog(props: TidySheetSettingsDialogProps): import("react").JSX.Element;
 /**

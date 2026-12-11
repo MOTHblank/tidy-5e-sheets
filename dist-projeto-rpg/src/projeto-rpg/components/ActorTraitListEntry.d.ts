@@ -20,7 +20,7 @@ export declare function ActorTraitPills({ entries, pillClass }: {
 /** ActorTraitConfigurableListEntry.svelte: label-side configuration in the
  * sidebar and end-side configuration on Attributes. A supported host editor
  * is required before empty editable groups or configuration buttons appear. */
-export declare function ActorTraitListEntry({ ctx, label, icon, entries, pillClass, traitClass, configButtonLocation, config, trait, preferAdjustments, visible }: {
+export declare function ActorTraitListEntry({ ctx, label, icon, entries, pillClass, traitClass, configButtonLocation, config, trait, preferAdjustments, visible, onConfigure }: {
     /** Omit for read-only NPC and other statblock rows. */
     ctx?: TidyCharacterContext;
     label: string;
@@ -33,5 +33,6 @@ export declare function ActorTraitListEntry({ ctx, label, icon, entries, pillCla
     trait?: string;
     preferAdjustments?: boolean;
     visible?: boolean;
+    onConfigure?: () => void;
 }): import("react").JSX.Element | null;
 export {};

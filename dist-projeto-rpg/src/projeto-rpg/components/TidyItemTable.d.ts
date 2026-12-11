@@ -1,5 +1,5 @@
 import { type LayoutEntry, type TableDomain } from '../features/table-layout';
-import { type ReactNode, type DragEventHandler } from 'react';
+import { type ReactNode, type DragEventHandler, type MouseEventHandler } from 'react';
 /** Port of TidyItemTable, TidyTable, TidyItemTableRow, TidyTableRow and
  * ItemsActionBar at kgar/foundry-vtt-tidy-5e-sheets@f4e01c7.
  * Host data/actions are supplied as props rather than Foundry documents. */
@@ -56,7 +56,7 @@ export declare function TidyItemTable<T>({ sectionKey, title, rows, columns, act
     empty?: ReactNode;
     headerEnd?: ReactNode;
 }): import("react").JSX.Element | null;
-export declare function TidyItemRow({ id, kind, name, icon, image, subtitle, equipped, expanded, onExpand, onUse, onOpen, onDragStart, state, columns, cell, actions, actionWidthRems, summary, afterRow, className }: {
+export declare function TidyItemRow({ id, kind, name, icon, image, subtitle, equipped, expanded, onExpand, onUse, onOpen, onDragStart, onContextMenu, state, columns, cell, actions, actionWidthRems, summary, afterRow, className }: {
     id: string;
     kind: string;
     name: string;
@@ -69,6 +69,7 @@ export declare function TidyItemRow({ id, kind, name, icon, image, subtitle, equ
     onUse?: () => void;
     onOpen?: () => void;
     onDragStart?: DragEventHandler<HTMLButtonElement>;
+    onContextMenu?: MouseEventHandler<HTMLDivElement>;
     state?: ReactNode;
     columns?: readonly ItemColumn[];
     cell?: (key: string) => ReactNode;

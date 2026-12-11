@@ -10,8 +10,9 @@ export declare function inventorySections(ctx: TidyCharacterContext, controls: I
     key: string;
     title: string;
 }[];
-export declare function InventoryTables({ ctx, controls, sections }: {
+export declare function InventoryTables({ ctx, controls, sections, showActivityUses }: {
     ctx: TidyCharacterContext;
     controls: ItemTableControls;
     sections: ReturnType<typeof inventorySections>;
+    showActivityUses?: boolean;
 }): import("react").JSX.Element;

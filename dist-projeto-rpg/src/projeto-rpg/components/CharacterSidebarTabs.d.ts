@@ -20,7 +20,8 @@ export declare function useCharacterSidebarTabs(characterId: string): {
 };
 /** Foundry's sidebar tab settings action mapped onto the existing local
  * settings store. The dialog edits an ordered draft, not actor rules data. */
-export declare function CharacterSidebarConfiguration({ ids, onSave }: {
+export declare function CharacterSidebarConfiguration({ ids, onSave, visible }: {
     ids: readonly TidySidebarTabId[];
     onSave: (ids: readonly TidySidebarTabId[]) => void;
+    visible?: boolean;
 }): import("react").JSX.Element;

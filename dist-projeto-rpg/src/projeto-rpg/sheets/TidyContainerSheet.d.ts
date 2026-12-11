@@ -6,6 +6,8 @@ export interface TidyContainerSheetProps {
     canEdit?: boolean;
     onRemoveItem?: (itemId: string) => void;
     onOpenItem?: (itemId: string) => void;
+    canOpenItem?: (itemId: string) => boolean;
+    onBack?: () => void;
     onDropItem?: (payload: TidyDragPayload) => void;
     onUpdateCurrency?: (currency: Currency) => void;
     floating?: boolean;

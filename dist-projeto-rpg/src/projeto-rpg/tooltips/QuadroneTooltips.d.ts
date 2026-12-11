@@ -8,11 +8,13 @@ export declare function AttunementSummaryTooltip({ attunedItems, max, }: {
     }[];
     max: number;
 }): import("react").JSX.Element;
-export declare function ContainerCapacityTooltip({ value, max, units, itemCount, }: {
+export declare function ContainerCapacityTooltip({ value, max, units, itemCount, unknownItems, coinWeight, }: {
     value: number;
     max: number;
     units: string;
     itemCount: number;
+    unknownItems?: number;
+    coinWeight?: number;
 }): import("react").JSX.Element;
 export declare function GroupAbilityTooltip({ abilityLabel, members, }: {
     abilityLabel: string;

@@ -1,10 +1,12 @@
+import { type FeatureCategory } from '../features/feature-presentation';
 import { type ItemTableControls } from '../components/TidyItemTable';
 import type { TidyCharacterContext } from '../types';
-export declare function featureSections(ctx: TidyCharacterContext, controls: ItemTableControls): {
+export declare function featureSections(ctx: TidyCharacterContext, controls: ItemTableControls, category?: FeatureCategory | 'all'): {
     rows: {
         source: {
             id: string;
             name: string;
+            kind?: string;
         };
         feature: {
             id: string;

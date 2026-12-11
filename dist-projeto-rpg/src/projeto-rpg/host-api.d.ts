@@ -323,6 +323,9 @@ export interface InventoryLine {
     equipped: boolean;
     attuned: boolean;
     requiresAttunement: boolean;
+    /** Native derived activation state and summon offer; absent on older bridges. */
+    active?: boolean;
+    summon?: unknown;
     use?: unknown;
     charges?: unknown;
     spells?: readonly unknown[];
@@ -461,6 +464,8 @@ export interface ProjetoRpgDerivedSheet {
     } | undefined;
     masterySwap?: unknown;
     resources?: readonly unknown[];
+    /** Native derived activities; older hosts may omit this projection. */
+    featureUses?: readonly unknown[];
     slotConversion?: unknown;
     spellcasting: {
         classes: readonly {
@@ -500,6 +505,7 @@ export interface ProjetoRpgDerivedSheet {
         source: {
             id: string;
             name: string;
+            kind?: string;
         };
         feature: {
             id: string;
@@ -609,6 +615,10 @@ export interface CharacterSheetView {
     names: Record<string, string>;
     details?: Record<string, string>;
     spellDetails?: Readonly<Record<string, TidySpellPresentation>>;
+    /** Existing optional Host definition projection, used only for presentation. */
+    inventoryDetails?: Readonly<Record<string, {
+        definition: unknown;
+    }>>;
     progressionSources?: readonly TidyProgressionSource[];
 }
 export type MonsterUseLimit = {
@@ -1119,6 +1129,8 @@ export interface TidyContainerSheetData {
         value: number;
         max: number;
         units?: string;
+        unknownItems?: number;
+        coinWeight?: number;
     };
     weightlessContents?: boolean;
     currency: Currency;
