@@ -1,4 +1,4 @@
-import type { TidyAdvancementConfiguration as Config } from '../../host-api';
+import type { TidyAdvancementConfiguration as Config, TidyItemAdvancement } from '../../host-api';
 export declare const SCALE_TYPES: {
     readonly string: "Texto";
     readonly number: "Número";
@@ -38,5 +38,7 @@ export declare function validScaleRow(type: Scale['valueType'], row: Scale['scal
 export declare function validAdvancementConfiguration(v: Config | undefined, type: string): boolean;
 export declare function defaultAdvancementConfiguration(type: string): Config | undefined;
 export declare function hitDieLabels(value: string | number | boolean | undefined): string[];
+/** Match the native value column without interpreting advancement declarations. */
+export declare function advancementValueLabel(entry: TidyItemAdvancement): string | undefined;
 export declare function advancementConfigurationLabels(v: Config | undefined): string[];
 export {};
