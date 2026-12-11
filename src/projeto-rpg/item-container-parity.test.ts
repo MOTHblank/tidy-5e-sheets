@@ -186,3 +186,16 @@ it('offers only applicable activity configuration sections and retains the edito
   expect(editor).toContain('activityCreatesCycle(entries, effects, linked)');
   expect(editor).toContain('replaceEntry(entries, before, linked)');
 });
+
+
+it('groups effect duration and changes while preserving host fields and row identities', () => {
+  const editor = source('./sheets/item/ItemEffectEditor.tsx');
+  for (const label of ['Duração em combate', 'Atributo e tipo', 'Ordem e substituição']) expect(editor).toContain('<ActivitySplitGroup label="' + label + '"');
+  expect(editor).toContain('config.changes.length === 0');
+  expect(editor).toContain('key={row.id}');
+  expect(editor).toContain('delete next.rounds; delete next.turns');
+  expect(editor).toContain('if (rounds !== undefined) delete next.seconds');
+  expect(editor).toContain('Duração importada incompatível');
+  expect(editor).toContain('Condições (objeto JSON)');
+  expect(editor).toContain('disabled={linked && !config.transfer}');
+});

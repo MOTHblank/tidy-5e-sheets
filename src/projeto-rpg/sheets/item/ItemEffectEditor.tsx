@@ -1,16 +1,17 @@
 import { useState } from 'react';
+import { ActivityFormField, ActivitySplitGroup } from './ActivityFormField';
 import type { TidyEffectConfiguration as Config, TidyEffectChange as Change, TidyItemEffect, TidyItemSheetData } from '../../host-api';
 import { EFFECT_KINDS } from './effect-configuration';
 import { riderOptions } from './effect-dependencies';
 
-function Field({ label, value, change }: { label: string; value: string | undefined; change: (value: string) => void }) {
-  return <label className="flexcol">{label}<input value={value ?? ''} onChange={e => change(e.target.value)} /></label>;
+function Field({ label, value, change, top = false }: { label: string; top?: boolean; value: string | undefined; change: (value: string) => void }) {
+  return <ActivityFormField label={label} top={top}><input value={value ?? ''} onChange={e => change(e.target.value)} /></ActivityFormField>;
 }
-function Area({ label, value, change }: { label: string; value: string | undefined; change: (value: string) => void }) {
-  return <label className="flexcol">{label}<textarea value={value ?? ''} onChange={e => change(e.target.value)} /></label>;
+function Area({ label, value, change, top = false }: { label: string; top?: boolean; value: string | undefined; change: (value: string) => void }) {
+  return <ActivityFormField label={label} top={top}><textarea value={value ?? ''} onChange={e => change(e.target.value)} /></ActivityFormField>;
 }
-function NumberField({ label, value, min = 0, change }: { label: string; value: number | undefined; min?: number; change: (value: number | undefined) => void }) {
-  return <label className="flexcol">{label}<input type="number" min={min} step={1} value={value ?? ''} onChange={e => change(e.target.value === '' ? undefined : Number(e.target.value))} /></label>;
+function NumberField({ label, value, min = 0, change, top = false }: { label: string; top?: boolean; value: number | undefined; min?: number; change: (value: number | undefined) => void }) {
+  return <ActivityFormField label={label} top={top}><input type="number" min={min} step={1} value={value ?? ''} onChange={e => change(e.target.value === '' ? undefined : Number(e.target.value))} /></ActivityFormField>;
 }
 function set<T extends object, K extends keyof T>(row: T, key: K, value: T[K]): T {
   const next = { ...row };
@@ -31,14 +32,16 @@ export function ItemEffectEditor({ item, entry, linked, onSave, onCancel }: { it
   const changeRow = (index: number, next: Change) => { if (config) update({ ...config, changes: config.changes.map((row, i) => i === index ? next : row) }); };
   return <div className="inline-content-view flexcol" style={{ gap: '0.5rem', padding: '0.5rem' }}>
     <strong>{entry ? 'Editar efeito' : 'Novo efeito'}</strong>
+    <fieldset><legend>Identificação</legend>
     <Field label="Nome" value={draft.name} change={name => setDraft({ ...draft, name })} />
     <Area label="Resumo" value={draft.summary} change={summary => setDraft(set(draft, 'summary', summary))} />
     <label><input type="checkbox" disabled={linked && !draft.disabled} checked={draft.disabled ?? false} onChange={e => setDraft({ ...draft, disabled: e.target.checked })} /> Desativado</label>
     {linked && <p className="color-text-lighter font-default-small">Vinculado a uma atividade. A transferência automática e desativação não podem ser ativadas enquanto houver vínculo. Desmarque valores importados incompatíveis antes de salvar.</p>}
+    </fieldset>
     {!config ? <button type="button" className="button button-borderless" onClick={() => update({ kind: 'base', changes: [] })}>Configurar efeito</button> : <>
       <fieldset className="flexcol">
         <legend>Detalhes</legend>
-        <label className="flexcol">Tipo<select value={config.kind} onChange={e => {
+        <ActivityFormField label="Tipo"><select value={config.kind} onChange={e => {
           const kind = e.target.value;
           if (kind !== 'base' && kind !== 'enchantment' && kind !== 'condition') return;
           const next: Config = { ...config, kind };
@@ -49,7 +52,7 @@ export function ItemEffectEditor({ item, entry, linked, onSave, onCancel }: { it
           }
           if (kind === 'condition') next.condition = config.condition ?? { type: '' }; else delete next.condition;
           update(next);
-        }}>{Object.entries(EFFECT_KINDS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
+        }}>{Object.entries(EFFECT_KINDS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></ActivityFormField>
         <Area label="Descrição" value={config.description} change={description => update(set(config, 'description', description))} />
         <label><input type="checkbox" disabled={linked && !config.transfer} checked={config.transfer ?? false} onChange={e => update({ ...config, transfer: e.target.checked })} /> Transferência automática declarada</label>
         <label><input type="checkbox" checked={config.magical ?? false} onChange={e => update({ ...config, magical: e.target.checked })} /> Mágico</label>
@@ -85,26 +88,36 @@ export function ItemEffectEditor({ item, entry, linked, onSave, onCancel }: { it
         <NumberField label="Segundos" value={config.duration?.seconds} change={seconds => {
           const next = set({ ...config.duration }, 'seconds', seconds); if (seconds !== undefined) { delete next.rounds; delete next.turns; } update({ ...config, duration: next });
         }} />
-        <NumberField label="Rodadas" value={config.duration?.rounds} change={rounds => { const next = set({ ...config.duration }, 'rounds', rounds); if (rounds !== undefined) delete next.seconds; update({ ...config, duration: next }); }} />
-        <NumberField label="Turnos" value={config.duration?.turns} change={turns => { const next = set({ ...config.duration }, 'turns', turns); if (turns !== undefined) delete next.seconds; update({ ...config, duration: next }); }} />
+        <ActivitySplitGroup label="Duração em combate">
+          <NumberField label="Rodadas" top value={config.duration?.rounds} change={rounds => { const next = set({ ...config.duration }, 'rounds', rounds); if (rounds !== undefined) delete next.seconds; update({ ...config, duration: next }); }} />
+          <NumberField label="Turnos" top value={config.duration?.turns} change={turns => { const next = set({ ...config.duration }, 'turns', turns); if (turns !== undefined) delete next.seconds; update({ ...config, duration: next }); }} />
+        </ActivitySplitGroup>
+        <p className="hint">Segundos e duração em combate são alternativas. Preencher um deles substitui o outro; o evento de expiração é mantido.</p>
+        {config.duration?.seconds !== undefined && (config.duration.rounds !== undefined || config.duration.turns !== undefined) && <p role="alert">Duração importada incompatível. Limpe os segundos ou as rodadas e turnos antes de salvar a configuração.</p>}
         <Field label="Evento de expiração (ID do Host)" value={config.duration?.expiry} change={expiry => update({ ...config, duration: set({ ...config.duration }, 'expiry', expiry) })} />
         <button type="button" className="button button-borderless" onClick={() => update(set(config, 'duration', undefined))}>Limpar duração</button>
       </fieldset>
       <fieldset className="flexcol">
-        <legend>Modificações declaradas</legend>
-        {config.changes.map((row, index) => <fieldset className="flexcol" key={row.id}>
+        <legend><div className="legend-with-button"><span>Modificações declaradas</span>
+          <button type="button" className="button button-borderless" onClick={() => update({ ...config, changes: [...config.changes, { id: crypto.randomUUID(), key: '', type: '', value: '' }] })}><i className="fas fa-plus" aria-hidden="true" /> Adicionar modificação</button>
+        </div></legend>
+        {config.changes.length === 0 && <div className="empty">Nenhuma modificação declarada.</div>}
+        {config.changes.map((row, index) => <fieldset className="card flexcol" key={row.id}>
           <legend>Modificação {index + 1}</legend>
-          <Field label="Chave do atributo (caminho)" value={row.key} change={key => changeRow(index, { ...row, key })} />
-          <Field label="Tipo de modificação (ID do Host)" value={row.type} change={type => changeRow(index, { ...row, type })} />
+          <ActivitySplitGroup label="Atributo e tipo">
+            <Field label="Chave do atributo (caminho)" top value={row.key} change={key => changeRow(index, { ...row, key })} />
+            <Field label="Tipo de modificação (ID do Host)" top value={row.type} change={type => changeRow(index, { ...row, type })} />
+          </ActivitySplitGroup>
           <Area label="Valor ou fórmula" value={row.value} change={value => changeRow(index, { ...row, value })} />
-          <NumberField label="Prioridade" min={Number.MIN_SAFE_INTEGER} value={row.priority} change={priority => changeRow(index, set(row, 'priority', priority))} />
-          <label className="flexcol">Substituição<select value={row.replacement ?? ''} onChange={e => {
-            const value = e.target.value; changeRow(index, set(row, 'replacement', value === 'origin' || value === 'target' ? value : undefined));
-          }}><option value="">Padrão</option><option value="origin">Origem</option><option value="target">Alvo</option></select></label>
+          <ActivitySplitGroup label="Ordem e substituição">
+            <NumberField label="Prioridade" top min={Number.MIN_SAFE_INTEGER} value={row.priority} change={priority => changeRow(index, set(row, 'priority', priority))} />
+            <ActivityFormField label="Substituição" top><select value={row.replacement ?? ''} onChange={e => {
+              const value = e.target.value; changeRow(index, set(row, 'replacement', value === 'origin' || value === 'target' ? value : undefined));
+            }}><option value="">Padrão</option><option value="origin">Origem</option><option value="target">Alvo</option></select></ActivityFormField>
+          </ActivitySplitGroup>
           <Area label="Condições (objeto JSON)" value={row.conditions} change={conditions => changeRow(index, set(row, 'conditions', conditions))} />
           <button type="button" className="button button-borderless" onClick={() => update({ ...config, changes: config.changes.filter((_, i) => i !== index) })}>Remover modificação</button>
         </fieldset>)}
-        <button type="button" className="button button-borderless" onClick={() => update({ ...config, changes: [...config.changes, { id: crypto.randomUUID(), key: '', type: '', value: '' }] })}>Adicionar modificação</button>
       </fieldset>
       <button type="button" className="button button-borderless" onClick={() => update(undefined)}>Limpar configuração declarada</button>
     </>}
