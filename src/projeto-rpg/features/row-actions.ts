@@ -41,10 +41,9 @@ export const ATTACK_ROW_ACTIONS: readonly RowActionDefinition<boolean>[] = [
   { key: 'favorite' }, { key: 'attack', condition: canRoll => canRoll }, { key: 'damage', condition: canRoll => canRoll }, { key: 'critical', condition: canRoll => canRoll }, { key: 'section' },
 ];
 export const FEATURE_ROW_ACTIONS: readonly RowActionDefinition<undefined>[] = [{ key: 'favorite' }, { key: 'inspect' }, { key: 'section' }];
-export const SPELL_ROW_ACTIONS: readonly RowActionDefinition<{ cast: boolean; prepare: boolean; menu?: boolean }>[] = [
-  { key: 'prepare', condition: data => data.prepare },
+export const SPELL_ROW_ACTIONS: readonly RowActionDefinition<{ menu?: boolean }>[] = [
+  { key: 'prepare' },
   { key: 'favorite' },
-  { key: 'cast', condition: data => data.cast },
   { key: 'section' },
   { key: 'menu', condition: data => data.menu === true },
 ];

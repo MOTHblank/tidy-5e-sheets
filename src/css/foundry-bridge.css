@@ -1622,3 +1622,17 @@
   background: var(--t5e-component-card-default);
   white-space: nowrap;
 }
+
+/* A read-only spell state takes the same action-cell slot as the prep button. */
+.tidy5e-sheet .spellbook-entry .spellbook-preparation-marker {
+  display: inline-flex;
+  flex: 0 0 1.5rem;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+}
+
+
+.tidy5e-sheet .spellbook-entry :is(.spell-row-icon.prepared, .spellbook-preparation-marker[aria-label="Sempre preparada"] .spell-row-icon) {
+  color: var(--t5e-color-text-gold-emphasis);
+}

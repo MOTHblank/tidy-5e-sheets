@@ -16,12 +16,10 @@ describe('native row action runtime', () => {
 });
 
 it('keeps preparation independent of casting eligibility', () => {
-  expect(resolveRowActions(SPELL_ROW_ACTIONS, { cast: false, prepare: true })).toEqual(['prepare', 'favorite', 'section']);
-  expect(resolveRowActions(SPELL_ROW_ACTIONS, { cast: true, prepare: false })).toEqual(['favorite', 'cast', 'section']);
-  expect(resolveRowActions(SPELL_ROW_ACTIONS, { cast: false, prepare: false })).toEqual(['favorite','section']);
+  expect(resolveRowActions(SPELL_ROW_ACTIONS, {})).toEqual(['prepare', 'favorite', 'section']);
+  expect(resolveRowActions(SPELL_ROW_ACTIONS, { menu: true })).toEqual(['prepare', 'favorite', 'section', 'menu']);
 });
 
-it('keeps the spell menu available without implying a casting or preparation route', () => {
-  expect(resolveRowActions(SPELL_ROW_ACTIONS, { cast: false, prepare: false, menu: true })).toEqual(['favorite', 'section', 'menu']);
-  expect(resolveRowActions(SPELL_ROW_ACTIONS, { cast: true, prepare: true, menu: false })).toEqual(['prepare', 'favorite', 'cast', 'section']);
+it('ignores the removed cast button when applying an older partition', () => {
+  expect(resolveRowActions(SPELL_ROW_ACTIONS, { menu: true }, ['cast', 'menu', 'prepare'])).toEqual(['menu', 'prepare']);
 });

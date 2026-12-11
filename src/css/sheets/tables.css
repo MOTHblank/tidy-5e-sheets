@@ -1201,10 +1201,11 @@
     --t5e-table-row-equipped-background: linear-gradient(to right,
         var(--t5e-component-card-default) 10%,
         transparent 64%);
-    /* If a spell is prepared, use full background gradient. */
     --t5e-table-row-spell-method-background: linear-gradient(to right,
         var(--t5e-component-card-default) 5%,
         transparent 64%);
+    /* Restore the dark surface for regular prepared spells too. */
+    --t5e-table-row-prepared-background: var(--t5e-component-card-default);
     /* If expanded, make it a little more visible. */
     --t5e-table-row-prepared-expanded-background: var(--t5e-component-card-default);
     --t5e-table-advancement-svg-filter: invert(78%) sepia(21%) saturate(544%) hue-rotate(2deg) brightness(88%) contrast(83%);

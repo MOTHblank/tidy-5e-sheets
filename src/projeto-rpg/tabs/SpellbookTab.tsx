@@ -23,12 +23,12 @@ import { ABILITY_LABEL, nameOf, signed } from '../labels';
 import { spellbookSections, spellDescription, spellPreparationPresentation, spellPreparationClass, type PreparationClass, toggleWizardPreparation, wizardPreparationLimit, wizardPreparationSelection, hasSpellFilters, type SpellFilterChoices, type SpellFilterQuery, type SpellSort, type SpellbookSection } from '../spellbook';
 import type { TidyCharacterContext } from '../types';
 const SPELL_COLUMNS = [
-  { key: 'components', label: 'Componentes', widthRems: 5.625, priority: 2 },
-  { key: 'school', label: <i className="fas fa-cauldron" title="Escola" aria-label="Escola" />, widthRems: 2.5, priority: 4 },
+  { key: 'components', label: 'Componentes', widthRems: 5.625, priority: 6 },
+  { key: 'school', label: <i className="fas fa-cauldron" title="Escola" aria-label="Escola" />, widthRems: 2.5, priority: 2 },
   { key: 'castingTime', label: 'Tempo', widthRems: 4, priority: 5 },
   { key: 'target', label: 'Alvo', widthRems: 5, priority: 1 },
-  { key: 'range', label: 'Alcance', widthRems: 5, priority: 3 },
-  { key: 'roll', label: 'Rolagem', widthRems: 3.125, priority: 6 },
+  { key: 'range', label: 'Alcance', widthRems: 5, priority: 4 },
+  { key: 'roll', label: 'Rolagem', widthRems: 3.125, priority: 3 },
 ] as const satisfies readonly ItemColumn[];
 
 const SCHOOL_ICONS = ['abjuration', 'conjuration', 'divination', 'enchantment', 'evocation', 'illusion', 'necromancy', 'transmutation'] as const;
@@ -338,7 +338,7 @@ export function SpellTables({ ctx, controls, sections, castingRowKey, onCastRow,
     const classId = spellPreparationClass(section.key, row);
     return classId && current?.[classId];
   };
-  const rowKeys = (section: SpellbookSection, spell: SpellbookSection['rows'][number]) => controls.actionKeys('spell', resolveRowActions(SPELL_ROW_ACTIONS, { cast: canCastSpellRow(spell, canEdit, Boolean(slots.castSpellForm), casting.canCast), prepare: Boolean(preparationFor(section, spell)), menu: menusEnabled && panelActive }));
+  const rowKeys = controls.actionKeys('spell', resolveRowActions(SPELL_ROW_ACTIONS, { menu: menusEnabled && panelActive }));
   return <>
     {slotError && <div role="alert">{slotError}</div>}
     {standaloneSlots.length > 0 && <div className="spell-slot-strip" role="group" aria-label="Espaços de magia">
@@ -372,10 +372,10 @@ export function SpellTables({ ctx, controls, sections, castingRowKey, onCastRow,
           }));
         }
       }
-      const actionWidth = getRowActionWidthRems(section.rows, spell => [...rowKeys(section, spell), ...(extensions.get(spell)?.inline.map(item => item.id) ?? [])]);
+      const actionWidth = getRowActionWidthRems(section.rows, spell => [...rowKeys, ...(extensions.get(spell)?.inline.map(item => item.id) ?? [])]);
       const slotHeader = slotHeaders.find(header => header.sectionKey === section.key);
       return <TidyItemTable key={section.key} sectionKey={section.key} title={section.title} rows={section.rows} headerEnd={slotHeader && tracker(slotHeader.pool)}
-    className={`spell-section${section.key.startsWith('spell:grant:') ? ' granted-spells' : ''}`} columns={SPELL_COLUMNS} controls={controls} actionWidthRems={actionWidth}
+    className={`spell-section${section.key.startsWith('spell:grant:') ? ' granted-spells' : ''}`} columns={SPELL_COLUMNS} controls={controls} actionWidthRems={actionWidth} minPrimaryRems={14}
     renderRow={(spell, visible) => {
       const rowExtensions = extensions.get(spell) ?? emptyRowExtensionItems;
       const key = spellCastRowKey(section.key, spell);
@@ -384,7 +384,6 @@ export function SpellTables({ ctx, controls, sections, castingRowKey, onCastRow,
       const description = spellDescription(sheetView.details, spell.id);
       const presentation = spellPreparationPresentation(spell);
       const preparation = preparationFor(section, spell);
-      const canPrepare = !!preparation;
       const context = [spell.sourceLabel ?? section.title, spell.ritual ? 'Ritual' : '', spell.concentration ? 'Concentração' : '', spell.alwaysPrepared ? 'Sempre preparada' : spell.prepared === true ? 'Preparada' : spell.prepared === false ? 'Não preparada' : ''].filter(Boolean).join(' · ');
       const toggle = () => setExpanded(previous => { const next = new Set(previous); if (next.has(key)) next.delete(key); else next.add(key); return next; });
       const cast = panelActive && canCastSpellRow(spell, canEdit, Boolean(slots.castSpellForm), casting.canCast) ? () => onCastRow(key) : undefined;
@@ -406,15 +405,14 @@ export function SpellTables({ ctx, controls, sections, castingRowKey, onCastRow,
           useLabel: 'Opções de conjuração',
           useIcon: 'fa-solid fa-wand-sparkles',
           onInspect: () => { if(currentRow())inspect(); },
-          prepared: canPrepare ? preparation?.selected.has(spell.id) : undefined,
-          onTogglePrepare: canPrepare && preparation && !preparation.disabled(spell.id) ? togglePreparation : undefined,
+          prepared: preparation?.selected.has(spell.id),
+          onTogglePrepare: preparation && !preparation.disabled(spell.id) ? togglePreparation : undefined,
           isFavorite: ctx.favorites.has('spell:' + spell.id), onToggleFavorite: () => { const now=currentRow(); const id='spell:'+spell.id; if(now && now.ctx.favorites.has(id)===ctx.favorites.has(id))now.ctx.toggleFavorite(id); },
         }), ...rowExtensions.menu], ctx.theme);
       } : undefined;
       return <TidyItemRow key={key} id={spell.id} kind="spell" className={"spellbook-entry " + presentation.className} name={spell.name} icon="spell" image={metadata?.image ?? undefined}
         subtitle={context} expanded={open} onExpand={toggle} onUse={cast} useLabel={`Opções de conjuração: ${spell.name}`}
         useIcon="fa-solid fa-wand-sparkles" useExpanded={castOpen} columns={visible} actionWidthRems={actionWidth}
-        state={!canPrepare && <i className={'item-state-indicator spell-row-icon fa-solid ' + presentation.icon} role="img" title={presentation.label} aria-label={presentation.label} />}
         onContextMenu={showRowMenu}
         cell={column => {
           const key = SPELL_COLUMNS.find(item => item.key === column)?.key;
@@ -428,16 +426,17 @@ export function SpellTables({ ctx, controls, sections, castingRowKey, onCastRow,
         afterRow={castOpen && castForm ? <InlineSpellCasting key={key} spellName={spell.name} onClose={() => onCastRow(key)}>
           {castForm({ ctx, spellId: spell.id })}
         </InlineSpellCasting> : undefined}
-        actions={<><RowActionsColumn keys={rowKeys(section, spell)} renderers={{
-          prepare: () => preparation && <button type="button" className="tidy-table-button button button-borderless button-icon-only"
+        actions={<><RowActionsColumn keys={rowKeys} renderers={{
+          prepare: () => preparation ? <button type="button" className="tidy-table-button button button-borderless button-icon-only"
             aria-label={`Preparar magia: ${spell.name}`} aria-pressed={preparation.selected.has(spell.id)}
             title={preparation.selected.has(spell.id) ? 'Preparada (seleção)' : 'Não preparada (seleção)'}
             disabled={!panelActive || preparation.disabled(spell.id)} onClick={() => { if (panelActive) preparation.toggle(spell.id); }}>
             <i aria-hidden="true" className={`spell-row-icon method-spell can-prepare fa-solid ${preparation.selected.has(spell.id) ? 'fa-book prepared' : 'fa-book-open unprepared'}`} />
-          </button>,
+          </button> : <span className="spellbook-preparation-marker" role="img" title={presentation.label} aria-label={presentation.label}>
+            <i className={'spell-row-icon fa-solid ' + presentation.icon} aria-hidden="true" />
+          </span>,
           section: () => <SectionAssignmentAction controls={controls} id={'spell:'+spell.id} name={spell.name} />,
           favorite: () => <FavoriteAction active={ctx.favorites.has('spell:' + spell.id)} toggle={() => ctx.toggleFavorite('spell:' + spell.id)} />,
-          cast: () => <button type="button" className="button button-borderless button-icon-only" disabled={!cast} aria-expanded={castOpen} aria-label={`Opções de conjuração: ${spell.name}`} title="Opções de conjuração" onClick={cast}><i className="fas fa-wand-sparkles" aria-hidden="true" /></button>,
           menu: () => showRowMenu && <button type="button" className="tidy-table-button button button-borderless button-icon-only"
             aria-label={`Menu da magia: ${spell.name}`} title="Menu da magia" aria-haspopup="menu" onClick={showRowMenu}>
             <i className="fa-solid fa-ellipsis-vertical" aria-hidden="true" />

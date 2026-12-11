@@ -148,14 +148,14 @@ export function ItemsActionBar({ controls, sectionKeys, configSections, children
 function widthStyle(widthRems: number): CSSProperties {
   return { '--tidy-table-column-width': widthRems + 'rem' } as CSSProperties;
 }
-export function TidyItemTable<T>({ sectionKey, title, rows, columns = [], actionWidthRems = 0, controls, renderRow, className = '', empty, headerEnd, forceOpen = false }: {
-  sectionKey: string; title: ReactNode; rows: readonly T[]; columns?: readonly ItemColumn[]; actionWidthRems?: number; controls: ItemTableControls;
+export function TidyItemTable<T>({ sectionKey, title, rows, columns = [], actionWidthRems = 0, minPrimaryRems, controls, renderRow, className = '', empty, headerEnd, forceOpen = false }: {
+  sectionKey: string; title: ReactNode; rows: readonly T[]; columns?: readonly ItemColumn[]; actionWidthRems?: number; minPrimaryRems?: number; controls: ItemTableControls;
   renderRow: (row: T, columns: readonly ItemColumn[], index: number) => ReactNode; className?: string; empty?: ReactNode; headerEnd?: ReactNode; forceOpen?: boolean;
 }) {
   const ref = useRef<HTMLElement>(null);
   const width = useResizeWidth(ref);
   const rootFont = typeof document === 'undefined' ? 16 : parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-  const visible = visibleItemColumns(orderedEntries(columns, controls.layout.columns[sectionDomain(sectionKey)]), width, rootFont, actionWidthRems);
+  const visible = visibleItemColumns(orderedEntries(columns, controls.layout.columns[sectionDomain(sectionKey)]), width, rootFont, actionWidthRems, minPrimaryRems);
   const open = forceOpen || !controls.collapsed.has(sectionKey);
   const panelActive=useTabPanelActive();
   const [menusEnabled]=useTidySetting('useContextMenu');
