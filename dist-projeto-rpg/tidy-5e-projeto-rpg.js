@@ -13987,17 +13987,20 @@ var El = (e) => e.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
 function Dl(e) {
 	let { value: t, max: n } = e;
 	if (!Number.isFinite(t) || t < 0 || !(n === Infinity || Number.isFinite(n) && n >= 0)) return;
-	let r = (e.unknownItems ?? 0) > 0, i = n === Infinity ? void 0 : n === 0 ? t > 0 ? 100 : 0 : Math.min(100, Math.round(t / n * 100)), a = t > n ? "exceeded" : i === void 0 || i <= 100 / 3 ? "low" : i <= 200 / 3 ? "medium" : "high", o = e.units ?? (e.type === "weight" ? "lb" : "itens"), s = El(t) + (r ? "+" : ""), c = n === Infinity ? "∞" : El(n);
+	let r = (e.unknownItems ?? 0) > 0, i = n === Infinity || n === 0 ? void 0 : Math.round(t / n * 100), a = i !== void 0 && Number.isFinite(i) ? i : void 0, o = n === Infinity ? void 0 : n === 0 ? t > 0 ? 100 : 0 : Math.min(100, i ?? 0), s = t > n ? "exceeded" : o === void 0 || o <= 100 / 3 ? "low" : o <= 200 / 3 ? "medium" : "high", c = e.units ?? (e.type === "weight" ? "lb" : "itens"), l = El(t) + (r ? "+" : ""), u = n === Infinity ? "∞" : El(n), d = r ? e.type === "weight" ? "Peso parcial: há entradas sem peso conhecido." : "Capacidade parcial: há entradas sem quantidade conhecida." : void 0, f = t > n;
 	return {
-		percent: i,
-		severity: a,
-		units: o,
-		current: s,
-		maximum: c,
-		note: r ? "Peso parcial: há entradas sem peso conhecido." : void 0,
+		percent: o,
+		usagePercent: a,
+		usageLabel: a === void 0 ? n === Infinity ? "Capacidade ilimitada" : n === 0 && t === 0 ? "Capacidade máxima zero" : n === 0 ? "Capacidade máxima zero · acima da capacidade" : "Uso percentual indisponível" : (r ? "Uso conhecido: pelo menos " : "Uso: ") + El(a) + "%",
+		severity: s,
+		units: c,
+		current: l,
+		maximum: u,
+		note: d,
 		partial: r,
+		status: f ? "Acima da capacidade" : r ? "Total incompleto" : n === Infinity ? "Sem limite" : void 0,
 		empty: t === 0 && !r,
-		label: s + " / " + c + " " + o
+		label: l + " / " + u + " " + c
 	};
 }
 //#endregion
@@ -14008,7 +14011,12 @@ function Ol({ capacity: e }) {
 		className: "color-text-lighter",
 		children: "Capacidade não informada"
 	});
-	let { percent: n, severity: r, current: i, maximum: a, units: o, empty: s, label: c, note: l } = t;
+	let { percent: n, severity: r, current: i, maximum: a, units: o, empty: s, label: c, note: l, status: u, usageLabel: d } = t, f = [
+		c,
+		d,
+		u,
+		l
+	].filter(Boolean).join(". ");
 	return /* @__PURE__ */ g("div", {
 		className: "meter progress capacity theme-dark " + r + (s ? " empty" : ""),
 		role: n === void 0 ? void 0 : "meter",
@@ -14016,8 +14024,8 @@ function Ol({ capacity: e }) {
 		"aria-valuemin": n === void 0 ? void 0 : 0,
 		"aria-valuemax": n === void 0 ? void 0 : 100,
 		"aria-valuenow": n,
-		"aria-valuetext": n === void 0 ? void 0 : c + (l ? ". " + l : ""),
-		title: c + (l ? ". " + l : ""),
+		"aria-valuetext": n === void 0 ? void 0 : f,
+		title: f,
 		"data-tooltip-direction": "UP",
 		style: { "--bar-percentage": (n ?? 0) + "%" },
 		children: /* @__PURE__ */ _("div", {
@@ -14047,7 +14055,12 @@ function Ol({ capacity: e }) {
 				/* @__PURE__ */ g("span", { children: /* @__PURE__ */ g("span", {
 					className: "units color-text-lightest",
 					children: o
-				}) })
+				}) }),
+				u && /* @__PURE__ */ g("span", {
+					className: "color-text-lightest font-default-small",
+					title: f,
+					children: u
+				})
 			]
 		})
 	});
@@ -14199,15 +14212,15 @@ function zl({ attunedItems: e, max: t }) {
 		]
 	});
 }
-function Bl({ value: e, max: t, units: n, itemCount: r, unknownItems: i, coinWeight: a }) {
-	let o = {
+function Bl({ value: e, max: t, units: n, capacityType: r, itemCount: i, unknownItems: a, coinWeight: o }) {
+	let s = {
 		value: e,
 		max: t,
 		units: n,
-		type: n === "itens" ? "items" : "weight",
-		...i === void 0 ? {} : { unknownItems: i },
-		...a === void 0 ? {} : { coinWeight: a }
-	}, s = Dl(o);
+		type: r ?? (n === "itens" ? "items" : "weight"),
+		...a === void 0 ? {} : { unknownItems: a },
+		...o === void 0 ? {} : { coinWeight: o }
+	}, c = Dl(s);
 	return /* @__PURE__ */ _("div", {
 		className: "container-capacity-tooltip",
 		children: [
@@ -14216,31 +14229,26 @@ function Bl({ value: e, max: t, units: n, itemCount: r, unknownItems: i, coinWei
 				children: "Capacidade do Recipiente"
 			}),
 			/* @__PURE__ */ g("hr", {}),
-			/* @__PURE__ */ g(Ol, { capacity: o }),
-			s?.percent !== void 0 && /* @__PURE__ */ _("div", {
+			/* @__PURE__ */ g(Ol, { capacity: s }),
+			c && /* @__PURE__ */ _("div", {
 				className: "font-default-small color-text-lighter",
-				children: [
-					"Uso conhecido: ",
-					s.percent,
-					"%",
-					s.severity === "exceeded" ? " (acima da capacidade)" : ""
-				]
+				children: [c.usageLabel, c.severity === "exceeded" && t !== 0 ? " (acima da capacidade)" : ""]
 			}),
-			s?.note && /* @__PURE__ */ g("div", {
+			c?.note && /* @__PURE__ */ g("div", {
 				className: "font-default-small color-text-lighter",
-				children: s.note
+				children: c.note
 			}),
-			a !== void 0 && Number.isFinite(a) && a >= 0 && /* @__PURE__ */ _("div", {
+			o !== void 0 && Number.isFinite(o) && o >= 0 && /* @__PURE__ */ _("div", {
 				className: "font-default-small color-text-lighter",
 				children: [
 					"Peso das moedas: ",
-					a.toLocaleString("pt-BR", { maximumFractionDigits: 2 }),
+					o.toLocaleString("pt-BR", { maximumFractionDigits: 2 }),
 					" lb"
 				]
 			}),
 			/* @__PURE__ */ _("div", {
 				className: "font-default-small color-text-lighter",
-				children: ["Itens armazenados: ", r]
+				children: ["Itens armazenados: ", i]
 			})
 		]
 	});
@@ -14719,13 +14727,31 @@ function eu({ container: e, canEdit: t = !1, onRemoveItem: n, onOpenItem: r, can
 				}),
 				/* @__PURE__ */ _("div", { children: [/* @__PURE__ */ g("h4", { children: "Recipiente" }), /* @__PURE__ */ _("ul", {
 					className: "pills stacked",
-					children: [/* @__PURE__ */ _("li", {
-						className: "pill centered",
-						children: [e.items.length, " itens"]
-					}), e.weightlessContents && /* @__PURE__ */ g("li", {
-						className: "pill centered",
-						children: "Conteúdo sem peso"
-					})]
+					children: [
+						k && /* @__PURE__ */ g("li", {
+							className: "pill",
+							children: /* @__PURE__ */ _("span", { children: [
+								/* @__PURE__ */ g("span", {
+									className: "color-text-lighter fw-normal",
+									children: "Capacidade: "
+								}),
+								k.maximum,
+								" ",
+								/* @__PURE__ */ g("span", {
+									className: "color-text-lighter fw-normal",
+									children: k.units
+								})
+							] })
+						}),
+						/* @__PURE__ */ _("li", {
+							className: "pill centered",
+							children: [e.items.length, " itens"]
+						}),
+						e.weightlessContents && /* @__PURE__ */ g("li", {
+							className: "pill centered",
+							children: "Conteúdo sem peso"
+						})
+					]
 				})] }),
 				/* @__PURE__ */ _("div", { children: [/* @__PURE__ */ g("h4", {
 					className: "currency-header",
@@ -14788,25 +14814,29 @@ function eu({ container: e, canEdit: t = !1, onRemoveItem: n, onOpenItem: r, can
 						children: e.name
 					})]
 				}),
-				O && k && /* @__PURE__ */ g("div", {
+				/* @__PURE__ */ g("div", {
 					className: "item-header-summary",
-					children: /* @__PURE__ */ g(Xl, {
+					children: O && k ? /* @__PURE__ */ g(Xl, {
 						theme: m,
 						content: /* @__PURE__ */ g(Bl, {
 							value: O.value,
 							max: O.max,
-							units: O.units ?? (O.type === "weight" ? "lb" : "itens"),
+							units: k.units,
+							capacityType: O.type,
 							itemCount: e.items.length,
 							unknownItems: O.unknownItems,
 							coinWeight: O.coinWeight
 						}),
 						children: /* @__PURE__ */ _("div", {
 							className: "item-capacity",
-							children: [/* @__PURE__ */ g("i", { className: "fas fa-scale-unbalanced color-text-gold" }), /* @__PURE__ */ _("span", {
+							children: [/* @__PURE__ */ g("i", {
+								className: "fas fa-scale-unbalanced item-capacity-icon text-label-icon color-text-gold",
+								"aria-hidden": "true"
+							}), /* @__PURE__ */ _("span", {
 								className: "item-capacity-counter",
 								children: [
 									/* @__PURE__ */ g("span", {
-										className: "font-data-medium",
+										className: "capacity-value text-data font-data-medium",
 										children: k.current
 									}),
 									/* @__PURE__ */ g("span", {
@@ -14814,16 +14844,19 @@ function eu({ container: e, canEdit: t = !1, onRemoveItem: n, onOpenItem: r, can
 										children: "/"
 									}),
 									/* @__PURE__ */ g("span", {
-										className: "font-data-medium",
+										className: "capacity-max text-data font-data-medium",
 										children: k.maximum
 									}),
 									/* @__PURE__ */ g("span", {
 										className: "capacity-units color-text-lighter",
-										children: O.units ?? (O.type === "weight" ? "lb" : "itens")
+										children: k.units
 									})
 								]
 							})]
 						})
+					}) : /* @__PURE__ */ g("span", {
+						className: "color-text-lighter",
+						children: "Capacidade não informada"
 					})
 				}),
 				/* @__PURE__ */ g(Ho, {
@@ -14963,39 +14996,61 @@ function eu({ container: e, canEdit: t = !1, onRemoveItem: n, onOpenItem: r, can
 								...X("details", ee === "details", "tidy-tab details"),
 								children: /* @__PURE__ */ _("div", {
 									className: "tab-content",
-									children: [/* @__PURE__ */ _("div", {
-										className: "tidy5e-embedded-panel flexcol",
-										style: { gap: "0.4rem" },
-										children: [/* @__PURE__ */ _("div", {
-											className: "flexrow",
-											style: { justifyContent: "space-between" },
-											children: [/* @__PURE__ */ g("span", {
-												className: "font-label-medium color-text-gold",
-												children: "Conteúdo sem peso"
-											}), /* @__PURE__ */ g("span", {
-												className: "font-data-medium",
-												children: e.weightlessContents ? "Sim" : "Não"
+									children: [
+										/* @__PURE__ */ _("fieldset", { children: [/* @__PURE__ */ g("legend", { children: "Detalhes do recipiente" }), /* @__PURE__ */ _("div", {
+											className: "form-group",
+											children: [/* @__PURE__ */ g("span", { children: "Conteúdo sem peso" }), /* @__PURE__ */ g("div", {
+												className: "form-fields",
+												children: /* @__PURE__ */ g("span", {
+													className: "font-data-medium",
+													children: e.weightlessContents === void 0 ? "—" : e.weightlessContents ? "Sim" : "Não"
+												})
 											})]
-										}), O && /* @__PURE__ */ _("div", {
-											className: "flexrow",
-											style: { justifyContent: "space-between" },
-											children: [/* @__PURE__ */ g("span", {
-												className: "font-label-medium color-text-gold",
-												children: "Capacidade máxima"
-											}), /* @__PURE__ */ _("span", {
-												className: "font-data-medium",
-												children: [
-													k?.maximum ?? "—",
-													" ",
-													k?.units ?? ""
-												]
-											})]
-										})]
-									}), /* @__PURE__ */ g("p", {
-										className: "font-default-longform color-text-default",
-										style: { whiteSpace: "pre-wrap" },
-										children: e.description && e.description.trim() !== "" ? e.description : "Sem descrição."
-									})]
+										})] }),
+										/* @__PURE__ */ _("fieldset", { children: [
+											/* @__PURE__ */ g("legend", { children: "Capacidade" }),
+											/* @__PURE__ */ _("div", {
+												className: "form-group",
+												children: [/* @__PURE__ */ g("span", { children: "Tipo" }), /* @__PURE__ */ g("div", {
+													className: "form-fields",
+													children: /* @__PURE__ */ g("span", { children: O ? O.type === "weight" ? "Peso" : "Quantidade" : "—" })
+												})]
+											}),
+											/* @__PURE__ */ _("div", {
+												className: "form-group split-group",
+												role: "group",
+												"aria-label": "Capacidade máxima",
+												children: [/* @__PURE__ */ g("span", { children: "Capacidade máxima" }), /* @__PURE__ */ _("div", {
+													className: "form-fields",
+													children: [/* @__PURE__ */ _("div", {
+														className: "form-group label-top",
+														children: [/* @__PURE__ */ g("span", { children: "Valor" }), /* @__PURE__ */ g("div", {
+															className: "form-fields",
+															children: /* @__PURE__ */ g("span", {
+																className: "font-data-medium",
+																children: k?.maximum ?? "—"
+															})
+														})]
+													}), /* @__PURE__ */ _("div", {
+														className: "form-group label-top",
+														children: [/* @__PURE__ */ g("span", { children: "Unidade" }), /* @__PURE__ */ g("div", {
+															className: "form-fields",
+															children: /* @__PURE__ */ g("span", { children: k?.units ?? "—" })
+														})]
+													})]
+												})]
+											}),
+											k && /* @__PURE__ */ _("p", {
+												className: "hint",
+												children: [k.usageLabel, k.note ? ". " + k.note : ""]
+											})
+										] }),
+										/* @__PURE__ */ g("p", {
+											className: "font-default-longform color-text-default",
+											style: { whiteSpace: "pre-wrap" },
+											children: e.description && e.description.trim() !== "" ? e.description : "Sem descrição."
+										})
+									]
 								})
 							})
 						}),
