@@ -34,16 +34,18 @@ export function ItemEffectsTab(props: Props) {
   const actionWidth = actionCount ? calculateRowActionWidthRems(actionCount) : 0;
   const rootFont = typeof document === 'undefined' ? 16 : parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
   const columns = visibleItemColumns(COLUMNS, width, rootFont, actionWidth, 10);
-  const [editing, setEditing] = useState<{ entry?: TidyItemEffect } | null>(null);
+  const [editing, setEditing] = useState<{ itemId: string; entry?: TidyItemEffect } | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [error, setError] = useState('');
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; closeMenu(); }; }, [closeMenu]);
   useEffect(() => { if (!editable) setEditing(null); }, [editable]);
+  useEffect(() => { setEditing(previous => previous?.itemId === item.id ? previous : null); setExpanded(null); }, [item.id]);
   const edit = (entry?: TidyItemEffect) => {
     const current = latest.current;
     if (!mounted.current || !activeRef.current || !current.unlocked || !current.onChange) return;
     if (entry && !(current.item.effects ?? []).some(row => row.id === entry.id && JSON.stringify(row) === JSON.stringify(entry))) { setError('O efeito mudou. Abra novamente.'); return; }
-    setError(''); setEditing(entry ? { entry } : {});
+    if (current.item.id !== item.id) return;
+    setError(''); setExpanded(null); setEditing(entry ? { itemId: item.id, entry } : { itemId: item.id });
   };
   const mutate = (entry: TidyItemEffect, action: 'toggle' | 'delete' | 'duplicate') => {
     if (!mounted.current || !activeRef.current || !latest.current.unlocked || !latest.current.onChange) return;
@@ -54,11 +56,11 @@ export function ItemEffectsTab(props: Props) {
     setError(''); setEditing(previous => previous?.entry?.id === entry.id ? null : previous);
     current.onChange?.({ effects: next });
   };
-  const editor = editable && editing && <ItemEffectEditor key={editing.entry?.id ?? 'new'} item={item} entry={editing.entry}
+  const editor = editable && editing && editing.itemId === item.id && <ItemEffectEditor key={JSON.stringify([item.id, editing.entry?.id ?? 'new'])} item={item} entry={editing.entry}
     linked={editing.entry !== undefined && effectActivityLinked(item, editing.entry.id)} onCancel={() => setEditing(null)}
     onSave={next => {
       const current = latest.current;
-      if (!mounted.current || !activeRef.current || !current.onChange) return false;
+      if (!mounted.current || !activeRef.current || !current.onChange || current.item.id !== editing.itemId) return false;
       const effects = saveEffect(current.item, editing.entry, next, current.unlocked);
       if (!effects) return false;
       current.onChange({ effects }); setEditing(null); return true;

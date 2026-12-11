@@ -37,12 +37,30 @@ function IDs({ label, values, change }: { label: string; values: readonly string
     {!validEffectIds(values) && <p role="alert">Use IDs não vazios, únicos e com até 512 caracteres.</p>}
   </fieldset>;
 }
+type EffectSection = 'details' | 'conditions' | 'duration' | 'changes' | 'riders';
+
+export function effectConfigurationSections(kind: Config['kind']): readonly { id: EffectSection; label: string }[] {
+  return [
+    { id: 'details', label: 'Detalhes' },
+    { id: 'conditions', label: 'Estados e restrições' },
+    { id: 'duration', label: 'Duração' },
+    { id: 'changes', label: 'Modificações' },
+    ...(kind === 'enchantment' ? [{ id: 'riders' as const, label: 'Dependências' }] : []),
+  ];
+}
+
 export function ItemEffectEditor({ item, entry, linked, onSave, onCancel }: { item: TidyItemSheetData; entry?: TidyItemEffect | undefined; linked: boolean; onSave: (next: TidyItemEffect) => boolean; onCancel: () => void }) {
   const [draft, setDraft] = useState<TidyItemEffect>(() => entry ? structuredClone(entry) : { id: crypto.randomUUID(), name: '', configuration: { kind: 'base', changes: [] } });
   const [error, setError] = useState('');
+  const [selected, setSelected] = useState<EffectSection>('details');
   const config = draft.configuration;
+  const sections = config ? effectConfigurationSections(config.kind) : [];
+  const section = sections.some(entry => entry.id === selected) ? selected : 'details';
   const riderIssues = config?.kind === 'enchantment' ? effectRiderIssues(item, draft) : undefined;
-  const update = (configuration: Config | undefined) => setDraft(previous => set(previous, 'configuration', configuration));
+  const update = (configuration: Config | undefined) => {
+    setDraft(previous => set(previous, 'configuration', configuration));
+    setError('');
+  };
   const changeRow = (index: number, next: Change) => { if (config) update({ ...config, changes: config.changes.map((row, i) => i === index ? next : row) }); };
   return <div className="inline-content-view flexcol" style={{ gap: '0.5rem', padding: '0.5rem' }}>
     <strong>{entry ? 'Editar efeito' : 'Novo efeito'}</strong>
@@ -52,8 +70,13 @@ export function ItemEffectEditor({ item, entry, linked, onSave, onCancel }: { it
     <label><input type="checkbox" disabled={linked && !draft.disabled} checked={draft.disabled ?? false} onChange={e => setDraft({ ...draft, disabled: e.target.checked })} /> Desativado</label>
     {linked && <p className="color-text-lighter font-default-small">Vinculado a uma atividade. A transferência automática e desativação não podem ser ativadas enquanto houver vínculo. Desmarque valores importados incompatíveis antes de salvar.</p>}
     </fieldset>
-    {!config ? <button type="button" className="button button-borderless" onClick={() => update({ kind: 'base', changes: [] })}>Configurar efeito</button> : <>
-      <fieldset className="flexcol">
+    {!config ? <button type="button" className="button button-borderless" onClick={() => { setSelected('details'); update({ kind: 'base', changes: [] }); }}>Configurar efeito</button> : <>
+      <nav className="flexrow" style={{ flexWrap: 'wrap' }} aria-label="Seções da configuração do efeito">
+        {sections.map(entry => <button key={entry.id} type="button"
+          className={'button ' + (section === entry.id ? 'button-primary' : 'button-secondary')}
+          aria-pressed={section === entry.id} onClick={() => setSelected(entry.id)}>{entry.label}</button>)}
+      </nav>
+      {section === 'details' && <fieldset className="flexcol" data-effect-configuration-section="details">
         <legend>Detalhes</legend>
         <ActivityFormField label="Tipo"><select value={config.kind} onChange={e => {
           const kind = e.target.value;
@@ -71,8 +94,8 @@ export function ItemEffectEditor({ item, entry, linked, onSave, onCancel }: { it
         <Area label="Descrição" value={config.description} change={description => update(set(config, 'description', description))} />
         <label><input type="checkbox" disabled={linked && !config.transfer} checked={config.transfer ?? false} onChange={e => update({ ...config, transfer: e.target.checked })} /> Transferência automática declarada</label>
         <label><input type="checkbox" checked={config.magical ?? false} onChange={e => update({ ...config, magical: e.target.checked })} /> Mágico</label>
-      </fieldset>
-      <fieldset className="flexcol">
+      </fieldset>}
+      {section === 'conditions' && <fieldset className="flexcol" data-effect-configuration-section="conditions">
         <legend>Estados e restrições</legend>
         <IDs label="Estado" values={config.statuses ?? []} change={statuses => update({ ...config, statuses })} />
         {config.kind === 'base' && <>
@@ -87,8 +110,8 @@ export function ItemEffectEditor({ item, entry, linked, onSave, onCancel }: { it
           {(!config.condition || !validEffectIds([config.condition.type])) && <p role="alert">Informe o ID da condição no Host.</p>}
           {config.condition?.level !== undefined && (!Number.isSafeInteger(config.condition.level) || config.condition.level < 1) && <p role="alert">O nível deve ser um inteiro positivo.</p>}
         </>}
-      </fieldset>
-      {config.kind === 'enchantment' && <fieldset className="flexcol">
+      </fieldset>}
+      {section === 'riders' && config.kind === 'enchantment' && <fieldset className="flexcol" data-effect-configuration-section="riders">
         <legend>Dependências do encantamento</legend>
         {(['activities', 'effects'] as const).map(kind => {
           const values = config.riders?.[kind] ?? [];
@@ -117,7 +140,7 @@ export function ItemEffectEditor({ item, entry, linked, onSave, onCancel }: { it
         {config.riders && <button type="button" className="button button-borderless" onClick={() => { if (window.confirm('Limpar todas as dependências deste encantamento?')) update(set(config, 'riders', undefined)); }}>Limpar dependências</button>}
         <p className="color-text-lighter font-default-small">Referências locais únicas, sem ciclos. Itens externos são IDs do Host; nenhuma cópia é criada nesta ficha.</p>
       </fieldset>}
-      <fieldset className="flexcol">
+      {section === 'duration' && <fieldset className="flexcol" data-effect-configuration-section="duration">
         <legend>Duração declarada</legend>
         <NumberField label="Segundos" value={config.duration?.seconds} change={seconds => {
           const next = set({ ...config.duration }, 'seconds', seconds); if (seconds !== undefined) { delete next.rounds; delete next.turns; } update({ ...config, duration: next });
@@ -130,8 +153,8 @@ export function ItemEffectEditor({ item, entry, linked, onSave, onCancel }: { it
         {config.duration?.seconds !== undefined && (config.duration.rounds !== undefined || config.duration.turns !== undefined) && <p role="alert">Duração importada incompatível. Limpe os segundos ou as rodadas e turnos antes de salvar a configuração.</p>}
         <Field label="Evento de expiração (ID do Host)" value={config.duration?.expiry} change={expiry => update({ ...config, duration: set({ ...config.duration }, 'expiry', expiry) })} />
         <button type="button" className="button button-borderless" onClick={() => update(set(config, 'duration', undefined))}>Limpar duração</button>
-      </fieldset>
-      <fieldset className="flexcol">
+      </fieldset>}
+      {section === 'changes' && <fieldset className="flexcol" data-effect-configuration-section="changes">
         <legend><div className="legend-with-button"><span>Modificações declaradas</span>
           <button type="button" className="button button-borderless" onClick={() => update({ ...config, changes: [...config.changes, { id: crypto.randomUUID(), key: '', type: '', value: '' }] })}><i className="fas fa-plus" aria-hidden="true" /> Adicionar modificação</button>
         </div></legend>
@@ -152,8 +175,8 @@ export function ItemEffectEditor({ item, entry, linked, onSave, onCancel }: { it
           <FilterField label="Condições (objeto JSON)" value={row.conditions} change={conditions => changeRow(index, set(row, 'conditions', conditions))} />
           <button type="button" className="button button-borderless" onClick={() => update({ ...config, changes: config.changes.filter((_, i) => i !== index) })}>Remover modificação</button>
         </fieldset>)}
-      </fieldset>
-      <button type="button" className="button button-borderless" onClick={() => update(undefined)}>Limpar configuração declarada</button>
+      </fieldset>}
+      <button type="button" className="button button-borderless" onClick={() => { if (window.confirm('Limpar toda a configuração declarada deste efeito?')) { setSelected('details'); update(undefined); } }}>Limpar toda a configuração declarada</button>
     </>}
     <p className="color-text-lighter font-default-small">O Host resolve tipos, atributos, filtros, referências, duração e aplicação. A ficha não executa fórmulas nem altera atributos.</p>
     {error && <p role="alert">{error}</p>}
