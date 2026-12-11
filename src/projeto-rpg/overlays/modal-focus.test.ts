@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canRestoreModalFocus } from './modal-focus';
+import { canRestoreModalFocus, tabBoundaryTarget } from './modal-focus';
 
 const element = (...children: Element[]) =>
   ({ contains: (child: Element) => children.includes(child) }) as unknown as HTMLElement;
@@ -22,4 +22,13 @@ describe('modal focus restoration', () => {
     expect(canRestoreModalFocus(hostControl, body, closing, opener)).toBe(false);
     expect(canRestoreModalFocus(body, body, closing, opener, newer)).toBe(false);
   });
+});
+
+it('wraps at the boundaries and otherwise leaves native Tab order alone', () => {
+  const stops = ['first', 'middle', 'last'];
+  expect(tabBoundaryTarget(stops, 'last', 'frame', false)).toBe('first');
+  expect(tabBoundaryTarget(stops, 'first', 'frame', true)).toBe('last');
+  expect(tabBoundaryTarget(stops, 'middle', 'frame', false)).toBeUndefined();
+  expect(tabBoundaryTarget(stops, 'frame', 'frame', true)).toBe('last');
+  expect(tabBoundaryTarget([], null, 'frame', false)).toBe('frame');
 });

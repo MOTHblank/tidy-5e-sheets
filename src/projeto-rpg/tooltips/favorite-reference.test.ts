@@ -14,9 +14,11 @@ const renderFavorite = (enabled: boolean, text?: string) => renderToStaticMarkup
 
 describe('favorite reference trigger', () => {
   it('keeps the native favorite button structure and label without a duplicate title', () => {
-    expect(renderFavorite(true, 'Descrição do Host')).toBe(
-      '<button type="button" class="favorite-button" aria-label="Ver Benção">Benção</button>',
-    );
+    const markup = renderFavorite(true, 'Descrição do Host');
+    const id = markup.match(/aria-describedby="([^"]+)"/)?.[1];
+    expect(id).toBeTruthy();
+    expect(markup).toBe(`<button type="button" class="favorite-button" aria-label="Ver Benção" aria-describedby="${id}">Benção</button><span id="${id}" hidden="">Descrição do Host</span>`);
+    expect(markup).not.toContain('role="tooltip"');
   });
 
   it('keeps the ordinary title when disabled or no reference is available', () => {

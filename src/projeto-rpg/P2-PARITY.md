@@ -229,3 +229,17 @@ Typecheck, build and focused regression tests pass. Standalone Chromium verified
 Pinned `src/css/sheets/tooltips.css`, `src/css/sheets/components/floating-context-menu.css` and `src/theme/theme-styles-provider.ts`: body portals retain Quadrone dimensions and styling while respecting the visible viewport, including viewport offsets. Tooltips dismiss when their anchor exits a clipped scrollport; long menus remain scrollable and their normal minimum width yields only on narrow viewports. Portals inherit the source sheet's resolved color tokens without duplicating selector IDs or copying background images, and respond to live accent updates. Explicit light/dark requests retain precedence. Resize and movement of Host-managed windows remain the Host's responsibility.
 
 Typecheck and build pass. Chromium verified independent sheet accents, live theme updates, clipping inside a scrollport and menu bounds/scrollability after resize. Unit coverage includes visual viewport offsets and token filtering; pinch zoom and live VTT visuals were not exercised. The full suite has the same seven baseline failures. No Host, distribution or lockfile changes.
+
+## P2.5f — Closing overlay accessibility audit
+
+Pinned `src/applications/DocumentSheetDialog.svelte.ts`, `src/tooltips/Tooltip.ts`, and `src/css/sheets/tooltips.css`: standalone modals own Tab boundaries without replacing ordinary browser tab order, native modal handling or Host floating-window behavior. Hidden, inert and disabled targets are excluded, and only the top visible standalone modal can wrap focus. Favorites expose the current plain-text reference on the actual action button before the visual hover/focus delay. The read-only group HP, container capacity and vehicle crew summaries also have a keyboard trigger.
+
+Typecheck and build pass. Chromium verified forward/backward wrapping, skipped disabled/hidden controls, stable Favorites text in the accessibility tree before and after tooltip dismissal, the keyboard-only static summary, and opener restoration. The full suite still reports the same seven baseline failures. P2.5's first implementation is complete; this audit is not an accessibility certification or visual equivalence claim.
+
+| Remaining overlay follow-up | Disposition |
+| --- | --- |
+| Reference kinds the VTT does not currently project, including conditions, creature types, and mastery/property references | P2.7 Host provenance and permissions; no synthetic rule content |
+| Composite tooltip controls not yet described on the precise focused element, touch/hover persistence, and embedded/native window interaction | P2.8 live usability and assistive-technology review; passive overlays still allow pointer click-through |
+| Actual Host floating-window stacking/resizing and real VTT visual parity | P2.7/P2.8 integration and runtime checks; do not replace the host window manager |
+
+No VTT, distribution or lockfile changes. Next: P2.6 extension contracts.

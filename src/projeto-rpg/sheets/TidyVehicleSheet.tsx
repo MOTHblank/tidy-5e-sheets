@@ -361,6 +361,7 @@ function VehicleSheetInstance({
                       <header className="tidy-table-header-row theme-dark">
                         <div className="tidy-table-header-cell header-label-cell primary">
                           <TidyTooltip
+                            focusable
                             theme={theme}
                             content={
                               <OccupantSummaryTooltip

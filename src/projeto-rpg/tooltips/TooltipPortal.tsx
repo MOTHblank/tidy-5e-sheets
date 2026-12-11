@@ -26,6 +26,10 @@ export interface TidyTooltipProps {
   theme?: 'theme-dark' | 'theme-light';
   delayMs?: number;
   disabled?: boolean;
+  /** Plain text available to assistive technology before the visual delay. */
+  accessibleDescription?: string;
+  /** Opt in only when the default wrapper contains no focusable controls. */
+  focusable?: boolean;
   children: ReactNode;
 }
 
@@ -61,6 +65,8 @@ export function TidyTooltip({
   theme,
   delayMs = 220,
   disabled = false,
+  accessibleDescription,
+  focusable = false,
   children,
   renderTrigger,
 }: TooltipProps) {
@@ -180,9 +186,13 @@ export function TidyTooltip({
     );
   }, [active, open, disabled, hide]);
 
+  const description = active && !disabled ? accessibleDescription?.trim() : undefined;
+  const descriptionId = description ? tooltipId + '-description' : undefined;
+  const accessibleText = descriptionId && <span id={descriptionId} hidden>{description}</span>;
+
   const triggerProps: TooltipTriggerProps = {
     ref: setTriggerRef,
-    'aria-describedby': active && open && !disabled ? tooltipId : undefined,
+    'aria-describedby': descriptionId ?? (active && open && !disabled ? tooltipId : undefined),
     onMouseEnter: () => { hovered.current = true; show(); },
     onMouseLeave: () => { hovered.current = false; if (!focused.current) hide(); },
     onFocus: () => { focused.current = true; show(); },
@@ -217,6 +227,7 @@ export function TidyTooltip({
       portalDocument.body,
     );
 
-  if (renderTrigger) return <>{renderTrigger(triggerProps)}{portal}</>;
-  return <span {...triggerProps} style={{ display: 'inline-flex', alignItems: 'center' }}>{children}{portal}</span>;
+  if (renderTrigger) return <>{renderTrigger(triggerProps)}{accessibleText}{portal}</>;
+  return <span {...triggerProps} tabIndex={focusable && active && !disabled ? 0 : undefined}
+    style={{ display: 'inline-flex', alignItems: 'center' }}>{children}{accessibleText}{portal}</span>;
 }

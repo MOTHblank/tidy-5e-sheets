@@ -276,7 +276,7 @@ function GroupMemberTables({ members, theme, isGm, onOpenMember, onRemoveMember,
               <h3>{section.label}<span className="table-header-count">{section.members.length}</span></h3>
             </div>
             {columns.map(column => <div key={column.key} className="tidy-table-header-cell" data-tidy-column-key={column.key} style={memberColumnWidth(column)}>
-              {column.key === 'hp' ? <TidyTooltip theme={theme} content={<GroupMemberHpTooltip
+              {column.key === 'hp' ? <TidyTooltip focusable theme={theme} content={<GroupMemberHpTooltip
                 members={section.members.filter(m => m.canObserve !== false && m.hpKnown !== false).map(m => ({ id: m.id, name: m.name, ...m.hp }))} />}>
                 <span>{column.label}</span></TidyTooltip> : column.label}
             </div>)}

@@ -15,7 +15,7 @@ export function FavoriteReference({ enabled, theme, name, text, buttonProps, chi
   const description = text?.trim();
   // Keep the button mounted when the preference or description changes, so keyboard focus is retained.
   const disabled = !enabled || !description;
-  return <TidyTooltip disabled={disabled} theme={theme}
+  return <TidyTooltip disabled={disabled} theme={theme} accessibleDescription={description}
     content={disabled ? null : <section>
       <h3>{name}</h3>
       <p style={{ whiteSpace: 'pre-line' }}>{description}</p>

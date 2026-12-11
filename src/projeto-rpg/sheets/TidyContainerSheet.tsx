@@ -275,7 +275,7 @@ function ContainerSheetInstance({
         </div>
           <div className="item-header-summary">
             {cap && capDisplay ? (
-            <TidyTooltip theme={theme} content={
+            <TidyTooltip focusable theme={theme} content={
               <ContainerCapacityTooltip value={cap.value} max={cap.max}
                 units={capDisplay.units} capacityType={cap.type}
                 itemCount={container.items.length} unknownItems={cap.unknownItems} coinWeight={cap.coinWeight} />

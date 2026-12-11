@@ -13,6 +13,33 @@ function topModal(doc: Document) {
   return [...doc.querySelectorAll(modalSelector)].reverse().find(isModalFocusTarget);
 }
 
+const tabbableSelector = 'a[href], area[href], button, input, select, textarea, iframe, summary, audio[controls], video[controls], [contenteditable], [tabindex]';
+
+function sequentialStops(modal: HTMLElement, active: Element | null): HTMLElement[] {
+  const eligible = [...modal.querySelectorAll<HTMLElement>(tabbableSelector)].filter(element =>
+    element.tabIndex >= 0 && element.closest(modalSelector) === modal && isModalFocusTarget(element),
+  );
+  const radios = eligible.filter((element): element is HTMLInputElement =>
+    element.tagName === 'INPUT' && (element as HTMLInputElement).type === 'radio' && !!(element as HTMLInputElement).name,
+  );
+  return eligible.filter(element => {
+    if (!radios.includes(element as HTMLInputElement)) return true;
+    const radio = element as HTMLInputElement;
+    const group = radios.filter(candidate => candidate.name === radio.name && candidate.form === radio.form);
+    return (group.find(candidate => candidate.checked) ?? group.find(candidate => candidate === active) ?? group[0]) === radio;
+  }).sort((a, b) => (a.tabIndex || Infinity) - (b.tabIndex || Infinity));
+}
+
+export function tabBoundaryTarget<T>(
+  stops: readonly T[], active: T | null, frame: T, backward: boolean,
+): T | undefined {
+  if (!stops.length) return frame;
+  if (active === frame || active === null) return backward ? stops.at(-1) : stops[0];
+  if (backward && active === stops[0]) return stops.at(-1);
+  if (!backward && active === stops.at(-1)) return stops[0];
+  return undefined;
+}
+
 export function canRestoreModalFocus(
   current: Element | null,
   body: HTMLElement,
@@ -44,7 +71,21 @@ export function useModalFocus(root: RefObject<HTMLDivElement | null>, enabled: b
       modal.focus({ preventScroll: true });
     }
 
+    const onTab = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab' || event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+      const focused = doc.activeElement;
+      if (topModal(doc) !== modal || doc.querySelector('dialog:modal') ||
+          (focused && focused !== doc.body && !modal.contains(focused))) return;
+      const next = tabBoundaryTarget<Element>(sequentialStops(modal, focused), focused === doc.body ? null : focused, modal, event.shiftKey);
+      if (next instanceof HTMLElement) {
+        event.preventDefault();
+        next.focus();
+      }
+    };
+    doc.defaultView?.addEventListener('keydown', onTab);
+
     return () => {
+      doc.defaultView?.removeEventListener('keydown', onTab);
       if (!opener) return;
       queueMicrotask(() => {
         if (session !== generation.current || doc.querySelector('dialog:modal') || !isModalFocusTarget(opener)) return;
