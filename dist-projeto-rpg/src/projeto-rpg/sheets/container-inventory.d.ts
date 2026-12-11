@@ -13,3 +13,7 @@ export declare function containerInventoryColumns(kind: string): {
     priority: number;
 }[];
 export declare function containerItemValue(item: TidyContainerItem, key: string): string;
+/** Bounded path-local traversal: imported cycles or ambiguous sibling IDs
+ * must not create navigable projections. */
+export declare const MAX_INLINE_CONTAINER_DEPTH = 8;
+export declare function inlineContainerStatus(item: TidyContainerItem, ancestors: readonly string[], siblings: readonly TidyContainerItem[]): 'available' | 'unknown' | 'invalid';

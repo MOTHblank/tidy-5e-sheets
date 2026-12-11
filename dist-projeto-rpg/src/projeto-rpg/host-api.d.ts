@@ -1120,6 +1120,12 @@ export interface TidyContainerItem {
     weight?: number;
     rarity?: string;
     equipped?: boolean;
+    /** Optional authorized projection. Omit unavailable or concealed contents;
+     * an explicitly empty items array denotes a known empty container. */
+    containerContents?: {
+        items?: readonly TidyContainerItem[];
+        capacity?: TidyContainerSheetData['capacity'];
+    };
 }
 export interface TidyContainerSheetData {
     id: string;
