@@ -21,6 +21,7 @@ export interface SheetWindowProps {
     canEdit?: boolean;
     unlocked?: boolean;
     onToggleUnlocked?: () => void;
+    editInSidebar?: boolean;
     headerControls?: readonly ProjetoRpgHeaderControl[];
     extensionApi?: ProjetoRpgTidyApi;
     controlContext?: unknown;
@@ -35,4 +36,4 @@ export interface SheetWindowProps {
  * (`TidyNpcSheet`, `TidyItemSheet`, `TidyContainerSheet`, `TidyGroupSheet`,
  * `TidyEncounterSheet`, `TidyVehicleSheet`, `TidyFactionSheet`, `TidyActorLimitedSheet`).
  */
-export declare function SheetWindow({ sheetClass, itemLayout, sheetId, themeTarget, floating, title, subtitle, iconClass, theme, onToggleTheme, canEdit, unlocked, onToggleUnlocked, headerControls, extensionApi, controlContext, extraHeaderActions, errorBanner, onDismissError, onClose, children, }: SheetWindowProps): import("react").JSX.Element;
+export declare function SheetWindow({ sheetClass, itemLayout, sheetId, themeTarget, floating, title, subtitle, iconClass, theme, onToggleTheme, canEdit, unlocked, onToggleUnlocked, editInSidebar, headerControls, extensionApi, controlContext, extraHeaderActions, errorBanner, onDismissError, onClose, children, }: SheetWindowProps): import("react").JSX.Element;

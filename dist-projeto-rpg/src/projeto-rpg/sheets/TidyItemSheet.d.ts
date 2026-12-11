@@ -19,6 +19,11 @@ export interface TidyItemSheetProps {
     onUseActivity?: (activityId: string) => void;
     /** Optional row-level host controls (targets, resource costs, rolls). Independent of definition editing. */
     renderActivityControls?: (activity: TidyItemActivity) => ReactNode;
+    /** Edit local organization without granting permission to mutate a compendium definition. */
+    referenceEditor?: {
+        controls: ReactNode;
+        onExit: () => void;
+    } | undefined;
     floating?: boolean;
     onClose: () => void;
     api?: ProjetoRpgTidyApi;
