@@ -27,6 +27,15 @@ describe('Quadrone action tooltip trigger', () => {
     expect(html).toContain('hidden="">Clique para rolar</span>');
   });
 
+  it('keeps disabled controls with rich references native and non-interactive', () => {
+    const html = renderToStaticMarkup(createElement(TooltipButton, {
+      disabled: true, title: 'Rolar perícia', referenceText: 'Modificador: +5',
+    }));
+    expect(html).toContain('disabled=""');
+    expect(html).toContain('Modificador: +5');
+    expect(html).not.toContain('role="tooltip"');
+  });
+
   it('keeps disabled semantics and a native fallback using the explicit title', () => {
     const html = renderToStaticMarkup(createElement(TooltipButton, {
       type: 'button', disabled: true, title: 'Gastar espaço', 'aria-label': 'Gastar',

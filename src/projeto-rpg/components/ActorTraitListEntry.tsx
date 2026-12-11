@@ -1,3 +1,4 @@
+import { TidyTooltip } from '../tooltips/TooltipPortal';
 import { TooltipButton } from '../tooltips/TooltipButton';
 import type { TidyCharacterContext, TidyTabId } from '../types';
 
@@ -34,12 +35,12 @@ export function ActorTraitPills({ entries, pillClass = '' }: { entries: readonly
           {entry.units !== undefined && <span className="units font-default-medium color-text-lighter">{entry.units}</span>}
         </span>}
       </>;
-      return <li key={entry.key ?? entry.label + ':' + index}
+      return <TidyTooltip key={entry.key ?? entry.label + ':' + index} disabled={!!entry.onClick || !entry.title} content={entry.title} renderTrigger={trigger => <li {...trigger}
         className={`pill pill-medium trait-pill${pillClass ? ' ' + pillClass : ''}`}
-        data-tooltip-direction="UP" title={entry.title}>
-        {entry.onClick ? <TooltipButton type="button" className="button button-borderless" aria-label={entry.label}
+        data-tooltip-direction="UP" tabIndex={!entry.onClick && entry.title ? 0 : undefined}>
+        {entry.onClick ? <TooltipButton type="button" className="button button-borderless" aria-label={entry.label} title={entry.title}
           onClick={entry.onClick}>{contents}</TooltipButton> : contents}
-      </li>;
+      </li>} />;
     })}
   </ul>;
 }

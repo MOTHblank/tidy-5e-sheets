@@ -180,15 +180,16 @@ export function TidyTooltip({
     reposition();
     const releaseViewport = watchOverlayViewport(view, reposition);
     view.addEventListener('scroll', reposition, true);
-    const intersection = typeof IntersectionObserver === 'undefined' ? undefined : new IntersectionObserver(entries => {
+    const realm = view as Window & typeof globalThis;
+    const intersection = typeof realm.IntersectionObserver === 'undefined' ? undefined : new realm.IntersectionObserver(entries => {
       const entry = [...entries].reverse().find(candidate => candidate.target === trigger);
       if (listening && entry && (!entry.isIntersecting || entry.intersectionRect.width <= 0 || entry.intersectionRect.height <= 0)) hide();
     });
     intersection?.observe(trigger);
-    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(reposition);
+    const observer = typeof realm.ResizeObserver === 'undefined' ? undefined : new realm.ResizeObserver(reposition);
     observer?.observe(trigger);
     observer?.observe(tip);
-    const mutations = typeof MutationObserver === 'undefined' ? undefined : new MutationObserver(reposition);
+    const mutations = typeof realm.MutationObserver === 'undefined' ? undefined : new realm.MutationObserver(reposition);
     for (let node: HTMLElement | null = trigger; node; node = node.parentElement) {
       mutations?.observe(node, { childList: true, attributes: true, attributeFilter: ['hidden', 'inert', 'aria-hidden', 'style', 'class', 'open'] });
     }
@@ -214,7 +215,8 @@ export function TidyTooltip({
     onMouseLeave: () => { hovered.current = false; if (!focused.current) hide(); },
     onFocus: () => { focused.current = true; show(); },
     onBlur: (event) => {
-      if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
+      const realm = event.currentTarget.ownerDocument.defaultView as (Window & typeof globalThis) | null;
+      if (realm && event.relatedTarget instanceof realm.Node && event.currentTarget.contains(event.relatedTarget)) return;
       focused.current = false;
       if (!hovered.current) hide();
     },

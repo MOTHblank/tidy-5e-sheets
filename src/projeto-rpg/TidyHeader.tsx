@@ -271,10 +271,10 @@ export function TidyHeader({
               </div>
 
               <div className="level-block">
-                <TidyTooltip content={`Nível do personagem: ${sheet.level}`} renderTrigger={trigger => <span {...trigger} className="level bonus font-data-xlarge color-text-default">
+                <TidyTooltip content={`Nível do personagem: ${sheet.level}`} renderTrigger={trigger => <span {...trigger} className="level bonus font-data-xlarge color-text-default" tabIndex={0}>
                   {sheet.level}
                 </span>} />
-                <TidyTooltip content={`Bônus de Proficiência: ${ctx.proficiencyBonus.sign}${ctx.proficiencyBonus.value}`} renderTrigger={trigger => <div {...trigger} className="proficiency-bonus flexrow">
+                <TidyTooltip content={`Bônus de Proficiência: ${ctx.proficiencyBonus.sign}${ctx.proficiencyBonus.value}`} renderTrigger={trigger => <div {...trigger} className="proficiency-bonus flexrow" tabIndex={0}>
                   <span className="label font-label-medium color-text-gold">BP</span>
                   <span className="modifier font-label-medium color-text-lightest">{ctx.proficiencyBonus.sign}</span>
                   <span className="value font-data-medium color-text-default">{ctx.proficiencyBonus.value}</span>
@@ -346,10 +346,8 @@ export function TidyHeader({
               <div className="concentration flexcol aux-config">
                 <div className="flexrow concentration-bonus">
                   {ctx.isConcentrating ? (
-                    <i
-                      className="active-concentration-icon fas fa-arrow-rotate-left fa-spin fa-spin-reverse color-text-gold-emphasis"
-                      title={`Concentrando em ${character.concentration?.name ?? 'magia'}`}
-                    />
+                    <TidyTooltip content={`Concentrando em ${character.concentration?.name ?? 'magia'}`} renderTrigger={trigger => <i {...trigger}
+                      className="active-concentration-icon fas fa-arrow-rotate-left fa-spin fa-spin-reverse color-text-gold-emphasis" role="img" tabIndex={0} aria-label={`Concentrando em ${character.concentration?.name ?? 'magia'}`} />} />
                   ) : (
                     <i className="fas fa-head-side-brain color-text-gold" />
                   )}
@@ -419,9 +417,9 @@ export function TidyHeader({
                 onClick={() => { if (deathTray.canRoll) actions.rollDeathSave(); }}
               >
                 <i className="fas fa-dice-d20" aria-hidden="true" />
-              </TooltipButton> : <span className="death-tray-status font-label-medium" title={deathTray.hint}>
+              </TooltipButton> : <TidyTooltip content={deathTray.hint} renderTrigger={trigger => <span {...trigger} className="death-tray-status font-label-medium" tabIndex={0}>
                 {deathTray.label}
-              </span>}
+              </span>} />}
 
               <div className="successes flexcol" data-tidy-sheet-part="death-save-successes">
                 {[0, 1, 2].map((i) => {
