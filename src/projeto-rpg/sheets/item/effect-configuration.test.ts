@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TidyItemSheetData, TidyItemEffect } from '../../host-api';
-import { changeEffect, saveEffect, effectReferenced, validEffectConfiguration, validEffectFilter, effectDurationLabel } from './effect-configuration';
+import { changeEffect, saveEffect, effectReferenced, validEffectConfiguration, validEffectFilter, validEffectIds, effectDurationLabel } from './effect-configuration';
 const effect: TidyItemEffect = { id: 'a', name: 'Shield', configuration: { kind: 'base', changes: [{ id: 'c', key: 'system.attributes.ac', type: 'add', value: '@prof' }] } };
 const item: TidyItemSheetData = { id: 'item', name: 'Shield', subtype: 'equipment', effects: [effect] };
 describe('item effect definitions', () => {
@@ -38,4 +38,17 @@ describe('item effect definitions', () => {
     expect(changeEffect(item, effect, 'delete', true)).toEqual([]);
     expect(changeEffect({ ...item, effects: [effect, effect] }, effect, 'toggle', true)).toBeUndefined();
   });
+});
+
+
+it('validates status references without normalizing imported IDs or evaluating filters', () => {
+  expect(validEffectIds(undefined)).toBe(true);
+  expect(validEffectIds([])).toBe(true);
+  expect(validEffectIds(['custom:status', 'exhaustion'])).toBe(true);
+  expect(validEffectIds(['a', 'a'])).toBe(false);
+  expect(validEffectIds([' '])).toBe(false);
+  expect(validEffectIds(['x'.repeat(513)])).toBe(false);
+  expect(validEffectFilter('null')).toBe(false);
+  expect(validEffectFilter('1')).toBe(false);
+  expect(validEffectFilter('{"custom":{"test":true}}')).toBe(true);
 });

@@ -6,7 +6,7 @@ export const EFFECT_KINDS = { base: 'Base', enchantment: 'Encantamento', conditi
 const text = (value: string | undefined): boolean => typeof value === 'string' && !!value.trim() && value.length <= 512;
 const integer = (value: number | undefined, min = 0): boolean => value === undefined || (Number.isSafeInteger(value) && value >= min);
 const flag = (value: boolean | undefined): boolean => value === undefined || typeof value === 'boolean';
-const ids = (values: readonly string[] | undefined): boolean => !values || (new Set(values).size === values.length && values.every(text));
+export const validEffectIds = (values: readonly string[] | undefined): boolean => !values || (new Set(values).size === values.length && values.every(text));
 /** Filter documents are stored as opaque JSON objects. Never evaluate or merge them. */
 export function validEffectFilter(value: string | undefined): boolean {
   if (value === undefined) return true;
@@ -18,16 +18,16 @@ export function validEffectFilter(value: string | undefined): boolean {
 }
 export function validEffectConfiguration(config: Config | undefined): boolean {
   if (!config) return true;
-  if (!Object.hasOwn(EFFECT_KINDS, config.kind) || !flag(config.transfer) || !flag(config.magical) || !ids(config.statuses) ||
-    !validEffectFilter(config.conditions) || !ids(config.riderStatuses)) return false;
-  if (config.riders && (config.kind !== 'enchantment' || !ids(config.riders.activities) || !ids(config.riders.effects) || !ids(config.riders.items))) return false;
+  if (!Object.hasOwn(EFFECT_KINDS, config.kind) || !flag(config.transfer) || !flag(config.magical) || !validEffectIds(config.statuses) ||
+    !validEffectFilter(config.conditions) || !validEffectIds(config.riderStatuses)) return false;
+  if (config.riders && (config.kind !== 'enchantment' || !validEffectIds(config.riders.activities) || !validEffectIds(config.riders.effects) || !validEffectIds(config.riders.items))) return false;
   if (config.kind !== 'base' && (config.conditions !== undefined || config.riderStatuses !== undefined)) return false;
   if (config.kind === 'condition' ? !config.condition || !text(config.condition.type) || !integer(config.condition.level, 1) : config.condition !== undefined) return false;
   const duration = config.duration;
   if (duration && (!integer(duration.seconds) || !integer(duration.rounds) || !integer(duration.turns) ||
     (duration.expiry !== undefined && !text(duration.expiry)) ||
     (duration.seconds !== undefined && (duration.rounds !== undefined || duration.turns !== undefined)))) return false;
-  return ids(config.changes.map(row => row.id)) && config.changes.every(row => text(row.key) && text(row.type) &&
+  return validEffectIds(config.changes.map(row => row.id)) && config.changes.every(row => text(row.key) && text(row.type) &&
     typeof row.value === 'string' && row.value.length <= 16384 &&
     integer(row.priority, Number.MIN_SAFE_INTEGER) && validEffectFilter(row.conditions) &&
     (row.replacement === undefined || row.replacement === 'origin' || row.replacement === 'target'));

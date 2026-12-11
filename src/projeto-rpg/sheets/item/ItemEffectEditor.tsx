@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ActivityFormField, ActivitySplitGroup } from './ActivityFormField';
 import type { TidyEffectConfiguration as Config, TidyEffectChange as Change, TidyItemEffect, TidyItemSheetData } from '../../host-api';
-import { EFFECT_KINDS } from './effect-configuration';
+import { EFFECT_KINDS, validEffectFilter, validEffectIds } from './effect-configuration';
 import { riderOptions } from './effect-dependencies';
 
 function Field({ label, value, change, top = false }: { label: string; top?: boolean; value: string | undefined; change: (value: string) => void }) {
@@ -9,6 +9,14 @@ function Field({ label, value, change, top = false }: { label: string; top?: boo
 }
 function Area({ label, value, change, top = false }: { label: string; top?: boolean; value: string | undefined; change: (value: string) => void }) {
   return <ActivityFormField label={label} top={top}><textarea value={value ?? ''} onChange={e => change(e.target.value)} /></ActivityFormField>;
+}
+function FilterField({ label, value, change }: { label: string; value: string | undefined; change: (value: string) => void }) {
+  const invalid = !validEffectFilter(value);
+  return <div className="flexcol">
+    <ActivityFormField label={label}><textarea value={value ?? ''} aria-invalid={invalid} spellCheck={false} onChange={e => change(e.target.value)} /></ActivityFormField>
+    <p className="hint">Objeto JSON opcional. O Host interpreta o filtro; deixe vazio para remover.</p>
+    {invalid && <p role="alert">Informe um objeto JSON válido de até 16.384 caracteres, sem usar listas ou valores simples.</p>}
+  </div>;
 }
 function NumberField({ label, value, min = 0, change, top = false }: { label: string; top?: boolean; value: number | undefined; min?: number; change: (value: number | undefined) => void }) {
   return <ActivityFormField label={label} top={top}><input type="number" min={min} step={1} value={value ?? ''} onChange={e => change(e.target.value === '' ? undefined : Number(e.target.value))} /></ActivityFormField>;
@@ -19,10 +27,15 @@ function set<T extends object, K extends keyof T>(row: T, key: K, value: T[K]): 
   return next;
 }
 function IDs({ label, values, change }: { label: string; values: readonly string[]; change: (ids: string[]) => void }) {
-  return <div className="flexcol"><span>{label} (IDs do Host)</span>
+  return <fieldset>
+    <legend><div className="legend-with-button"><span>{label} (IDs do Host)</span>
+      <button type="button" className="button button-borderless" onClick={() => change([...values, ''])}><i className="fas fa-plus" aria-hidden="true" /> Adicionar {label.toLowerCase()}</button>
+    </div></legend>
+    {values.length === 0 && <div className="empty">Nenhuma referência declarada.</div>}
     {values.map((id, i) => <div className="flexrow" key={i}><Field label={label + ' ' + (i + 1)} value={id} change={value => change(values.map((row, index) => i === index ? value : row))} />
-      <button type="button" className="button button-borderless" onClick={() => change(values.filter((_, index) => index !== i))}>Remover</button></div>)}
-    <button type="button" className="button button-borderless" onClick={() => change([...values, ''])}>Adicionar</button></div>;
+      <button type="button" className="button button-borderless" aria-label={'Remover ' + label.toLowerCase() + ' ' + (i + 1)} onClick={() => change(values.filter((_, index) => index !== i))}>Remover</button></div>)}
+    {!validEffectIds(values) && <p role="alert">Use IDs não vazios, únicos e com até 512 caracteres.</p>}
+  </fieldset>;
 }
 export function ItemEffectEditor({ item, entry, linked, onSave, onCancel }: { item: TidyItemSheetData; entry?: TidyItemEffect | undefined; linked: boolean; onSave: (next: TidyItemEffect) => boolean; onCancel: () => void }) {
   const [draft, setDraft] = useState<TidyItemEffect>(() => entry ? structuredClone(entry) : { id: crypto.randomUUID(), name: '', configuration: { kind: 'base', changes: [] } });
@@ -44,26 +57,34 @@ export function ItemEffectEditor({ item, entry, linked, onSave, onCancel }: { it
         <ActivityFormField label="Tipo"><select value={config.kind} onChange={e => {
           const kind = e.target.value;
           if (kind !== 'base' && kind !== 'enchantment' && kind !== 'condition') return;
+          const removesFields = (kind !== 'base' && (config.conditions !== undefined || !!config.riderStatuses?.length)) ||
+            (kind !== 'enchantment' && config.riders !== undefined) ||
+            (kind !== 'condition' && config.condition !== undefined);
+          if (removesFields && !window.confirm('Alterar o tipo remove dados de condições ou dependências incompatíveis. Continuar?')) return;
           const next: Config = { ...config, kind };
           if (kind !== 'base') { delete next.conditions; delete next.riderStatuses; }
-          if (kind !== 'enchantment' && next.riders) {
-            if (!window.confirm('Alterar o tipo remove os vínculos de encantamento. Continuar?')) return;
-            delete next.riders;
-          }
+          if (kind !== 'enchantment') delete next.riders;
           if (kind === 'condition') next.condition = config.condition ?? { type: '' }; else delete next.condition;
           update(next);
         }}>{Object.entries(EFFECT_KINDS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></ActivityFormField>
         <Area label="Descrição" value={config.description} change={description => update(set(config, 'description', description))} />
         <label><input type="checkbox" disabled={linked && !config.transfer} checked={config.transfer ?? false} onChange={e => update({ ...config, transfer: e.target.checked })} /> Transferência automática declarada</label>
         <label><input type="checkbox" checked={config.magical ?? false} onChange={e => update({ ...config, magical: e.target.checked })} /> Mágico</label>
+      </fieldset>
+      <fieldset className="flexcol">
+        <legend>Estados e restrições</legend>
         <IDs label="Estado" values={config.statuses ?? []} change={statuses => update({ ...config, statuses })} />
         {config.kind === 'base' && <>
-          <Area label="Condições de aplicação (objeto JSON)" value={config.conditions} change={conditions => update(set(config, 'conditions', conditions))} />
+          <FilterField label="Condições de aplicação (objeto JSON)" value={config.conditions} change={conditions => update(set(config, 'conditions', conditions))} />
           <IDs label="Estado adicional" values={config.riderStatuses ?? []} change={riderStatuses => update({ ...config, riderStatuses })} />
         </>}
         {config.kind === 'condition' && <>
-          <Field label="Condição (ID do Host)" value={config.condition?.type} change={type => update({ ...config, condition: { ...config.condition, type } })} />
-          <NumberField label="Nível da condição" min={1} value={config.condition?.level} change={level => { if (config.condition) update({ ...config, condition: set(config.condition, 'level', level) }); }} />
+          <ActivitySplitGroup label="Condição declarada">
+            <Field label="Condição (ID do Host)" top value={config.condition?.type} change={type => update({ ...config, condition: { ...config.condition, type } })} />
+            <NumberField label="Nível da condição" top min={1} value={config.condition?.level} change={level => { if (config.condition) update({ ...config, condition: set(config.condition, 'level', level) }); }} />
+          </ActivitySplitGroup>
+          {(!config.condition || !validEffectIds([config.condition.type])) && <p role="alert">Informe o ID da condição no Host.</p>}
+          {config.condition?.level !== undefined && (!Number.isSafeInteger(config.condition.level) || config.condition.level < 1) && <p role="alert">O nível deve ser um inteiro positivo.</p>}
         </>}
       </fieldset>
       {config.kind === 'enchantment' && <fieldset className="flexcol">
@@ -115,7 +136,7 @@ export function ItemEffectEditor({ item, entry, linked, onSave, onCancel }: { it
               const value = e.target.value; changeRow(index, set(row, 'replacement', value === 'origin' || value === 'target' ? value : undefined));
             }}><option value="">Padrão</option><option value="origin">Origem</option><option value="target">Alvo</option></select></ActivityFormField>
           </ActivitySplitGroup>
-          <Area label="Condições (objeto JSON)" value={row.conditions} change={conditions => changeRow(index, set(row, 'conditions', conditions))} />
+          <FilterField label="Condições (objeto JSON)" value={row.conditions} change={conditions => changeRow(index, set(row, 'conditions', conditions))} />
           <button type="button" className="button button-borderless" onClick={() => update({ ...config, changes: config.changes.filter((_, i) => i !== index) })}>Remover modificação</button>
         </fieldset>)}
       </fieldset>
