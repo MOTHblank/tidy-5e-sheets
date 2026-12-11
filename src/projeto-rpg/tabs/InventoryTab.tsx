@@ -6,7 +6,7 @@ import { resolveRowActions, getRowActionWidthRems, INVENTORY_ROW_ACTIONS } from 
 import { SheetPins } from '../components/SheetPins';
 import { ActorInventoryFooter } from '../components/ActorInventoryFooter';
 import { FavoriteAction, ItemsActionBar, TidyItemRow, TidyItemTable, matchesItem, sortItems, useItemTableControls, type ItemTableControls, type ItemColumn } from '../components/TidyItemTable';
-import { Fragment, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import { useTidyContextMenu } from '../context-menu/FloatingContextMenu';
 import { useTidySetting } from '../settings/store';
 import { buildItemContextMenu } from '../context-menu/builders';
@@ -100,6 +100,19 @@ export function InventoryTables({ ctx, controls, sections, showActivityUses = fa
   const panelActive = useTabPanelActive();
   const { openMenu } = useTidyContextMenu();
   const [menusEnabled] = useTidySetting('useContextMenu');
+  const latest = useRef({ctx,controls,sections,panelActive});
+  latest.current = {ctx,controls,sections,panelActive};
+  const currentLine = (line: InventoryLine) => {
+    const now=latest.current;
+    if(!now.panelActive || now.ctx.character.id!==character.id || !visibleInventoryRow(line.instanceId,now.sections,now.controls.layout.sections.hidden,now.controls.collapsed))return undefined;
+    const matches=now.ctx.sheet.inventory.filter(item=>item.instanceId===line.instanceId);
+    return matches.length===1 && JSON.stringify(matches[0])===JSON.stringify(line) ? now.ctx : undefined;
+  };
+  const remove = (line: InventoryLine) => {
+    if(!currentLine(line)?.canEdit || !window.confirm('Remover '+line.name+'?'))return;
+    const now=currentLine(line);
+    if(now?.canEdit)void now.actions.removeItem(line.instanceId);
+  };
   const [inspectingId, setInspectingId] = useState<string | null>(null);
   const [usingId, setUsingId] = useState<string | null>(null);
   const visible = (id: string) => panelActive && visibleInventoryRow(id, sections, controls.layout.sections.hidden, controls.collapsed);
@@ -170,10 +183,12 @@ export function InventoryTables({ ctx, controls, sections, showActivityUses = fa
             subtitle={subtitle} equipped={line.equipped} onUse={use} onOpen={inspect} onExpand={toggle} expanded={open}
             onContextMenu={menusEnabled && panelActive ? event => openMenu(event, buildItemContextMenu({
               canEdit: canEdit && panelActive, equipped: line.equipped, attuned: line.attuned, requiresAttunement: line.requiresAttunement,
-              isFavorite: ctx.favorites.has(favKey), onUse: use, onInspect: inspect,
-              onToggleEquip: canEquip(line) ? () => { if (canEdit && panelActive) void actions.toggleEquip(line.instanceId, !line.equipped); } : undefined,
-              onToggleAttune: line.requiresAttunement ? () => { if (canEdit && panelActive) void actions.toggleAttune(line.instanceId, !line.attuned); } : undefined,
-              onToggleFavorite: () => ctx.toggleFavorite(favKey),
+              isFavorite: ctx.favorites.has(favKey), onUse: use ? () => { if(currentLine(line)?.canEdit) use(); } : undefined,
+              onInspect: inspect ? () => { if(currentLine(line)?.slots.inventoryItemSheet) inspect(); } : undefined,
+              onToggleEquip: canEquip(line) ? () => { const now=currentLine(line); if(now?.canEdit)void now.actions.toggleEquip(line.instanceId,!line.equipped); } : undefined,
+              onToggleAttune: line.requiresAttunement ? () => { const now=currentLine(line); if(now?.canEdit)void now.actions.toggleAttune(line.instanceId,!line.attuned); } : undefined,
+              onToggleFavorite: () => { const now=currentLine(line); if(now && now.favorites.has(favKey)===ctx.favorites.has(favKey))now.toggleFavorite(favKey); },
+              onDelete: () => remove(line),
             }), ctx.theme) : undefined}
             summary={<div className="flexrow"><span>Quantidade:</span>{quantity}{inspect && <button type="button" className="button button-borderless button-icon-only" aria-label="Abrir ficha do item" onClick={inspect}><i className="fas fa-edit" /></button>}{line.totalWeight !== undefined && <span>Peso: {formatWeight(line.totalWeight)} lb</span>}</div>}
             onDragStart={draggable && panelActive ? event => {
@@ -194,7 +209,7 @@ export function InventoryTables({ ctx, controls, sections, showActivityUses = fa
               use: () => <button type="button" className="button button-borderless button-icon-only" title="Usar item" aria-label="usar" aria-expanded={activity === 'inline' ? inlineOpen : undefined} onClick={use}><i className={`fas fa-bolt ${inlineOpen ? 'color-text-gold' : 'color-text-lightest'}`} /></button>,
               equip: () => <button type="button" role="checkbox" aria-checked={line.equipped} className="button button-borderless button-icon-only" title={line.equipped ? 'Desequipar' : 'Equipar'} aria-label="equipado" onClick={() => { void actions.toggleEquip(line.instanceId, !line.equipped); }}><i className={`fas fa-shield-alt ${line.equipped ? 'color-text-gold' : 'color-text-lightest'}`} /></button>,
               attune: () => <button type="button" role="checkbox" aria-checked={line.attuned} className="button button-borderless button-icon-only" title={line.attuned ? 'Encerrar sintonia' : 'Sintonizar'} aria-label="sintonizado" onClick={() => { void actions.toggleAttune(line.instanceId, !line.attuned); }}><i className={`fas fa-sun ${line.attuned ? 'color-text-gold' : 'color-text-lightest'}`} /></button>,
-              remove: () => <button type="button" className="button button-borderless button-icon-only" title="Remover item" aria-label="Remover item" onClick={() => { void actions.removeItem(line.instanceId); }}><i className="fas fa-trash color-text-lighter" /></button>,
+              remove: () => <button type="button" className="button button-borderless button-icon-only" title="Remover item" aria-label="Remover item" onClick={() => remove(line)}><i className="fas fa-trash color-text-lighter" /></button>,
             }} />}
             afterRow={inlineOpen && canEdit && panelActive ? <div className="tidy5e-embedded-panel inventory-inline-controls flexrow">
               <button type="button" className="button button-borderless button-icon-only" aria-label="Fechar controles de item" onClick={() => setUsingId(null)}><i className="fas fa-times" aria-hidden="true" /></button>

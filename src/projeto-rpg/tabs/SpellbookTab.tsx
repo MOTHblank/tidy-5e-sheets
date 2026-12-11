@@ -280,6 +280,8 @@ export function SpellTables({ ctx, controls, sections, castingRowKey, onCastRow,
   const { openMenu } = useTidyContextMenu();
   const [menusEnabled] = useTidySetting('useContextMenu');
   const casting = ctx.sheet.spellcasting;
+  const latestMenu = useRef({ctx,controls,sections,preparation,panelActive});
+  latestMenu.current={ctx,controls,sections,preparation,panelActive};
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const [busySlots, setBusySlots] = useState<ReadonlySet<string>>(new Set());
   const [slotError, setSlotError] = useState<string | null>(null);
@@ -336,12 +338,27 @@ export function SpellTables({ ctx, controls, sections, castingRowKey, onCastRow,
       const cast = panelActive && canCastSpellRow(spell, canEdit, Boolean(slots.castSpellForm), casting.canCast) ? () => onCastRow(key) : undefined;
       const castOpen = !!cast && castingRowKey === key;
       const castForm = slots.castSpellForm;
+      const currentRow = () => {
+        const now=latestMenu.current;
+        if(!now.panelActive || now.ctx.character.id!==ctx.character.id || now.controls.layout.sections.hidden.includes(section.key) || now.controls.collapsed.has(section.key))return undefined;
+        const matches=now.sections.flatMap(group=>group.key===section.key?group.rows.filter(row=>spellCastRowKey(group.key,row)===key):[]);
+        return matches.length===1 && JSON.stringify(matches[0])===JSON.stringify(spell)?now:undefined;
+      };
+      const togglePreparation = () => {
+        const now=currentRow();
+        if(!now?.ctx.canEdit || !now.preparation || !preparation || now.preparation.disabled(spell.id) || now.preparation.selected.has(spell.id)!==preparation.selected.has(spell.id))return;
+        now.preparation.toggle(spell.id);
+      };
       const inspect = () => ctx.setDetail({ title: spell.name, text: description ?? 'Descrição não disponibilizada pelo Host.' });
       return <TidyItemRow key={key} id={spell.id} kind="spell" className={"spellbook-entry " + presentation.className} name={spell.name} icon="spell" image={metadata?.image ?? undefined}
         subtitle={context} expanded={open} onExpand={toggle} onUse={cast} columns={visible} actionWidthRems={actionWidth}
         state={!canPrepare && <i className={'item-state-indicator spell-row-icon fa-solid ' + presentation.icon} role="img" title={presentation.label} aria-label={presentation.label} />}
         onContextMenu={menusEnabled && panelActive ? event => openMenu(event, buildItemContextMenu({ canEdit: canEdit && panelActive,
-          onUse: cast, onInspect: inspect, isFavorite: ctx.favorites.has('spell:' + spell.id), onToggleFavorite: () => ctx.toggleFavorite('spell:' + spell.id),
+          onUse: cast ? () => { const now=currentRow(); if(now && canCastSpellRow(spell,now.ctx.canEdit,!!now.ctx.slots.castSpellForm,now.ctx.sheet.spellcasting.canCast))cast(); } : undefined,
+          onInspect: () => { if(currentRow())inspect(); },
+          prepared: canPrepare ? preparation?.selected.has(spell.id) : undefined,
+          onTogglePrepare: canPrepare && preparation && !preparation.disabled(spell.id) ? togglePreparation : undefined,
+          isFavorite: ctx.favorites.has('spell:' + spell.id), onToggleFavorite: () => { const now=currentRow(); const id='spell:'+spell.id; if(now && now.ctx.favorites.has(id)===ctx.favorites.has(id))now.ctx.toggleFavorite(id); },
         }), ctx.theme) : undefined}
         cell={column => {
           const key = SPELL_COLUMNS.find(item => item.key === column)?.key;
