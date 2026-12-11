@@ -1,6 +1,7 @@
 import { type ReactNode, useRef } from 'react';
 import '../../css/foundry-bridge.css';
 import { useSheetEscape } from './window-escape';
+import { useModalFocus } from '../overlays/modal-focus';
 import { ConfiguredHeaderControls } from '../components/ConfiguredHeaderControls';
 import { SheetSettingsButton } from '../applications/SheetSettingsButton';
 import type { SheetConfigurationTarget } from '../settings/sheet-configuration';
@@ -70,6 +71,7 @@ export function SheetWindow({
   const type=classNames.includes('container')?'container':classNames.includes('faction')?'faction':classNames[1];
   const target: SheetConfigurationTarget | undefined=sheetId&&type&&type!=='limited'&&(classNames.includes('actor')||classNames.includes('item'))?{id:sheetId,documentName:classNames.includes('item')?'Item':'Actor',type}:undefined;
   useSheetEscape(root, floating, onClose);
+  useModalFocus(root, !floating);
 
   const windowElement = (
     <div
@@ -80,6 +82,7 @@ export function SheetWindow({
       ref={root}
       data-tidy-window=""
       role="dialog"
+      tabIndex={floating ? undefined : -1}
       aria-modal={!floating}
       aria-label={title}
     >

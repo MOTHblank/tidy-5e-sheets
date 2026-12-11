@@ -61,6 +61,7 @@ function SpellCellValue({ column, value, concentration, ritual }: {
 
 export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
   const panel = useTabPanelAttributes('spellbook');
+  const panelActive = useTabPanelActive();
   const { sheet, sheetView, canEdit, setDetail, slots } = ctx;
   const { names } = sheetView;
   const controls = useItemTableControls(ctx.character.id, 'spellbook', 'character');
@@ -75,6 +76,10 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
   const hasSlotControls = canEdit && hasAnyMagic && (
     slots.concentrationControl !== undefined || slots.spellSlotsControl !== undefined || slots.castSpellForm !== undefined
   );
+  if (!panelActive || !hasSlotControls) {
+    if (showSlotDrawer) setShowSlotDrawer(false);
+    if (selectedSpellId !== undefined) setSelectedSpellId(undefined);
+  }
   const allSections = characterSpellSections(ctx, {...controls, search:''}, 'all', sort);
   const sections = characterSpellSections(ctx, controls, filter, sort);
   const hasRitual = allSections.some(section => section.rows.some(row => row.ritual));
@@ -110,8 +115,8 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
         )}
       </ItemsActionBar>
       <div className="tab-content">
-        <SheetPins ctx={ctx} tab="spellbook" search={controls.search} onCast={spellId => { rowCasting.clear(); setSelectedSpellId(spellId); setShowSlotDrawer(true); }} />
-        {showSlotDrawer && hasSlotControls && (
+        <SheetPins ctx={ctx} tab="spellbook" search={controls.search} onCast={spellId => { if (panelActive) { rowCasting.clear(); setSelectedSpellId(spellId); setShowSlotDrawer(true); } }} />
+        {panelActive && showSlotDrawer && hasSlotControls && (
           <>
             {(slots.concentrationControl || slots.spellSlotsControl) && (
               <div className="tidy5e-embedded-panel">

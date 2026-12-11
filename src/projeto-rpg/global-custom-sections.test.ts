@@ -1,7 +1,8 @@
 import {describe,it,expect} from 'vitest';
 import {knownGlobalSectionNames,globalEmptySectionNames,appendGlobalSections} from './features/custom-item-sections';
+import type {GlobalCustomSectionSetting} from './settings/types';
 describe('global custom sections',()=>{
- const settings=[{section:'Gear',showWhenEmpty:true,showWhenEmptyFilters:{character:['inventory']}},{section:'All',showWhenEmpty:true,showWhenEmptyFilters:{}},{section:'Picker only',showWhenEmpty:false,showWhenEmptyFilters:{}}];
+ const settings: GlobalCustomSectionSetting[]=[{section:'Gear',showWhenEmpty:true,showWhenEmptyFilters:{character:['inventory']}},{section:'All',showWhenEmpty:true,showWhenEmptyFilters:{}},{section:'Picker only',showWhenEmpty:false,showWhenEmptyFilters:{}}];
  it('matches upstream empty-section filters without granting access',()=>{
    expect(knownGlobalSectionNames(settings)).toEqual(['Gear','All','Picker only']);
    expect(globalEmptySectionNames(settings,'character','inventory')).toEqual(['Gear','All']);

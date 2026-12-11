@@ -1,4 +1,5 @@
 import {
+  type HTMLAttributes,
   type ReactNode,
   useCallback,
   useEffect,
@@ -9,9 +10,16 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useTabPanelActive } from '../components/TidyPersistentTab';
+import { registerEscapeLayer } from '../overlays/escape-router';
+import { constrainOverlay, overlayAnchorVisible, overlayViewport, watchOverlayViewport, OVERLAY_GAP } from '../overlays/overlay-viewport';
+import { resolveOverlayTheme, watchOverlayTheme } from '../overlays/overlay-theme';
 import { createTooltipOwnership, isTooltipAnchorUsable } from './tooltip-lifecycle';
 
 const ownership = createTooltipOwnership();
+
+type TooltipTriggerProps = Pick<HTMLAttributes<HTMLElement>,
+  'aria-describedby' | 'onMouseEnter' | 'onMouseLeave' | 'onFocus' | 'onBlur'
+> & { ref: (element: HTMLElement | null) => void };
 
 export interface TidyTooltipProps {
   content: ReactNode;
@@ -21,18 +29,28 @@ export interface TidyTooltipProps {
   children: ReactNode;
 }
 
+type TooltipProps =
+  | (TidyTooltipProps & { renderTrigger?: never })
+  | (Omit<TidyTooltipProps, 'children'> & {
+    children?: never;
+    /** Attach all trigger props to a single existing DOM element. */
+    renderTrigger: (props: TooltipTriggerProps) => ReactNode;
+  });
+
 export function getTooltipPosition(
   trigger: Pick<DOMRect, 'left' | 'top' | 'bottom' | 'width'>,
   tip: Pick<DOMRect, 'width' | 'height'>,
   viewportWidth: number,
   viewportHeight: number,
+  viewportLeft = 0,
+  viewportTop = 0,
 ): { left: number; top: number } {
-  const gap = 8;
-  const left = Math.max(gap, Math.min(trigger.left + (trigger.width - tip.width) / 2, viewportWidth - tip.width - gap));
+  const gap = OVERLAY_GAP;
+  const left = Math.max(viewportLeft + gap, Math.min(trigger.left + (trigger.width - tip.width) / 2, viewportLeft + viewportWidth - tip.width - gap));
   const above = trigger.top - tip.height - gap;
   const below = trigger.bottom + gap;
-  const preferred = above >= gap ? above : below;
-  return { left, top: Math.max(gap, Math.min(preferred, viewportHeight - tip.height - gap)) };
+  const preferred = above >= viewportTop + gap ? above : below;
+  return { left, top: Math.max(viewportTop + gap, Math.min(preferred, viewportTop + viewportHeight - tip.height - gap)) };
 }
 
 /**
@@ -40,18 +58,22 @@ export function getTooltipPosition(
  */
 export function TidyTooltip({
   content,
-  theme = 'theme-dark',
+  theme,
   delayMs = 220,
   disabled = false,
   children,
-}: TidyTooltipProps) {
+  renderTrigger,
+}: TooltipProps) {
   const active = useTabPanelActive();
   const tooltipId = useId();
   const hovered = useRef(false);
   const focused = useRef(false);
   const [open, setOpen] = useState(false);
   const [coords, setCoords] = useState<{ left: number; top: number }>({ left: 0, top: 0 });
-  const triggerRef = useRef<HTMLSpanElement | null>(null);
+  const triggerRef = useRef<HTMLElement | null>(null);
+  const setTriggerRef = useCallback((element: HTMLElement | null) => {
+    triggerRef.current = element;
+  }, []);
   const tooltipRef = useRef<HTMLDivElement | null>(null);
   const timerRef = useRef<number | null>(null);
   const cancellationRef = useRef<(() => void) | null>(null);
@@ -106,15 +128,28 @@ export function TidyTooltip({
     if (!active || !open || disabled) return;
     const trigger = triggerRef.current;
     const tip = tooltipRef.current;
-    if (!trigger || !tip) return;
+    const view = trigger?.ownerDocument.defaultView;
+    if (!trigger || !tip || !view) return;
+    const releaseTheme = watchOverlayTheme(trigger, tip, theme);
+    let listening = true;
     const reposition = () => {
+      if (!listening) return;
       if (!ownership.owns(hide) || !isTooltipAnchorUsable(trigger)) { hide(); return; }
-      const next = getTooltipPosition(trigger.getBoundingClientRect(), tip.getBoundingClientRect(), window.innerWidth, window.innerHeight);
+      const bounds = overlayViewport(view);
+      const rect = trigger.getBoundingClientRect();
+      if (!overlayAnchorVisible(rect, bounds)) { hide(); return; }
+      constrainOverlay(tip, bounds, '22rem');
+      const next = getTooltipPosition(rect, tip.getBoundingClientRect(), bounds.width, bounds.height, bounds.left, bounds.top);
       setCoords((prev) => prev.left === next.left && prev.top === next.top ? prev : next);
     };
     reposition();
-    window.addEventListener('resize', reposition);
-    window.addEventListener('scroll', reposition, true);
+    const releaseViewport = watchOverlayViewport(view, reposition);
+    view.addEventListener('scroll', reposition, true);
+    const intersection = typeof IntersectionObserver === 'undefined' ? undefined : new IntersectionObserver(entries => {
+      const entry = [...entries].reverse().find(candidate => candidate.target === trigger);
+      if (listening && entry && (!entry.isIntersecting || entry.intersectionRect.width <= 0 || entry.intersectionRect.height <= 0)) hide();
+    });
+    intersection?.observe(trigger);
     const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(reposition);
     observer?.observe(trigger);
     observer?.observe(tip);
@@ -123,65 +158,65 @@ export function TidyTooltip({
       mutations?.observe(node, { childList: true, attributes: true, attributeFilter: ['hidden', 'inert', 'aria-hidden', 'style', 'class'] });
     }
     return () => {
+      listening = false;
       mutations?.disconnect();
-      window.removeEventListener('resize', reposition);
-      window.removeEventListener('scroll', reposition, true);
+      view.removeEventListener('scroll', reposition, true);
+      intersection?.disconnect();
       observer?.disconnect();
+      releaseViewport();
+      releaseTheme();
     };
-  }, [active, open, disabled, hide]);
+  }, [active, open, disabled, hide, theme]);
 
   useEffect(() => {
     if (!active || !open || disabled) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (!ownership.owns(hide) || event.isComposing || event.key !== 'Escape' || event.defaultPrevented || document.querySelector('.floating-context-menu[role="menu"]')) return;
-      if (triggerRef.current?.contains(document.activeElement)) {
-        event.preventDefault();
-        hide();
-      }
-    };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
+    const anchor = triggerRef.current;
+    const view = anchor?.ownerDocument.defaultView;
+    if (!anchor || !view) return;
+    return registerEscapeLayer(view, 'tooltip', () =>
+      ownership.owns(hide) && isTooltipAnchorUsable(anchor) && anchor.contains(anchor.ownerDocument.activeElement)
+        ? hide
+        : undefined,
+    );
   }, [active, open, disabled, hide]);
 
-  return (
-    <span
-      ref={triggerRef}
-      style={{ display: 'inline-flex', alignItems: 'center' }}
-      aria-describedby={active && open && !disabled ? tooltipId : undefined}
-      onMouseEnter={() => { hovered.current = true; show(); }}
-      onMouseLeave={() => { hovered.current = false; if (!focused.current) hide(); }}
-      onFocus={() => { focused.current = true; show(); }}
-      onBlur={(event) => {
-        if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
-        focused.current = false;
-        if (!hovered.current) hide();
-      }}
-    >
-      {children}
-      {active && open &&
-        !disabled &&
-        typeof document !== 'undefined' &&
-        createPortal(
-          <div
-            ref={tooltipRef}
-            id={tooltipId}
-            role="tooltip"
-            className={`tidy5e-sheet application quadrone tooltip tidy-tooltip themed ${theme}`}
-            style={{
-              position: 'fixed',
-              left: `${coords.left}px`,
-              top: `${coords.top}px`,
-              zIndex: 9998,
-              maxWidth: 'min(22rem, calc(100vw - 16px))',
-              maxHeight: 'calc(100vh - 16px)',
-              overflow: 'hidden',
-              pointerEvents: 'none',
-            }}
-          >
-            {content}
-          </div>,
-          document.body,
-        )}
-    </span>
-  );
+  const triggerProps: TooltipTriggerProps = {
+    ref: setTriggerRef,
+    'aria-describedby': active && open && !disabled ? tooltipId : undefined,
+    onMouseEnter: () => { hovered.current = true; show(); },
+    onMouseLeave: () => { hovered.current = false; if (!focused.current) hide(); },
+    onFocus: () => { focused.current = true; show(); },
+    onBlur: (event) => {
+      if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
+      focused.current = false;
+      if (!hovered.current) hide();
+    },
+  };
+
+  const portalDocument = triggerRef.current?.ownerDocument;
+  const portal = active && open &&
+    !disabled &&
+    portalDocument?.body &&
+    createPortal(
+      <div
+        ref={tooltipRef}
+        id={tooltipId}
+        role="tooltip"
+        className={`tidy5e-sheet application quadrone tooltip tidy-tooltip themed ${resolveOverlayTheme(triggerRef.current, theme)}`}
+        style={{
+          position: 'fixed',
+          left: `${coords.left}px`,
+          top: `${coords.top}px`,
+          zIndex: 9998,
+          overflow: 'hidden',
+          pointerEvents: 'none',
+        }}
+      >
+        {content}
+      </div>,
+      portalDocument.body,
+    );
+
+  if (renderTrigger) return <>{renderTrigger(triggerProps)}{portal}</>;
+  return <span {...triggerProps} style={{ display: 'inline-flex', alignItems: 'center' }}>{children}{portal}</span>;
 }

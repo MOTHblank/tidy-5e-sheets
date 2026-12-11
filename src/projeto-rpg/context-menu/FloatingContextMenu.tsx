@@ -11,6 +11,9 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useTidySettings } from '../settings/store';
+import { registerEscapeLayer } from '../overlays/escape-router';
+import { constrainOverlay, overlayViewport, watchOverlayViewport, OVERLAY_GAP } from '../overlays/overlay-viewport';
+import { resolveOverlayTheme, watchOverlayTheme } from '../overlays/overlay-theme';
 
 export interface ContextMenuItem {
   id: string;
@@ -28,7 +31,7 @@ interface OpenMenuState {
   x: number;
   y: number;
   items: readonly ContextMenuItem[];
-  theme: 'theme-dark' | 'theme-light';
+  theme?: 'theme-dark' | 'theme-light';
 }
 
 export type MenuEvent = Pick<MouseEvent, 'clientX' | 'clientY' | 'preventDefault' | 'stopPropagation'> & Partial<Pick<MouseEvent, 'detail' | 'target' | 'currentTarget'>>;
@@ -42,11 +45,11 @@ interface ContextMenuController {
   closeMenu: () => void;
 }
 
-export function getContextMenuPosition(x: number, y: number, width: number, height: number, viewportWidth: number, viewportHeight: number) {
-  const gap = 8;
+export function getContextMenuPosition(x: number, y: number, width: number, height: number, viewportWidth: number, viewportHeight: number, viewportLeft = 0, viewportTop = 0) {
+  const gap = OVERLAY_GAP;
   return {
-    left: Math.max(gap, Math.min(x, viewportWidth - width - gap)),
-    top: Math.max(gap, Math.min(y, viewportHeight - height - gap)),
+    left: Math.max(viewportLeft + gap, Math.min(x, viewportLeft + viewportWidth - width - gap)),
+    top: Math.max(viewportTop + gap, Math.min(y, viewportTop + viewportHeight - height - gap)),
   };
 }
 
@@ -85,7 +88,7 @@ export function TidyContextMenuProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const openMenu = useCallback<ContextMenuController['openMenu']>(
-    (event, items, theme = 'theme-dark') => {
+    (event, items, theme) => {
       if (!enabled) return;
       const visibleItems = items.filter((item) => item.visible !== false);
       if (visibleItems.length === 0) return;
@@ -111,18 +114,26 @@ export function TidyContextMenuProvider({ children }: { children: ReactNode }) {
   useLayoutEffect(() => {
     if (!menu || !menuRef.current) return;
     const node = menuRef.current;
+    const view = node.ownerDocument.defaultView;
+    if (!view) return;
+    const releaseTheme = watchOverlayTheme(owner.current, node, menu.theme);
     const reposition = () => {
+      const bounds = overlayViewport(view);
+      constrainOverlay(node, bounds);
+      // Preserve the native minimum except when the visible area is narrower.
+      node.style.minWidth = `min(11.25rem, ${node.style.maxWidth})`;
       const rect = node.getBoundingClientRect();
-      const next = getContextMenuPosition(menu.x, menu.y, rect.width, rect.height, window.innerWidth, window.innerHeight);
+      const next = getContextMenuPosition(menu.x, menu.y, rect.width, rect.height, bounds.width, bounds.height, bounds.left, bounds.top);
       setPos((prev) => prev.left === next.left && prev.top === next.top ? prev : next);
     };
     reposition();
-    window.addEventListener('resize', reposition);
+    const releaseViewport = watchOverlayViewport(view, reposition);
     const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(reposition);
     observer?.observe(node);
     return () => {
       observer?.disconnect();
-      window.removeEventListener('resize', reposition);
+      releaseViewport();
+      releaseTheme();
     };
   }, [menu]);
 
@@ -138,14 +149,14 @@ export function TidyContextMenuProvider({ children }: { children: ReactNode }) {
         closeMenu();
       }
     };
+    const releaseEscape = registerEscapeLayer(window, 'menu', () => {
+      if (activeMenuCloser !== closeMenu || liveInvocation.current !== menu.invocation || !menuRef.current?.isConnected) return;
+      if (owner.current && !usableAnchor(owner.current)) return;
+      return () => { closeMenu(); restoreFocus(); };
+    });
     const onKeyDown = (e: KeyboardEvent): void => {
       if (activeMenuCloser !== closeMenu || liveInvocation.current !== menu.invocation || e.defaultPrevented || e.isComposing) return;
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        closeMenu();
-        restoreFocus();
-      } else if (e.key === 'Tab') {
+      if (e.key === 'Tab') {
         closeMenu();
         restoreFocus();
       } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
@@ -175,6 +186,7 @@ export function TidyContextMenuProvider({ children }: { children: ReactNode }) {
     observer?.observe(document.body, {childList:true,subtree:true,attributes:true,attributeFilter:['hidden','inert','aria-hidden']});
     return () => {
       observer?.disconnect();
+      releaseEscape();
       window.removeEventListener('pointerdown', onPointerDown, true);
       window.removeEventListener('keydown', onKeyDown, true);
       window.removeEventListener('scroll', onScroll, true);
@@ -202,7 +214,7 @@ export function TidyContextMenuProvider({ children }: { children: ReactNode }) {
         createPortal(
           <div
             ref={menuRef}
-            className={`tidy5e-sheet floating-context-menu themed ${menu.theme}`}
+            className={`tidy5e-sheet floating-context-menu themed ${resolveOverlayTheme(owner.current, menu.theme)}`}
             role="menu"
             tabIndex={-1}
             style={{
@@ -210,8 +222,6 @@ export function TidyContextMenuProvider({ children }: { children: ReactNode }) {
               left: `${pos.left}px`,
               top: `${pos.top}px`,
               zIndex: 9999,
-              maxWidth: 'calc(100vw - 16px)',
-              maxHeight: 'calc(100vh - 16px)',
             }}
           >
             <menu className="unlist context-items" role="presentation">

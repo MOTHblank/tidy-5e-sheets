@@ -203,3 +203,29 @@ Pinned upstream `src/tooltips/Tooltip.ts` and `src/css/sheets/tooltips.css`: ada
 | f | Closing overlay and accessibility audit |
 
 Standalone React ownership is not the Foundry tooltip service; arbitrary UUID lookup, interactive tooltip behavior, nested control description association and per-instance theme inheritance remain open. Tests added, not executed; browser behavior and visual parity unverified. No VTT, dist or lockfile changes.
+
+## P2.5b — Favorite reference tooltips
+
+Pinned `src/sheets/quadrone/Tidy5eCharacterSheetQuadrone.svelte.ts` (`_prepareFavorites`), `src/sheets/quadrone/actor/character-parts/favorites/FavoriteEffect.svelte`, `src/tooltips/Tooltip.ts`, and `src/css/sheets/tooltips.css`: respect the scoped Favorite reference preference for current Host-provided spell, feature and active-effect descriptions. Keep the native favorite action button, associate the visible overlay with that button, and fall back to its original title when the preference is off or the description is blank/missing. No wrapper that changes favorite row sizing, no HTML interpretation or UUID lookup, and no change to inspection, roll, or edit permissions.
+
+The VTT integration at `cfba0db816b1e84a56cacc2c270bc4dc734cc902` already projects these descriptions; no changes in the VTT. Condition, creature type, skill, tool, weapon mastery, item property, and other favorite reference content still require authorized Host projections. The current names, rules details and document links are not inferred from Foundry identifiers. No distribution or lockfile changes.
+
+Validation: typecheck and build pass after repairing a pre-existing JSX typo and adding an explicit type for the global-section test fixture. Targeted reference/lifecycle tests pass; the full suite retains the same seven unrelated failures reproduced on the baseline after the JSX fix. A standalone Chromium smoke test verified focus, hover, Escape, the button's description association, preference-off cleanup, and unchanged click behavior. VTT rendering and visual equivalence are not verified. Next: P2.5c overlay stack and Escape routing.
+
+## P2.5c — Shared overlay Escape routing
+
+Pinned `src/applications/DocumentSheetDialog.svelte.ts`, `src/context-menu/FloatingContextMenu.ts` and `src/tooltips/Tooltip.ts`: Foundry delegates dismissal to its ApplicationV2, context-menu and tooltip services. Standalone React now uses one Escape router per window, with menu, focused tooltip and visible sheet in decreasing priority. Equal-z-index standalone modals follow document paint order rather than stale focus; without a modal, only the targeted floating sheet is eligible. Native modal dialogs remain browser-owned. Editors and Host controls retain first refusal; held keys, IME composition and disconnected/hidden owners do not close multiple layers.
+
+Typecheck, build and focused tests pass. Standalone Chromium exercised nested dismissal, context-menu focus restoration, native dialogs, inline editors and Host-owned controls. The full suite still has the same seven baseline failures. This does not replace the Host window manager, change theme/resize behavior, or implement general modal focus restoration (P2.5d–e). No VTT, distribution or lockfile changes.
+
+## P2.5d — Modal focus restoration and retained-tab popup boundaries
+
+Pinned `src/applications/DocumentSheetDialog.svelte.ts`: standalone modal sheets focus their frame on entry unless a child already holds focus, then restore the live opener after dismissal without displacing a newer modal, a native dialog or a focused Host control. Sheet settings now use that shared path. Host-managed floating windows are unchanged. Nested retained tabs inherit their parent's visibility; Inventory's compendium drawer and the Spellbook/Actions casting forms close on deactivation instead of reappearing with stale state. Persistent filters and ordinary tab state are unaffected.
+
+Typecheck, build and focused regression tests pass. Standalone Chromium verified initial and explicit child focus, nested Escape and opener restoration under React Strict Mode, and portaled content below nested retained tabs. The full suite retains seven baseline failures. General Tab containment, assistive-technology and live VTT validation remain separate; no Host, distribution or lockfile changes.
+
+## P2.5e — Viewport bounds, clipping and portal themes
+
+Pinned `src/css/sheets/tooltips.css`, `src/css/sheets/components/floating-context-menu.css` and `src/theme/theme-styles-provider.ts`: body portals retain Quadrone dimensions and styling while respecting the visible viewport, including viewport offsets. Tooltips dismiss when their anchor exits a clipped scrollport; long menus remain scrollable and their normal minimum width yields only on narrow viewports. Portals inherit the source sheet's resolved color tokens without duplicating selector IDs or copying background images, and respond to live accent updates. Explicit light/dark requests retain precedence. Resize and movement of Host-managed windows remain the Host's responsibility.
+
+Typecheck and build pass. Chromium verified independent sheet accents, live theme updates, clipping inside a scrollport and menu bounds/scrollability after resize. Unit coverage includes visual viewport offsets and token filtering; pinch zoom and live VTT visuals were not exercised. The full suite has the same seven baseline failures. No Host, distribution or lockfile changes.

@@ -288,6 +288,11 @@ function WorldSettingsInstance({ onClose, preferenceSync, homebrewPanel, bankedI
                 store.set('referenceTooltipCondition', v);
               }}
             />
+            <TidyToggle
+              checked={settings.referenceTooltipFavorite}
+              label="Exibir tooltips de referência nos favoritos"
+              onChange={(value) => store.set('referenceTooltipFavorite', value)}
+            />
             <TidyToggle checked={settings.actionListLimitActionsToCantrips}
               label="Limitar magias na aba de Ações a truques"
               onChange={v => { store.set('actionListLimitActionsToCantrips', v); }} />
@@ -316,6 +321,7 @@ function WorldSettingsInstance({ onClose, preferenceSync, homebrewPanel, bankedI
                   store.update({
                     useContextMenu:defaults.useContextMenu,swapAbilityScoreAndBonus:defaults.swapAbilityScoreAndBonus,
                     applyThemeToEmbeddedDocuments:defaults.applyThemeToEmbeddedDocuments,referenceTooltipCondition:defaults.referenceTooltipCondition,
+                    referenceTooltipFavorite:defaults.referenceTooltipFavorite,
                     actionListLimitActionsToCantrips:defaults.actionListLimitActionsToCantrips,
                     actionListIncludeConsumables:defaults.actionListIncludeConsumables,
                     actionListIncludeMinuteLongSpellsAsActions:defaults.actionListIncludeMinuteLongSpellsAsActions,
