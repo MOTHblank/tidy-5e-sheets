@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TidyGroupMember } from '../host-api';
-import { groupMemberColumns, groupMemberKind, groupMemberSections } from './group-member-layout';
+import { groupMemberColumns, groupMemberKind, groupMemberSections, groupMemberActionKeys, groupMemberActionWidth } from './group-member-layout';
 import { visibleItemColumns } from '../components/TidyItemTable';
 
 const member = (id: string, extra: Partial<TidyGroupMember> = {}): TidyGroupMember => ({
@@ -29,5 +29,26 @@ describe('group member table layout', () => {
     expect(cols.map(c => c.widthRems)).toEqual([3.75, 3.75, 3, 3, 3.75]);
     expect(visibleItemColumns(cols, 320, 16, 0).map(c => c.key)).toEqual(['hp', 'xp']);
     expect(visibleItemColumns(cols, 800, 16, 0)).toEqual(cols);
+  });
+
+  it('uses character inspiration and vehicle threshold/crew columns only for observable supported members', () => {
+    const character = member('A', { inspiration: false });
+    const vehicle = member('Ship', { actorType: 'vehicle', damageThreshold: 0, crew: { value: 0, max: 5 } });
+    expect(groupMemberColumns('character', [character]).map(c => c.key)).toEqual(['hp', 'ac', 'inspiration']);
+    expect(groupMemberColumns('npc', [character]).map(c => c.key)).toEqual(['hp', 'ac']);
+    expect(groupMemberColumns('vehicle', [vehicle]).map(c => c.key)).toEqual(['hp', 'ac', 'dt', 'crew']);
+    expect(groupMemberColumns('vehicle', [{ ...vehicle, canObserve: false }]).map(c => c.key)).toEqual(['hp', 'ac']);
+  });
+  it('reserves native row-action widths only for authorized available actions', () => {
+    const m = member('A');
+    const options = { isGm: true, canRemove: true, canOpen: true, menuEnabled: true };
+    expect(groupMemberActionKeys(m, options)).toEqual(['remove', 'menu']);
+    expect(groupMemberActionKeys(m, { ...options, isGm: false })).toEqual(['menu']);
+    expect(groupMemberActionKeys(m, { ...options, menuEnabled: false })).toEqual(['remove']);
+    expect(groupMemberActionKeys({ ...m, canObserve: false }, options)).toEqual([]);
+    expect(groupMemberActionKeys(m, { ...options, canRemove: false, canOpen: false })).toEqual([]);
+    expect(groupMemberActionWidth([m], options)).toBe(3.1875);
+    expect(groupMemberActionWidth([m], { ...options, isGm: false })).toBe(1.6875);
+    expect(groupMemberActionWidth([{ ...m, canObserve: false }], options)).toBe(0);
   });
 });
