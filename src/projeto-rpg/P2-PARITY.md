@@ -257,3 +257,9 @@ Chromium verified dynamic registration and removal across two separately scoped 
 | d | Extension lifecycle, drag-and-drop boundaries, documentation and audit |
 
 Foundry Hooks, automatic overriding of built-ins, Svelte/Handlebars registration and direct Host rule mutations are not simulated.
+
+## P2.6b — Section header command extensions
+
+Pinned `src/features/sections/SectionActions.ts`, `src/runtime/ActorItemRuntime.ts` and `src/context-menu/tidy5e-section-context-menu.ts`. The React API adds disposable section commands to the existing Characters' Actions, Inventory, Spellbook and Features table menus, after the native commands. Extensions receive frozen metadata for the current section, not document instances, row data or a Host dispatcher. Commands require edit access by default. Explicitly read-only commands remain subject to live visibility/predicate checks. Invocation revalidates the active surface, same API/document/tab/section, registration identity, edit access and predicates; disposal/re-registration invalidates stale menu items.
+
+Typecheck and build pass; the full suite retains the same seven baseline failures. Chromium verified native and extension commands coexist, read-only commands remain usable, already-open edit actions cannot execute after permission revocation, and menus close when the tab deactivates. No Host contracts or generated output changed. Container and secondary-sheet section extensions and other command surfaces remain outside this increment.

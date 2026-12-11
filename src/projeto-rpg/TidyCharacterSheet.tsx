@@ -1,4 +1,5 @@
 import { useConfiguredTabs } from './settings/sheet-configuration';
+import { SectionCommandScope } from './extensions/section-command-scope';
 import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import '../css/foundry-bridge.css';
 import { useSheetEscape } from './sheets/window-escape';
@@ -578,11 +579,13 @@ function CharacterSheetInstance({
 
                   <div className={`tidy-tab-contents${isTabActive('attributes') ? ' attributes' : ''}${visibleExtraTabs.size > 0 ? ' tidy-multi-tab-contents' : ''}`}
                     style={visibleExtraTabs.size > 0 ? { gridTemplateColumns: `repeat(${visibleExtraTabs.size + 1}, minmax(0, 1fr))` } : undefined}>
+                    <SectionCommandScope.Provider value={{ api, documentId: characterId, canEdit, onError: setErrorBanner }}>
                     <TidyPersistentTab active={isTabActive('actions')} available={tabIds.includes('actions')}><ActionsTab ctx={ctx} /></TidyPersistentTab>
                     <TidyPersistentTab active={isTabActive('attributes')} available={tabIds.includes('attributes')}><AttributesTab ctx={ctx} /></TidyPersistentTab>
                     <TidyPersistentTab active={isTabActive('inventory')} available={tabIds.includes('inventory')}><InventoryTab ctx={ctx} /></TidyPersistentTab>
                     <TidyPersistentTab active={isTabActive('spellbook')} available={tabIds.includes('spellbook')}><SpellbookTab ctx={ctx} /></TidyPersistentTab>
                     <TidyPersistentTab active={isTabActive('features') && !settingsOpen} available={tabIds.includes('features')}><FeaturesTab ctx={ctx} /></TidyPersistentTab>
+                    </SectionCommandScope.Provider>
                     <TidyPersistentTab active={isTabActive('effects')} available={tabIds.includes('effects')}><EffectsTab ctx={ctx} /></TidyPersistentTab>
                     <TidyPersistentTab active={isTabActive('biography')} available={tabIds.includes('biography')}><BiographyTab ctx={ctx} /></TidyPersistentTab>
                     <TidyPersistentTab active={isTabActive('journal')} available={tabIds.includes('journal')}><JournalTab ctx={ctx} /></TidyPersistentTab>

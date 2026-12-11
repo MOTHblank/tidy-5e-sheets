@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import type { ProjetoRpgSectionCommand, RegisteredSectionCommand } from './extensions/section-commands';
 import ApiConstants from '../api/ApiConstants';
 import { CONSTANTS } from '../constants';
 import { FoundryBridgeAdapter } from './FoundryBridgeAdapter';
@@ -100,6 +101,7 @@ export class ProjetoRpgTidyApi {
   private readonly factionTabs: ProjetoRpgTabDefinition[] = [];
   private readonly characterContent: ProjetoRpgContentDefinition[] = [];
   private readonly headerControls: ProjetoRpgHeaderControl[] = [];
+  private readonly sectionCommands: RegisteredSectionCommand[] = [];
   private readonly readyListeners = new Set<ReadyListener>();
   private readonly extensionListeners = new Set<() => void>();
   private extensionRevision = 0;
@@ -347,6 +349,16 @@ export class ProjetoRpgTidyApi {
 
   getRegisteredHeaderControls(): readonly ProjetoRpgHeaderControl[] {
     return this.headerControls.map((entry) => ({ ...entry }));
+  }
+
+  /** Append a trusted section menu command without replacing native labels or actions. */
+  registerSectionCommand(command: ProjetoRpgSectionCommand): () => void {
+    if (!command.label.trim()) return () => {};
+    return this.registerExtension(this.sectionCommands, { ...command, registration: Symbol(command.id) });
+  }
+
+  getRegisteredSectionCommands(): readonly RegisteredSectionCommand[] {
+    return this.sectionCommands.map(entry => ({ ...entry }));
   }
 
   /**

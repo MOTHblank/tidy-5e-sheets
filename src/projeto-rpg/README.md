@@ -118,3 +118,5 @@ Ability checks, saves, skills and initiative display unique finite host snapshot
 ### Extension lifetime
 
 The existing tab, character-content and header registration methods return an idempotent cleanup function. Register trusted callbacks outside render, and call the disposer when the owning plugin is disabled or unloaded. Sheets and settings update without reopening. Registering an identical ID in a registry does not replace the original; dispose the original before registering its replacement. Independent `ProjetoRpgTidyApi.create()` instances do not share registrations.
+
+`api.registerSectionCommand({ id, label, onSelect, ... })` contributes to character section menus on Actions, Inventory, Spellbook and Features. Non-editors only see commands explicitly marked `requiresEdit: false`. Use the optional `visible` and `enabled` predicates to select a specific `context.tab` or `context.sectionKey`. Call the returned disposer to remove it. Callbacks receive current section metadata, not a document or an IPC bridge.

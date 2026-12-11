@@ -13,9 +13,11 @@ import { useCustomSections } from '../features/sections-and-columns';
 import { createPortal } from 'react-dom';
 import { useTableLayout, orderedEntries, sectionDomain, actionPartition, type LayoutEntry, type TableDomain } from '../features/table-layout';
 import { TableOptions } from './TableOptions';
-import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode, type DragEventHandler, type MouseEventHandler } from 'react';
+import { Fragment, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode, type DragEventHandler, type MouseEventHandler } from 'react';
 import { useResizeWidth } from './QuadronePrimitives';
 import { GameIcon } from './GameIcon';
+import { SectionCommandScope } from '../extensions/section-command-scope';
+import { buildSectionExtensionItems, characterSectionContext } from '../extensions/section-commands';
 
 /** Port of TidyItemTable, TidyTable, TidyItemTableRow, TidyTableRow and
  * ItemsActionBar at kgar/foundry-vtt-tidy-5e-sheets@f4e01c7.
@@ -158,19 +160,27 @@ export function TidyItemTable<T>({ sectionKey, title, rows, columns = [], action
   const [menusEnabled]=useTidySetting('useContextMenu');
   const {openMenu}=useTidyContextMenu();
   const [renameTheme,setRenameTheme]=useState<TidyTheme|null>(null);
-  const latest=useRef({controls,sectionKey,forceOpen,panelActive,menusEnabled});
-  latest.current={controls,sectionKey,forceOpen,panelActive,menusEnabled};
+  const commandScope = useContext(SectionCommandScope);
+  const commandContext = commandScope && characterSectionContext(
+    commandScope.documentId, commandScope.canEdit, controls.tab, sectionKey, rows.length, !open,
+  );
+  const commandSource = commandScope && commandContext ? { ...commandScope, context: commandContext } : undefined;
+  const latest=useRef({controls,sectionKey,forceOpen,panelActive,menusEnabled,commandSource});
+  latest.current={controls,sectionKey,forceOpen,panelActive,menusEnabled,commandSource};
   useEffect(()=>{if(!panelActive||!menusEnabled)setRenameTheme(null);},[panelActive,menusEnabled]);
   const customTitle=/^custom:(?:inventory|spell|feature|attack):(.+)$/.exec(sectionKey)?.[1];
   const assignmentDrop=useSectionAssignmentDrop(controls,sectionKey,!!customTitle&&!controls.layout.sections.hidden.includes(sectionKey));
   const current=()=>latest.current.panelActive && latest.current.menusEnabled && latest.current.sectionKey===sectionKey && !latest.current.controls.layout.sections.hidden.includes(sectionKey);
+  const extensionItems = commandSource && panelActive && menusEnabled && !controls.layout.sections.hidden.includes(sectionKey)
+    ? buildSectionExtensionItems(commandSource, () => ref.current?.isConnected && current() ? latest.current.commandSource : undefined)
+    : [];
   const menu=(event:Parameters<typeof openMenu>[0])=>{
     if(!menusEnabled||!current())return;
     const theme=ref.current?.closest('.tidy5e-sheet')?.classList.contains('theme-light')?'theme-light':'theme-dark';
-    openMenu(event,buildSectionContextMenu({canEdit:true,collapsed:!open,
+    openMenu(event,[...buildSectionContextMenu({canEdit:true,collapsed:!open,
       onToggleCollapse:forceOpen?undefined:()=>{if(current()&&!latest.current.forceOpen&&latest.current.controls.collapsed.has(sectionKey)===!open)latest.current.controls.toggle(sectionKey);},
       onRename:customTitle?()=>{if(current())setRenameTheme(theme);}:undefined,
-    }),theme);
+    }),...extensionItems],theme);
   };
   if (controls.layout.sections.hidden.includes(sectionKey)) return null;
   return <section ref={ref} className={`tidy-table ${className}`} data-tidy-sheet-part="item-table" data-tidy-section-key={sectionKey}>
@@ -184,7 +194,7 @@ export function TidyItemTable<T>({ sectionKey, title, rows, columns = [], action
         </button>
         <h3>{title}</h3><span className="table-header-count">{rows.length}</span>
         {headerEnd}
-        {menusEnabled && panelActive && (!forceOpen || customTitle) && <button type="button" className="tidy-table-button button button-borderless button-icon-only" aria-label="Opções da seção" aria-haspopup="menu" onClick={menu}><i className="fa-solid fa-ellipsis-vertical" aria-hidden="true"/></button>}
+        {menusEnabled && panelActive && (!forceOpen || customTitle || extensionItems.length > 0) && <button type="button" className="tidy-table-button button button-borderless button-icon-only" aria-label="Opções da seção" aria-haspopup="menu" onClick={menu}><i className="fa-solid fa-ellipsis-vertical" aria-hidden="true"/></button>}
       </div>
       {visible.map(column => <div key={column.key} className="tidy-table-header-cell" data-tidy-column-key={column.key} style={widthStyle(column.widthRems)}>{column.label}</div>)}
       {actionWidthRems > 0 && <div className="tidy-table-header-cell header-cell-actions" data-tidy-column-key="row-actions" style={widthStyle(actionWidthRems)} />}
