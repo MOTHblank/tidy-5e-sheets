@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { advancementSections, changeAdvancement } from './advancement-management';
+import { advancementSections, changeAdvancement, saveAdvancement } from './advancement-management';
 import type { TidyItemAdvancement } from '../../host-api';
 
 const first: TidyItemAdvancement = { id: 'a', title: 'First', type: 'feature', level: 2 };
@@ -24,4 +24,18 @@ describe('native advancement sections', () => {
     expect(changeAdvancement([{ ...first, level: 3 }, second], first, 'delete', true)).toBeUndefined();
     expect(changeAdvancement([second], first, 'delete', true)).toBeUndefined();
   });
+});
+
+
+it('saves only a unique current advancement while preserving unrelated host changes', () => {
+  const next = {...first,title:'Updated'};
+  const updatedOther = {...second,title:'Host update'};
+  expect(saveAdvancement([first,updatedOther],first,next,'class',true)).toEqual([next,updatedOther]);
+  expect(saveAdvancement([first,first],first,next,'class',true)).toBeUndefined();
+  expect(saveAdvancement([first,updatedOther],first,next,'class',false)).toBeUndefined();
+  expect(saveAdvancement([{...first,level:3}],first,next,'class',true)).toBeUndefined();
+  expect(saveAdvancement([],undefined,{...first,type:'ItemGrant'},'weapon',true)).toBeUndefined();
+  expect(changeAdvancement([first,first],first,'delete',true)).toBeUndefined();
+  const projected = {...first,value:0};
+  expect(changeAdvancement([projected],projected,'duplicate',true,'copy')?.[1]?.value).toBeUndefined();
 });

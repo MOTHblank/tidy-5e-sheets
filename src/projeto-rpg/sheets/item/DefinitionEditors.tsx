@@ -79,14 +79,14 @@ export function ActivityEditor({ entries, entry, effects = [], onSave, onCancel 
   );
 }
 
-export function AdvancementEditor({ entries, entry, subtype, hitDie, initialLevel = 1, onSave, onCancel }: EditorProps<TidyItemAdvancement> & { initialLevel?: number; subtype: TidyItemSubtype; hitDie?: string | number | boolean | undefined }) {
+export function AdvancementEditor({ entry, subtype, hitDie, initialLevel = 1, onSave, onCancel }: Omit<EditorProps<TidyItemAdvancement>, 'entries' | 'onSave'> & { onSave: (next: TidyItemAdvancement) => boolean; initialLevel?: number; subtype: TidyItemSubtype; hitDie?: string | number | boolean | undefined }) {
   const [before] = useState(entry);
   const [draft, setDraft] = useState(() => ({ ...advancementDraft(entry), ...(entry ? {} : { level: String(initialLevel) }) }));
   const [configuration, setConfiguration] = useState(entry?.configuration);
   const [changed, setChanged] = useState(false);
   const [error, setError] = useState('');
   const field = (key: keyof AdvancementDraft, label: string) => (
-    <label className="flexcol">{label}<input value={draft[key]} onChange={e => setDraft(d => ({ ...d, [key]: e.target.value }))} /></label>
+    <ActivityFormField label={label}><input value={draft[key]} onChange={e => { setDraft(d => ({ ...d, [key]: e.target.value })); setError(''); }} /></ActivityFormField>
   );
   const save = () => {
     const next = parseAdvancement(before?.id ?? crypto.randomUUID(), draft, before, subtype);
@@ -95,21 +95,21 @@ export function AdvancementEditor({ entries, entry, subtype, hitDie, initialLeve
       if (!validAdvancementConfiguration(configuration, next.type)) { setError('Revise a configuração da progressão.'); return; }
       if (configuration) next.configuration = configuration; else delete next.configuration;
     }
-    const result = replaceEntry(entries, before, next);
-    if (!result) { setError(conflict); return; }
-    onSave(result);
+    if (!onSave(next)) setError(conflict);
   };
   return (
     <div className="inline-content-view flexcol" style={{ gap: '0.5rem', padding: '0.5rem' }}>
       <strong>{before ? 'Editar progressão' : 'Nova progressão'}</strong>
+      <fieldset><legend>Identificação</legend>
       {field('title', 'Título')}
-      <label className="flexcol">Tipo{before ? <span className="font-label-medium">{advancementTypeLabel(before.type)}</span> :
-        <select value={draft.type} onChange={e => { setDraft(d => ({ ...d, type: e.target.value })); setConfiguration(undefined); setChanged(false); setError(''); }}>
+      {before ? <div className="form-group"><span>Tipo</span><div className="form-fields"><span className="font-label-medium">{advancementTypeLabel(before.type)}</span></div></div> :
+        <ActivityFormField label="Tipo"><select value={draft.type} onChange={e => { setDraft(d => ({ ...d, type: e.target.value })); setConfiguration(undefined); setChanged(false); setError(''); }}>
           <option value="">Selecionar tipo…</option>
           {advancementTypeChoices(subtype).map(choice => <option key={choice.value} value={choice.value}>{choice.label}</option>)}
-        </select>}</label>
-      <label className="flexcol">Nível<input type="number" min={0} max={20} step={1} value={draft.level} onChange={e => setDraft(d => ({ ...d, level: e.target.value }))} /></label>
-      <label className="flexcol">{advancementSummaryLabel(draft.type)}<textarea value={draft.summary} onChange={e => setDraft(d => ({ ...d, summary: e.target.value }))} /></label>
+        </select></ActivityFormField>}
+      <ActivityFormField label="Nível"><input type="number" min={0} max={20} step={1} value={draft.level} onChange={e => { setDraft(d => ({ ...d, level: e.target.value })); setError(''); }} /></ActivityFormField>
+      <ActivityFormField label={advancementSummaryLabel(draft.type)}><textarea value={draft.summary} onChange={e => { setDraft(d => ({ ...d, summary: e.target.value })); setError(''); }} /></ActivityFormField>
+      </fieldset>
       {draft.type === 'HitPoints' ? <fieldset className="flexcol"><legend>Pontos de vida da classe</legend>{hitDieLabels(hitDie).map(label => <span key={label}>{label}</span>)}</fieldset> : <AdvancementConfigurationFields type={draft.type} value={configuration} onChange={value => { setConfiguration(value); setChanged(true); setError(''); }} />}
       <p className="color-text-lighter font-default-small">Definição declarada. Escolhas, concessões, fórmulas e valores efetivos são resolvidos e validados no Host.</p>
       {error && <p role="alert">{error}</p>}
