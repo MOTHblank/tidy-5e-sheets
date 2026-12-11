@@ -188,3 +188,18 @@ Pinned upstream `src/settings/editors/default-sheet-preferences-settings-editor.
 | Runtime, accessibility, visual checks and cross-client persistence | Final runtime verification |
 
 No VTT, dist or lockfile changes. Regression coverage added, not executed. Next P2.5 tooltips, overlays and focus.
+
+## P2.5a — Tooltip ownership and retained-tab lifecycle
+
+Pinned upstream `src/tooltips/Tooltip.ts` and `src/css/sheets/tooltips.css`: adapt the single Foundry tooltip manager to a shared standalone ownership contract. A new trigger supersedes both pending and visible tooltips, and stale cleanup cannot release the successor. Guard activation and reposition against detached, hidden, inert and unrendered anchors; cancel on retained-tab Activity cleanup, disabled state, window blur and hidden document. Retain viewport clamping, existing non-interactive portal behavior, focused Escape handling and context-menu priority; use the upstream Quadrone class. Add regression coverage for ownership, anchor guards and positioning.
+
+| P2.5 increment | Scope |
+| --- | --- |
+| a | Tooltip ownership and retained-tab lifecycle |
+| b | Reference tooltip setting consumers and native content |
+| c | Overlay stack and Escape routing |
+| d | Dialog focus restoration and inactive-tab popup boundaries |
+| e | Clipping, resize and overlay theme inheritance |
+| f | Closing overlay and accessibility audit |
+
+Standalone React ownership is not the Foundry tooltip service; arbitrary UUID lookup, interactive tooltip behavior, nested control description association and per-instance theme inheritance remain open. Tests added, not executed; browser behavior and visual parity unverified. No VTT, dist or lockfile changes.
