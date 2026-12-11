@@ -21,8 +21,8 @@ describe('Quadrone item and container layout', () => {
     const container = source('./sheets/TidyContainerSheet.tsx');
     expect(container).toContain('className="currencies"');
     expect(container).toContain('containerCurrencyEditResult(current.currency, draft)');
-    expect(container.split('container-quantity-column').length - 1).toBe(2);
-    expect(container.split('container-weight-column').length - 1).toBe(2);
+    expect(container).toContain('columns={containerInventoryColumns(section.kind)}');
+    expect(container).toContain('containerItemValue(item,key)');
   });
 });
 
@@ -351,4 +351,15 @@ it('supports signed container currency changes, cancellation and latest host sna
   expect(sheet).toContain("e.key === 'Enter'");
   expect(sheet).toContain("result.status === 'conflict'");
   expect(sheet).toContain('!current.canEdit || !current.onUpdateCurrency');
+});
+
+
+it('uses shared container inventory controls and guarded row actions', () => {
+  const sheet=source('./sheets/TidyContainerSheet.tsx');
+  expect(sheet).toContain("useItemTableControls(container.id, 'contents')");
+  expect(sheet).toContain('<ItemsActionBar controls={controls}');
+  expect(sheet).toContain('<TidyItemTable key={section.key}');
+  expect(sheet).toContain('<TidyItemRow key={item.id');
+  expect(sheet).toContain("current.selectedTab !== 'contents'");
+  expect(sheet).toContain('rows.length === 1');
 });
