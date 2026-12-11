@@ -17,6 +17,7 @@ import { canEquip, favoriteCharges, favoriteWeaponAttack } from '../features/fav
 import { InlineSpellCasting } from './InlineSpellCasting';
 import { useTidySetting } from '../settings/store';
 import { FavoriteReference } from '../tooltips/FavoriteReference';
+import { inventoryReferenceDescription } from '../tooltips/item-reference';
 import { FavoriteAction } from './TidyItemTable';
 import { spellDescription } from '../spellbook';
 import { FAVORITE_SORT_MIME } from '../features/favorite-order';
@@ -128,6 +129,7 @@ export function CharacterFavorites({ ctx, visible }: { ctx: TidyCharacterContext
         : <><span className="sign font-default-medium color-text-lightest">×</span><span className="value font-data-medium">{line.quantity}</span></>;
       if (attack) row.secondary = <span className="range">{attack.range ? attack.range.normal + '/' + attack.range.long : attack.reach}<span className="units">ft</span></span>;
       row.inspect = slots.inventoryItemSheet ? () => setInspecting(id) : undefined;
+      if (row.inspect) row.referenceText = inventoryReferenceDescription(sheetView.inventoryDetails, line.instanceId);
       const use = canEdit && line.use != null && slots.itemUseForm;
       const charges = canEdit && (line.charges != null || line.spells != null) && slots.itemChargesControl;
       const route = inventoryActivityRoute(line, { canEdit: canEdit && visible, useForm: !!slots.itemUseForm, chargesForm: !!slots.itemChargesControl, itemSheet: !!slots.inventoryItemSheet });

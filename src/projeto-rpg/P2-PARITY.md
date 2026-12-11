@@ -301,3 +301,19 @@ Frozen installation, full Host typecheck, focused group/vehicle tests, and Elect
 Pinned `src/theme/theme.ts` and `src/theme/theme-styles-provider.ts` (embedded sheet appearance). Host `MOTHblank/projeto_rpg@1b4cc282f77da4a2393cdff6db94ea47ffb6e520` on `feat/tidy-host-integration` supplies the projected character or NPC-token identity for root inventory items and containers. Nested containers and contained items use the confirmed immediate container instance, with separate character/NPC key namespaces. Missing, duplicate or cyclic containment does not supply a parent. The existing campaign/viewer scope and inherit-theme preference still apply; independent sheets do not gain a synthetic parent. Tidy inherits the immediate parent's saved appearance, not a recursive theme chain. No permission, protocol or dependency changes.
 
 Host typecheck, focused tests, lint on changed files, and Electron compilation pass. Chromium exercised actor-to-container and container-to-stored-item theme application using the actual Host inspector and pinned Tidy build. No full packaged-app end-to-end run was performed. Next: the remaining Host capability and reference-provenance audit.
+
+## P2.7d — Inventory references and Host capability audit
+
+Pinned upstream `src/sheets/quadrone/Tidy5eCharacterSheetQuadrone.svelte.ts` (`_prepareFavorites`) and `src/tooltips/Tooltip.ts`. Inventory Favorites now use the exact current instance's own description from the VTT inventory projection, and only when the Host supplies that item's inspection surface. Tidy does not search the catalog, fall back to a base definition, or restore text when the projection no longer supplies it. The reference remains plain text and follows the scoped Favorites preference.
+
+Host baseline: `MOTHblank/projeto_rpg@1b4cc282f77da4a2393cdff6db94ea47ffb6e520`. Checked `src/main/character-sheet.ts`, `src/renderer/src/components/TidySheetHost.tsx`, `src/shared/protocol/intents.ts`, and the rules-engine condition/mastery sources.
+
+| Surface | Verified Host boundary and next work |
+| --- | --- |
+| Item, feature, spell, effect reference | Current projection and inspection capability suffice. Conditions/masteries currently expose mechanics or IDs, not a supported per-reference prose projection; no Foundry UUID resolution or text synthesized from rules. Skill, creature type and property reference contracts remain open. |
+| Preparation, spell-source, concentration, active effects | Keep the revisioned wizard selection and existing Host panels. Arbitrary prepared-formula edits are not supported by the selection intent. Do not treat the current banked-inspiration configure/source intents as revisioned transactions. |
+| Item identification/splitting/duplication, drag-to-add, chat description cards | Current inventory quantity/transfer and text-chat intents are not substitutes for separate item identity, sharing or structured card contracts. No new command exposed on that basis. |
+| Vehicle/containers, bastion orders | Crew role and embedded-theme provenance are wired. The Host has a revisioned `bastion.order` intent; an explicit window/owner workflow and callbacks still need wiring. Do not infer station, order completion or capacity changes in the sheet. |
+| Remaining Host data and app runtime | Action inclusion has no authoritative general override yet; richer activity pin/resource identities and end-to-end app validation remain open. |
+
+Typecheck and build pass; focused tests and Chromium verified per-instance separation and removal of stale description text. The full suite retains six baseline failures. No VTT source or package pin change in this increment. The VTT retains the verified P2.7b bundle until the audit fixes are rebuilt and repinned. This closes the initial P2.7 audit sequence, not all outstanding Host workflows. Next: P2.8 regression, live integration and gap reconciliation.
