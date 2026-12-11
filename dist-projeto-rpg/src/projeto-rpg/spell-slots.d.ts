@@ -17,6 +17,8 @@ export interface SpellSlotPool {
 /** Presentation mirror of the host rules-engine availableSpellSlots helper.
  * The host still computes and validates every spend/restore; no optimistic state. */
 export declare function spellSlotPools(casting: Casting, spent: Spent | undefined): SpellSlotPool[];
+/** A pool-only heading or user-defined section is not a compendium circle. */
+export declare function spellbookCircleLevel(sectionKey: string): number | undefined;
 export declare const spellSlotSectionKey: (pool: SpellSlotPool) => string;
 /** Native circle headers are independent of spell sources and survive filtering.
  * Custom sections still own their assigned rows; free/unknown grants retain their source group. */

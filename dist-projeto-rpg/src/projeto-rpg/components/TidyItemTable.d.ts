@@ -54,7 +54,7 @@ export declare function ItemsActionBar({ controls, sectionKeys, configSections, 
     disableCollapse?: boolean;
     configTab?: string;
 }): import("react").JSX.Element;
-export declare function TidyItemTable<T>({ sectionKey, title, rows, columns, actionWidthRems, minPrimaryRems, controls, renderRow, className, empty, headerEnd, forceOpen }: {
+export declare function TidyItemTable<T>({ sectionKey, title, rows, columns, actionWidthRems, minPrimaryRems, controls, renderRow, className, empty, headerEnd, headerActions, forceOpen }: {
     sectionKey: string;
     title: ReactNode;
     rows: readonly T[];
@@ -66,6 +66,7 @@ export declare function TidyItemTable<T>({ sectionKey, title, rows, columns, act
     className?: string;
     empty?: ReactNode;
     headerEnd?: ReactNode;
+    headerActions?: ReactNode;
     forceOpen?: boolean;
 }): import("react").JSX.Element | null;
 export declare function TidyItemRow({ id, kind, name, icon, image, subtitle, equipped, expanded, onExpand, onUse, useLabel, useIcon, useExpanded, onOpen, onDragStart, onContextMenu, state, columns, cell, actions, actionWidthRems, summary, afterRow, className }: {
