@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changeActivity } from './activity-management';
+import { changeActivity, saveActivity } from './activity-management';
 import { buildActivityContextMenu } from '../../context-menu/builders';
 import type { TidyItemActivity } from '../../host-api';
 
@@ -31,4 +31,23 @@ describe('activity definition actions', () => {
     expect(buildActivityContextMenu({ canEdit: false, onUse: noop, onEdit: noop, onDuplicate: noop, onDelete: noop }).map(x => x.id)).toEqual(['use']);
     expect(buildActivityContextMenu({ canEdit: false }).length).toBe(0);
   });
+});
+
+
+it('commits only the edited definition to current host entries and rechecks dependencies', () => {
+  const next = {...first,name:'Updated'};
+  const other = {...second,name:'Host change'};
+  expect(saveActivity([first,other],first,next,true)).toEqual([next,other]);
+  expect(saveActivity([first,first],first,next,true)).toBeUndefined();
+  expect(saveActivity([first],first,next,false)).toBeUndefined();
+  expect(saveActivity([{...first,damage:'2d6'}],first,next,true)).toBeUndefined();
+  const forward: TidyItemActivity = {id:'f',name:'Forward',type:'forward',forwardTargetId:'b'};
+  expect(saveActivity([second],undefined,forward,true)).toEqual([second,forward]);
+  expect(saveActivity([],undefined,forward,true)).toBeUndefined();
+  const linked: TidyItemActivity = {...first,configuration:{appliedEffects:[{effectId:'e'}]}};
+  expect(saveActivity([first],first,linked,true,[])).toBeUndefined();
+  expect(saveActivity([first],first,linked,true,[{id:'e',name:'Effect',configuration:{kind:'enchantment',changes:[],riders:{activities:['a']}}}])).toBeUndefined();
+  expect(changeActivity([first,first],first,'delete',true)).toBeUndefined();
+  const instance: TidyItemActivity = {...first,uses:{scope:'activity',available:0,max:2}};
+  expect(changeActivity([instance],instance,'duplicate',true,'copy')?.[1]?.uses).toBeUndefined();
 });

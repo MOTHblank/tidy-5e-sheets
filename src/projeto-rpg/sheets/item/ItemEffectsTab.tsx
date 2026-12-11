@@ -45,7 +45,7 @@ export function ItemEffectsTab(props: Props) {
   const edit = (entry?: TidyItemEffect) => {
     const current = latest.current;
     if (!mounted.current || !activeRef.current || !current.unlocked || !current.onChange) return;
-    if (entry && !(current.item.effects ?? []).some(row => row.id === entry.id && JSON.stringify(row) === JSON.stringify(entry))) { setError('O efeito mudou. Abra novamente.'); return; }
+    if (entry && ((current.item.effects ?? []).filter(row => row.id === entry.id).length !== 1 || !(current.item.effects ?? []).some(row => row.id === entry.id && JSON.stringify(row) === JSON.stringify(entry)))) { setError('O efeito mudou. Abra novamente.'); return; }
     if (current.item.id !== item.id) return;
     setError(''); setExpanded(null); setEditing(entry ? { itemId: item.id, entry } : { itemId: item.id });
   };

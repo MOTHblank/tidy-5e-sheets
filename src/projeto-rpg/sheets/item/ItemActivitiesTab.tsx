@@ -2,7 +2,7 @@ import { useTabPanelAttributes, useTabPanelActive } from '../../components/TidyP
 import { useEffect, useRef, useState, type ReactNode, type CSSProperties } from 'react';
 import { ActivityEditor } from './DefinitionEditors';
 import { activityIcon, activityEffectRows } from './activity-table-presentation';
-import { changeActivity } from './activity-management';
+import { changeActivity, saveActivity } from './activity-management';
 import { useResizeWidth } from '../../components/QuadronePrimitives';
 import { visibleItemColumns, type ItemColumn } from '../../components/TidyItemTable';
 import { GameIcon } from '../../components/GameIcon';
@@ -51,8 +51,9 @@ export function ItemActivitiesTab(props: Props) {
   const { useContextMenu } = useTidySettings();
   const ref = useRef<HTMLDivElement>(null);
   const width = useResizeWidth(ref);
-  const [editing, setEditing] = useState<{ entry?: TidyItemActivity } | null>(null);
-  const [active, setActive] = useState<string | undefined>();
+  const [editing, setEditing] = useState<{ itemId: string; entry?: TidyItemActivity } | null>(null);
+  const [activeSelection, setActiveSelection] = useState<{ itemId: string; id: string } | undefined>();
+  const active = activeSelection?.itemId === itemId ? activeSelection.id : undefined;
   const [error, setError] = useState('');
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const toggleSummary = (id: string) => setExpanded(previous => {
@@ -70,8 +71,8 @@ export function ItemActivitiesTab(props: Props) {
     return () => { mounted.current = false; closeMenu(); };
   }, [closeMenu]);
   useEffect(() => { if (!editable) setEditing(null); }, [editable]);
-  useEffect(() => { if (!panelActive) setActive(undefined); }, [panelActive]);
-  useEffect(() => { setEditing(null); setActive(undefined); setExpanded(new Set()); setError(''); }, [itemId]);
+  useEffect(() => { if (!panelActive) setActiveSelection(undefined); }, [panelActive]);
+  useEffect(() => { setEditing(null); setActiveSelection(undefined); setExpanded(new Set()); setError(''); }, [itemId]);
   const actionCount = !panelActive ? 0 : editable ? (entries.some(entry => entry.type !== 'order') ? 3 : 1) : useContextMenu && (onUseActivity || renderActivityControls) ? 1 : 0;
   const actionWidth = actionCount ? calculateRowActionWidthRems(actionCount) : 0;
   const rootFont = typeof document === 'undefined' ? 16 : parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
@@ -86,7 +87,7 @@ export function ItemActivitiesTab(props: Props) {
     if (!mounted.current || !activeRef.current || !latest.current.unlocked || !latest.current.onChange) return;
     if (latest.current.itemId !== itemId || entry?.type === 'order') return;
     if (entry && !currentEntry(entry)) { setError('A atividade mudou. Abra novamente.'); return; }
-    setError(''); setActive(undefined); setEditing(entry ? { entry } : {});
+    setError(''); setActiveSelection(undefined); setEditing(entry ? { itemId, entry } : { itemId });
   };
   const mutate = (entry: TidyItemActivity, operation: 'duplicate' | 'delete') => {
     if (!mounted.current || !activeRef.current || !latest.current.unlocked || !latest.current.onChange) return;
@@ -99,11 +100,17 @@ export function ItemActivitiesTab(props: Props) {
     if (!next) { setError('A atividade mudou. Abra novamente.'); return; }
     setError('');
     if (editing?.entry?.id === entry.id) setEditing(null);
-    if (active === entry.id) setActive(undefined);
+    if (active === entry.id) setActiveSelection(undefined);
     current.onChange?.({ activities: next });
   };
-  const editor = editable && editing && <ActivityEditor key={JSON.stringify([itemId, editing.entry?.id ?? 'new'])} entries={entries} entry={editing.entry} effects={effects}
-    onSave={activities => { if (mounted.current && activeRef.current && latest.current.itemId === itemId && latest.current.unlocked) latest.current.onChange?.({ activities }); setEditing(null); }} onCancel={() => setEditing(null)} />;
+  const editor = editable && editing && editing.itemId === itemId && <ActivityEditor key={JSON.stringify([itemId, editing.entry?.id ?? 'new'])} entries={entries} entry={editing.entry} effects={effects}
+    onSave={next => {
+      const current = latest.current;
+      if (!mounted.current || !activeRef.current || current.itemId !== editing.itemId || !current.onChange) return false;
+      const activities = saveActivity(current.entries, editing.entry, next, current.unlocked, current.effects ?? []);
+      if (!activities) return false;
+      current.onChange({ activities }); setEditing(null); return true;
+    }} onCancel={() => setEditing(null)} />;
   const add = <button type="button" className="button button-primary" onClick={() => edit()}><i className="fas fa-plus" aria-hidden="true" /> Criar atividade</button>;
   return <div {...panel}>
     <div ref={ref} className="tab-content">
@@ -130,7 +137,7 @@ export function ItemActivitiesTab(props: Props) {
             const hasControls = hostControls != null && hostControls !== false;
             const currentUsable = () => mounted.current && activeRef.current && currentEntry(entry) &&
               (entry.type !== 'forward' || resolveForwardTarget(latest.current.entries, entry) !== undefined);
-            const use = hasControls ? () => { if (currentUsable()) { setEditing(null); setActive(id => id === entry.id ? undefined : entry.id); } } :
+            const use = hasControls ? () => { if (currentUsable()) { setEditing(null); setActiveSelection(previous => previous?.itemId === itemId && previous.id === entry.id ? undefined : { itemId, id: entry.id }); } } :
               valid && !renderActivityControls && onUseActivity ? () => { if (currentUsable() && !latest.current.renderActivityControls) latest.current.onUseActivity?.(entry.id); } : undefined;
             const openTarget = () => {
               if (!mounted.current || !activeRef.current || !currentEntry(entry)) return;
@@ -206,7 +213,7 @@ export function ItemActivitiesTab(props: Props) {
               </div>}
               {rowEditing && editor}
               {active === entry.id && hasControls && <div className="tidy5e-embedded-panel" data-tidy-sheet-part="activity-use">
-                <button type="button" className="button button-borderless button-icon-only" aria-label={'Fechar uso de ' + entry.name} onClick={() => setActive(undefined)}><i className="fas fa-times" aria-hidden="true" /></button>
+                <button type="button" className="button button-borderless button-icon-only" aria-label={'Fechar uso de ' + entry.name} onClick={() => setActiveSelection(undefined)}><i className="fas fa-times" aria-hidden="true" /></button>
                 {hostControls}
               </div>}
             </div>;
