@@ -17,7 +17,7 @@ export function groupPresentationUpdate(group: TidyGroupSheetData, edit: GroupPr
     if (!value) return undefined;
   }
   if (edit.field === 'xpPool') {
-    if (group.xpPool === undefined || !/^\\d+$/.test(edit.text.trim())) return undefined;
+    if (group.xpPool === undefined || !/^\d+$/.test(edit.text.trim())) return undefined;
     value = Number(edit.text);
     if (!Number.isSafeInteger(value) || value < 0) return undefined;
   }

@@ -327,7 +327,7 @@ it('commits activity definitions against the latest item and scopes live control
   expect(tab).toContain('current.itemId !== editing.itemId');
   expect(tab).toContain('saveActivity(current.entries, editing.entry, next, current.unlocked, current.effects ?? [])');
   expect(tab).toContain('activeSelection?.itemId === itemId');
-  expect(source('./sheets/item/ItemEffectsTab.tsx')).toContain('filter(row => row.id === entry.id).length !== 1');
+  expect(source('./sheets/item/ItemEffectsTab.tsx')).toContain('currentEffect(latest.current.item,entry)');
 });
 
 
@@ -380,7 +380,7 @@ it('keeps nested filtering and root item actions within the active host context'
   const sheet=source('./sheets/TidyContainerSheet.tsx');
   expect(sheet).toContain('containerHasMatchingDescendant(item,controls.search,[container.id],container.items)');
   expect(sheet).toContain("event.target.closest('[data-tidy-container-id]')");
-  expect(sheet).toContain('canDropIntoContainer(payload, current.container.id, current.container.items)');
+  expect(sheet).toMatch(/canDropIntoContainer\(payload,\s*current\.container\.id,\s*current\.container\.items\)/);
   expect(sheet).toContain("inventoryAction('create')");
   expect(sheet).toContain("inventoryAction('browse')");
   const inline=source('./sheets/InlineContainerContents.tsx');

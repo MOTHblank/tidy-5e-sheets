@@ -44,16 +44,20 @@ describe('Phase 2 — Context Menu builders (1-to-1 port)', () => {
       onChooseSection: vi.fn(),
       onDelete,
     });
-    expect(editable.map((i) => i.id)).toEqual([
-      'use',
-      'inspect',
-      'equip',
-      'attune',
-      'favorite',
-      'pin',
-      'section',
-      'delete',
+    expect(editable.map(({ id, group }) => [id, group])).toEqual([
+      ['inspect', 'common'],
+      ['attune', 'common'],
+      ['equip', 'common'],
+      ['favorite', 'common'],
+      ['use', 'action'],
+      ['section', 'customize'],
+      ['pin', 'customize'],
+      ['delete', 'be-careful'],
     ]);
+    expect(editable.find(item => item.id === 'attune')?.label).toBe('Sintonizar');
+    editable.find(item => item.id === 'use')?.onSelect();
+    expect(onUse).toHaveBeenCalledOnce();
+    expect(onDelete).not.toHaveBeenCalled();
   });
 
   it('builds all specialized entity context menus cleanly', () => {

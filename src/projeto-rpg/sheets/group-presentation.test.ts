@@ -13,6 +13,10 @@ describe('group presentation contract',()=>{
     expect(groupPresentationUpdate(group,{field:'name',text:' ',expectedRevision:2})).toBeUndefined();
     expect(groupPresentationUpdate(group,{field:'description',text:'Novo',expectedRevision:1})).toBeUndefined();
     expect(groupPresentationUpdate(group,{field:'xpPool',text:'0',expectedRevision:2})?.value).toBe(0);
+    expect(groupPresentationUpdate(group,{field:'xpPool',text:' 250 ',expectedRevision:2})?.value).toBe(250);
+    for (const text of ['0x10','2e3','12.5','9007199254740992','\\d']) {
+      expect(groupPresentationUpdate(group,{field:'xpPool',text,expectedRevision:2})).toBeUndefined();
+    }
     expect(groupPresentationUpdate(group,{field:'xpPool',text:'-1',expectedRevision:2})).toBeUndefined();
     expect(groupPresentationUpdate({...group,xpPool:undefined},{field:'xpPool',text:'5',expectedRevision:2})).toBeUndefined();
   });

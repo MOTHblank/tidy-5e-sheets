@@ -78,6 +78,6 @@ describe('Upstream sidebar special traits', () => {
     expect(source('./TidySidebar.tsx')).toContain('onSave={configure} visible={expanded}');
     expect(config).toContain('if (!visible) node?.close();');
     expect(config).toContain('return () => node?.close();');
-    expect(config).toContain('if (visible && draft.length)');
+    expect(config).toMatch(/if\s*\(\s*!visible\s*\|\|\s*!draft\.length\s*\)\s*return;/);
   });
 });

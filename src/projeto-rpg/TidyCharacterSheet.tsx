@@ -3,6 +3,7 @@ import { SectionCommandScope } from './extensions/section-command-scope';
 import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import '../css/foundry-bridge.css';
 import { useSheetEscape } from './sheets/window-escape';
+import { useModalFocus } from './overlays/modal-focus';
 import { extensionEnabled, SafeExtension } from './components/ExtensionBoundary';
 import { ConfiguredHeaderControls } from './components/ConfiguredHeaderControls';
 import { SheetSettingsButton } from './applications/SheetSettingsButton';
@@ -246,6 +247,7 @@ function CharacterSheetInstance({
 
   const titleId = useId();
   const root = useRef<HTMLDivElement>(null);
+  useModalFocus(root, !floating && !!record);
   useSheetEscape(root, floating, () => {
     if (detail !== null) setDetail(null);
     else onClose();
@@ -436,6 +438,7 @@ function CharacterSheetInstance({
       ref={root}
       data-tidy-window=""
       role="dialog"
+      tabIndex={floating ? undefined : -1}
       aria-modal={!floating}
       aria-labelledby={titleId}
     >

@@ -1,6 +1,7 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { normalizeSidebarTabs } from './settings/sidebar-preferences';
 const source = (path: string) =>
   readFileSync(new URL(path, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 describe('native Quadrone layout cascade', () => {
@@ -136,7 +137,7 @@ describe('native actor sidebar preferences', () => {
 describe('native character sidebar navigation', () => {
   it('uses the upstream default favorites and combined skills/traits tabs', () => {
     const config = source('./components/CharacterSidebarTabs.tsx');
-    expect(config).toContain("['favorites', 'skills-and-traits']");
+    expect(normalizeSidebarTabs(undefined)).toEqual(['favorites', 'skills-and-traits']);
     expect(config).toContain('normalizeSidebarTabs');
     expect(config).toContain('characterSidebarSelection');
     expect(config).toContain('data-action="openSidebarTabConfiguration"');

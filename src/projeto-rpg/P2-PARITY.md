@@ -317,3 +317,11 @@ Host baseline: `MOTHblank/projeto_rpg@1b4cc282f77da4a2393cdff6db94ea47ffb6e520`.
 | Remaining Host data and app runtime | Action inclusion has no authoritative general override yet; richer activity pin/resource identities and end-to-end app validation remain open. |
 
 Typecheck and build pass; focused tests and Chromium verified per-instance separation and removal of stale description text. The full suite retains six baseline failures. No VTT source or package pin change in this increment. The VTT retains the verified P2.7b bundle until the audit fixes are rebuilt and repinned. This closes the initial P2.7 audit sequence, not all outstanding Host workflows. Next: P2.8 regression, live integration and gap reconciliation.
+
+## P2.8a — Baseline regression recovery
+
+Fixed a real group XP edit bug: the presentation validator now recognizes nonnegative decimal digits at the current revision, including zero, while rejecting nondecimal and unsafe values. The character modal also uses the same focus entry, Tab containment, and opener restoration as the other standalone sheets. Floating sheets remain Host-managed.
+
+Reconciled the five stale test expectations with current behavior, retaining the actual guard checks: effect identity is delegated to the tested snapshot helper; container drop scope checks use the live container; sidebar defaults and save guards reflect the scoped preferences; item context-menu assertions check the pinned upstream groups and actual invocation. No test was skipped or marked expected to fail.
+
+Tidy typecheck and build pass, and all 478 tests in 107 files pass. Chromium exercised the actual character modal's keyboard entry, wrap and restore, plus native sidebar settings dismissal on hide. This is not packaged VTT or multiplayer validation. Next: rebuild/repin the latest package and run the VTT integration smoke, then reconcile outstanding P2 gaps against the runnable app.
