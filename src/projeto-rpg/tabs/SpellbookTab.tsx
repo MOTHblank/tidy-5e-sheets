@@ -44,17 +44,18 @@ function schoolIcon(value: string): SchoolIcon | undefined {
   return SCHOOL_ICONS.find(school => school === key) ?? (Object.hasOwn(SCHOOL_ALIASES, key) ? SCHOOL_ALIASES[key] : undefined);
 }
 
-function SpellCellValue({ column, value, concentration, ritual }: {
+function SpellCellValue({ column, value, concentration, ritual, materials }: {
   column: typeof SPELL_COLUMNS[number]['key'];
   value: string;
   concentration: boolean | undefined;
   ritual: boolean | undefined;
+  materials?: string;
 }) {
   if (column === 'school') {
     const icon = schoolIcon(value);
     return icon ? <TidyTooltip content={value} renderTrigger={trigger => <span {...trigger} className="spell-school-icon" role="img" aria-label={value} tabIndex={0}><GameIcon name={icon} /></span>} /> : value;
   }
-  if (column === 'components') return <SpellComponentsCell value={value === '—' ? '' : value} concentration={concentration} ritual={ritual} />;
+  if (column === 'components') return <SpellComponentsCell value={value === '—' ? '' : value} concentration={concentration} ritual={ritual} materials={materials} />;
   if (column === 'castingTime') return <SpellCastingTimeCell time={value} compact />;
   return value;
 }
@@ -488,7 +489,7 @@ export function SpellTables({ ctx, controls, sections, castingRowKey, onCastRow,
         cell={column => {
           const key = SPELL_COLUMNS.find(item => item.key === column)?.key;
           if (!key) return null;
-          return <SpellCellValue column={key} value={metadata?.[key] ?? '—'} concentration={spell.concentration} ritual={spell.ritual} />;
+          return <SpellCellValue column={key} value={metadata?.[key] ?? '—'} concentration={spell.concentration} ritual={spell.ritual} materials={metadata?.materials} />;
         }}
         summary={<>
           {metadata?.castingTime && !description?.includes(metadata.castingTime) && <div className="font-label-medium">Tempo: {metadata.castingTime}</div>}
@@ -503,9 +504,9 @@ export function SpellTables({ ctx, controls, sections, castingRowKey, onCastRow,
             title={preparation.selected.has(spell.id) ? 'Preparada (seleção)' : 'Não preparada (seleção)'}
             disabled={!panelActive || preparation.disabled(spell.id)} onClick={() => { if (panelActive) preparation.toggle(spell.id); }}>
             <i aria-hidden="true" className={`spell-row-icon method-spell can-prepare fa-solid ${preparation.selected.has(spell.id) ? 'fa-book prepared' : 'fa-book-open unprepared'}`} />
-          </TooltipButton> : <span className="spellbook-preparation-marker" role="img" title={presentation.label} aria-label={presentation.label}>
+          </TooltipButton> : <TidyTooltip content={presentation.label} renderTrigger={trigger => <span {...trigger} className="spellbook-preparation-marker" role="img" aria-label={presentation.label}>
             <i className={'spell-row-icon fa-solid ' + presentation.icon} aria-hidden="true" />
-          </span>,
+          </span>} />,
           section: () => <SectionAssignmentAction controls={controls} id={'spell:'+spell.id} name={spell.name} />,
           favorite: () => <FavoriteAction active={ctx.favorites.has('spell:' + spell.id)} toggle={() => ctx.toggleFavorite('spell:' + spell.id)} />,
           menu: () => showRowMenu && <TooltipButton type="button" className="tidy-table-button button button-borderless button-icon-only"

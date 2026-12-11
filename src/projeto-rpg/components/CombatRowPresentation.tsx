@@ -1,3 +1,4 @@
+import { TidyTooltip } from '../tooltips/TooltipPortal';
 import { damageLabel, signed } from '../labels';
 import { spellActivation } from '../features/action-list';
 import type { WeaponAttack } from '../host-api';
@@ -13,17 +14,17 @@ export function SpellCastingTimeCell({ time, compact = false }: { time?: string;
   const text = time?.trim();
   if (!text || text === '—') return <span className="color-text-disabled">—</span>;
   const type = spellActivation(text);
-  if (type === 'other') return <span>{text}</span>;
+  if (type === 'other') return <TidyTooltip content={text} renderTrigger={trigger => <span {...trigger} className="overflow-wrap-anywhere" aria-label={text}>{text}</span>} />;
   const { label, abbr } = CASTING_TIMES[type];
   const comma = text.indexOf(',');
   const full = comma === -1 ? label : label + text.slice(comma);
-  return <span title={full} aria-label={full}>{compact ? abbr : label}</span>;
+  return <TidyTooltip content={full} renderTrigger={trigger => <span {...trigger} className="overflow-wrap-anywhere" aria-label={full}>{compact ? abbr : label}</span>} />;
 }
 
 const COMPONENT_NAMES = { V: 'Verbal', S: 'Somático', M: 'Material' } as const;
 type ComponentCode = keyof typeof COMPONENT_NAMES;
-export function SpellComponentsCell({ value, concentration, ritual }: {
-  value: string; concentration?: boolean; ritual?: boolean;
+export function SpellComponentsCell({ value, concentration, ritual, materials }: {
+  value: string; concentration?: boolean; ritual?: boolean; materials?: string;
 }) {
   const text = value.trim();
   const canonical = /^(?:[VSM]+|[VSM](?:\s*,\s*[VSM])+)$/i.test(text);
@@ -31,11 +32,13 @@ export function SpellComponentsCell({ value, concentration, ritual }: {
     (token): token is ComponentCode => Object.hasOwn(COMPONENT_NAMES, token),
   ))] : [];
   if (!text && !concentration && !ritual) return <span className="color-text-disabled">—</span>;
+  const component = (code: string, label: string, special = false) => <TidyTooltip key={code} content={label}
+    renderTrigger={trigger => <li {...trigger} className={"spell-component" + (special ? " spell-component-special" : "")} aria-label={label}>{code}</li>} />;
   return <ul className="unlist spell-components">
-    {tokens.map(token => <li key={token} className="spell-component" title={COMPONENT_NAMES[token]} aria-label={COMPONENT_NAMES[token]}>{token}</li>)}
+    {tokens.map(token => component(token, token === "M" && materials?.trim() ? COMPONENT_NAMES[token] + ": " + materials.trim() : COMPONENT_NAMES[token]))}
     {!canonical && text && <li>{text}</li>}
-    {concentration && <li className="spell-component spell-component-special" title="Concentração" aria-label="Concentração">C</li>}
-    {ritual && <li className="spell-component spell-component-special" title="Ritual" aria-label="Ritual">R</li>}
+    {concentration && component("C", "Concentração", true)}
+    {ritual && component("R", "Ritual", true)}
   </ul>;
 }
 
