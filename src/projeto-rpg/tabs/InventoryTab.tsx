@@ -13,7 +13,8 @@ import { useTidyContextMenu } from '../context-menu/FloatingContextMenu';
 import { useTidySetting } from '../settings/store';
 import { buildItemContextMenu } from '../context-menu/builders';
 import { inventoryActivityRoute, visibleInventoryRow } from '../features/inventory-activity';
-import { EncumbranceBar, formatWeight } from '../components/EncumbranceBar';
+import { InventoryWorkspace } from '../components/InventoryWorkspace';
+import { formatWeight } from '../components/EncumbranceBar';
 import { CompendiumBrowser } from '../components/CompendiumBrowser';
 import { InlineContainerTables, containerForest, filterContainerForest, containerSectionKeys, containerSectionOptions } from '../components/InlineContainerTables';
 import { rootInventoryDrag, writeHostInventoryDrag } from '../features/host-inventory-drag';
@@ -64,7 +65,13 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
       </ItemsActionBar>
 
       <div className="tab-content">
-        <SheetPins ctx={ctx} tab="inventory" search={controls.search} />
+        <SheetPins ctx={ctx} tab="inventory" search={controls.search} renderControls={pinControl =>
+          <InventoryWorkspace load={sheet.inventoryLoad}
+            strength={ctx.abilities.find(ability => ability.key === 'str')?.score} size={ctx.sizeLabel}
+            pinControl={pinControl}
+            management={slots.inventoryContainers ? () => slots.inventoryContainers?.({ ctx }) : undefined}
+            suppressManagement={Boolean(showAddDrawer && canEdit && slots.inventoryDrawer)} />
+        } />
         {/* Full projeto_rpg Compendium Add-Item Drawer */}
         {panelActive && showAddDrawer && canEdit && (
           <div className="tidy5e-embedded-panel">
@@ -72,8 +79,6 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
           </div>
         )}
 
-        {sheet.inventoryLoad && <EncumbranceBar load={sheet.inventoryLoad} />}
-        {!(showAddDrawer && canEdit && slots.inventoryDrawer) && (slots.inventoryContainers?.({ ctx }))}
 
         <div className="tidy-table-container">
           {controls.orderSections([

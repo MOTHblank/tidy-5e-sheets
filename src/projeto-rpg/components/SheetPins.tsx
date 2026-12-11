@@ -6,7 +6,7 @@ import { spellDescription } from '../spellbook';
 import { inventoryActivityRoute } from '../features/inventory-activity';
 import { favoriteCharges } from '../features/favorite-item-context';
 import { useTabPanelActive } from './TidyPersistentTab';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { GameIcon } from './GameIcon';
 import { matchesItem } from './TidyItemTable';
 import { signed } from '../labels';
@@ -72,8 +72,9 @@ export function liveSheetPins(ctx: Pick<TidyCharacterContext,'sheet'|'sheetView'
 /** SheetPinItem.svelte / SheetPinActivity.svelte (f4e01c7): native pin
  * hierarchy, using the existing scoped favorite IDs as the host adapter.
  * No fabricated aliases, activities, or resource counters. */
-export function SheetPins({ ctx, tab, search, onCast }: {
+export function SheetPins({ ctx, tab, search, onCast, renderControls }: {
   ctx: TidyCharacterContext; tab: PinTab; search: string; onCast?: (spellId: string) => void;
+  renderControls?: (pinControl: ReactNode) => ReactNode;
 }) {
   const [inspectId, setInspectId] = useState<string | null>(null);
   const [useId, setUseId] = useState<string | null>(null);
@@ -145,7 +146,11 @@ export function SheetPins({ ctx, tab, search, onCast }: {
   const latest=useRef({ctx,panelActive,menusEnabled,pins,command});
   latest.current={ctx,panelActive,menusEnabled,pins,command};
   return <>
-    {panelActive&&<div className="flexrow controls-row"><button type="button" className="button button-borderless button-small" aria-expanded={configOpen} onClick={()=>setConfigOpen(value=>!value)}><i className="fas fa-thumbtack" aria-hidden="true"/> Configurar fixados</button></div>}
+    {renderControls ? renderControls(panelActive && <button type="button" className="button button-secondary button-small button-icon-only"
+      aria-label="Configurar fixados" title="Configurar fixados" aria-expanded={configOpen} onClick={() => setConfigOpen(value => !value)}>
+      <i className="fas fa-thumbtack" aria-hidden="true" />
+    </button>) : panelActive && <div className="flexrow controls-row"><button type="button" className="button button-borderless button-small"
+      aria-expanded={configOpen} onClick={() => setConfigOpen(value => !value)}><i className="fas fa-thumbtack" aria-hidden="true" /> Configurar fixados</button></div>}
     {panelActive&&configOpen&&<fieldset key={preferenceKey} className="flexcol"><legend>Fixados nesta aba</legend>
       <p className="hint">{saved===undefined?'Herdados dos favoritos até a primeira alteração.':'Configuração independente dos favoritos.'}</p>
       {candidates.map(candidate=>{

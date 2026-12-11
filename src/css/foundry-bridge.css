@@ -1568,3 +1568,39 @@
 .tidy5e-sheet.application.quadrone.character .character-traits-header {
   flex-wrap: wrap;
 }
+
+/* Match the upstream compact encumbrance row; the Host's transfer and load
+ * configuration forms are kept in a deliberate disclosure beneath it. */
+.tidy5e-sheet.application.quadrone.character .inventory-workspace,
+.tidy5e-sheet.application.quadrone.character .inventory-load-summary,
+.tidy5e-sheet.application.quadrone.character .inventory-workspace-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--t5e-size-1x);
+  min-inline-size: 0;
+}
+.tidy5e-sheet.application.quadrone.character .inventory-load-summary {
+  flex: 1 1 15rem;
+}
+.tidy5e-sheet.application.quadrone.character .inventory-load-summary > .pill {
+  min-height: 1.5rem;
+  padding-inline: var(--t5e-size-2x);
+  gap: var(--t5e-size-1x);
+}
+.tidy5e-sheet.application.quadrone.character .inventory-load-summary > .meter {
+  flex: 1 1 9rem;
+  min-inline-size: 0;
+}
+.tidy5e-sheet.application.quadrone.character .inventory-load-notices {
+  color: var(--t5e-color-text-gold-emphasis);
+  font-size: var(--font-size-12);
+}
+.tidy5e-sheet.application.quadrone.character .inventory-workspace-details:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--t5e-size-3x);
+}
+.tidy5e-sheet.application.quadrone.character .inventory-workspace-details[hidden] {
+  display: none;
+}
