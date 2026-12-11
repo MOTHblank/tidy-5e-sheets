@@ -5,7 +5,7 @@ const source = (path: string) => readFileSync(new URL(path, import.meta.url), 'u
 describe('secondary actor Quadrone parity', () => {
   it.each(['Group', 'Faction', 'Encounter'])('%s has header and member portraits', (name) => {
     const sheet = source(`./sheets/Tidy${name}Sheet.tsx`);
-    expect(sheet).toContain('secondary-actor-portrait');
+    expect(name === 'Group' ? source('./sheets/GroupPresentation.tsx') : sheet).toContain('secondary-actor-portrait');
     expect(sheet).toContain(name === 'Group' ? 'actor-image-container' : 'secondary-member-name-cell');
     expect(sheet).toContain("<TidyPersistentTab active={tabSelection.isTabActive('members')}");
     expect(sheet).toContain("<div {...tabPanelAttributes('members', tabSelection.isTabActive('members'), 'tidy-tab members')}>");
