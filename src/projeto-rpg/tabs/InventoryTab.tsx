@@ -35,9 +35,12 @@ const KIND_GROUPS: readonly { kind: NonNullable<InventoryLine['kind']> | 'other'
 
 export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
   const panel = useTabPanelAttributes('inventory');
+  const panelActive = useTabPanelActive();
   const { sheet, canEdit, slots } = ctx;
   const controls = useItemTableControls(ctx.character.id, 'inventory', 'character');
   const [showAddDrawer, setShowAddDrawer] = useState(false);
+  if ((!panelActive || !canEdit) && showAddDrawer) setShowAddDrawer(false);
+  const toggleDrawer = () => { if (panelActive && canEdit) setShowAddDrawer(value => !value); };
   const [filter, setFilter] = useState<'all' | 'equipped' | 'attuned'>('all');
 
   const [currencyDraft, setCurrencyDraft] = useState<ContainerCurrencyDraft | null>(null);
@@ -55,13 +58,13 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
           <button type="button" className={`button button-secondary button-toggle${filter === 'equipped' ? ' active' : ''}`} aria-pressed={filter === 'equipped'} onClick={() => setFilter(value => value === 'equipped' ? 'all' : 'equipped')}>Equipados</button>
           <button type="button" className={`button button-secondary button-toggle${filter === 'attuned' ? ' active' : ''}`} aria-pressed={filter === 'attuned'} onClick={() => setFilter(value => value === 'attuned' ? 'all' : 'attuned')}>Sintonizados</button>
         </div>
-        {canEdit && <button type="button" className="button button-icon-only button-secondary" aria-label="Adicionar item do compêndio" aria-expanded={showAddDrawer} onClick={() => setShowAddDrawer(value => !value)}><i className="fas fa-book-atlas" /></button>}
+        {canEdit && <button type="button" className="button button-icon-only button-secondary" aria-label="Adicionar item do compêndio" aria-expanded={showAddDrawer} onClick={toggleDrawer}><i className="fas fa-book-atlas" /></button>}
       </ItemsActionBar>
 
       <div className="tab-content">
         <SheetPins ctx={ctx} tab="inventory" search={controls.search} />
         {/* Full projeto_rpg Compendium Add-Item Drawer */}
-        {showAddDrawer && canEdit && (
+        {panelActive && showAddDrawer && canEdit && (
           <div className="tidy5e-embedded-panel">
             {slots.inventoryDrawer ? slots.inventoryDrawer({ ctx }) : <CompendiumBrowser ctx={ctx} />}
           </div>
@@ -80,7 +83,7 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
         <ActorInventoryFooter ctx={ctx} variant="inline" draft={currencyDraft} setDraft={setCurrencyDraft} />
       </div>
 
-      <ActorInventoryFooter ctx={ctx} variant="pinned" draft={currencyDraft} setDraft={setCurrencyDraft} onBrowse={() => setShowAddDrawer(value => !value)} />
+      <ActorInventoryFooter ctx={ctx} variant="pinned" draft={currencyDraft} setDraft={setCurrencyDraft} onBrowse={toggleDrawer} />
 
     </div>
   );
