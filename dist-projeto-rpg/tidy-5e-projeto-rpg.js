@@ -14670,26 +14670,56 @@ function au({ skillLabel: e, members: t }) {
 	});
 }
 function ou({ toolLabel: e, members: t }) {
+	let n = eu(t.map((e) => e.modifier));
 	return /* @__PURE__ */ _("div", {
 		className: "document-list-summary-tooltip group-tooltip",
 		children: [
 			/* @__PURE__ */ g("h3", {
-				className: "font-title-small",
+				className: "font-title-medium color-text-default",
 				children: e
 			}),
 			/* @__PURE__ */ g("hr", {}),
-			/* @__PURE__ */ g("ul", {
-				className: "unlist tooltip-list",
-				children: t.map((e) => /* @__PURE__ */ _("li", {
-					className: "flexrow tooltip-list-row",
-					children: [/* @__PURE__ */ g("span", {
-						className: "font-default-small",
-						children: e.name
-					}), /* @__PURE__ */ g("span", {
-						className: "font-default-small color-text-gold",
-						children: e.level
-					})]
-				}, e.id))
+			/* @__PURE__ */ _("ul", {
+				className: "unlist",
+				children: [/* @__PURE__ */ _("li", {
+					className: "group-tool-grid group-tooltip-header",
+					children: [
+						/* @__PURE__ */ g("div", {}),
+						/* @__PURE__ */ g("div", {}),
+						/* @__PURE__ */ g("div", {
+							className: "text-align-right font-label-small",
+							children: "Mod."
+						}),
+						/* @__PURE__ */ g("div", {
+							className: "text-align-right font-label-small",
+							children: "Prof."
+						})
+					]
+				}), t.map((e) => /* @__PURE__ */ _("li", {
+					className: "group-tool-grid",
+					children: [
+						/* @__PURE__ */ g(nu, { image: e.image }),
+						/* @__PURE__ */ g("div", {
+							className: "item-name truncate",
+							children: e.name
+						}),
+						/* @__PURE__ */ _("div", {
+							className: "text-align-right",
+							children: [
+								e.modifier !== void 0 && e.modifier === n && /* @__PURE__ */ g("i", {
+									className: "fa-solid fa-award highlighted",
+									"aria-label": "Maior modificador conhecido"
+								}),
+								" ",
+								tu(e.modifier)
+							]
+						}),
+						/* @__PURE__ */ g("div", {
+							className: "text-align-right color-text-gold",
+							children: e.level ?? "—"
+						})
+					]
+				}, e.id))]
 			})
 		]
 	});
@@ -14699,21 +14729,31 @@ function su({ traitLabel: e, members: t }) {
 		className: "document-list-summary-tooltip group-tooltip",
 		children: [
 			/* @__PURE__ */ g("h3", {
-				className: "font-title-small",
+				className: "font-title-medium color-text-default",
 				children: e
 			}),
 			/* @__PURE__ */ g("hr", {}),
 			/* @__PURE__ */ g("ul", {
-				className: "unlist tooltip-list",
+				className: "unlist",
 				children: t.map((e) => /* @__PURE__ */ _("li", {
-					className: "flexrow tooltip-list-row",
-					children: [/* @__PURE__ */ g("span", {
-						className: "font-default-small",
-						children: e.name
-					}), e.value && /* @__PURE__ */ g("span", {
-						className: "font-data-small color-text-lighter",
-						children: e.value
-					})]
+					className: "group-trait-grid",
+					children: [
+						/* @__PURE__ */ g(nu, { image: e.image }),
+						/* @__PURE__ */ g("div", {
+							className: "item-name truncate",
+							children: e.name
+						}),
+						e.value !== void 0 && /* @__PURE__ */ _("div", {
+							className: "text-align-right",
+							children: [/* @__PURE__ */ g("span", {
+								className: "value font-label-medium color-text-default",
+								children: e.value
+							}), e.units && /* @__PURE__ */ g("span", {
+								className: "units font-body-medium color-text-lighter",
+								children: e.units
+							})]
+						})
+					]
 				}, e.id))
 			})
 		]
@@ -30440,9 +30480,168 @@ function Qg(e) {
 	return e === !0 ? " member-proficient" : e === !1 ? " member-unproficient" : "";
 }
 //#endregion
+//#region src/projeto-rpg/sheets/group-traits.ts
+function $g(e, t) {
+	let n = e.traits?.[t];
+	return n === void 0 ? t === "speeds" && e.speed && Jg(e.speed.value) !== void 0 ? [{
+		key: "walk",
+		label: "Caminhada",
+		...e.speed
+	}] : [] : n;
+}
+function e_(e) {
+	let t = e.map((e) => e.trait).filter((e) => Jg(e.value) !== void 0);
+	if (!t.length) return {};
+	let n = t.every((e) => e.units === t[0]?.units), r = t.every((e) => Jg(e.comparableValue) !== void 0);
+	if (!n && !r) return {};
+	let i = t.reduce((e, t) => {
+		let n = r ? e.comparableValue : e.value;
+		return (r ? t.comparableValue : t.value) > n ? t : e;
+	});
+	return {
+		value: i.value,
+		units: i.units
+	};
+}
+function t_(e, t) {
+	let n = qg(e), r = t === "speeds" ? [...n, ...e.filter((e) => e.canObserve !== !1 && zg(e) === "vehicle")] : n, i = /* @__PURE__ */ new Map();
+	for (let e of r) for (let n of $g(e, t)) {
+		if (!n.key.trim() || !n.label.trim()) continue;
+		let t = i.get(n.key);
+		t || (t = {
+			key: n.key,
+			label: n.label,
+			members: []
+		}, i.set(n.key, t)), t.members.some((t) => t.member.id === e.id) || t.members.push({
+			member: e,
+			trait: n
+		});
+	}
+	return [...i.values()].map((e) => ({
+		...e,
+		...e_(e.members)
+	})).sort((e, t) => e.label.localeCompare(t.label, "pt-BR"));
+}
+function n_(e, t) {
+	let n = e.members.find((e) => e.member.id === t)?.trait;
+	return {
+		label: n?.label ?? e.label,
+		value: n ? Jg(n.value) : e.value,
+		units: n ? n.units : e.units,
+		emphasized: n !== void 0,
+		diminished: t !== void 0 && n === void 0
+	};
+}
+//#endregion
+//#region src/projeto-rpg/sheets/GroupTraitSections.tsx
+var r_ = {
+	languages: {
+		label: "Idiomas",
+		icon: "fa-comments",
+		pill: "trait-language"
+	},
+	speeds: {
+		label: "Deslocamento",
+		icon: "fa-rabbit-running",
+		pill: "trait-speed"
+	},
+	senses: {
+		label: "Sentidos",
+		icon: "fa-eye",
+		pill: "trait-sense"
+	},
+	specials: {
+		label: "Especiais",
+		icon: "fa-star-sharp",
+		pill: "trait-special"
+	},
+	tools: {
+		label: "Ferramentas",
+		icon: "fa-hammer-brush",
+		pill: "trait-tool"
+	},
+	masteries: {
+		label: "Maestrias",
+		icon: "fa-circle-star",
+		pill: "trait-mastery"
+	}
+};
+function i_({ members: e, emphasizedId: t, theme: n, kinds: r }) {
+	return /* @__PURE__ */ g(h, { children: r.map((r) => {
+		let i = t_(e, r);
+		if (!i.length) return null;
+		let a = r_[r];
+		return /* @__PURE__ */ _("div", {
+			className: "list-entry traits-" + r,
+			children: [/* @__PURE__ */ g("div", {
+				className: "list-label flexrow",
+				children: /* @__PURE__ */ _("h4", {
+					className: "font-weight-label",
+					children: [
+						/* @__PURE__ */ g("i", {
+							className: "fa-solid " + a.icon,
+							"aria-hidden": "true"
+						}),
+						" ",
+						a.label
+					]
+				})
+			}), /* @__PURE__ */ g("div", {
+				className: "list-content",
+				children: /* @__PURE__ */ g("div", {
+					className: "list-values",
+					children: /* @__PURE__ */ g("ul", {
+						className: "pills",
+						children: i.map((e) => {
+							let i = n_(e, t), o = e.members.map(({ member: e, trait: t }) => ({
+								id: e.id,
+								name: e.name,
+								image: e.image,
+								value: Jg(t.value)?.toString(),
+								units: t.units,
+								modifier: Jg(t.modifier),
+								level: t.proficiency
+							})), s = r === "tools" ? /* @__PURE__ */ g(ou, {
+								toolLabel: e.label,
+								members: o
+							}) : /* @__PURE__ */ g(su, {
+								traitLabel: e.label,
+								members: o
+							});
+							return /* @__PURE__ */ g("li", {
+								className: [
+									"pill pill-medium",
+									a.pill,
+									i.emphasized ? "emphasized theme-dark" : "",
+									i.diminished ? "diminished" : ""
+								].filter(Boolean).join(" "),
+								children: /* @__PURE__ */ _(fu, {
+									theme: n,
+									content: s,
+									children: [/* @__PURE__ */ _("span", {
+										tabIndex: 0,
+										className: "label font-label-medium",
+										children: [i.label, r === "languages" && e.members.length > 1 ? " " + e.members.length : ""]
+									}), i.value !== void 0 && /* @__PURE__ */ _("span", { children: [/* @__PURE__ */ g("span", {
+										className: "value font-data-medium",
+										children: i.value
+									}), i.units && /* @__PURE__ */ g("span", {
+										className: "units font-default-medium color-text-lighter",
+										children: i.units
+									})] })]
+								})
+							}, e.key);
+						})
+					})
+				})
+			})]
+		}, r);
+	}) });
+}
+//#endregion
 //#region src/projeto-rpg/sheets/GroupStatisticsSidebar.tsx
-var $g = [...ve].sort((e, t) => z[e].localeCompare(z[t], "pt-BR"));
-function e_({ value: e, modifier: t = !1, kind: n }) {
+var a_ = [...ve].sort((e, t) => z[e].localeCompare(z[t], "pt-BR"));
+function o_({ value: e, modifier: t = !1, kind: n }) {
 	let r = Jg(e);
 	return /* @__PURE__ */ g("span", {
 		className: n + "-measure",
@@ -30452,7 +30651,7 @@ function e_({ value: e, modifier: t = !1, kind: n }) {
 		})
 	});
 }
-function t_({ labels: e, kind: t }) {
+function s_({ labels: e, kind: t }) {
 	return /* @__PURE__ */ g("span", {
 		className: "modifier-label color-text-lightest font-default-medium",
 		children: e.map((e) => /* @__PURE__ */ g("span", {
@@ -30461,185 +30660,214 @@ function t_({ labels: e, kind: t }) {
 		}, e))
 	});
 }
-function n_(e, t) {
+function c_(e, t) {
 	return `Valores conhecidos: ${e}/${t} membros observáveis`;
 }
-function r_({ members: e, emphasizedId: t, theme: n }) {
+function l_({ members: e, emphasizedId: t, theme: n }) {
 	let [r, i] = p("abilities"), [a, o] = p(!1), s = qg(e), c = s.find((e) => e.id === t), l = e.some((e) => e.id === t), u = r === "saves";
 	return /* @__PURE__ */ _("aside", {
 		className: "sidebar expanded",
 		"aria-label": "Estatísticas do grupo",
-		children: [/* @__PURE__ */ _("div", {
-			className: "skills card",
-			children: [/* @__PURE__ */ g("div", {
-				className: "use-ability-header flexrow",
-				children: /* @__PURE__ */ _("button", {
-					type: "button",
-					className: "button button-borderless skill-expand-button",
-					"aria-expanded": a,
-					onClick: () => o((e) => !e),
+		children: [
+			/* @__PURE__ */ g("div", {
+				className: "list traits",
+				children: /* @__PURE__ */ g(i_, {
+					members: e,
+					emphasizedId: l ? t : void 0,
+					theme: n,
+					kinds: [
+						"languages",
+						"speeds",
+						"senses"
+					]
+				})
+			}),
+			/* @__PURE__ */ _("div", {
+				className: "skills card",
+				children: [/* @__PURE__ */ g("div", {
+					className: "use-ability-header flexrow",
+					children: /* @__PURE__ */ _("button", {
+						type: "button",
+						className: "button button-borderless skill-expand-button",
+						"aria-expanded": a,
+						onClick: () => o((e) => !e),
+						children: [
+							/* @__PURE__ */ g("i", {
+								className: "fa-solid fa-briefcase",
+								"aria-hidden": "true"
+							}),
+							/* @__PURE__ */ _("h3", {
+								className: "font-label-medium",
+								children: ["Perícias ", /* @__PURE__ */ g("i", {
+									className: `fa-solid fa-angle-right${a ? " expanded" : ""}`,
+									"aria-hidden": "true"
+								})]
+							}),
+							/* @__PURE__ */ g(s_, {
+								kind: "skill",
+								labels: l ? ["Mod.", "Pass."] : ["Maior", "Menor"]
+							})
+						]
+					})
+				}), /* @__PURE__ */ g("ul", {
+					className: "skill-list unlist use-ability-list",
+					"data-tidy-sheet-part": "skills-list",
+					children: a_.map((e) => {
+						let t = s.map((t) => ({
+							id: t.id,
+							name: t.name,
+							image: t.image,
+							...Xg(t, e)
+						}));
+						if (!Zg(t, a)) return null;
+						let r = c && Xg(c, e), i = Yg(t.map((e) => e.total)), o = l ? r?.ability : t.find((e) => e.ability !== void 0)?.ability, u = o && (l || t.every((e) => e.ability === void 0 || e.ability === o)) ? o : void 0;
+						return /* @__PURE__ */ _("li", {
+							className: "skill-list-item" + Qg(r?.proficient),
+							"data-key": e,
+							"data-tidy-sheet-part": "skill-container",
+							"data-tooltip-direction": "RIGHT",
+							children: [
+								/* @__PURE__ */ g("span", {
+									className: "skill-ability font-label-medium",
+									children: u ? R[u].short : "—"
+								}),
+								/* @__PURE__ */ g(fu, {
+									theme: n,
+									content: /* @__PURE__ */ g(au, {
+										skillLabel: z[e],
+										members: t
+									}),
+									children: /* @__PURE__ */ g("span", {
+										tabIndex: 0,
+										className: "button button-borderless use-ability-roll-button skill",
+										title: c_(i.known, i.total),
+										children: z[e]
+									})
+								}),
+								/* @__PURE__ */ g(o_, {
+									kind: "skill",
+									modifier: !0,
+									value: l ? r?.total : i.high
+								}),
+								/* @__PURE__ */ g(o_, {
+									kind: "skill",
+									modifier: !l,
+									value: l ? r?.passive : i.low
+								})
+							]
+						}, e);
+					})
+				})]
+			}),
+			/* @__PURE__ */ _("div", {
+				className: "abilities card",
+				children: [/* @__PURE__ */ _("div", {
+					className: "use-ability-header ability-view-header flexrow",
 					children: [
 						/* @__PURE__ */ g("i", {
-							className: "fa-solid fa-briefcase",
+							className: `fa-solid color-icon-button ${u ? "fa-shield-heart" : "fa-dice-d20"}`,
 							"aria-hidden": "true"
 						}),
 						/* @__PURE__ */ _("h3", {
-							className: "font-label-medium",
-							children: ["Perícias ", /* @__PURE__ */ g("i", {
-								className: `fa-solid fa-angle-right${a ? " expanded" : ""}`,
-								"aria-hidden": "true"
-							})]
+							className: "font-label-medium ability-view-tabs",
+							children: [
+								/* @__PURE__ */ g("button", {
+									type: "button",
+									className: "button button-borderless ability-view-tab",
+									"aria-pressed": !u,
+									onClick: () => i("abilities"),
+									children: "Atributos"
+								}),
+								/* @__PURE__ */ g("span", {
+									className: "color-text-lightest",
+									children: "/"
+								}),
+								/* @__PURE__ */ g("button", {
+									type: "button",
+									className: "button button-borderless ability-view-tab",
+									"aria-pressed": u,
+									onClick: () => i("saves"),
+									children: "Salvaguardas"
+								})
+							]
 						}),
-						/* @__PURE__ */ g(t_, {
-							kind: "skill",
-							labels: l ? ["Mod.", "Pass."] : ["Maior", "Menor"]
+						/* @__PURE__ */ g(s_, {
+							kind: "ability",
+							labels: l ? u ? ["Salv."] : ["Mod.", "Valor"] : ["Maior", "Menor"]
 						})
 					]
-				})
-			}), /* @__PURE__ */ g("ul", {
-				className: "skill-list unlist use-ability-list",
-				"data-tidy-sheet-part": "skills-list",
-				children: $g.map((e) => {
-					let t = s.map((t) => ({
-						id: t.id,
-						name: t.name,
-						image: t.image,
-						...Xg(t, e)
-					}));
-					if (!Zg(t, a)) return null;
-					let r = c && Xg(c, e), i = Yg(t.map((e) => e.total)), o = l ? r?.ability : t.find((e) => e.ability !== void 0)?.ability, u = o && (l || t.every((e) => e.ability === void 0 || e.ability === o)) ? o : void 0;
-					return /* @__PURE__ */ _("li", {
-						className: "skill-list-item" + Qg(r?.proficient),
-						"data-key": e,
-						"data-tidy-sheet-part": "skill-container",
-						"data-tooltip-direction": "RIGHT",
-						children: [
-							/* @__PURE__ */ g("span", {
-								className: "skill-ability font-label-medium",
-								children: u ? R[u].short : "—"
-							}),
-							/* @__PURE__ */ g(fu, {
-								theme: n,
-								content: /* @__PURE__ */ g(au, {
-									skillLabel: z[e],
-									members: t
+				}), /* @__PURE__ */ g("ul", {
+					className: "ability-list unlist use-ability-list",
+					"data-tidy-sheet-part": "abilities-list",
+					children: _e.map((e) => {
+						let t = s.map((t) => ({
+							id: t.id,
+							name: t.name,
+							image: t.image,
+							...t.abilities?.[e]
+						})), r = c?.abilities?.[e], i = Yg(t.map((e) => u ? e.save : e.mod));
+						return /* @__PURE__ */ _("li", {
+							className: "ability-list-item" + Qg(r?.proficient),
+							"data-key": e,
+							"data-tidy-sheet-part": "ability-container",
+							"data-tooltip-direction": "RIGHT",
+							children: [
+								/* @__PURE__ */ g(fu, {
+									theme: n,
+									content: /* @__PURE__ */ g($l, {
+										abilityLabel: R[e].long,
+										members: t
+									}),
+									children: /* @__PURE__ */ g("span", {
+										tabIndex: 0,
+										className: `button button-borderless use-ability-roll-button ability${u ? " saving-throw" : ""}`,
+										title: c_(i.known, i.total),
+										children: R[e].long
+									})
 								}),
-								children: /* @__PURE__ */ g("span", {
-									tabIndex: 0,
-									className: "button button-borderless use-ability-roll-button skill",
-									title: n_(i.known, i.total),
-									children: z[e]
+								/* @__PURE__ */ g(o_, {
+									kind: "ability",
+									modifier: !0,
+									value: l ? u ? r?.save : r?.mod : i.high
+								}),
+								(!l || !u) && /* @__PURE__ */ g(o_, {
+									kind: "ability",
+									modifier: !l,
+									value: l ? r?.score : i.low
 								})
-							}),
-							/* @__PURE__ */ g(e_, {
-								kind: "skill",
-								modifier: !0,
-								value: l ? r?.total : i.high
-							}),
-							/* @__PURE__ */ g(e_, {
-								kind: "skill",
-								modifier: !l,
-								value: l ? r?.passive : i.low
-							})
-						]
-					}, e);
-				})
-			})]
-		}), /* @__PURE__ */ _("div", {
-			className: "abilities card",
-			children: [/* @__PURE__ */ _("div", {
-				className: "use-ability-header ability-view-header flexrow",
-				children: [
-					/* @__PURE__ */ g("i", {
-						className: `fa-solid color-icon-button ${u ? "fa-shield-heart" : "fa-dice-d20"}`,
-						"aria-hidden": "true"
-					}),
-					/* @__PURE__ */ _("h3", {
-						className: "font-label-medium ability-view-tabs",
-						children: [
-							/* @__PURE__ */ g("button", {
-								type: "button",
-								className: "button button-borderless ability-view-tab",
-								"aria-pressed": !u,
-								onClick: () => i("abilities"),
-								children: "Atributos"
-							}),
-							/* @__PURE__ */ g("span", {
-								className: "color-text-lightest",
-								children: "/"
-							}),
-							/* @__PURE__ */ g("button", {
-								type: "button",
-								className: "button button-borderless ability-view-tab",
-								"aria-pressed": u,
-								onClick: () => i("saves"),
-								children: "Salvaguardas"
-							})
-						]
-					}),
-					/* @__PURE__ */ g(t_, {
-						kind: "ability",
-						labels: l ? u ? ["Salv."] : ["Mod.", "Valor"] : ["Maior", "Menor"]
+							]
+						}, e);
 					})
-				]
-			}), /* @__PURE__ */ g("ul", {
-				className: "ability-list unlist use-ability-list",
-				"data-tidy-sheet-part": "abilities-list",
-				children: _e.map((e) => {
-					let t = s.map((t) => ({
-						id: t.id,
-						name: t.name,
-						image: t.image,
-						...t.abilities?.[e]
-					})), r = c?.abilities?.[e], i = Yg(t.map((e) => u ? e.save : e.mod));
-					return /* @__PURE__ */ _("li", {
-						className: "ability-list-item" + Qg(r?.proficient),
-						"data-key": e,
-						"data-tidy-sheet-part": "ability-container",
-						"data-tooltip-direction": "RIGHT",
-						children: [
-							/* @__PURE__ */ g(fu, {
-								theme: n,
-								content: /* @__PURE__ */ g($l, {
-									abilityLabel: R[e].long,
-									members: t
-								}),
-								children: /* @__PURE__ */ g("span", {
-									tabIndex: 0,
-									className: `button button-borderless use-ability-roll-button ability${u ? " saving-throw" : ""}`,
-									title: n_(i.known, i.total),
-									children: R[e].long
-								})
-							}),
-							/* @__PURE__ */ g(e_, {
-								kind: "ability",
-								modifier: !0,
-								value: l ? u ? r?.save : r?.mod : i.high
-							}),
-							(!l || !u) && /* @__PURE__ */ g(e_, {
-								kind: "ability",
-								modifier: !l,
-								value: l ? r?.score : i.low
-							})
-						]
-					}, e);
+				})]
+			}),
+			/* @__PURE__ */ g("div", {
+				className: "list traits",
+				children: /* @__PURE__ */ g(i_, {
+					members: e,
+					emphasizedId: l ? t : void 0,
+					theme: n,
+					kinds: [
+						"specials",
+						"tools",
+						"masteries"
+					]
 				})
-			})]
-		})]
+			})
+		]
 	});
 }
 //#endregion
 //#region src/projeto-rpg/sheets/TidyGroupSheet.tsx
-function i_(e) {
+function u_(e) {
 	let { scope: t } = N(), n = JSON.stringify([
 		t?.campaignId,
 		t?.playerId,
 		e.group.id,
 		e.isGm ?? !1
 	]);
-	return /* @__PURE__ */ g(Xa, { children: /* @__PURE__ */ g(a_, { ...e }) }, n);
+	return /* @__PURE__ */ g(Xa, { children: /* @__PURE__ */ g(d_, { ...e }) }, n);
 }
-function a_({ group: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, onGroupRest: i, restDisabled: a = !1, supportsBastions: o = !0, memberPanel: s, inventoryPanel: c, floating: l = !1, onClose: u, api: d = da }) {
+function d_({ group: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, onGroupRest: i, restDisabled: a = !1, supportsBastions: o = !0, memberPanel: s, inventoryPanel: c, floating: l = !1, onClose: u, api: d = da }) {
 	let [m, v] = p(d.config.defaultTheme), [y, b] = p(null), [x, S] = p(!1), [C, w] = p(), T = f(!1);
 	la({
 		id: e.id,
@@ -30790,13 +31018,13 @@ function a_({ group: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, onGrou
 							available: A.isTabAvailable("members"),
 							children: /* @__PURE__ */ _("div", {
 								...Z("members", A.isTabActive("members"), "tidy-tab members"),
-								children: [/* @__PURE__ */ g(r_, {
+								children: [/* @__PURE__ */ g(l_, {
 									members: e.members,
 									emphasizedId: A.isTabActive("members") ? C : void 0,
 									theme: m
 								}), /* @__PURE__ */ _("div", {
 									className: "tab-right-column",
-									children: [/* @__PURE__ */ g(o_, {
+									children: [/* @__PURE__ */ g(f_, {
 										members: e.members,
 										theme: m,
 										isGm: t,
@@ -30977,7 +31205,7 @@ function a_({ group: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, onGrou
 		})]
 	});
 }
-function o_({ members: e, theme: t, isGm: n, onOpenMember: r, onRemoveMember: i, onEmphasize: a }) {
+function f_({ members: e, theme: t, isGm: n, onOpenMember: r, onRemoveMember: i, onEmphasize: a }) {
 	let [o, s] = p(""), [c, l] = p(/* @__PURE__ */ new Set()), { openMenu: u } = Za(), { useContextMenu: d } = P(), m = {
 		isGm: n,
 		canRemove: !!i,
@@ -31065,7 +31293,7 @@ function o_({ members: e, theme: t, isGm: n, onOpenMember: r, onRemoveMember: i,
 						d.map((e) => /* @__PURE__ */ g("div", {
 							className: "tidy-table-header-cell",
 							"data-tidy-column-key": e.key,
-							style: s_(e),
+							style: p_(e),
 							children: e.key === "hp" ? /* @__PURE__ */ g(fu, {
 								theme: t,
 								content: /* @__PURE__ */ g(iu, { members: o.members.filter((e) => e.canObserve !== !1 && e.hpKnown !== !1).map((e) => ({
@@ -31143,8 +31371,8 @@ function o_({ members: e, theme: t, isGm: n, onOpenMember: r, onRemoveMember: i,
 								e.canObserve !== !1 && d.map((t) => /* @__PURE__ */ g("div", {
 									className: "tidy-table-cell",
 									"data-tidy-column-key": t.key,
-									style: s_(t),
-									children: /* @__PURE__ */ g(c_, {
+									style: p_(t),
+									children: /* @__PURE__ */ g(m_, {
 										member: e,
 										column: t.key
 									})
@@ -31203,10 +31431,10 @@ function o_({ members: e, theme: t, isGm: n, onOpenMember: r, onRemoveMember: i,
 		})]
 	})] });
 }
-function s_(e) {
+function p_(e) {
 	return { "--tidy-table-column-width": `${e.widthRems}rem` };
 }
-function c_({ member: e, column: t }) {
+function m_({ member: e, column: t }) {
 	let n = (e, t) => t > 0 ? Math.max(0, Math.min(100, Math.round(e / t * 100))) : 0, r = (e) => ({ "--bar-percentage": `${Math.max(0, Math.min(100, e))}%` }), i = /* @__PURE__ */ g("span", {
 		className: "color-text-disabled",
 		children: "—"
@@ -31359,19 +31587,19 @@ function c_({ member: e, column: t }) {
 }
 //#endregion
 //#region src/projeto-rpg/sheets/TidyEncounterSheet.tsx
-function l_(e) {
+function h_(e) {
 	return e === .125 ? "1/8" : e === .25 ? "1/4" : e === .5 ? "1/2" : String(e);
 }
-function u_(e) {
+function g_(e) {
 	let { scope: t } = N(), n = JSON.stringify([
 		t?.campaignId,
 		t?.playerId,
 		e.encounter.id,
 		e.isGm ?? !1
 	]);
-	return /* @__PURE__ */ g(Xa, { children: /* @__PURE__ */ g(d_, { ...e }) }, n);
+	return /* @__PURE__ */ g(Xa, { children: /* @__PURE__ */ g(__, { ...e }) }, n);
 }
-function d_({ encounter: e, isGm: t = !1, onStartCombat: n, combatPanel: r, managementPanel: i, lootPanel: a, onOpenMember: o, onRollMemberInitiative: s, onRemoveMember: c, floating: l = !1, onClose: u, api: d = da }) {
+function __({ encounter: e, isGm: t = !1, onStartCombat: n, combatPanel: r, managementPanel: i, lootPanel: a, onOpenMember: o, onRollMemberInitiative: s, onRemoveMember: c, floating: l = !1, onClose: u, api: d = da }) {
 	let [f, m] = p(d.config.defaultTheme), { openMenu: h } = Za();
 	la({
 		id: e.id,
@@ -31589,7 +31817,7 @@ function d_({ encounter: e, isGm: t = !1, onStartCombat: n, combatPanel: r, mana
 													/* @__PURE__ */ g("span", {
 														className: "tidy-table-cell encounter-cr-column font-data-medium color-text-gold",
 														"data-tidy-column-key": "cr",
-														children: e.crKnown === !1 ? "—" : l_(e.cr)
+														children: e.crKnown === !1 ? "—" : h_(e.cr)
 													}),
 													/* @__PURE__ */ _("span", {
 														className: "tidy-table-cell encounter-vitals-column font-default-small color-text-lighter",
@@ -31783,16 +32011,16 @@ function d_({ encounter: e, isGm: t = !1, onStartCombat: n, combatPanel: r, mana
 }
 //#endregion
 //#region src/projeto-rpg/sheets/TidyVehicleSheet.tsx
-function f_(e) {
+function v_(e) {
 	let { scope: t } = N(), n = JSON.stringify([
 		t?.campaignId,
 		t?.playerId,
 		e.vehicle.id,
 		e.isGm ?? !1
 	]);
-	return /* @__PURE__ */ g(Xa, { children: /* @__PURE__ */ g(p_, { ...e }) }, n);
+	return /* @__PURE__ */ g(Xa, { children: /* @__PURE__ */ g(y_, { ...e }) }, n);
 }
-function p_({ vehicle: e, isGm: t = !1, onRollAbility: n, onRollSave: r, onSwitchMemberRole: i, onRemoveMember: a, hiredCrew: o = 0, supportsEffects: s = !0, statusPanel: c, crewPanel: l, cargoPanel: u, floating: d = !1, onClose: m, api: v = da }) {
+function y_({ vehicle: e, isGm: t = !1, onRollAbility: n, onRollSave: r, onSwitchMemberRole: i, onRemoveMember: a, hiredCrew: o = 0, supportsEffects: s = !0, statusPanel: c, crewPanel: l, cargoPanel: u, floating: d = !1, onClose: m, api: v = da }) {
 	let y = f(null), b = jo(y, _e.length, e.abilities !== void 0 || e.saves !== void 0), [x, S] = p(v.config.defaultTheme), { openMenu: C } = Za();
 	la({
 		id: e.id,
@@ -32413,16 +32641,16 @@ function p_({ vehicle: e, isGm: t = !1, onRollAbility: n, onRollSave: r, onSwitc
 }
 //#endregion
 //#region src/projeto-rpg/sheets/TidyFactionSheet.tsx
-function m_(e) {
+function b_(e) {
 	let { scope: t } = N(), n = JSON.stringify([
 		t?.campaignId,
 		t?.playerId,
 		e.faction.id,
 		e.isGm ?? !1
 	]);
-	return /* @__PURE__ */ g(Xa, { children: /* @__PURE__ */ g(h_, { ...e }) }, n);
+	return /* @__PURE__ */ g(Xa, { children: /* @__PURE__ */ g(x_, { ...e }) }, n);
 }
-function h_({ faction: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, managementPanel: i, relationshipsPanel: a, floating: o = !1, onClose: s, api: c = da }) {
+function x_({ faction: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, managementPanel: i, relationshipsPanel: a, floating: o = !1, onClose: s, api: c = da }) {
 	let [l, u] = p(c.config.defaultTheme), { openMenu: d } = Za();
 	la({
 		id: e.id,
@@ -32657,15 +32885,15 @@ function h_({ faction: e, isGm: t = !1, onOpenMember: n, onRemoveMember: r, mana
 }
 //#endregion
 //#region src/projeto-rpg/sheets/TidyActorLimitedSheet.tsx
-function g_(e) {
+function S_(e) {
 	let { scope: t } = N(), n = JSON.stringify([
 		t?.campaignId,
 		t?.playerId,
 		e.actor.id
 	]);
-	return /* @__PURE__ */ g(__, { ...e }, n);
+	return /* @__PURE__ */ g(C_, { ...e }, n);
 }
-function __({ actor: e, floating: t = !1, onClose: n, api: r = da }) {
+function C_({ actor: e, floating: t = !1, onClose: n, api: r = da }) {
 	let [i, a] = p(r.config.defaultTheme);
 	return /* @__PURE__ */ g(ho, {
 		floating: t,
@@ -32779,10 +33007,10 @@ function __({ actor: e, floating: t = !1, onClose: n, api: r = da }) {
 }
 //#endregion
 //#region src/projeto-rpg/features/filtering.ts
-function v_(e) {
+function w_(e) {
 	return e === null || e !== !0 && null;
 }
-function y_(e) {
+function T_(e) {
 	let t = e.search.trim().toLowerCase(), n = e.items.filter((n) => {
 		if (t !== "" && !e.getSearchText(n).toLowerCase().includes(t)) return !1;
 		for (let t of e.filters) {
@@ -32803,7 +33031,7 @@ function y_(e) {
 	let r = e.sortOptions.find((t) => t.id === e.sortMode);
 	return r ? [...n].sort(r.compare) : n;
 }
-function b_(e) {
+function E_(e) {
 	let [t, n] = p(""), [r, i] = p({}), [a, s] = p(e.initialSort ?? "manual");
 	return {
 		search: t,
@@ -32812,7 +33040,7 @@ function b_(e) {
 		toggleFilter: o((e) => {
 			i((t) => ({
 				...t,
-				[e]: v_(t[e] ?? null)
+				[e]: w_(t[e] ?? null)
 			}));
 		}, []),
 		clearFilters: o(() => {
@@ -32821,7 +33049,7 @@ function b_(e) {
 		activeFilterCount: d(() => Object.values(r).filter((e) => e !== null).length, [r]),
 		sortMode: a,
 		setSortMode: s,
-		visibleItems: d(() => y_({
+		visibleItems: d(() => T_({
 			items: e.items,
 			search: t,
 			getSearchText: e.getSearchText,
@@ -32845,6 +33073,6 @@ function b_(e) {
 	};
 }
 //#endregion
-export { _e as ABILITIES, R as ABILITY_LABEL, qu as ActionsTab, Dd as AdjustmentPanel, Qu as AttributesTab, Zl as AttunementSummaryTooltip, ji as BASE_CARD_COLOR, Ai as BASE_THEME_FOREGROUNDS, hd as BastionTab, Td as BiographyTab, Se as CONDITION_LABEL, Ba as CollapsibleSection, Tl as CompendiumBrowser, Ql as ContainerCapacityTooltip, xe as DAMAGE_LABEL, S as DEFAULT_TIDY_SETTINGS, go as DocumentSheetDialog, Bc as EMPTY_BIO_STUB, Od as EffectsTab, _l as FeaturesTab, Wa as FiligreeDivider, ot as FoundryBridgeAdapter, $l as GroupAbilityTooltip, iu as GroupMemberHpTooltip, au as GroupSkillTooltip, ou as GroupToolTooltip, su as GroupTraitTooltip, Dg as ITEM_SUBTYPE_FIELDS, Va as InlineDrawer, Du as InventoryTab, jg as ItemSubtypeDetails, _o as JournalEntryDialog, Bd as JournalTab, cu as ListItemsTooltip, be as MAX_EXHAUSTION_LEVEL, yo as MaxPreparedSpellsDialog, La as MeterBar, lu as OccupantSummaryTooltip, Ha as PillList, Ua as PinCard, Ra as PipTracker, ua as ProjetoRpgTidyApi, Ce as SENSE_LABEL, we as SIZE_LABEL, ve as SKILLS, z as SKILL_LABEL, Ga as SearchActionBar, vo as SectionSelectorDialog, ho as SheetWindow, Fu as SpellbookTab, ye as TABLE_CONDITIONS, Di as TEXT_COLOR_DARK, Ei as TEXT_COLOR_LIGHT, ki as THEME_CLASS_DARK, Oi as THEME_CLASS_LIGHT, Wl as TIDY_DRAG_MIME, po as ThemeImportService, Ji as ThemeStylesProvider, g_ as TidyActorLimitedSheet, qd as TidyCharacterSheet, hu as TidyContainerSheet, Xa as TidyContextMenuProvider, u_ as TidyEncounterSheet, m_ as TidyFactionSheet, i_ as TidyGroupSheet, Uo as TidyHeader, Ig as TidyItemSheet, Qf as TidyNpcSheet, M as TidySettingsScope, O as TidySettingsStore, bo as TidySheetSettingsDialog, Rc as TidySidebar, oa as TidyThemeEngine, za as TidyToggle, fu as TidyTooltip, f_ as TidyVehicleSheet, Co as TidyWorldSettingsDialog, uu as WeightDistributionTooltip, y_ as applyTableFiltersAndSort, Ne as availableHitDice, Hc as buildAbilities, to as buildActivityContextMenu, eo as buildEffectContextMenu, co as buildEncounterMemberContextMenu, oo as buildFacilityContextMenu, ro as buildFavoriteContextMenu, so as buildGroupMemberContextMenu, $a as buildItemContextMenu, ao as buildJournalContextMenu, io as buildSectionContextMenu, Gc as buildSenses, no as buildSkillRollContextMenu, Uc as buildSkills, Wc as buildSpeeds, Kc as buildSubtitleClasses, lo as buildVehicleMemberContextMenu, uo as buildWorldThemeContextMenu, Wi as checkContrastBoth, Fe as combatantOptions, qc as computeHitDiceSummary, Jc as computeHpSummary, ke as conditionLabel, Xc as createDefaultRoller, Jl as createDragHandlers, Yl as createDropZoneHandlers, Qc as createTidyActions, $e as createWindowVttBridge, Me as currentHitPoints, v_ as cycleTriState, V as damageLabel, Mi as deriveDarkerAccent, Pe as formatVisionSummary, Hi as getColorWithContrast, Ui as getForegroundAtContrast, De as humanizeId, Ee as isTableCondition, Cs as loadCustomSections, ks as loadSheetPins, B as nameOf, ql as parseDragPayload, Xl as reorderArray, Vc as resolveCharacterPortrait, Yc as resolveHeaderMetadata, gs as resolveVisibleColumns, ws as saveCustomSections, y as scopedStorageKey, Ae as senseLabel, Gl as serializeDragPayload, Oe as signed, je as sizeLabel, zc as splitModifier, da as tidy5eProjetoRpgApi, k as tidySettingsStore, ca as tidyThemeEngine, Ts as useCustomSections, js as useExpansionTracker, Ka as useResizeWidth, As as useSheetPins, b_ as useTableFilterSort, Za as useTidyContextMenu, F as useTidySetting, P as useTidySettings, N as useTidySettingsStore, la as useTidyTheme };
+export { _e as ABILITIES, R as ABILITY_LABEL, qu as ActionsTab, Dd as AdjustmentPanel, Qu as AttributesTab, Zl as AttunementSummaryTooltip, ji as BASE_CARD_COLOR, Ai as BASE_THEME_FOREGROUNDS, hd as BastionTab, Td as BiographyTab, Se as CONDITION_LABEL, Ba as CollapsibleSection, Tl as CompendiumBrowser, Ql as ContainerCapacityTooltip, xe as DAMAGE_LABEL, S as DEFAULT_TIDY_SETTINGS, go as DocumentSheetDialog, Bc as EMPTY_BIO_STUB, Od as EffectsTab, _l as FeaturesTab, Wa as FiligreeDivider, ot as FoundryBridgeAdapter, $l as GroupAbilityTooltip, iu as GroupMemberHpTooltip, au as GroupSkillTooltip, ou as GroupToolTooltip, su as GroupTraitTooltip, Dg as ITEM_SUBTYPE_FIELDS, Va as InlineDrawer, Du as InventoryTab, jg as ItemSubtypeDetails, _o as JournalEntryDialog, Bd as JournalTab, cu as ListItemsTooltip, be as MAX_EXHAUSTION_LEVEL, yo as MaxPreparedSpellsDialog, La as MeterBar, lu as OccupantSummaryTooltip, Ha as PillList, Ua as PinCard, Ra as PipTracker, ua as ProjetoRpgTidyApi, Ce as SENSE_LABEL, we as SIZE_LABEL, ve as SKILLS, z as SKILL_LABEL, Ga as SearchActionBar, vo as SectionSelectorDialog, ho as SheetWindow, Fu as SpellbookTab, ye as TABLE_CONDITIONS, Di as TEXT_COLOR_DARK, Ei as TEXT_COLOR_LIGHT, ki as THEME_CLASS_DARK, Oi as THEME_CLASS_LIGHT, Wl as TIDY_DRAG_MIME, po as ThemeImportService, Ji as ThemeStylesProvider, S_ as TidyActorLimitedSheet, qd as TidyCharacterSheet, hu as TidyContainerSheet, Xa as TidyContextMenuProvider, g_ as TidyEncounterSheet, b_ as TidyFactionSheet, u_ as TidyGroupSheet, Uo as TidyHeader, Ig as TidyItemSheet, Qf as TidyNpcSheet, M as TidySettingsScope, O as TidySettingsStore, bo as TidySheetSettingsDialog, Rc as TidySidebar, oa as TidyThemeEngine, za as TidyToggle, fu as TidyTooltip, v_ as TidyVehicleSheet, Co as TidyWorldSettingsDialog, uu as WeightDistributionTooltip, T_ as applyTableFiltersAndSort, Ne as availableHitDice, Hc as buildAbilities, to as buildActivityContextMenu, eo as buildEffectContextMenu, co as buildEncounterMemberContextMenu, oo as buildFacilityContextMenu, ro as buildFavoriteContextMenu, so as buildGroupMemberContextMenu, $a as buildItemContextMenu, ao as buildJournalContextMenu, io as buildSectionContextMenu, Gc as buildSenses, no as buildSkillRollContextMenu, Uc as buildSkills, Wc as buildSpeeds, Kc as buildSubtitleClasses, lo as buildVehicleMemberContextMenu, uo as buildWorldThemeContextMenu, Wi as checkContrastBoth, Fe as combatantOptions, qc as computeHitDiceSummary, Jc as computeHpSummary, ke as conditionLabel, Xc as createDefaultRoller, Jl as createDragHandlers, Yl as createDropZoneHandlers, Qc as createTidyActions, $e as createWindowVttBridge, Me as currentHitPoints, w_ as cycleTriState, V as damageLabel, Mi as deriveDarkerAccent, Pe as formatVisionSummary, Hi as getColorWithContrast, Ui as getForegroundAtContrast, De as humanizeId, Ee as isTableCondition, Cs as loadCustomSections, ks as loadSheetPins, B as nameOf, ql as parseDragPayload, Xl as reorderArray, Vc as resolveCharacterPortrait, Yc as resolveHeaderMetadata, gs as resolveVisibleColumns, ws as saveCustomSections, y as scopedStorageKey, Ae as senseLabel, Gl as serializeDragPayload, Oe as signed, je as sizeLabel, zc as splitModifier, da as tidy5eProjetoRpgApi, k as tidySettingsStore, ca as tidyThemeEngine, Ts as useCustomSections, js as useExpansionTracker, Ka as useResizeWidth, As as useSheetPins, E_ as useTableFilterSort, Za as useTidyContextMenu, F as useTidySetting, P as useTidySettings, N as useTidySettingsStore, la as useTidyTheme };
 
 //# sourceMappingURL=tidy-5e-projeto-rpg.js.map

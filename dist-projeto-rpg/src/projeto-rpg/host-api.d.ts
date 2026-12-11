@@ -1157,6 +1157,19 @@ export interface TidyGroupSkill {
     passive?: number;
     proficient?: boolean;
 }
+export interface TidyGroupTrait {
+    /** Stable host identifier within the trait category. */
+    key: string;
+    label: string;
+    value?: number;
+    units?: string;
+    /** Comparable host-normalized value (same scale for a given trait key). */
+    comparableValue?: number;
+    /** Tool-specific authoritative check modifier and proficiency label. */
+    modifier?: number;
+    proficiency?: string;
+}
+export type TidyGroupTraitKind = 'languages' | 'speeds' | 'senses' | 'specials' | 'tools' | 'masteries';
 export interface TidyGroupMember {
     id: string;
     /** Explicit host classification; legacy members default to character unless isCharacter is false. */
@@ -1167,6 +1180,8 @@ export interface TidyGroupMember {
     contributesStatistics?: boolean;
     abilities?: Partial<Record<Ability, TidyGroupAbility>>;
     skills?: Partial<Record<Skill, TidyGroupSkill>>;
+    /** Absent categories are unknown; an empty array is a known empty category. */
+    traits?: Partial<Record<TidyGroupTraitKind, readonly TidyGroupTrait[]>>;
     speed?: {
         value: number;
         units?: string;

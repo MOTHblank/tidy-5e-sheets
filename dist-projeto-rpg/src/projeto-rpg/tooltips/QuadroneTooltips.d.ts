@@ -49,20 +49,24 @@ export declare function GroupSkillTooltip({ skillLabel, members, }: {
         image?: string | null;
     }[];
 }): import("react").JSX.Element;
-export declare function GroupToolTooltip({ toolLabel, members, }: {
+export declare function GroupToolTooltip({ toolLabel, members }: {
     toolLabel: string;
     members: readonly {
         id: string;
         name: string;
-        level: string;
+        image?: string | null;
+        level?: string;
+        modifier?: number;
     }[];
 }): import("react").JSX.Element;
-export declare function GroupTraitTooltip({ traitLabel, members, }: {
+export declare function GroupTraitTooltip({ traitLabel, members }: {
     traitLabel: string;
     members: readonly {
         id: string;
         name: string;
+        image?: string | null;
         value?: string;
+        units?: string;
     }[];
 }): import("react").JSX.Element;
 export declare function ListItemsTooltip({ title, items, }: {
