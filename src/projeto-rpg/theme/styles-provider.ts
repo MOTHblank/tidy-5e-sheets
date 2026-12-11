@@ -16,7 +16,7 @@ import type {
   ThemeSettingsConfigurationOptions,
 } from './types';
 
-const TIDY_CSS_VARIABLES = {
+export const TIDY_CSS_VARIABLES = {
   themeColor: '--t5e-theme-color-default',
   themeColorHighlight: '--t5e-theme-color-highlight',
   themeHeaderColor: '--t5e-theme-color-header',
