@@ -67,3 +67,13 @@ export function toHeaderControlConfiguration(controls: readonly ConfigurableCont
     menu: [...new Set([...unknownMenu, ...controls.filter(control => selected.has(control.id)).map(control => control.id)])],
   };
 }
+
+/** Move a stable tab ID into an insertion gap in the displayed order. */
+export function moveTabToGap<T extends { id: string }>(rows: readonly T[], id: string, gap: number): T[] {
+  const index = rows.findIndex(row => row.id === id);
+  if (index < 0 || !Number.isInteger(gap) || gap < 0 || gap > rows.length || gap === index || gap === index + 1) return [...rows];
+  const next = [...rows];
+  const [row] = next.splice(index, 1);
+  if (row) next.splice(gap > index ? gap - 1 : gap, 0, row);
+  return next;
+}

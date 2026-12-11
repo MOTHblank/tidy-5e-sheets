@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyTabConfiguration, documentConfigurationKey, effectiveTabConfiguration, partitionHeaderControls, setHeaderControlLocation, toHeaderControlConfiguration, toTabConfiguration } from './sheet-configuration';
+import { applyTabConfiguration, documentConfigurationKey, effectiveTabConfiguration, partitionHeaderControls, moveTabToGap, setHeaderControlLocation, toHeaderControlConfiguration, toTabConfiguration } from './sheet-configuration';
 import { DEFAULT_TIDY_SETTINGS, TidySettingsStore } from './store';
 
 const a = { id: 'a', title: 'A' };
@@ -51,5 +51,17 @@ describe('header control configuration bulk actions', () => {
   it('partitions only currently registered controls after bulk changes', () => {
     const config = toHeaderControlConfiguration(controls, ['a','b'], {header:['hidden'],menu:[]});
     expect(partitionHeaderControls(controls,config)).toEqual({header:[],menu:controls});
+  });
+});
+
+describe('tab reorder insertion gaps', () => {
+  it('moves before, between and after rows using stable IDs', () => {
+    expect(moveTabToGap([a,b,c], 'c', 0)).toEqual([c,a,b]);
+    expect(moveTabToGap([a,b,c], 'a', 2)).toEqual([b,a,c]);
+    expect(moveTabToGap([a,b,c], 'a', 3)).toEqual([b,c,a]);
+  });
+  it('ignores stale IDs, invalid gaps and adjacent no-op gaps', () => {
+    for (const gap of [-1,0.5,4,1,2]) expect(moveTabToGap([a,b,c], 'b', gap)).toEqual([a,b,c]);
+    expect(moveTabToGap([a,b,c], 'missing', 0)).toEqual([a,b,c]);
   });
 });

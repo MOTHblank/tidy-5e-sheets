@@ -28,3 +28,7 @@ The exported formula editor follows `src/applications/max-prepared-spells-config
 ## P2.1c — Header control configuration
 
 `src/applications/settings/header-control-configuration/SheetHeaderControlConfig.svelte` and `src/components/table-quadrone/{TidyTable,TidyTableHeaderRow,TidyTableHeaderCell,TidyTableRow,TidyTableCell}.svelte`: native table selectors, menu-before-header column order, header preview and bulk move controls. The preview is inert rather than exposing no-op buttons. Explicit save/reset remains the scoped presentation preference boundary; unavailable control IDs are preserved from the latest stored configuration and cannot grant authorization. Mandatory host controls remain outside the configuration. Rendered equivalence and browser interaction are unverified.
+
+## P2.1d — Tab configuration list interactions
+
+Pinned upstream `src/applications/settings/tab-configuration/parts/{SortableListbox,TabConfigurationSortableListbox,SortableListboxSnippets}.svelte`: use the native FieldToggle, insertion-gap drop indicator and drag styling, stable row IDs, keyboard selection and Alt+Arrow reorder shortcuts. Retain independently focusable row labels and switches rather than placing interactive controls inside ARIA listbox options. Foundry viewer levels remain omitted; only host-authorized tabs supplied to the editor can be shown. Explicit save/reset remain unchanged. Browser drag and focus behavior unverified.
