@@ -1,3 +1,4 @@
+import { spellItemReference } from '../features/character-item-reference';
 import { useTabPanelAttributes, useTabPanelActive } from '../components/TidyPersistentTab';
 import { applyCustomSections, appendGlobalSections } from '../features/custom-item-sections';
 import { SectionAssignmentAction, SectionAssignmentPicker } from '../components/SectionAssignmentAction';
@@ -435,7 +436,10 @@ export function SpellTables({ ctx, controls, sections, castingRowKey, onCastRow,
         if(!now?.ctx.canEdit || !currentPreparation || !preparation || currentPreparation.disabled(spell.id) || currentPreparation.selected.has(spell.id)!==preparation.selected.has(spell.id))return;
         currentPreparation.toggle(spell.id);
       };
-      const inspect = () => ctx.setDetail({ title: spell.name, text: description ?? 'Descrição não disponibilizada pelo Host.' });
+      const inspect = () => {
+        const now = currentRow();
+        if (now) now.ctx.openItemReference?.(spellItemReference(now.ctx, spell, section.title));
+      };
       const shareInChat = async () => {
         const now = currentRow();
         if (!now?.ctx.canEdit || !now.menusEnabled || pendingChat.current.has(spell.id)) return;
@@ -457,7 +461,7 @@ export function SpellTables({ ctx, controls, sections, castingRowKey, onCastRow,
           onUse: cast ? () => { const now=currentRow(); if(now && canCastSpellRow(spell,now.ctx.canEdit,!!now.ctx.slots.castSpellForm,now.ctx.sheet.spellcasting.canCast))cast(); } : undefined,
           useLabel: 'Opções de conjuração',
           useIcon: 'fa-solid fa-wand-sparkles',
-          onInspect: () => { if(currentRow())inspect(); },
+          onInspect: ctx.openItemReference ? inspect : undefined,
           onDisplayInChat: canEdit ? () => { void shareInChat(); } : undefined,
           onChooseSection: controls.canConfigure ? () => {
             const isAvailable = () => {

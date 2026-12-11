@@ -1,3 +1,4 @@
+import { featureItemReference, pinnedSpellReference } from '../features/character-item-reference';
 import { rowMenuKeyboard } from '../context-menu/secondary-row-menu';
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { TidyCharacterContext } from '../types';
@@ -151,14 +152,14 @@ export function CharacterFavorites({ ctx, visible }: { ctx: TidyCharacterContext
       const feature = sheet.features.find(entry => 'feature:' + entry.source.id + ':' + entry.feature.id === pin.id);
       if (!feature) continue;
       row.referenceText = feature.feature.description;
-      row.inspect = () => ctx.setDetail({ title: feature.feature.name, text: feature.feature.description });
+      row.inspect = () => ctx.openItemReference?.(featureItemReference(ctx, feature));
     } else {
       const castable = sheet.spellcasting.castable?.some(spell => spell.spellId === id);
       const canCast = canEdit && castable && sheet.spellcasting.canCast !== false && !!slots.castSpellForm;
       row.use = canCast ? () => toggleOpen(pin.id) : undefined;
       const description = spellDescription(sheetView.details, id);
       row.referenceText = description;
-      row.inspect = () => ctx.setDetail({ title: pin.name, text: description ?? 'Descrição não disponibilizada pelo Host.' });
+      row.inspect = () => ctx.openItemReference?.(pinnedSpellReference(ctx, id, pin.name));
       if (visible && opened === pin.id && canCast) row.after = <InlineSpellCasting spellName={pin.name} onClose={() => setOpened(null)}>
         {slots.castSpellForm?.({ ctx, spellId: id })}
       </InlineSpellCasting>;

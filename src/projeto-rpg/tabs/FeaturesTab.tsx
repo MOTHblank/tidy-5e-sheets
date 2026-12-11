@@ -1,3 +1,4 @@
+import { featureItemReference } from '../features/character-item-reference';
 import { useTabPanelAttributes, useTabPanelActive } from '../components/TidyPersistentTab';
 import { applyCustomSections, appendGlobalSections } from '../features/custom-item-sections';
 import { SectionAssignmentAction, SectionAssignmentPicker } from '../components/SectionAssignmentAction';
@@ -119,7 +120,7 @@ export function FeatureTables({ ctx, controls, sections }: { ctx: TidyCharacterC
       };
 
       const toggle = () => setExpanded(previous => { const next = new Set(previous); if (next.has(key)) next.delete(key); else next.add(key); return next; });
-      const inspect = () => ctx.setDetail({ title: entry.feature.name, text: entry.feature.description });
+      const inspect = () => ctx.openItemReference?.(featureItemReference(ctx, entry, section.title));
       const sameFeature = (row: Feature) => row.source.id === entry.source.id && row.feature.id === entry.feature.id;
       const currentRow = () => {
         const now = latest.current;
@@ -152,7 +153,7 @@ export function FeatureTables({ ctx, controls, sections }: { ctx: TidyCharacterC
           const canConfigure = () => currentRow()?.controls.canConfigure === true;
           const items = buildItemContextMenu({
             canEdit: now.ctx.canEdit,
-            onInspect: () => { const current = currentRow(); current?.ctx.setDetail({ title: entry.feature.name, text: entry.feature.description }); },
+            onInspect: now.ctx.openItemReference ? () => { const current = currentRow(); if (current) current.ctx.openItemReference?.(featureItemReference(current.ctx, entry, section.title)); } : undefined,
             onToggleFavorite: () => { const current = currentRow(); if (current && current.ctx.favorites.has(favKey) === isFavorite) current.ctx.toggleFavorite(favKey); },
             isFavorite,
             onUse: canUse ? () => { if (currentRow()?.ctx.canEdit) setActiveKey(featureKey); } : undefined,
@@ -189,7 +190,7 @@ export function FeatureTables({ ctx, controls, sections }: { ctx: TidyCharacterC
         actions={<RowActionsColumn keys={rowKeys} renderers={{
           section: () => <SectionAssignmentAction controls={controls} id={favKey} name={entry.feature.name} />,
           favorite: () => <FavoriteAction active={ctx.favorites.has(favKey)} toggle={() => ctx.toggleFavorite(favKey)} />,
-          inspect: () => <button type="button" className="button button-borderless button-icon-only" aria-label="Abrir descrição no painel de detalhes" onClick={inspect}><i className="fas fa-circle-info" /></button>,
+          inspect: () => <button type="button" className="button button-borderless button-icon-only" aria-label="Abrir ficha da característica" onClick={inspect}><i className="fas fa-circle-info" /></button>,
           menu: () => showMenu && <button type="button" className="tidy-table-button button button-borderless button-icon-only"
             aria-label={`Menu da característica: ${entry.feature.name}`} title="Menu da característica" aria-haspopup="menu" onClick={showMenu}>
             <i className="fa-solid fa-ellipsis-vertical" aria-hidden="true" />

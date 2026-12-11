@@ -429,6 +429,10 @@ export interface TidySpellPresentation {
   target?: string;
   range?: string;
   roll?: string;
+  duration?: string;
+  materials?: string;
+  body?: string;
+  resolutions?: readonly { kind: string; label?: string | undefined; saveAbility?: string | undefined }[];
 }
 export type ProgressionSourceKind = 'class' | 'subclass' | 'species' | 'background';
 export interface TidyProgressionSource {
@@ -744,6 +748,12 @@ export interface TidyItemSheetData {
   activities?: readonly TidyItemActivity[];
   advancements?: readonly TidyItemAdvancement[];
   effects?: readonly TidyItemEffect[];
+  /** Snapshot for a read-only character rule reference, not a mutable inventory item. */
+  reference?: {
+    preparation?: string;
+    source?: string;
+    sidebar: readonly { title: string; rows: readonly { label?: string; value: string }[] }[];
+  };
 }
 
 // --- Container Sheet Types ---

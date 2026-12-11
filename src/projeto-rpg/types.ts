@@ -14,6 +14,7 @@ import type {
   Skill,
   Stat,
   TableView,
+  TidyItemSheetData,
 } from './host-api';
 
 export type TidyBuiltInTabId =
@@ -260,6 +261,7 @@ export interface TidyCharacterContext {
   actions: TidySheetActions;
   detail: SheetDetail | null;
   setDetail: (detail: SheetDetail | null) => void;
+  openItemReference?: (item: TidyItemSheetData) => void;
   errorBanner: string | null;
   setErrorBanner: (msg: string | null) => void;
   favorites: ReadonlySet<string>;

@@ -1,3 +1,6 @@
+import { createPortal } from 'react-dom';
+import { TidyItemSheet } from './sheets/TidyItemSheet';
+import type { TidyItemSheetData } from './host-api';
 import { useConfiguredTabs } from './settings/sheet-configuration';
 import { SectionCommandScope } from './extensions/section-command-scope';
 import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -243,6 +246,12 @@ function CharacterSheetInstance({
   }, [canEdit, unlocked, characterId, campaignId, playerId]);
   const [editingScores, setEditingScores] = useState(false);
   const [detail, setDetail] = useState<SheetDetail | null>(null);
+  const [itemReference, setItemReference] = useState<{ scope: string; item: TidyItemSheetData } | null>(null);
+  const itemReferenceScope = JSON.stringify([view.state.campaign.id, view.info.playerId, characterId]);
+  const openItemReference = useCallback((item: TidyItemSheetData) => {
+    setDetail(null);
+    setItemReference({ scope: itemReferenceScope, item });
+  }, [itemReferenceScope]);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
 
   const scope = { campaignId: view.state.campaign.id, playerId: view.info.playerId };
@@ -388,6 +397,7 @@ function CharacterSheetInstance({
       actions,
       detail,
       setDetail,
+      openItemReference,
       errorBanner,
       setErrorBanner,
       favorites,
@@ -398,6 +408,7 @@ function CharacterSheetInstance({
       setBioStubField: biographyEditor.supported ? biographyEditor.change : setBioStubField,
     };
   }, [
+    openItemReference,
     api,
     slots,
     record,
@@ -714,6 +725,11 @@ function CharacterSheetInstance({
         >
           {sheetElement}
         </div>
+      )}
+      {itemReference?.scope === itemReferenceScope && typeof document !== 'undefined' && createPortal(
+        <TidyItemSheet item={itemReference.item} themeParent={{ id: characterId, documentName: 'Actor', type: 'character' }}
+          api={api} canEdit={false} onClose={() => setItemReference(null)} />,
+        document.body,
       )}
     </TidyContextMenuProvider>
   );

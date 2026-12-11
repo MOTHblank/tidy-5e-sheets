@@ -2,7 +2,7 @@ import { effectiveTabPins, reorderTabPins, tabPinScope, pinCounter, type TabPinP
 import { PIN_SORT_MIME } from '../features/favorite-order';
 import { useFavoriteReorder } from '../features/use-favorite-reorder';
 import { rowMenuKeyboard } from '../context-menu/secondary-row-menu';
-import { spellDescription } from '../spellbook';
+import { featureItemReference, pinnedSpellReference } from '../features/character-item-reference';
 import { inventoryActivityRoute } from '../features/inventory-activity';
 import { favoriteCharges } from '../features/favorite-item-context';
 import { useTabPanelActive } from './TidyPersistentTab';
@@ -135,12 +135,12 @@ export function SheetPins({ ctx, tab, search, onCast, renderControls }: {
     }
     if (pin.kind === 'feature') {
       const entry = sheet.features.find(feature => 'feature:' + feature.source.id + ':' + feature.feature.id === pin.id);
-      if (entry) return { inspect: () => ctx.setDetail({ title: entry.feature.name, text: entry.feature.description }) };
+      if (entry) return { inspect: () => ctx.openItemReference?.(featureItemReference(ctx, entry)) };
     }
     if (pin.kind === 'spell') {
       const castable = sheet.spellcasting.castable?.some(spell => spell.spellId === id);
       return { use: canEdit && castable && sheet.spellcasting.canCast !== false && slots.castSpellForm && onCast ? () => onCast(id) : undefined,
-        inspect: () => ctx.setDetail({ title: pin.name, text: spellDescription(ctx.sheetView.details, id) ?? 'Descrição não disponibilizada pelo Host.' }) };
+        inspect: () => ctx.openItemReference?.(pinnedSpellReference(ctx, id, pin.name)) };
     }
     return {};
   }

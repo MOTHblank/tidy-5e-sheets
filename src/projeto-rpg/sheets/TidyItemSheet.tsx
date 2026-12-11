@@ -147,7 +147,7 @@ function ItemSheetInstance({
   useTidyTheme(themeTarget);
 
   const meta = SUBTYPE_META[item.subtype];
-  const showAdvancement = Boolean(meta.hasAdvancement || (item.advancements && item.advancements.length > 0) || advancementPanel != null);
+  const showAdvancement = !item.reference && Boolean(meta.hasAdvancement || (item.advancements && item.advancements.length > 0) || advancementPanel != null);
 
   const sheetCtx = { sheetKind: 'item' as const, item, canEdit, unlocked };
   const headerControls = api
@@ -173,7 +173,7 @@ function ItemSheetInstance({
       extensionApi={api}
       floating={floating}
       itemLayout
-      sheetClass={`item ${item.subtype}`}
+      sheetClass={`item ${item.subtype}${item.reference ? " reference-item" : ""}`}
       sheetId={item.id}
       themeTarget={themeTarget}
       title={item.name}
@@ -202,6 +202,16 @@ function ItemSheetInstance({
             <li className="pill centered"><i className="fas fa-sun" /> {item.attunement === 'attuned' ? 'Sintonizado' : 'Requer Sintonia'}</li>
           )}
         </ul>
+        {/* Sidebar.svelte: portrait, item state, subtype block, offense, and section assignment. */}
+        {item.reference && <div className="tidy-item-reference-summary">
+          {item.reference.preparation && <div className="pill tidy-item-reference-pill"><i className="fa-solid fa-book" aria-hidden="true" /> {item.reference.preparation}</div>}
+          {item.reference.sidebar.map(group => <section key={group.title} className="tidy-item-reference-block" aria-label={group.title}>
+            <h4>{group.title}</h4>
+            <dl>{group.rows.map(({ label, value }, index) => <div key={label ?? index}>
+              {label && <dt>{label}: </dt>}<dd>{value}</dd>
+            </div>)}</dl>
+          </section>)}
+        </div>}
         {item.properties && item.properties.length > 0 && (
           <div>
             <h4>Propriedades</h4>
@@ -223,7 +233,7 @@ function ItemSheetInstance({
             <h1 className="document-name" title={item.name}>{item.name}</h1>
           )}
         </div>
-        <div className="subtitle">{item.subtitle || meta.label}</div>
+        <div className="subtitle">{item.subtitle || meta.label}{item.reference?.source && <span> · {item.reference.source}</span>}</div>
         <div className="item-header-summary">
           {item.price && (
             <div className="item-price" title="Valor">
@@ -253,7 +263,7 @@ function ItemSheetInstance({
         <div className="tidy-tab-contents">
             <TidyPersistentTab active={selectedTab === 'description'} available={tabs.some(tab => tab.id === 'description')}>
               <div {...tabPanelAttributes('description', selectedTab === 'description', 'tidy-tab description')}>
-                <div className="tab-content item-descriptions">
+                <div className={`tab-content item-descriptions${item.reference ? ' tidy-item-reference-description' : ''}`}>
                   {instancePanel != null && <div className="tidy5e-embedded-panel">{instancePanel}</div>}
                   {descriptionCopyError && <p role="alert">{descriptionCopyError}</p>}
                   <div>

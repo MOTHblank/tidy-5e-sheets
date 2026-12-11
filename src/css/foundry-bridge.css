@@ -1671,3 +1671,58 @@
   gap: 0.1rem;
   text-align: center;
 }
+
+/* Direct port of the Quadrone item sidebar grouping and SpellBlock layout. */
+.tidy5e-sheet.item.item-layout .tidy-item-reference-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  min-width: 0;
+  padding-top: 0.25rem;
+}
+.tidy5e-sheet .tidy-item-reference-pill {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.23rem 0.35rem;
+}
+.tidy5e-sheet .tidy-item-reference-block h4 {
+  margin: 0 0 0.22rem;
+  font: var(--t5e-font-label-medium);
+  color: var(--t5e-color-text-gold);
+}
+.tidy5e-sheet .tidy-item-reference-block dl {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.tidy5e-sheet .tidy-item-reference-block dt,
+.tidy5e-sheet .tidy-item-reference-block dd {
+  display: inline;
+  margin: 0;
+}
+.tidy5e-sheet .tidy-item-reference-block dd { font-weight: 700; }
+.tidy5e-sheet .tidy-item-reference-description h4 {
+  border-bottom: 1px solid var(--t5e-component-field-border);
+  padding-bottom: 0.2rem;
+}
+.tidy5e-sheet.application.quadrone.item.reference-item {
+  width: min(620px, 95vw);
+  min-width: 0;
+  min-height: 0;
+  height: min(650px, 92vh);
+  --sidebar-width: clamp(6.6rem, 25vw, 8.5rem);
+}
+.tidy5e-sheet.application.quadrone.item.reference-item.theme-dark .item-content {
+  background: var(--t5e-component-card-dark-darker);
+}
+.tidy5e-sheet.application.quadrone.item.reference-item .document-name,
+.tidy5e-sheet.application.quadrone.item.reference-item .tidy-item-reference-description h4 {
+  color: var(--t5e-color-text-accent, var(--t5e-color-text-gold));
+}
+.tidy5e-sheet .tidy-item-reference-block[aria-label="Ataque / Dano"] dl > div {
+  padding: 0.15rem 0.2rem;
+  border: 1px solid var(--t5e-component-field-border);
+  border-radius: 0.18rem;
+  background: var(--t5e-component-card-default);
+  text-align: center;
+}
