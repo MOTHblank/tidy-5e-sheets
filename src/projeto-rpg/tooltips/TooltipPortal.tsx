@@ -2,7 +2,6 @@ import {
   type HTMLAttributes,
   type ReactNode,
   useCallback,
-  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -13,9 +12,7 @@ import { useTabPanelActive } from '../components/TidyPersistentTab';
 import { registerEscapeLayer } from '../overlays/escape-router';
 import { constrainOverlay, overlayAnchorVisible, overlayViewport, watchOverlayViewport, OVERLAY_GAP } from '../overlays/overlay-viewport';
 import { resolveOverlayTheme, watchOverlayTheme } from '../overlays/overlay-theme';
-import { createTooltipOwnership, isTooltipAnchorUsable } from './tooltip-lifecycle';
-
-const ownership = createTooltipOwnership();
+import { tooltipOwnershipFor, isTooltipAnchorUsable } from './tooltip-lifecycle';
 
 type TooltipTriggerProps = Pick<HTMLAttributes<HTMLElement>,
   'aria-describedby' | 'onMouseEnter' | 'onMouseLeave' | 'onFocus' | 'onBlur'
@@ -94,12 +91,13 @@ export function TidyTooltip({
     onAnchorChange?.(element);
   }, [onAnchorChange]);
   const tooltipRef = useRef<HTMLDivElement | null>(null);
-  const timerRef = useRef<number | null>(null);
+  const timerRef = useRef<{ view: Window; id: number } | null>(null);
+  const ownerRef = useRef<ReturnType<typeof tooltipOwnershipFor> | null>(null);
   const cancellationRef = useRef<(() => void) | null>(null);
 
   const clearTimer = useCallback(() => {
     if (timerRef.current !== null) {
-      window.clearTimeout(timerRef.current);
+      timerRef.current.view.clearTimeout(timerRef.current.id);
       timerRef.current = null;
     }
   }, []);
@@ -108,32 +106,49 @@ export function TidyTooltip({
     clearTimer();
     cancellationRef.current?.();
     cancellationRef.current = null;
-    ownership.release(hide);
+    ownerRef.current?.release(hide);
+    ownerRef.current = null;
     hovered.current = false;
     focused.current = false;
     setOpen(false);
   }, [clearTimer]);
 
   const show = useCallback(() => {
-    if (!active || disabled || !isTooltipAnchorUsable(triggerRef.current)) return;
-    if (ownership.owns(hide)) return;
-    ownership.claim(hide);
-    const onVisibility = () => { if (document.hidden) hide(); };
-    window.addEventListener('blur', hide);
-    document.addEventListener('visibilitychange', onVisibility);
+    const anchor = triggerRef.current;
+    if (!active || disabled || !isTooltipAnchorUsable(anchor)) return;
+    const doc = anchor.ownerDocument;
+    const view = doc.defaultView;
+    if (!view || doc.hidden) return;
+    const owner = tooltipOwnershipFor(doc);
+    if (owner.owns(hide)) return;
+    ownerRef.current = owner;
+    owner.claim(hide);
+    const onVisibility = () => { if (doc.hidden) hide(); };
+    // Register while pending as well as open; Escape must cancel a hovered
+    // tooltip before falling through to the sheet's dismissal handler.
+    const releaseEscape = registerEscapeLayer(view, 'tooltip', () =>
+      owner.owns(hide) && isTooltipAnchorUsable(triggerRef.current) ? hide : undefined,
+    );
+    view.addEventListener('blur', hide);
+    doc.addEventListener('visibilitychange', onVisibility);
+    doc.addEventListener('click', hide, true);
+    doc.addEventListener('contextmenu', hide, true);
     cancellationRef.current = () => {
-      window.removeEventListener('blur', hide);
-      document.removeEventListener('visibilitychange', onVisibility);
+      releaseEscape();
+      view.removeEventListener('blur', hide);
+      doc.removeEventListener('visibilitychange', onVisibility);
+      doc.removeEventListener('click', hide, true);
+      doc.removeEventListener('contextmenu', hide, true);
     };
-    timerRef.current = window.setTimeout(() => {
+    timerRef.current = { view, id: view.setTimeout(() => {
       timerRef.current = null;
-      if (!ownership.owns(hide)) return;
-      if (!isTooltipAnchorUsable(triggerRef.current) || document.hidden) {
+      if (!owner.owns(hide)) return;
+      if (!isTooltipAnchorUsable(triggerRef.current) || doc.hidden) {
         hide();
         return;
       }
       setOpen(true);
-    }, delayMs);
+    }, delayMs) };
   }, [active, disabled, delayMs, hide]);
 
   // Activity disconnects layout effects when a retained tab is hidden.
@@ -153,7 +168,7 @@ export function TidyTooltip({
     let listening = true;
     const reposition = () => {
       if (!listening) return;
-      if (!ownership.owns(hide) || !isTooltipAnchorUsable(trigger)) { hide(); return; }
+      if (!ownerRef.current?.owns(hide) || !isTooltipAnchorUsable(trigger)) { hide(); return; }
       const bounds = overlayViewport(view);
       const rect = trigger.getBoundingClientRect();
       if (!overlayAnchorVisible(rect, bounds)) { hide(); return; }
@@ -187,18 +202,6 @@ export function TidyTooltip({
       releaseTheme();
     };
   }, [active, open, disabled, hide, theme]);
-
-  useEffect(() => {
-    if (!active || !open || disabled) return;
-    const anchor = triggerRef.current;
-    const view = anchor?.ownerDocument.defaultView;
-    if (!anchor || !view) return;
-    return registerEscapeLayer(view, 'tooltip', () =>
-      ownership.owns(hide) && isTooltipAnchorUsable(anchor) && anchor.contains(anchor.ownerDocument.activeElement)
-        ? hide
-        : undefined,
-    );
-  }, [active, open, disabled, hide]);
 
   const description = active && !disabled ? accessibleDescription?.trim() : undefined;
   const descriptionId = description ? tooltipId + '-description' : undefined;

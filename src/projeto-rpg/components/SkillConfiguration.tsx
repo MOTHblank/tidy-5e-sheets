@@ -1,3 +1,4 @@
+import { TooltipButton } from '../tooltips/TooltipButton';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { TidyCharacterContext, TidySkillEntry, TidyAbilityEntry } from '../types';
 import { useTabPanelActive } from './TidyPersistentTab';
@@ -42,7 +43,7 @@ export function SkillConfiguration({ ctx, skill, ability, visible = true, toolHe
   };
   return <>
     {toolHeader ? <div className="use-ability-header flexrow">
-      <button type="button" className={'button button-borderless skill-expand-button' + (enabled ? '' : ' view-only')}
+      <TooltipButton type="button" className={'button button-borderless skill-expand-button' + (enabled ? '' : ' view-only')}
         disabled={!enabled} data-action={enabled ? 'showConfiguration' : undefined} data-trait="tool"
         title={enabled ? title : undefined} aria-label={enabled ? title : 'Ferramentas'}
         aria-haspopup={enabled ? 'dialog' : undefined} aria-expanded={enabled ? open : undefined}
@@ -50,8 +51,8 @@ export function SkillConfiguration({ ctx, skill, ability, visible = true, toolHe
         <i className={'fa-solid fa-hammer' + (toolHeader.showFiligree ? '' : ' color-icon-diminished')} aria-hidden="true" />
         <h3 className="font-label-medium"><span>Ferramentas</span>{enabled && <i className="fa-solid fa-cog button-config" aria-hidden="true" />}</h3>
         <span className="modifier-label color-text-lightest font-default-medium">Mod.</span>
-      </button>
-    </div> : <button type="button"
+      </TooltipButton>
+    </div> : <TooltipButton type="button"
       className={skill || ability ? 'button button-borderless button-icon-only aux-config-target' : 'button button-borderless button-icon-only button-config'}
       title={title} aria-label={title} aria-haspopup="dialog" aria-expanded={open}
       data-action="showConfiguration" data-config={ability ? 'ability' : skill ? 'skill' : undefined}
@@ -59,7 +60,7 @@ export function SkillConfiguration({ ctx, skill, ability, visible = true, toolHe
       data-key={skill?.key} data-trait={skill || ability ? undefined : 'tool'}
       onClick={openConfiguration}>
       <i className="fa-solid fa-cog" aria-hidden="true" />
-    </button>}
+    </TooltipButton>}
     {enabled && <dialog ref={dialog} className="tidy-skill-config" aria-labelledby={heading}
       onClose={() => setOpen(false)}
       onCancel={e => { e.preventDefault(); e.stopPropagation(); close(); }}

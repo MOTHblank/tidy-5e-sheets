@@ -122,7 +122,7 @@ export function FeatureTables({ ctx, controls, sections }: { ctx: TidyCharacterC
     const progression = controls.tab === 'features' && ctx.canEdit && ctx.unlocked && ctx.openProgression && ctx.slots.buildPanel
       ? progressionForFeatureSection(section, ctx.sheetView.progressionSources) : undefined;
     return <TidyItemTable key={section.key} sectionKey={section.key} title={section.title} rows={section.rows}
-    headerEnd={progression && <button type="button" className="button button-borderless button-icon-only" title="Abrir progressão" aria-label={'Configurar ' + section.title} onClick={() => { if (ctx.canEdit && ctx.unlocked) ctx.openProgression?.(progression); }}><i className="fas fa-cog" aria-hidden="true" /></button>}
+    headerEnd={progression && <TooltipButton type="button" className="button button-borderless button-icon-only" title="Abrir progressão" aria-label={'Configurar ' + section.title} onClick={() => { if (ctx.canEdit && ctx.unlocked) ctx.openProgression?.(progression); }}><i className="fas fa-cog" aria-hidden="true" /></TooltipButton>}
     controls={controls} columns={showMetadata ? FEATURE_COLUMNS : []} actionWidthRems={actionWidth} renderRow={(entry, columns, index) => {
       const favKey = 'feature:' + entry.source.id + ':' + entry.feature.id;
       const duplicate = section.rows.filter(row => row.source.id === entry.source.id && row.feature.id === entry.feature.id).length > 1;
@@ -255,8 +255,8 @@ export function FeaturesTab({ ctx }: { ctx: TidyCharacterContext }) {
         {([['action','Ação'], ['bonus','Ação bônus'], ['reaction','Reação']] as const).map(([key, label]) =>
           <button key={key} type="button" className={`button button-secondary button-toggle${timing === key ? ' active' : ''}`}
             aria-pressed={timing === key} onClick={() => setTiming(value => value === key ? null : key)}>{label}</button>)}
-        {slots.featureActivityAvailable && <button type="button" className={`button button-secondary button-toggle${onlyUsable ? ' active' : ''}`}
-          title="Disponibilidade antes de escolher alvos e opções" aria-pressed={onlyUsable} onClick={() => setOnlyUsable(value => !value)}>Pode usar</button>}
+        {slots.featureActivityAvailable && <TooltipButton type="button" className={`button button-secondary button-toggle${onlyUsable ? ' active' : ''}`}
+          title="Disponibilidade antes de escolher alvos e opções" aria-pressed={onlyUsable} onClick={() => setOnlyUsable(value => !value)}>Pode usar</TooltipButton>}
       </div>
       <select className="flexshrink" aria-label="Origem das características" value={category} onChange={event => { const next = FEATURE_CATEGORIES.find(entry => entry.key === event.target.value); setCategory(next?.key ?? 'all'); }}>
         <option value="all">Todas as origens</option>
@@ -299,7 +299,7 @@ export function FeaturesTab({ ctx }: { ctx: TidyCharacterContext }) {
       <div className="tidy-table-container">
         {sections.length > 0 && <FeatureTables ctx={ctx} controls={controls} sections={sections} />}
         {activities.length > 0 && <TidyItemTable sectionKey={activityKey} title="Atividades de características" rows={activities} controls={controls} columns={ACTIVITY_COLUMNS}
-          headerEnd={canEdit && slots.featureUses && ctx.selectTab && <button type="button" className="button button-borderless button-icon-only" title="Abrir ações do Host" aria-label="Abrir ações do Host" onClick={() => ctx.selectTab?.('actions')}><i className="fas fa-bolt" aria-hidden="true" /></button>}
+          headerEnd={canEdit && slots.featureUses && ctx.selectTab && <TooltipButton type="button" className="button button-borderless button-icon-only" title="Abrir ações do Host" aria-label="Abrir ações do Host" onClick={() => ctx.selectTab?.('actions')}><i className="fas fa-bolt" aria-hidden="true" /></TooltipButton>}
           renderRow={(row, columns) => {
             const feature = row.originFeatureId === undefined ? undefined : sheet.features.find(entry =>
               entry.source.id === row.source.id && entry.source.kind === row.source.kind && entry.feature.id === row.originFeatureId);

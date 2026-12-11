@@ -1,3 +1,4 @@
+import { TooltipButton } from '../tooltips/TooltipButton';
 import {cancelTidyDrags} from '../features/drag-lifecycle';
 import { SECTION_ASSIGNMENT_MIME, assignmentDomain } from '../features/section-assignment-drag';
 import { useTabPanelActive } from './TidyPersistentTab';
@@ -47,7 +48,7 @@ export function SectionAssignmentAction({ controls, id, name }: {controls:ItemTa
   useEffect(()=>{if(!active){cancelDrag();setOpen(false);}},[active]);
   const [initialTheme,setInitialTheme] = useState<TidyTheme>();
   return <>
-    <button ref={button} type="button" className="button button-borderless button-icon-only" aria-label={'Escolher seção: '+name} title="Escolher seção (arraste para uma seção personalizada)" draggable={active&&!!assignmentDomain(id)} disabled={!active}
+    <TooltipButton ref={button} type="button" className="button button-borderless button-icon-only" aria-label={'Escolher seção: '+name} title="Escolher seção (arraste para uma seção personalizada)" draggable={active&&!!assignmentDomain(id)} disabled={!active}
       onDragStart={event=>{
         const now=latest.current;
         if(!now.active||!now.controls.canConfigure||now.id!==id||now.controls.customSections.scopeKey!==controls.customSections.scopeKey||!assignmentDomain(id)){event.preventDefault();return;}
@@ -59,7 +60,7 @@ export function SectionAssignmentAction({ controls, id, name }: {controls:ItemTa
       const sheet = event.currentTarget.closest('.tidy5e-sheet.application.quadrone');
       setInitialTheme(sheet?.classList.contains('theme-light') ? 'theme-light' : sheet?.classList.contains('theme-dark') ? 'theme-dark' : undefined);
       setOpen(true);
-    }}><i className="fas fa-folder-open" /></button>
+    }}><i className="fas fa-folder-open" /></TooltipButton>
     {active && controls.canConfigure && open && <SectionAssignmentPicker controls={controls} id={id}
       name={name} initialTheme={initialTheme} onClose={() => setOpen(false)} />}
   </>;

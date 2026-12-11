@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createTooltipOwnership, isTooltipAnchorUsable } from './tooltip-lifecycle';
+import { createTooltipOwnership, isTooltipAnchorUsable, tooltipOwnershipFor } from './tooltip-lifecycle';
 import { getTooltipPosition } from './TooltipPortal';
 
 describe('tooltip ownership', () => {
@@ -13,6 +13,18 @@ describe('tooltip ownership', () => {
     expect(owner.owns(second)).toBe(true);
     owner.release(first);
     expect(owner.owns(second)).toBe(true);
+  });
+
+  it('isolates ownership across separate documents', () => {
+    const firstDoc = {} as Document;
+    const secondDoc = {} as Document;
+    const first = vi.fn();
+    const second = vi.fn();
+    tooltipOwnershipFor(firstDoc).claim(first);
+    tooltipOwnershipFor(secondDoc).claim(second);
+    expect(tooltipOwnershipFor(firstDoc).owns(first)).toBe(true);
+    expect(tooltipOwnershipFor(secondDoc).owns(second)).toBe(true);
+    expect(first).not.toHaveBeenCalled();
   });
 
   it('keeps a repeated claim stable and permits cleanup followed by a new claim', () => {

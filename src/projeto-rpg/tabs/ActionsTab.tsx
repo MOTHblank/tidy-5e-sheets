@@ -126,9 +126,9 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
       ...featureSections(ctx, {...controls,search:''}).map(section => ({key:section.key,label:section.title})),
     ]} placeholder="Filtrar ataques e ações…">
       <div className="button-group" role="group" aria-label="Filtrar ações">
-        {filters.map(({key,label,short}) => <button key={key} type="button" className={`button button-secondary button-toggle${filter === key ? ' active' : ''}`}
+        {filters.map(({key,label,short}) => <TooltipButton key={key} type="button" className={`button button-secondary button-toggle${filter === key ? ' active' : ''}`}
           aria-label={label} title={label} data-filter-text={label} data-filter-abbr={short}
-          aria-pressed={filter === key} onClick={() => setFilter(value => value === key ? 'all' : key)}>{label}</button>)}
+          aria-pressed={filter === key} onClick={() => setFilter(value => value === key ? 'all' : key)}>{label}</TooltipButton>)}
       </div>
     </ItemsActionBar>
     <div className="tab-content" ref={tabContent}>

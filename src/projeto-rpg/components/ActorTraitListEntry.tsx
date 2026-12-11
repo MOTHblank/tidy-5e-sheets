@@ -1,3 +1,4 @@
+import { TooltipButton } from '../tooltips/TooltipButton';
 import type { TidyCharacterContext, TidyTabId } from '../types';
 
 export interface TraitPill {
@@ -36,8 +37,8 @@ export function ActorTraitPills({ entries, pillClass = '' }: { entries: readonly
       return <li key={entry.key ?? entry.label + ':' + index}
         className={`pill pill-medium trait-pill${pillClass ? ' ' + pillClass : ''}`}
         data-tooltip-direction="UP" title={entry.title}>
-        {entry.onClick ? <button type="button" className="button button-borderless" aria-label={entry.label}
-          onClick={entry.onClick}>{contents}</button> : contents}
+        {entry.onClick ? <TooltipButton type="button" className="button button-borderless" aria-label={entry.label}
+          onClick={entry.onClick}>{contents}</TooltipButton> : contents}
       </li>;
     })}
   </ul>;
@@ -66,14 +67,14 @@ export function ActorTraitListEntry({ ctx, label, icon, entries, pillClass, trai
   const custom = !!onConfigure && !!ctx?.canEdit && ctx.unlocked;
   if (!entries.length && !target && !custom) return null;
   const destination = custom ? 'traços especiais' : target === 'effects' ? 'ajustes do mestre' : 'construção do personagem';
-  const button = (target || custom) && visible ? <button type="button"
+  const button = (target || custom) && visible ? <TooltipButton type="button"
     className="button button-borderless button-icon-only button-config flexshrink aux-config-target"
     aria-label={`Configurar ${label} — abrir ${destination}`}
     title={`Configurar ${label} — abrir ${destination}`}
     data-action={custom ? "configureTab" : "showConfiguration"} data-tab-id={custom ? "attributes" : undefined} data-config={config} data-trait={trait}
     onClick={() => { if (!ctx?.canEdit || !ctx.unlocked || !visible) return; if (custom) onConfigure?.(); else if (target) ctx.selectTab?.(target); }}>
     <i className="fa-solid fa-cog" aria-hidden="true" />
-  </button> : null;
+  </TooltipButton> : null;
   return <div className={`list-entry aux-config${entries.length ? '' : ' empty'}${traitClass ? ' ' + traitClass : ''}`}>
     <div className="list-label flexrow">
       <h4 className="font-weight-label"><i className={icon} aria-hidden="true" /> {label}</h4>

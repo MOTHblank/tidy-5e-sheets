@@ -25,3 +25,15 @@ export function isTooltipAnchorUsable(anchor: HTMLElement | null): anchor is HTM
     && anchor.getClientRects().length > 0
     && anchor.ownerDocument.defaultView?.getComputedStyle(anchor).visibility === 'visible';
 }
+
+const documentOwners = new WeakMap<Document, ReturnType<typeof createTooltipOwnership>>();
+
+/** Separate pop-out documents must not dismiss each other's tooltips. */
+export function tooltipOwnershipFor(document: Document) {
+  let owner = documentOwners.get(document);
+  if (!owner) {
+    owner = createTooltipOwnership();
+    documentOwners.set(document, owner);
+  }
+  return owner;
+}

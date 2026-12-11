@@ -1,3 +1,4 @@
+import { TooltipButton } from '../tooltips/TooltipButton';
 import { TidyTooltip } from '../tooltips/TooltipPortal';
 import { damageLabel, signed } from '../labels';
 import { spellActivation } from '../features/action-list';
@@ -14,11 +15,11 @@ export function SpellCastingTimeCell({ time, compact = false }: { time?: string;
   const text = time?.trim();
   if (!text || text === '—') return <span className="color-text-disabled">—</span>;
   const type = spellActivation(text);
-  if (type === 'other') return <TidyTooltip content={text} renderTrigger={trigger => <span {...trigger} className="overflow-wrap-anywhere" aria-label={text}>{text}</span>} />;
+  if (type === 'other') return <TidyTooltip content={text} renderTrigger={trigger => <span {...trigger} className="overflow-wrap-anywhere" tabIndex={0} aria-label={text}>{text}</span>} />;
   const { label, abbr } = CASTING_TIMES[type];
   const comma = text.indexOf(',');
   const full = comma === -1 ? label : label + text.slice(comma);
-  return <TidyTooltip content={full} renderTrigger={trigger => <span {...trigger} className="overflow-wrap-anywhere" aria-label={full}>{compact ? abbr : label}</span>} />;
+  return <TidyTooltip content={full} renderTrigger={trigger => <span {...trigger} className="overflow-wrap-anywhere" tabIndex={0} aria-label={full}>{compact ? abbr : label}</span>} />;
 }
 
 const COMPONENT_NAMES = { V: 'Verbal', S: 'Somático', M: 'Material' } as const;
@@ -33,7 +34,7 @@ export function SpellComponentsCell({ value, concentration, ritual, materials }:
   ))] : [];
   if (!text && !concentration && !ritual) return <span className="color-text-disabled">—</span>;
   const component = (code: string, label: string, special = false) => <TidyTooltip key={code} content={label}
-    renderTrigger={trigger => <li {...trigger} className={"spell-component" + (special ? " spell-component-special" : "")} aria-label={label}>{code}</li>} />;
+    renderTrigger={trigger => <li {...trigger} className={"spell-component" + (special ? " spell-component-special" : "")} tabIndex={0} aria-label={label}>{code}</li>} />;
   return <ul className="unlist spell-components">
     {tokens.map(token => component(token, token === "M" && materials?.trim() ? COMPONENT_NAMES[token] + ": " + materials.trim() : COMPONENT_NAMES[token]))}
     {!canonical && text && <li>{text}</li>}
@@ -63,10 +64,10 @@ export function AttackDamageCell({ parts, onInspect, onExpand }: {
       const label = (index ? '+' : '') + formula + ' ' + type;
       return <div className="flexrow damage-formula-container" key={index}>
         {index === 0
-          ? <button type="button" className="unbutton flexshrink damage-formula truncate" title={label} onClick={onInspect}>{label}</button>
+          ? <TooltipButton type="button" className="unbutton flexshrink damage-formula truncate" title={label} onClick={onInspect}>{label}</TooltipButton>
           : <span className="flexshrink damage-formula truncate" title={label}>{label}</span>}
-        {index === 1 && hidden > 0 && <button type="button" className="button remaining-damages-count"
-          title="Ver todos os danos" aria-label={`Ver todos os danos: +${hidden}`} onClick={onExpand}>+{hidden}</button>}
+        {index === 1 && hidden > 0 && <TooltipButton type="button" className="button remaining-damages-count"
+          title="Ver todos os danos" aria-label={`Ver todos os danos: +${hidden}`} onClick={onExpand}>+{hidden}</TooltipButton>}
       </div>;
     })}
   </div>;
