@@ -185,7 +185,7 @@ it('offers only applicable activity configuration sections and retains the edito
   expect(editor).toContain('key={draft.type} type={draft.type} value={configuration}');
   expect(editor).toContain('validActivityConfiguration(configuration, draft.type, effects)');
   expect(editor).toContain('activityCreatesCycle(entries, effects, linked)');
-  expect(editor).toContain('replaceEntry(entries, before, linked)');
+  expect(editor).toContain('if (!onSave(linked)) setError(conflict)');
 });
 
 
@@ -318,4 +318,14 @@ it('keeps activity execution separate from expandable declarations and linked ef
   expect(tab).toContain('disabled={referenced}');
   expect(tab).toContain('latest.current.itemId !== itemId');
   expect(tab).toContain('visibleItemColumns(COLUMNS, width, rootFont, actionWidth, 10)');
+});
+
+
+it('commits activity definitions against the latest item and scopes live controls to that item', () => {
+  const tab = source('./sheets/item/ItemActivitiesTab.tsx');
+  expect(tab).toContain('editing.itemId === itemId');
+  expect(tab).toContain('current.itemId !== editing.itemId');
+  expect(tab).toContain('saveActivity(current.entries, editing.entry, next, current.unlocked, current.effects ?? [])');
+  expect(tab).toContain('activeSelection?.itemId === itemId');
+  expect(source('./sheets/item/ItemEffectsTab.tsx')).toContain('filter(row => row.id === entry.id).length !== 1');
 });

@@ -7,18 +7,17 @@ import { ActivityFormField } from './ActivityFormField';
 import { validActivityConfiguration } from './activity-configuration';
 import { forwardCandidates, resolveForwardTarget, withForwardTarget } from './activity-forward-links';
 import type { TidyItemActivity, TidyItemAdvancement, TidyItemSubtype, TidyItemEffect } from '../../host-api';
-import { ACTIVITY_TYPE_CHOICES, activityTypeLabel, activityFieldVisibility, activityDraft, advancementDraft, advancementTypeChoices, advancementTypeLabel, advancementSummaryLabel, parseActivity, parseAdvancement, replaceEntry, type ActivityDraft, type AdvancementDraft } from './definition-editing';
+import { ACTIVITY_TYPE_CHOICES, activityTypeLabel, activityFieldVisibility, activityDraft, advancementDraft, advancementTypeChoices, advancementTypeLabel, advancementSummaryLabel, parseActivity, parseAdvancement, type ActivityDraft, type AdvancementDraft } from './definition-editing';
 
 type EditorProps<T> = {
-  entries: readonly T[];
   entry?: T | undefined;
-  onSave: (entries: T[]) => void;
+  onSave: (next: T) => boolean;
   onCancel: () => void;
 };
 
 const conflict = 'A entrada mudou no Host. Cancele e abra novamente.';
 
-export function ActivityEditor({ entries, entry, effects = [], onSave, onCancel }: EditorProps<TidyItemActivity> & { effects?: readonly TidyItemEffect[] }) {
+export function ActivityEditor({ entries, entry, effects = [], onSave, onCancel }: EditorProps<TidyItemActivity> & { entries: readonly TidyItemActivity[]; effects?: readonly TidyItemEffect[] }) {
   const [before] = useState(entry);
   const [draft, setDraft] = useState(() => activityDraft(entry));
   const [targetId, setTargetId] = useState(entry?.forwardTargetId ?? '');
@@ -40,9 +39,7 @@ export function ActivityEditor({ entries, entry, effects = [], onSave, onCancel 
       else delete linked.configuration;
     }
     if (activityCreatesCycle(entries, effects, linked)) { setError('O vínculo criaria uma dependência circular.'); return; }
-    const result = replaceEntry(entries, before, linked);
-    if (!result) { setError(conflict); return; }
-    onSave(result);
+    if (!onSave(linked)) setError(conflict);
   };
   const targets = forwardCandidates(entries, before?.id);
   const invalidTarget = targetId !== '' && !resolveForwardTarget(entries, { id: before?.id ?? '', type: 'forward', forwardTargetId: targetId });
@@ -79,7 +76,7 @@ export function ActivityEditor({ entries, entry, effects = [], onSave, onCancel 
   );
 }
 
-export function AdvancementEditor({ entry, subtype, hitDie, initialLevel = 1, onSave, onCancel }: Omit<EditorProps<TidyItemAdvancement>, 'entries' | 'onSave'> & { onSave: (next: TidyItemAdvancement) => boolean; initialLevel?: number; subtype: TidyItemSubtype; hitDie?: string | number | boolean | undefined }) {
+export function AdvancementEditor({ entry, subtype, hitDie, initialLevel = 1, onSave, onCancel }: EditorProps<TidyItemAdvancement> & { initialLevel?: number; subtype: TidyItemSubtype; hitDie?: string | number | boolean | undefined }) {
   const [before] = useState(entry);
   const [draft, setDraft] = useState(() => ({ ...advancementDraft(entry), ...(entry ? {} : { level: String(initialLevel) }) }));
   const [configuration, setConfiguration] = useState(entry?.configuration);
