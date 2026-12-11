@@ -29,7 +29,7 @@ export const DEFAULT_TIDY_SETTINGS: TidySettingsState = {
   useGroupSheetMemberSecurity: false,
   defaultDeathSaveRoll: 'normal',
   actionListLimitActionsToCantrips: false,
-  actionListIncludeMinuteLongSpellsAsActions: false,
+  actionListIncludeMinuteLongSpellsAsActions: true,
   actionListIncludeSpellsWithActiveEffects: true,
   actionListIncludeConsumables: true,
   itemIdentificationPermission: 'gm',

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { InventoryLine } from '../host-api';
 import type { SpellbookRow } from '../spellbook';
-import { actionInventory, actionSpellSections, spellActivation } from './action-list';
+import { actionInventory, actionSpellSections, spellActivation, longSpellCastingTime } from './action-list';
 
 describe('native action list projection', () => {
   const line = (instanceId: string, extra: Partial<InventoryLine> = {}): InventoryLine => ({
@@ -44,5 +44,26 @@ describe('native action list projection', () => {
     expect(actionSpellSections(sections, presentation, {...options, limitToCantrips: true}).flatMap(s => s.rows.map(r => r.id))).toEqual(['light', 'unknown']);
     expect(actionSpellSections(sections, presentation, {...options, search: 'Class B'}).flatMap(s => s.rows.map(r => r.sourceKey))).toEqual(['spell:class:b']);
     expect(actionSpellSections(sections, presentation, {...options, hasCastableList: false}).flatMap(s => s.rows.map(r => r.id))).toContain('unprepared');
+  });
+});
+
+describe('advanced action presentation preferences',()=>{
+  it('recognizes only explicit minute-or-longer casting-time labels',()=>{
+    for(const value of ['1 minute','10 minutes','1 hour','8 hours','1 day'])expect(longSpellCastingTime(value)).toBe(true);
+    for(const value of ['Action','Reaction','1 action or 8 hours','1 minute or action','unknown',undefined])expect(longSpellCastingTime(value)).toBe(false);
+  });
+  it('filters long known casts without altering other spells or granting castability',()=>{
+    const row=(id:string,castable=true):SpellbookRow=>({id,name:id,level:1,castable,ritual:false,concentration:false,prepared:undefined});
+    const sections=[{key:'spell:class:a',title:'Class A',rows:[row('long'),row('quick'),row('unknown'),row('blocked',false)]}];
+    const metadata={long:{castingTime:'10 minutes'},quick:{castingTime:'Action'},blocked:{castingTime:'Action'}};
+    const opts={limitToCantrips:false,hasCastableList:true,search:''};
+    expect(actionSpellSections(sections,metadata,{...opts,includeLongCasting:false}).flatMap(section=>section.rows.map(row=>row.id))).toEqual(['quick','unknown']);
+    expect(actionSpellSections(sections,metadata,{...opts,includeLongCasting:true}).flatMap(section=>section.rows.map(row=>row.id))).toContain('long');
+  });
+  it('disables automatic usable inventory inclusion without modifying the source',()=>{
+    const item:InventoryLine={instanceId:'wand',name:'Wand',kind:'magic_item',quantity:1,equipped:false,attuned:false,requiresAttunement:false,charges:{}};
+    const source=[item];
+    expect(actionInventory(source,undefined,true,false)).toEqual([]);
+    expect(actionInventory(source,undefined,true,true)).toEqual(source);
   });
 });
