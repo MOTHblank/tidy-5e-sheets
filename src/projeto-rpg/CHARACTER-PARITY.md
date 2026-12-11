@@ -23,3 +23,9 @@ On the 920px sheet used in the Electron fixture, the basic toolbar dropped from 
 The open Foundry actor used the stock D&D 5e sheet, not Tidy, so it was not used as a Quadrone visual comparator. Instead this change follows pinned upstream `shared/ItemsActionBar.svelte` and `components/action-bar.css`: filters use full labels at regular widths and shorter labels when their action bar (not the application viewport) is below 30rem. The React buttons retain full spoken names, keyboard activation and pressed states. Search has a usable minimum width and controls can wrap at smaller widths without changing their order. Sidebar expansion remains the viewer's existing per-tab choice.
 
 The VTT test opens a 742px character sheet with the sidebar left open; it checks the abbreviated label, search width, keyboard selection and the filtered attack. This does not yet cover the visual parity of the header or portraits.
+
+### Live Foundry follow-up
+
+After Tidy was enabled, the visible Foundry Quadrone character sheet at regular and compact widths confirmed the top identity/vitals grid and horizontal tabs. The installed sheet is a visual reference; code contracts still use the pinned commit. Comparing it with the VTT screenshots shows a concrete next header gap: the VTT supplies a default round mask, while the pinned upstream `src/theme/theme.ts` defaults to `transparent` and the Foundry reference showed rectangular artwork without a forced round crop. Match the default fallback, keep explicit portrait overrides, and test an actual portrait as well as the no-image placeholder. Do not treat user-selected theme colors, character data or different window sizes as regressions.
+
+The [Host branch](https://github.com/MOTHblank/projeto_rpg/commit/df06eca5eb96e4b93a145b3700fa6a20fcb3e00e) pins the compact-controls build. A frozen install, byte-for-byte package comparison and headless Electron layout/keyboard regression passed. No protocol or release changes.
