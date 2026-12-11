@@ -130,3 +130,17 @@ it('uses Quadrone form groups for common and type-specific activity configuratio
   expect(field).toContain('cloneElement(children, { id })');
   expect(field).toContain('form-group split-group');
 });
+
+
+it('groups activity targeting, consumption, effects and recovery without introducing live resource controls', () => {
+  const common = source('./sheets/item/ActivityConfigurationFields.tsx');
+  for (const label of ['Seleção de alvos', 'Dimensões', 'Níveis do efeito']) expect(common).toContain('<ActivitySplitGroup label="' + label + '"');
+  expect(common).toContain('<legend>Alvos</legend>');
+  expect(common).toContain('<legend>Área</legend>');
+  expect(common).toContain('<legend>Usos limitados</legend>');
+  expect(common).toContain('limited.recovery.length === 0');
+  expect(common).toContain('applied.length === 0');
+  expect(common).toContain('costs.length === 0');
+  expect(common).toContain("type !== 'forward'");
+  expect(common).toContain('não alteram o contador de usos atual');
+});

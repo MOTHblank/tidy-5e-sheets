@@ -49,7 +49,7 @@ export function ActivityConfigurationFields({ type, value, effects, onChange }: 
     return next;
   };
   const levelField = (label: string, value: number | undefined, change: (text: string) => void) =>
-    <label className="flexcol">{label}<input type="number" min={0} step={1} value={value ?? ''} onChange={e => change(e.target.value)} /></label>;
+    <ActivityFormField label={label} top><input type="number" min={0} step={1} value={value ?? ''} onChange={e => change(e.target.value)} /></ActivityFormField>;
   const changeRecovery = (index: number, next: Recovery) => {
     if (limited) update('limitedUses', { ...limited, recovery: limited.recovery.map((row, i) => i === index ? next : row) });
   };
@@ -96,24 +96,27 @@ export function ActivityConfigurationFields({ type, value, effects, onChange }: 
         {range && <Expression label="Condição especial" value={range.special} onChange={text => update('range', { ...range, special: text })} />}
       </fieldset>
       <fieldset className="flexcol">
-        <legend>Alvos e área</legend>
-        <Choice label="Tipo de alvo" choices={AFFECTS} value={affects?.type ?? ''} onChange={id => updateTarget('affects', id ? { type: id } : undefined)} />
-        {affects && <>
-          {affects.type !== 'self' && <Expression label="Quantidade de alvos (opcional)" value={affects.count} onChange={text => {
+        <legend>Alvos</legend>
+        <ActivitySplitGroup label="Seleção de alvos">
+          {affects && affects.type !== 'self' && <Expression label="Quantidade (opcional)" top value={affects.count} onChange={text => {
             const next = { ...affects }; if (text.trim()) next.count = text; else delete next.count; updateTarget('affects', next);
           }} />}
-          <Expression label="Restrição de alvo" value={affects.special} onChange={text => updateTarget('affects', { ...affects, special: text })} />
-        </>}
-        <Choice label="Forma da área" choices={AREA} value={area?.type ?? ''} onChange={id => updateTarget('template', id ? { type: id, units: area?.units ?? 'ft', size: area?.size ?? '5', ...(areaWidth(id) ? { width: area?.width ?? '5' } : {}), ...(areaHeight(id) ? { height: area?.height ?? '5' } : {}) } : undefined)} />
-        {area && <>
-          <Choice label="Unidade da área" choices={DISTANCE} value={area.units} empty={false} onChange={units => updateTarget('template', { ...area, units })} />
-          <Expression label="Dimensão principal (valor ou fórmula)" value={area.size} onChange={text => updateTarget('template', { ...area, size: text })} />
-          {areaWidth(area.type) && <Expression label="Largura / espessura" value={area.width} onChange={text => updateTarget('template', { ...area, width: text })} />}
-          {areaHeight(area.type) && <Expression label="Altura" value={area.height} onChange={text => updateTarget('template', { ...area, height: text })} />}
-        </>}
-        <label className="flexcol">Solicitar seleção de alvos<select value={target?.prompt === undefined ? '' : String(target.prompt)} onChange={e => updateTarget('prompt', e.target.value === '' ? undefined : e.target.value === 'true')}>
+          <Choice label="Tipo de alvo" top choices={AFFECTS} value={affects?.type ?? ''} onChange={id => updateTarget('affects', id ? { type: id } : undefined)} />
+        </ActivitySplitGroup>
+        {affects && <Expression label="Restrição de alvo" value={affects.special} onChange={text => updateTarget('affects', { ...affects, special: text })} />}
+        <ActivityFormField label="Solicitar seleção de alvos"><select value={target?.prompt === undefined ? '' : String(target.prompt)} onChange={e => updateTarget('prompt', e.target.value === '' ? undefined : e.target.value === 'true')}>
           <option value="">Padrão do Host</option><option value="true">Sim</option><option value="false">Não</option>
-        </select></label>
+        </select></ActivityFormField>
+      </fieldset>
+      <fieldset className="flexcol">
+        <legend>Área</legend>
+        <Choice label="Forma da área" choices={AREA} value={area?.type ?? ''} onChange={id => updateTarget('template', id ? { type: id, units: area?.units ?? 'ft', size: area?.size ?? '5', ...(areaWidth(id) ? { width: area?.width ?? '5' } : {}), ...(areaHeight(id) ? { height: area?.height ?? '5' } : {}) } : undefined)} />
+        {area && <ActivitySplitGroup label="Dimensões">
+          <Expression label="Dimensão principal" top value={area.size} onChange={text => updateTarget('template', { ...area, size: text })} />
+          {areaWidth(area.type) && <Expression label="Largura / espessura" top value={area.width} onChange={text => updateTarget('template', { ...area, width: text })} />}
+          {areaHeight(area.type) && <Expression label="Altura" top value={area.height} onChange={text => updateTarget('template', { ...area, height: text })} />}
+          <Choice label="Unidade da área" top choices={DISTANCE} value={area.units} empty={false} onChange={units => updateTarget('template', { ...area, units })} />
+        </ActivitySplitGroup>}
       </fieldset>
     </>}
     <fieldset className="flexcol">
@@ -122,8 +125,10 @@ export function ActivityConfigurationFields({ type, value, effects, onChange }: 
         <Expression label="Identificador de classe (opcional)" value={visibility.identifier} onChange={text => {
           const next = { ...visibility }; if (text.trim()) next.identifier = text; else delete next.identifier; update('visibility', next);
         }} />
-        {levelField('Nível mínimo', visibility.minLevel, text => update('visibility', setLevel(visibility, 'minLevel', text)))}
-        {levelField('Nível máximo', visibility.maxLevel, text => update('visibility', setLevel(visibility, 'maxLevel', text)))}
+        <ActivitySplitGroup label="Níveis">
+          {levelField('Nível mínimo', visibility.minLevel, text => update('visibility', setLevel(visibility, 'minLevel', text)))}
+          {levelField('Nível máximo', visibility.maxLevel, text => update('visibility', setLevel(visibility, 'maxLevel', text)))}
+        </ActivitySplitGroup>
         {([['requireAttunement', 'Exigir sintonização'], ['requireIdentification', 'Exigir identificação'], ['requireMagic', 'Exigir magia']] as const).map(([key, label]) =>
           <label key={key}><input type="checkbox" checked={visibility[key] ?? false} onChange={e => update('visibility', { ...visibility, [key]: e.target.checked })} /> {label}</label>)}
         <button type="button" className="button button-borderless" onClick={() => update('visibility', undefined)}>Limpar restrições declaradas</button>
@@ -131,24 +136,33 @@ export function ActivityConfigurationFields({ type, value, effects, onChange }: 
       <p className="color-text-lighter font-default-small">A visibilidade efetiva e as permissões são calculadas pelo Host.</p>
     </fieldset>
     {type !== 'forward' && <fieldset className="flexcol">
-      <legend>Efeitos aplicados declarados</legend>
-      {applied.map((row, i) => <div className="flexcol" key={i}>
+      <legend><div className="legend-with-button"><span>Efeitos aplicados declarados</span>
+        <button type="button" className="button button-borderless" disabled={!candidates.some(effect => !applied.some(row => row.effectId === effect.id))} onClick={() => {
+          const effect = candidates.find(entry => !applied.some(row => row.effectId === entry.id));
+          if (effect) update('appliedEffects', [...applied, { effectId: effect.id }]);
+        }}><i className="fas fa-plus" aria-hidden="true" /> Adicionar efeito do item</button>
+      </div></legend>
+      {applied.length === 0 && <div className="empty">Nenhum efeito vinculado.</div>}
+      {applied.map((row, i) => <div className="card flexcol" key={i}>
         <Choice label={'Efeito ' + (i + 1)} value={row.effectId} choices={Object.fromEntries(Object.entries(effectChoices).filter(([id]) => id === row.effectId || !applied.some(other => other.effectId === id)))} empty={false} onChange={effectId => changeApplied(i, { ...row, effectId })} />
-        {levelField('Nível mínimo do efeito', row.minLevel, text => changeApplied(i, setLevel(row, 'minLevel', text)))}
-        {levelField('Nível máximo do efeito', row.maxLevel, text => changeApplied(i, setLevel(row, 'maxLevel', text)))}
+        <ActivitySplitGroup label="Níveis do efeito">
+          {levelField('Nível mínimo do efeito', row.minLevel, text => changeApplied(i, setLevel(row, 'minLevel', text)))}
+          {levelField('Nível máximo do efeito', row.maxLevel, text => changeApplied(i, setLevel(row, 'maxLevel', text)))}
+        </ActivitySplitGroup>
         <button type="button" className="button button-borderless" onClick={() => update('appliedEffects', applied.length === 1 ? undefined : applied.filter((_, index) => index !== i))}>Remover vínculo de efeito {i + 1}</button>
       </div>)}
-      <button type="button" className="button button-borderless" disabled={!candidates.some(effect => !applied.some(row => row.effectId === effect.id))} onClick={() => {
-        const effect = candidates.find(entry => !applied.some(row => row.effectId === entry.id));
-        if (effect) update('appliedEffects', [...applied, { effectId: effect.id }]);
-      }}>Adicionar efeito do item</button>
       <p className="color-text-lighter font-default-small">Somente efeitos deste item. O vínculo não aplica nem ativa efeitos.</p>
     </fieldset>}
     <fieldset className="flexcol">
-      <legend>Consumo declarado</legend>
-      {costs.map((cost, i) => <div key={i} className="flexcol">
-        <Choice label={'Tipo de consumo ' + (i + 1)} value={cost.type} choices={CONSUMPTION} empty={false} onChange={id => changeCost(i, { type: id, value: cost.value })} />
-        <Expression label="Quantidade ou fórmula" value={cost.value} onChange={text => changeCost(i, { ...cost, value: text })} />
+      <legend><div className="legend-with-button"><span>Consumo declarado</span>
+        <button type="button" className="button button-borderless" onClick={() => update('consumption', [...costs, { type: 'activityUses', value: '1' }])}><i className="fas fa-plus" aria-hidden="true" /> Adicionar consumo</button>
+      </div></legend>
+      {costs.length === 0 && <div className="empty">Nenhum consumo declarado.</div>}
+      {costs.map((cost, i) => <div key={i} className="card flexcol">
+        <ActivitySplitGroup label={'Consumo ' + (i + 1)}>
+          <Choice label={'Tipo de consumo ' + (i + 1)} top value={cost.type} choices={CONSUMPTION} empty={false} onChange={id => changeCost(i, { type: id, value: cost.value })} />
+          <Expression label="Quantidade ou fórmula" top value={cost.value} onChange={text => changeCost(i, { ...cost, value: text })} />
+        </ActivitySplitGroup>
         <Expression label="Referência do recurso (opcional; ID do Host)" value={cost.target} onChange={text => {
           const next = { ...cost }; if (text.trim()) next.target = text; else delete next.target; changeCost(i, next);
         }} />
@@ -164,39 +178,45 @@ export function ActivityConfigurationFields({ type, value, effects, onChange }: 
         }} />}
         <button type="button" className="button button-borderless" onClick={() => update('consumption', costs.length === 1 ? undefined : costs.filter((_, index) => index !== i))}>Remover consumo {i + 1}</button>
       </div>)}
-      <button type="button" className="button button-borderless" onClick={() => update('consumption', [...costs, { type: 'activityUses', value: '1' }])}>Adicionar consumo</button>
     </fieldset>
     <fieldset className="flexcol">
       <legend>Escalonamento</legend>
-      <label className="flexcol">Permitir escalonamento<select value={scaling === undefined ? '' : String(scaling.allowed)} onChange={e => update('consumptionScaling', e.target.value === '' ? undefined : e.target.value === 'true' ? { allowed: true, ...(scaling?.max === undefined ? {} : { max: scaling.max }) } : { allowed: false })}>
+      <ActivityFormField label="Permitir escalonamento"><select value={scaling === undefined ? '' : String(scaling.allowed)} onChange={e => update('consumptionScaling', e.target.value === '' ? undefined : e.target.value === 'true' ? { allowed: true, ...(scaling?.max === undefined ? {} : { max: scaling.max }) } : { allowed: false })}>
         <option value="">Padrão do Host</option><option value="true">Sim</option><option value="false">Não</option>
-      </select></label>
+      </select></ActivityFormField>
       {scaling?.allowed && <Expression label="Máximo de escalonamento (opcional)" value={scaling.max} onChange={text => {
         const next = { ...scaling }; if (text.trim()) next.max = text; else delete next.max; update('consumptionScaling', next);
       }} />}
       <p className="color-text-lighter font-default-small">O escalonamento herdado do item ou da magia depende do Host.</p>
     </fieldset>
     <fieldset className="flexcol">
-      <legend>Usos limitados e recuperação</legend>
+      <legend>Usos limitados</legend>
       {!limited ? <button type="button" className="button button-borderless" onClick={() => update('limitedUses', { max: '1', recovery: [] })}>Configurar usos limitados</button> : <>
         <Expression label="Máximo de usos (valor ou fórmula)" value={limited.max} onChange={text => update('limitedUses', { ...limited, max: text })} />
-        {limited.recovery.map((row, i) => <div className="flexcol" key={i}>
-          <Choice label={'Período de recuperação ' + (i + 1)} value={row.period.startsWith('@scale') ? '@scale' : row.period} choices={{ ...RECOVERY_PERIOD, '@scale': 'Valor escalonado' }} empty={false} onChange={period => changeRecovery(i, period === 'recharge'
-            ? { period, type: 'recoverAll', formula: '6' }
-            : { period: period === '@scale' ? '@scale.' : period, type: row.type, ...(row.type === 'formula' ? { formula: row.formula ?? '1' } : {}) })} />
-          {row.period.startsWith('@scale') && <Expression label="Referência do período (@scale.classe.valor)" value={row.period} onChange={period => changeRecovery(i, { ...row, period: period.startsWith('@scale') ? period : '@scale.' + period })} />}
-          {row.period === 'recharge' ? <Choice label="Resultado de recarga (d6)" value={row.formula ?? ''} choices={RECHARGE_THRESHOLD} empty={false} onChange={formula => changeRecovery(i, { period: row.period, type: 'recoverAll', formula })} />
-            : <>
-              <Choice label="Tipo de recuperação" value={row.type} choices={RECOVERY_TYPE} empty={false} onChange={type => changeRecovery(i, { period: row.period, type, ...(type === 'formula' ? { formula: row.formula ?? '1' } : {}) })} />
-              {row.type === 'formula' && <Expression label="Fórmula de recuperação" value={row.formula} onChange={formula => changeRecovery(i, { ...row, formula })} />}
-            </>}
-          <button type="button" className="button button-borderless" onClick={() => update('limitedUses', { ...limited, recovery: limited.recovery.filter((_, index) => index !== i) })}>Remover recuperação {i + 1}</button>
-        </div>)}
-        <button type="button" className="button button-borderless" onClick={() => update('limitedUses', { ...limited, recovery: [...limited.recovery, { period: 'lr', type: 'recoverAll' }] })}>Adicionar recuperação</button>
         <button type="button" className="button button-borderless" onClick={() => update('limitedUses', undefined)}>Remover limite declarado</button>
       </>}
       <p className="color-text-lighter font-default-small">O máximo declarado e a recuperação não alteram o contador de usos atual.</p>
     </fieldset>
+    {limited && <fieldset className="flexcol">
+      <legend><div className="legend-with-button"><span>Recuperação</span>
+        <button type="button" className="button button-borderless" onClick={() => update('limitedUses', { ...limited, recovery: [...limited.recovery, { period: 'lr', type: 'recoverAll' }] })}><i className="fas fa-plus" aria-hidden="true" /> Adicionar recuperação</button>
+      </div></legend>
+      {limited.recovery.length === 0 && <div className="empty">Nenhuma recuperação declarada.</div>}
+      {limited.recovery.map((row, i) => <div className="card flexcol" key={i}>
+        <ActivitySplitGroup label={'Recuperação ' + (i + 1)}>
+          <Choice label={'Período de recuperação ' + (i + 1)} top value={row.period.startsWith('@scale') ? '@scale' : row.period} choices={{ ...RECOVERY_PERIOD, '@scale': 'Valor escalonado' }} empty={false} onChange={period => changeRecovery(i, period === 'recharge'
+            ? { period, type: 'recoverAll', formula: '6' }
+            : { period: period === '@scale' ? '@scale.' : period, type: row.type, ...(row.type === 'formula' ? { formula: row.formula ?? '1' } : {}) })} />
+          {row.period === 'recharge' ? <Choice label="Resultado de recarga (d6)" top value={row.formula ?? ''} choices={RECHARGE_THRESHOLD} empty={false} onChange={formula => changeRecovery(i, { period: row.period, type: 'recoverAll', formula })} />
+            : <>
+              <Choice label="Tipo de recuperação" top value={row.type} choices={RECOVERY_TYPE} empty={false} onChange={type => changeRecovery(i, { period: row.period, type, ...(type === 'formula' ? { formula: row.formula ?? '1' } : {}) })} />
+              {row.type === 'formula' && <Expression label="Fórmula de recuperação" top value={row.formula} onChange={formula => changeRecovery(i, { ...row, formula })} />}
+            </>}
+        </ActivitySplitGroup>
+        {row.period.startsWith('@scale') && <Expression label="Referência do período (@scale.classe.valor)" value={row.period} onChange={period => changeRecovery(i, { ...row, period: period.startsWith('@scale') ? period : '@scale.' + period })} />}
+          <button type="button" className="button button-borderless" onClick={() => update('limitedUses', { ...limited, recovery: limited.recovery.filter((_, index) => index !== i) })}>Remover recuperação {i + 1}</button>
+        </div>)}
+    </fieldset>}
     {value && <button type="button" className="button button-borderless" onClick={() => onChange({})}>Limpar configuração declarada</button>}
   </details>;
 }
