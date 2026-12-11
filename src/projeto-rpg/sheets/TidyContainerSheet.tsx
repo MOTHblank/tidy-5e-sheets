@@ -2,7 +2,7 @@ import { useConfiguredTabs } from '../settings/sheet-configuration';
 import { TidyTabs } from '../components/TidyTabs';
 import { TidyPersistentTab, tabPanelAttributes } from '../components/TidyPersistentTab';
 import { GameIcon } from '../components/GameIcon';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { ContainerCapacityBar } from '../components/ContainerCapacityBar';
 import { capacityPresentation } from './container-capacity';
 import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
@@ -19,7 +19,7 @@ import { SheetWindow } from './SheetWindow';
 import { ItemArtwork } from './item/ItemArtwork';
 import { extensionEnabled, SafeExtension } from '../components/ExtensionBoundary';
 import { useTidySettingsStore } from '../settings/store';
-import { resolveContainerCurrencyEdit, type ContainerCurrencyDraft } from './container-currency';
+import { containerCurrencyEditResult, type ContainerCurrencyDraft } from './container-currency';
 
 export interface TidyContainerSheetProps {
   container: TidyContainerSheetData;
@@ -71,6 +71,37 @@ function ContainerSheetInstance({
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
   const [search, setSearch] = useState('');
   const [currencyDraft, setCurrencyDraft] = useState<ContainerCurrencyDraft | null>(null);
+  const currencyDraftRef = useRef<ContainerCurrencyDraft | null>(null);
+  const [currencyError, setCurrencyError] = useState('');
+  const currencyHost = useRef({ currency: container.currency, canEdit, onUpdateCurrency });
+  currencyHost.current = { currency: container.currency, canEdit, onUpdateCurrency };
+  const mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; currencyDraftRef.current = null; }; }, []);
+  const updateCurrencyDraft = (draft: ContainerCurrencyDraft | null) => {
+    currencyDraftRef.current = draft;
+    setCurrencyDraft(draft);
+  };
+  useEffect(() => {
+    if (!canEdit || !onUpdateCurrency) {
+      currencyDraftRef.current = null;
+      setCurrencyDraft(null);
+      setCurrencyError('');
+    }
+  }, [canEdit, onUpdateCurrency]);
+  const commitCurrency = (key: keyof Currency) => {
+    const draft = currencyDraftRef.current;
+    if (!draft || draft.key !== key) return;
+    updateCurrencyDraft(null);
+    const current = currencyHost.current;
+    if (!mounted.current || !current.canEdit || !current.onUpdateCurrency) return;
+    // Focusing and leaving without editing must never overwrite a host update.
+    if (draft.text === String(draft.original)) return;
+    const result = containerCurrencyEditResult(current.currency, draft);
+    if (result.status === 'updated') { setCurrencyError(''); current.onUpdateCurrency(result.currency); }
+    else if (result.status === 'conflict') setCurrencyError('A quantidade mudou no Host. Confira o saldo e tente novamente.');
+    else if (result.status === 'invalid') setCurrencyError('Informe uma quantidade inteira não negativa ou um ajuste válido (+N, -N).');
+    else setCurrencyError('');
+  };
   const [dragOver, setDragOver] = useState(false);
   const { openMenu } = useTidyContextMenu();
   useTidyTheme({ id: container.id, documentName: 'Item', type: 'container' });
@@ -145,26 +176,36 @@ function ContainerSheetInstance({
                         <GameIcon name="coin" className={`currency ${key}`} />
                         <input
                           type="text"
-                          inputMode="numeric"
+                          inputMode="text"
+                          aria-label={label}
+                          data-tidy-field={'currency.' + key}
                           className={`currency-item currency-${key}`}
                           value={currencyDraft?.key === key ? currencyDraft.text : container.currency[key]}
                           disabled={!canEdit || !onUpdateCurrency}
-                          onChange={(e) => {
+                          onFocus={e => {
+                            if (!canEdit || !onUpdateCurrency) return;
+                            setCurrencyError('');
+                            updateCurrencyDraft({ key, text: String(container.currency[key]), original: container.currency[key] });
+                            e.currentTarget.select();
+                          }}
+                          onChange={e => {
                             const text = e.target.value;
-                            if (!/^\d*$/.test(text)) return;
-                            setCurrencyDraft((prev) => ({ key, text, original: prev?.key === key ? prev.original : container.currency[key] }));
+                            const previous = currencyDraftRef.current;
+                            updateCurrencyDraft({ key, text, original: previous?.key === key ? previous.original : container.currency[key] });
+                            setCurrencyError('');
                           }}
-                          onBlur={() => {
-                            setCurrencyDraft(null);
-                            if (!canEdit || !onUpdateCurrency || currencyDraft?.key !== key) return;
-                            const updated = resolveContainerCurrencyEdit(container.currency, currencyDraft);
-                            if (updated) onUpdateCurrency(updated);
+                          onKeyDown={e => {
+                            if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); updateCurrencyDraft(null); setCurrencyError(''); e.currentTarget.blur(); }
+                            if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); }
                           }}
+                          onBlur={() => commitCurrency(key)}
                         />
                         <span className={`denomination ${key}`}>{abbr}</span>
                       </label>
                     ))}
           </div>
+          {canEdit && onUpdateCurrency && <p className="hint font-default-small">Use +N ou -N para ajustar; =N para definir o saldo. Enter confirma, Esc cancela.</p>}
+          {currencyError && <p role="alert" className="font-default-small">{currencyError}</p>}
         </div>
       </aside>
 

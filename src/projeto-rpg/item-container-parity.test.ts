@@ -20,7 +20,7 @@ describe('Quadrone item and container layout', () => {
     expect(source('./sheets/item/ItemArtwork.tsx')).toContain('viewBox="0 0 112 107"');
     const container = source('./sheets/TidyContainerSheet.tsx');
     expect(container).toContain('className="currencies"');
-    expect(container).toContain('resolveContainerCurrencyEdit(container.currency, currencyDraft)');
+    expect(container).toContain('containerCurrencyEditResult(current.currency, draft)');
     expect(container.split('container-quantity-column').length - 1).toBe(2);
     expect(container.split('container-weight-column').length - 1).toBe(2);
   });
@@ -339,4 +339,16 @@ it('uses explicit host capacity type and presents the same capacity in header, s
   expect(sheet).toContain('<legend>Capacidade</legend>');
   expect(sheet).toContain('container.weightlessContents === undefined');
   expect(source('./components/ContainerCapacityBar.tsx')).toContain('aria-valuetext={percent === undefined ? undefined : description}');
+});
+
+
+it('supports signed container currency changes, cancellation and latest host snapshots', () => {
+  const sheet = source('./sheets/TidyContainerSheet.tsx');
+  expect(sheet).toContain('currencyDraftRef.current');
+  expect(sheet).toContain('containerCurrencyEditResult(current.currency, draft)');
+  expect(sheet).toContain('e.currentTarget.select()');
+  expect(sheet).toContain("e.key === 'Escape'");
+  expect(sheet).toContain("e.key === 'Enter'");
+  expect(sheet).toContain("result.status === 'conflict'");
+  expect(sheet).toContain('!current.canEdit || !current.onUpdateCurrency');
 });
