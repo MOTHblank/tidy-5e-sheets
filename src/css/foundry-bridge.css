@@ -283,6 +283,16 @@
   padding-inline-start: 2.5rem;
 }
 
+/* Keep the sidebar-toggle allowance on the child so it does not shrink the
+ * native named query container and hide character tab icons at 885px. */
+.tidy5e-sheet.application.quadrone.character .tabs-row:has(> .sidebar-toggle) {
+  padding-inline-start: 0;
+}
+
+.tidy5e-sheet.application.quadrone.character .tabs-row:has(> .sidebar-toggle) > .tidy-tabs.actor-tabs {
+  margin-inline-start: 2.5rem;
+}
+
 .tidy5e-sheet.application.quadrone .tabs-row .tidy-tabs > .tab-option {
   display: inline-flex;
   align-items: center;
@@ -1536,4 +1546,15 @@
   position: absolute;
   inset: auto auto .25rem 50%;
   transform: translateX(-50%);
+}
+
+
+/* Let the Traits divider fill the space up to the native configuration
+ * action without pushing either control out of narrow Attributes panes. */
+.tidy5e-sheet.application.quadrone.character .character-traits-title {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+.tidy5e-sheet.application.quadrone.character .character-traits-header {
+  flex-wrap: wrap;
 }

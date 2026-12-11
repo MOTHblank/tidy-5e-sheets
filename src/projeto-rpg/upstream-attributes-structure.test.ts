@@ -81,3 +81,12 @@ describe('Upstream sidebar special traits', () => {
     expect(config).toMatch(/if\s*\(\s*!visible\s*\|\|\s*!draft\.length\s*\)\s*return;/);
   });
 });
+
+it('keeps the native Special Traits entry point in Play mode for editable actors', () => {
+  const attrs = source('./tabs/AttributesTab.tsx');
+  expect(attrs).toContain('ctx.canEdit && onConfigureTraits');
+  expect(attrs).toContain('aria-haspopup="dialog" onClick={onConfigureTraits}');
+  const sheet = source('./TidyCharacterSheet.tsx');
+  expect(sheet).toContain('onConfigureTraits={openAttributesTraitSettings}');
+  expect(sheet).toContain('if (!canEdit || settingsOpen) return;');
+});

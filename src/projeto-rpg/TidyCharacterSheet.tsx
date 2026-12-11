@@ -193,10 +193,14 @@ function CharacterSheetInstance({
   const [unlocked, setUnlocked] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [requestedSettingsPane, setRequestedSettingsPane] = useState<'traits' | null>(null);
-  const openTraitSettings = () => {
-    if (!canEdit || !unlocked || settingsOpen) return;
+  const openAttributesTraitSettings = () => {
+    if (!canEdit || settingsOpen) return;
     setRequestedSettingsPane('traits');
     setSettingsOpen(true);
+  };
+  const openTraitSettings = () => {
+    if (!canEdit || !unlocked || settingsOpen) return;
+    openAttributesTraitSettings();
   };
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
   const themeSettings = useTidyTheme({
@@ -596,7 +600,7 @@ function CharacterSheetInstance({
                     style={visibleExtraTabs.size > 0 ? { gridTemplateColumns: `repeat(${visibleExtraTabs.size + 1}, minmax(0, 1fr))` } : undefined}>
                     <SectionCommandScope.Provider value={{ api, documentId: characterId, canEdit, onError: setErrorBanner }}>
                     <TidyPersistentTab active={isTabActive('actions')} available={tabIds.includes('actions')}><ActionsTab ctx={ctx} /></TidyPersistentTab>
-                    <TidyPersistentTab active={isTabActive('attributes')} available={tabIds.includes('attributes')}><AttributesTab ctx={ctx} /></TidyPersistentTab>
+                    <TidyPersistentTab active={isTabActive('attributes')} available={tabIds.includes('attributes')}><AttributesTab ctx={ctx} onConfigureTraits={openAttributesTraitSettings} /></TidyPersistentTab>
                     <TidyPersistentTab active={isTabActive('inventory')} available={tabIds.includes('inventory')}><InventoryTab ctx={ctx} /></TidyPersistentTab>
                     <TidyPersistentTab active={isTabActive('spellbook')} available={tabIds.includes('spellbook')}><SpellbookTab ctx={ctx} /></TidyPersistentTab>
                     <TidyPersistentTab active={isTabActive('features') && !settingsOpen} available={tabIds.includes('features')}><FeaturesTab ctx={ctx} /></TidyPersistentTab>

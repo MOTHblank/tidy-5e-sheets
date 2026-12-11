@@ -9,7 +9,7 @@ import { CharacterSkillsCards, CharacterTraitPills } from '../TidySidebar';
 import type { TidyCharacterContext } from '../types';
 
 /** CharacterAttributesTab.svelte / SavingThrowsCard.svelte, upstream f4e01c7daae07fd1c2fd3b0f3bcf578914a75835. */
-export function AttributesTab({ ctx }: { ctx: TidyCharacterContext }) {
+export function AttributesTab({ ctx, onConfigureTraits }: { ctx: TidyCharacterContext; onConfigureTraits?: () => void }) {
   const panel = useTabPanelAttributes('attributes');
   const { character, theme } = ctx;
   const { openMenu } = useTidyContextMenu();
@@ -76,6 +76,10 @@ export function AttributesTab({ ctx }: { ctx: TidyCharacterContext }) {
                   <h3 className="font-title-small">Traços do Personagem</h3>
                   <GoldHeaderUnderline />
                 </div>
+                {ctx.canEdit && onConfigureTraits && <button type="button" className="button button-secondary"
+                  aria-haspopup="dialog" onClick={onConfigureTraits}>
+                  <i className="fa-solid fa-star" aria-hidden="true" /> Traços especiais
+                </button>}
               </div>
               <CharacterTraitPills ctx={ctx} includeIdentity />
             </section>
