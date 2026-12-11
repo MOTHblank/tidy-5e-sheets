@@ -289,3 +289,9 @@ Host focused tests and lint for the touched files pass. Chromium verified that t
 | b | Build and consume the current Tidy distribution on the Host branch, verify and pin the revision |
 | c | Wire explicit embedded appearance metadata and other already-authoritative Host projections |
 | d | Capabilities/provenance audit for uncovered commands and reference kinds; add only real Host contracts |
+
+## P2.7b — Rebuild and pin the actual Host package
+
+Tidy `953e546843ac89236055059e3f24f87ee9fee6ca` regenerates the tracked React JavaScript, styles, source map, and declarations from the P2.7a source checkpoint. Host `MOTHblank/projeto_rpg@f20f8011315554a79cdec0a6539dfdce8209bff8` consumes exactly that revision on `feat/tidy-host-integration`. The package manifest still targets Tidy main; only the lockfile's Tidy revision and matching archive integrity changed. Verified the downloaded and installed files match the local build, not a local workspace override.
+
+Frozen installation, full Host typecheck, focused group/vehicle tests, and Electron compilation all pass. The stale group-type errors seen with the previous pin are resolved. The packaged Electron app and multiplayer workflows have not been driven end-to-end. No release or protocol changes.
