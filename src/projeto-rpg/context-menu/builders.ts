@@ -366,3 +366,18 @@ export function buildWorldThemeContextMenu(params: {
   }
   return items;
 }
+
+/** Upstream description command order; publication needs an explicit authorized host callback. */
+export function buildDescriptionContextMenu(params: {
+  onEdit?: (() => void) | undefined;
+  onCopy?: (() => void) | undefined;
+  onCopyPlain?: (() => void) | undefined;
+  onDisplayCard?: (() => void) | undefined;
+}): ContextMenuItem[] {
+  const items: ContextMenuItem[] = [];
+  if (params.onEdit) items.push({id:'edit-description',label:'Editar descrição',icon:'fa-solid fa-feather',onSelect:params.onEdit});
+  if (params.onCopy) items.push({id:'copy-description',label:'Copiar para a área de transferência',icon:'fa-solid fa-copy',onSelect:params.onCopy});
+  if (params.onCopyPlain) items.push({id:'copy-plain-description',label:'Copiar sem formatação',icon:'fa-solid fa-text-slash',onSelect:params.onCopyPlain});
+  if (params.onDisplayCard) items.push({id:'display-description',label:'Exibir cartão',icon:'fa-solid fa-message-arrow-up-right',onSelect:params.onDisplayCard});
+  return items;
+}

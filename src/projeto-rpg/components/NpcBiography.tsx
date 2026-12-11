@@ -1,10 +1,10 @@
-import { useId, useState, type MouseEvent } from 'react';
+import { useId, useState } from 'react';
 import type { BiographyField, CharacterBiography, CreatureData } from '../host-api';
 import type { BiographyEditor } from '../biography';
 import { biographyLimit } from '../biography';
 import { GoldHeaderUnderline } from './GoldHeaderUnderline';
-import { useTidyContextMenu } from '../context-menu/FloatingContextMenu';
-import { useTidySetting } from '../settings/store';
+import { DescriptionControls } from './DescriptionControls';
+import { useTabPanelActive } from './TidyPersistentTab';
 import type { TidyTheme } from '../types';
 
 type Entry = { field: BiographyField; label: string; icon: string };
@@ -27,6 +27,12 @@ const CHARACTERISTICS: readonly { field: BiographyField; label: string }[] = [
 /** A small, safe plain-text enrichment: paragraph breaks and Markdown-style
  * emphasis. React escapes all input; Foundry document links and inline rolls
  * remain literal, not executable. */
+/** Strip only the emphasis syntax that the visible NPC renderer recognizes. */
+export function plainNpcDescription(value: string): string {
+  return value.split(/(\*\*[^*\n]+\*\*|\*[^*\n]+\*)/g).map(part =>
+    part.startsWith('**') && part.endsWith('**') && part.length > 4 ? part.slice(2,-2)
+    : part.startsWith('*') && part.endsWith('*') && part.length > 2 ? part.slice(1,-1) : part).join('');
+}
 export function EnrichedNpcDescription({ value }: { value: string }) {
   return <div className="user-select-text font-default-longform">
     {value.split(/\r?\n\s*\r?\n/).map((paragraph, i) => <p key={i} style={{ whiteSpace: 'pre-wrap' }}>
@@ -50,8 +56,7 @@ export function NpcBiography({ creature, editor, committed, canEdit, theme }: {
   const [field, setField] = useState<Entry | null>(null);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const [copyError, setCopyError] = useState<string | null>(null);
-  const { openMenu } = useTidyContextMenu();
-  const [menusEnabled] = useTidySetting('useContextMenu');
+  const panelActive = useTabPanelActive();
   const editable = canEdit && editor.supported;
   const editing = editable && unlocked && !editor.busy;
   const values = editor.values;
@@ -60,20 +65,9 @@ export function NpcBiography({ creature, editor, committed, canEdit, theme }: {
     if (next.has(key)) next.delete(key); else next.add(key);
     return next;
   });
-  const copy = (value: string) => {
-    setCopyError(null);
-    void Promise.resolve().then(() => navigator.clipboard.writeText(value))
-      .catch(() => setCopyError('Não foi possível copiar o texto.'));
-  };
   const section = (key: string, label: string, icon: string, value: string, entry?: Entry) => {
     const expanded = !collapsed.has(key);
     const edit = entry && editable && !editor.busy ? () => { setUnlocked(true); setField(entry); } : undefined;
-    const menu = (event: MouseEvent<HTMLButtonElement>) => {
-      openMenu(event, [
-        { id: 'copy-description', label: 'Copiar texto', icon: 'fas fa-copy', onSelect: () => copy(value) },
-        ...(edit ? [{ id: 'edit-description', label: 'Editar', icon: 'fas fa-feather', onSelect: edit }] : []),
-      ], theme);
-    };
     return <article key={key} className="biography-editor-container collapsible-editor" data-prop={key}>
       <div className="biography-editor-title title-underlined">
         <h3 className="font-title-small flexrow">
@@ -81,9 +75,7 @@ export function NpcBiography({ creature, editor, committed, canEdit, theme }: {
             <i className={`fa-solid ${icon} flexshrink`} aria-hidden="true" /><span className="flex1">{label}</span>
             {value && <i className={`fas fa-angle-right fa-fw expand-indicator${expanded ? ' expanded' : ''}`} aria-hidden="true" />}
           </button>
-          {menusEnabled && <button type="button" className="button button-borderless button-icon-only flexshrink menu" aria-label={'Opções: ' + label} onClick={menu}><i className="fa-solid fa-ellipsis-vertical fa-fw" /></button>}
-          <button type="button" className="button button-borderless button-icon-only flexshrink copy" aria-label={'Copiar: ' + label} disabled={!value} onClick={() => copy(value)}><i className="fa-solid fa-copy fa-fw" /></button>
-          {edit && <button type="button" className="button button-borderless button-icon-only flexshrink edit" aria-label={'Editar: ' + label} onClick={edit}><i className="fa-solid fa-feather fa-fw" /></button>}
+          <DescriptionControls label={label} value={value} plainText={plainNpcDescription(value)} theme={theme} active={panelActive} onError={setCopyError} onEdit={edit} />
         </h3>
         <GoldHeaderUnderline />
       </div>
