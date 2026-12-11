@@ -8,7 +8,8 @@ type EditorProps<T> = {
 export declare function ActivityEditor({ entries, entry, effects, onSave, onCancel }: EditorProps<TidyItemActivity> & {
     effects?: readonly TidyItemEffect[];
 }): import("react").JSX.Element;
-export declare function AdvancementEditor({ entries, entry, subtype, hitDie, initialLevel, onSave, onCancel }: EditorProps<TidyItemAdvancement> & {
+export declare function AdvancementEditor({ entry, subtype, hitDie, initialLevel, onSave, onCancel }: Omit<EditorProps<TidyItemAdvancement>, 'entries' | 'onSave'> & {
+    onSave: (next: TidyItemAdvancement) => boolean;
     initialLevel?: number;
     subtype: TidyItemSubtype;
     hitDie?: string | number | boolean | undefined;

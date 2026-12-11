@@ -1,6 +1,7 @@
 import type { TidyItemAdvancement, TidyItemSheetData, TidyItemSubtype } from '../../host-api';
 import type { TidyTheme } from '../../types';
 interface Props {
+    itemId: string;
     entries: readonly TidyItemAdvancement[];
     subtype: TidyItemSubtype;
     hitDie?: string | number | boolean | undefined;
