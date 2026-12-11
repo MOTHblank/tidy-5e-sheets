@@ -66,7 +66,7 @@ export declare function TidyItemTable<T>({ sectionKey, title, rows, columns, act
     headerEnd?: ReactNode;
     forceOpen?: boolean;
 }): import("react").JSX.Element | null;
-export declare function TidyItemRow({ id, kind, name, icon, image, subtitle, equipped, expanded, onExpand, onUse, onOpen, onDragStart, onContextMenu, state, columns, cell, actions, actionWidthRems, summary, afterRow, className }: {
+export declare function TidyItemRow({ id, kind, name, icon, image, subtitle, equipped, expanded, onExpand, onUse, useLabel, useIcon, useExpanded, onOpen, onDragStart, onContextMenu, state, columns, cell, actions, actionWidthRems, summary, afterRow, className }: {
     id: string;
     kind: string;
     name: string;
@@ -77,6 +77,9 @@ export declare function TidyItemRow({ id, kind, name, icon, image, subtitle, equ
     expanded?: boolean;
     onExpand?: () => void;
     onUse?: () => void;
+    useLabel?: string;
+    useIcon?: string;
+    useExpanded?: boolean;
     onOpen?: () => void;
     onDragStart?: DragEventHandler<HTMLButtonElement>;
     onContextMenu?: MouseEventHandler<HTMLDivElement>;
