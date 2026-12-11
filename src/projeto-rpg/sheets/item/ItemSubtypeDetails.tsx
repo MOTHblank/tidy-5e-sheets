@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react';
-import type { TidyItemSubtype } from '../../host-api';
+import type { TidyItemSheetData, TidyItemSubtype } from '../../host-api';
 
 export interface ItemDetailFieldSpec {
   key: string;
@@ -255,7 +255,7 @@ export const ITEM_SUBTYPE_FIELDS: Record<TidyItemSubtype, readonly ItemDetailFie
 
 type DetailGroup = { label: string; keys: readonly string[]; split?: { label: string; keys: readonly string[] } };
 
-// Port the upstream weapon, equipment and spell fieldset order using only
+// Port upstream subtype fieldset order using only
 // fields already supported by the host. No Foundry-only defaults or rules.
 export const ITEM_DETAIL_GROUPS: Partial<Record<TidyItemSubtype, readonly DetailGroup[]>> = {
   weapon: [
@@ -272,19 +272,51 @@ export const ITEM_DETAIL_GROUPS: Partial<Record<TidyItemSubtype, readonly Detail
     { label: 'Detalhes da magia', keys: ['level', 'school', 'components', 'materials', 'ritual', 'preparationMethod'] },
     { label: 'Conjuração', keys: ['castingTime', 'range', 'duration', 'concentration'] },
   ],
+  consumable: [
+    { label: 'Detalhes do consumível', keys: ['consumableType'] },
+    { label: 'Usos', keys: ['usesValue', 'usesMax', 'autoDestroy'], split: { label: 'Usos limitados', keys: ['usesValue', 'usesMax'] } },
+    { label: 'Recuperação', keys: ['recovery'] },
+  ],
+  feat: [
+    { label: 'Detalhes da característica', keys: ['featType', 'prerequisites', 'repeatable'] },
+    { label: 'Usos', keys: ['usesMax'] },
+    { label: 'Recuperação', keys: ['recovery'] },
+  ],
+  tool: [
+    { label: 'Propriedades da ferramenta', keys: ['toolType', 'ability', 'bonus'] },
+  ],
+  loot: [
+    { label: 'Detalhes do saque', keys: ['lootType', 'origin'] },
+  ],
 };
+
+const PHYSICAL_SUBTYPES = new Set<TidyItemSubtype>(['weapon', 'equipment', 'consumable', 'tool', 'loot']);
+type PhysicalSummary = Pick<TidyItemSheetData, 'quantity' | 'weight' | 'price' | 'rarity'>;
+
+export function physicalDetailRows(subtype: TidyItemSubtype, summary: PhysicalSummary | undefined): readonly { label: string; value: string }[] {
+  if (!PHYSICAL_SUBTYPES.has(subtype) || !summary) return [];
+  const { quantity, weight, price, rarity } = summary;
+  return [
+    { label: 'Quantidade', value: quantity === undefined ? '—' : String(quantity) },
+    { label: 'Peso', value: weight === undefined ? '—' : weight + ' lb' },
+    { label: 'Valor', value: price === undefined ? '—' : price.value + ' ' + price.denomination },
+    { label: 'Raridade', value: rarity ?? '—' },
+  ];
+}
 
 export interface ItemSubtypeDetailsProps {
   subtype: TidyItemSubtype;
+  physicalSummary?: PhysicalSummary;
   details: Readonly<Record<string, string | number | boolean | undefined>>;
   editable: boolean;
   onChangeDetail?: (key: string, value: string | number | boolean) => void;
 }
 
-export function ItemSubtypeDetails({ subtype, details, editable, onChangeDetail }: ItemSubtypeDetailsProps) {
+export function ItemSubtypeDetails({ subtype, details, editable, onChangeDetail, physicalSummary }: ItemSubtypeDetailsProps) {
   const id = useId();
   const fields = ITEM_SUBTYPE_FIELDS[subtype];
   const groups = ITEM_DETAIL_GROUPS[subtype];
+  const physicalRows = physicalDetailRows(subtype, physicalSummary);
   const canEdit = editable && onChangeDetail !== undefined;
   const knownKeys = new Set(fields.map(field => field.key));
   const extraEntries = Object.entries(details).filter(([key, value]) => !knownKeys.has(key) && value !== undefined && value !== '');
@@ -327,6 +359,12 @@ export function ItemSubtypeDetails({ subtype, details, editable, onChangeDetail 
   </div>);
 
   return <div className="flexcol" data-tidy-sheet-part="item-subtype-details" data-item-subtype={subtype}>
+    {physicalRows.length > 0 && <fieldset data-tidy-sheet-part="physical-item-summary" disabled>
+      {physicalRows.map(row => <div key={row.label} className="form-group">
+        <label>{row.label}</label>
+        <div className="form-fields"><span className="font-data-medium color-text-default">{row.value}</span></div>
+      </div>)}
+    </fieldset>}
     {groups ? <>
       {groups.map(group => <fieldset key={group.label} disabled={!canEdit}>
         <legend>{group.label}</legend>
