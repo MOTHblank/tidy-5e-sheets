@@ -31,7 +31,12 @@ export declare function nextAdvancementLevel(rows: readonly {
     level: number;
 }[], min?: number): number | undefined;
 export declare const validAdvancementReferences: (values: readonly string[]) => boolean;
+type Scale = Extract<Config, {
+    kind: 'ScaleValue';
+}>;
+export declare function validScaleRow(type: Scale['valueType'], row: Scale['scale'][number]): boolean;
 export declare function validAdvancementConfiguration(v: Config | undefined, type: string): boolean;
 export declare function defaultAdvancementConfiguration(type: string): Config | undefined;
 export declare function hitDieLabels(value: string | number | boolean | undefined): string[];
 export declare function advancementConfigurationLabels(v: Config | undefined): string[];
+export {};
