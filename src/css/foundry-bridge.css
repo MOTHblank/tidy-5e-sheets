@@ -1022,6 +1022,18 @@
   min-height: 0;
   max-height: min(90vh, calc(100vh - 2rem));
 }
+/* SectionSelectorApplication.DEFAULT_OPTIONS: 360 × 560, bounded by the host viewport. */
+.tidy5e-sheet.application.quadrone.dialog.tidy-section-selector-application {
+  width: min(360px, calc(100vw - 2rem));
+  height: min(560px, calc(100vh - 2rem));
+}
+.tidy5e-sheet.application.quadrone.dialog.tidy-section-selector-application > .window-content {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.tidy5e-sheet.application.quadrone.dialog.tidy-section-selector-application .button-bar {
+  padding-inline: 0;
+}
 .tidy5e-sheet.application.quadrone.dialog.tidy-sheet-settings {
   width: min(52rem, calc(100vw - 2rem));
 }

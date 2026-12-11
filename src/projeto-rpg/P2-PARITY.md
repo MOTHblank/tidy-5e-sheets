@@ -1,0 +1,22 @@
+# P2 advanced Quadrone parity — initial gap inventory
+
+Baseline: [React main 1e9c8c4](https://github.com/MOTHblank/tidy-5e-sheets/commit/1e9c8c47bbb4b0c5c62fe37171387c5814eb106e); [pinned upstream](https://github.com/kgar/foundry-vtt-tidy-5e-sheets/tree/f4e01c7daae07fd1c2fd3b0f3bcf578914a75835). No open pull requests returned at inspection; group roll PR #147 was already merged. This is a source-tree and selected component review, not exhaustive behavioral or rendered validation.
+
+| Workstream | Existing React surface | Remaining review / implementation |
+| --- | --- | --- |
+| P2.1 Applications | applications/Dialogs.tsx, SettingsDialogs.tsx, ActorSettingsEditors.tsx, item editors | Section selector native sizing/focus/footer (first increment); maximum prepared spells upstream formula examples and save boundary; audit settings and selection/confirmation workflows; distinguish Foundry core dialogs from Tidy applications. |
+| P2.2 Commands | context-menu/builders.ts, FloatingContextMenu.tsx | Compare upstream item, activity, effect, description, section, keyed-favorite and secondary actor menus; audit conditions and grouping, keyboard opening, stale authorization and focus. |
+| P2.3 Interactions | features/drag-and-drop.ts, inventory-drag-api.test.ts, custom sections and favorites | Audit drop targets and stable identity, cross-document transfer and revision handling. Local section/favorite presentation is not an inventory mutation. |
+| P2.4 Configuration | settings/store.ts, sheet-configuration.ts, persistence-scope.ts, ThemeSettingsEditor.tsx | Verify document/campaign/player isolation, tab and column order, header controls, world vs personal theme and portrait settings. |
+| P2.5 Overlays | TooltipPortal.tsx, SheetWindow.tsx, window-escape.ts, TidyPersistentTab.tsx | Compare native tooltips, stack/focus restoration, inactive-tab portal lifecycle, clipping and resize. |
+| P2.6 Extensions | ProjetoRpgTidyApi.ts, ExtensionBoundary.tsx | Existing tab/content/header registration; audit section, context menu, action and lifecycle extension contracts. Do not implement Foundry Svelte/Handlebars globals. |
+| P2.7 Host | host-api.ts, FoundryBridgeAdapter.ts, README.md | Review actual VTT protocol/rules and callbacks per workflow before adding contracts. Missing host data or permissions must not become synthetic controls. |
+| P2.8 Audit | Existing parity and regression suites | Compare remaining upstream files, inspect exports, state isolation, accessibility, dead code and deviations; runtime and visual checks remain separate. |
+
+## Sequence
+
+Start with supporting applications shared across sheets, then command and interaction contracts, configuration, overlay lifecycle and extensions. Integrate authoritative Host capabilities as each dependency becomes clear, then audit. Avoid group-specific work until the P1 handoff is clear.
+
+## First increment
+
+Upstream `src/applications/section-selector/SectionSelector.svelte`, `SectionSelectorApplication.svelte.ts` and `src/css/sheets/dialogs.css`: preserve the native section picker hierarchy and default 360 × 560 size, autofocus, current selection indicators and in-content controls. Retain the standalone modal frame and viewport bounds; calling sheet light/dark mode is inherited when launched from the shared row action. Section assignments remain scoped presentation preferences, not Foundry document flags or authoritative inventory changes. Full per-document accent inheritance, floating/resizable application management, and rendered parity are unverified/deferred. No distribution or VTT lockfile changes.

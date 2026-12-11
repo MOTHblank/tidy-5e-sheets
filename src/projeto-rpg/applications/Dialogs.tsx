@@ -12,6 +12,9 @@ export interface DocumentSheetDialogProps {
   dialogClass?: string;
   iconClass?: string;
   confirmLabel?: string;
+  /** Applications with native in-content controls do not need a second footer. */
+  hideFooter?: boolean;
+  initialTheme?: TidyTheme;
   cancelLabel?: string;
   onConfirm?: () => void;
   onClose: () => void;
@@ -28,13 +31,15 @@ export function DocumentSheetDialog({
   dialogClass = '',
   iconClass = 'fas fa-window-maximize',
   confirmLabel,
+  hideFooter = false,
+  initialTheme,
   cancelLabel = 'Fechar',
   onConfirm,
   onClose,
   api = tidy5eProjetoRpgApi,
   children,
 }: DocumentSheetDialogProps) {
-  const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
+  const [theme, setTheme] = useState<TidyTheme>(initialTheme ?? api.config.defaultTheme);
 
   return (
     <SheetWindow
@@ -51,7 +56,7 @@ export function DocumentSheetDialog({
       <div className="dialog-content-container flexcol">
         {children}
       </div>
-      <footer className="button-bar">
+      {!hideFooter && <footer className="button-bar">
         <button type="button" className="button button-secondary" onClick={onClose}>
           {cancelLabel}
         </button>
@@ -60,7 +65,7 @@ export function DocumentSheetDialog({
             {confirmLabel}
           </button>
         )}
-      </footer>
+      </footer>}
     </SheetWindow>
   );
 }
@@ -151,25 +156,27 @@ export function SectionSelectorDialog({
   itemName,
   currentSection,
   availableSections,
+  initialTheme,
   onSelectSection,
   onClose,
 }: {
   itemName: string;
   currentSection?: string;
   availableSections: readonly string[];
+  initialTheme?: TidyTheme;
   onSelectSection: (sectionName: string | null) => void;
   onClose: () => void;
 }) {
   const [customSection, setCustomSection] = useState(currentSection ?? '');
   const [search,setSearch] = useState('');
   const select = (name:string|null) => { onSelectSection(name); onClose(); };
-  return <DocumentSheetDialog dialogClass="tidy-section-selector-application scrollable-window-content" title="Escolher seção" subtitle={itemName} iconClass="fas fa-folder-open" onClose={onClose}>
+  return <DocumentSheetDialog dialogClass="tidy-section-selector-application scrollable-window-content" title="Escolher seção" subtitle={itemName} iconClass="fas fa-folder-open" initialTheme={initialTheme} hideFooter onClose={onClose}>
     <h2>Seções</h2>
     <form onSubmit={event=>{event.preventDefault();event.stopPropagation();if(customSection.trim())select(customSection.trim());}}>
       <fieldset>
         <legend>Criar nova<GoldHeaderUnderline /></legend>
         <div className="flexrow button-bar">
-          <input type="text" className="flex2" aria-label="Nome da nova seção" placeholder="Nome da seção" value={customSection} onFocus={event=>event.currentTarget.select()} onChange={event=>setCustomSection(event.target.value)} />
+          <input type="text" className="flex2" autoFocus aria-label="Nome da nova seção" placeholder="Nome da seção" value={customSection} onFocus={event=>event.currentTarget.select()} onChange={event=>setCustomSection(event.target.value)} />
           <button type="submit" className="button flex1" disabled={!customSection.trim()}>Salvar</button>
         </div>
       </fieldset>
@@ -180,8 +187,8 @@ export function SectionSelectorDialog({
         {search && <button type="button" className="unbutton clear-input" aria-label="Limpar busca" onClick={()=>setSearch('')}><i className="fas fa-xmark fa-fw" /></button>}
       </search>
       <section className="existing-sections">
-        <button type="button" className={`button button-toggle${!currentSection ? ' button-primary' : ''}`} onClick={()=>select(null)}>{!currentSection && <i className="fa-solid fa-check" />} Usar padrão</button>
-        {availableSections.filter(section=>section.toLocaleLowerCase('pt-BR').includes(search.trim().toLocaleLowerCase('pt-BR'))).map(section=><button key={section} type="button" className={`button button-toggle${currentSection===section?' active':''}`} onClick={()=>select(section)}>{currentSection===section && <i className="fa-solid fa-check" />} {section}</button>)}
+        <button type="button" className={`button button-toggle${!currentSection ? ' button-primary' : ''}`} aria-pressed={!currentSection} onClick={()=>select(null)}>{!currentSection && <i className="fa-solid fa-check" />} Usar padrão</button>
+        {availableSections.filter(section=>section.toLocaleLowerCase('pt-BR').includes(search.trim().toLocaleLowerCase('pt-BR'))).map(section=><button key={section} type="button" className={`button button-toggle${currentSection===section?' active':''}`} aria-pressed={currentSection===section} onClick={()=>select(section)}>{currentSection===section && <i className="fa-solid fa-check" />} {section}</button>)}
       </section>
     </fieldset>
   </DocumentSheetDialog>;
