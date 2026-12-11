@@ -76,26 +76,46 @@ export function GroupAbilityTooltip({
   members,
 }: {
   abilityLabel: string;
-  members: readonly { id: string; name: string; score: number; mod: number; save: number }[];
+  members: readonly { id: string; name: string; score?: number; mod?: number; save?: number; proficient?: boolean; image?: string | null }[];
 }) {
-  return (
-    <div className="document-list-summary-tooltip group-tooltip">
-      <h3 className="font-title-small">
-        {abilityLabel} do Grupo
-      </h3>
-      <hr />
-      <ul className="unlist tooltip-list">
-        {members.map((m) => (
-          <li key={m.id} className="flexrow tooltip-list-row">
-            <span className="font-default-small">{m.name}</span>
-            <span className="font-data-small">
-              {m.score} ({signed(m.mod)}) · Salv {signed(m.save)}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
+  const highest = highestKnown(members.map(m => m.mod));
+  return <div className="document-list-summary-tooltip group-tooltip">
+    <h3 className="font-title-medium color-text-default">{abilityLabel}</h3>
+    <hr />
+    <ul className="group-ability-grid unlist">
+      <li className="group-tooltip-header">
+        <div /><div /><div className="text-align-right font-label-small">Mod.</div><div />
+        <div className="text-align-right font-label-small">Salv.</div><div className="text-align-right font-label-small">Prof.</div>
+      </li>
+      {members.map(m => <li key={m.id}>
+        <GroupTooltipPortrait image={m.image} />
+        <div className="item-name truncate">{m.name}</div>
+        <div className="text-align-right">{m.mod !== undefined && m.mod === highest && <i className="fa-solid fa-award color-text-gold-emphasis highlighted" aria-label="Maior modificador conhecido" />} {formatKnownModifier(m.mod)}</div>
+        <div className="text-align-right color-text-lightest">{m.score === undefined ? '—' : '(' + m.score + ')'}</div>
+        <div className="text-align-right">{formatKnownModifier(m.save)}</div>
+        <GroupTooltipProficiency value={m.proficient} />
+      </li>)}
+    </ul>
+  </div>;
+}
+
+function highestKnown(values: readonly (number | undefined)[]): number | undefined {
+  const known = values.filter((v): v is number => v !== undefined && Number.isFinite(v));
+  return known.length ? Math.max(...known) : undefined;
+}
+
+function formatKnownModifier(value: number | undefined): string {
+  return value === undefined || !Number.isFinite(value) ? '—' : signed(value);
+}
+
+function GroupTooltipPortrait({ image }: { image?: string | null }) {
+  return <div className="item-image round">{image && <img src={image} alt="" />}</div>;
+}
+
+function GroupTooltipProficiency({ value }: { value?: boolean }) {
+  return <div className="proficiency-pip-container text-align-right" title={value === undefined ? 'Proficiência desconhecida' : value ? 'Proficiente' : 'Não proficiente'}>
+    {value === undefined ? '—' : value ? <i className="fa-solid fa-circle fa-fw" aria-label="Proficiente" /> : <i className="fa-regular fa-circle fa-fw" aria-label="Não proficiente" />}
+  </div>;
 }
 
 export function GroupMemberHpTooltip({
@@ -129,26 +149,26 @@ export function GroupSkillTooltip({
   members,
 }: {
   skillLabel: string;
-  members: readonly { id: string; name: string; total: number; passive: number }[];
+  members: readonly { id: string; name: string; total?: number; passive?: number; proficient?: boolean; image?: string | null }[];
 }) {
-  return (
-    <div className="document-list-summary-tooltip group-tooltip">
-      <h3 className="font-title-small">
-        {skillLabel}
-      </h3>
-      <hr />
-      <ul className="unlist tooltip-list">
-        {members.map((m) => (
-          <li key={m.id} className="flexrow tooltip-list-row">
-            <span className="font-default-small">{m.name}</span>
-            <span className="font-data-small">
-              {signed(m.total)} (Pass. {m.passive})
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
+  const highest = highestKnown(members.map(m => m.total));
+  return <div className="document-list-summary-tooltip group-tooltip">
+    <h3 className="font-title-medium color-text-default">{skillLabel}</h3>
+    <hr />
+    <ul className="unlist">
+      <li className="group-skill-grid group-tooltip-header">
+        <div /><div /><div className="text-align-right font-label-small">Mod.</div>
+        <div className="text-align-right font-label-small">Pass.</div><div className="text-align-right font-label-small">Prof.</div>
+      </li>
+      {members.map(m => <li key={m.id} className="group-skill-grid">
+        <GroupTooltipPortrait image={m.image} />
+        <div className="item-name truncate">{m.name}</div>
+        <div className="text-align-right">{m.total !== undefined && m.total === highest && <i className="fa-solid fa-award color-text-gold-emphasis highlighted" aria-label="Maior modificador conhecido" />} {formatKnownModifier(m.total)}</div>
+        <div className="text-align-right color-text-lighter">{m.passive ?? '—'}</div>
+        <GroupTooltipProficiency value={m.proficient} />
+      </li>)}
+    </ul>
+  </div>;
 }
 
 export function GroupToolTooltip({

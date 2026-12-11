@@ -18,6 +18,7 @@ import { useActorTabs } from '../components/useActorTabs';
 import { TidyPersistentTab, tabPanelAttributes } from '../components/TidyPersistentTab';
 import { useTidySettings, useTidySettingsStore } from '../settings/store';
 import { RowActionsColumn } from '../components/RowActionsColumn';
+import { GroupStatisticsSidebar } from './GroupStatisticsSidebar';
 
 export interface TidyGroupSheetProps {
   group: TidyGroupSheetData;
@@ -62,6 +63,7 @@ function GroupSheetInstance({
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [restPending, setRestPending] = useState(false);
+  const [emphasizedMemberId, setEmphasizedMemberId] = useState<string>();
   const restLock = useRef(false);
   useTidyTheme({ id: group.id, documentName: 'Actor', type: 'group' });
 
@@ -179,9 +181,10 @@ function GroupSheetInstance({
           <div className={tabSelection.contentsClass} style={tabSelection.contentsStyle}>
             <TidyPersistentTab active={tabSelection.isTabActive('members')} available={tabSelection.isTabAvailable('members')}>
               <div {...tabPanelAttributes('members', tabSelection.isTabActive('members'), 'tidy-tab members')}>
+                <GroupStatisticsSidebar members={group.members} emphasizedId={tabSelection.isTabActive('members') ? emphasizedMemberId : undefined} theme={theme} />
                 <div className="tab-right-column">
                   <GroupMemberTables members={group.members} theme={theme} isGm={isGm}
-                    onOpenMember={onOpenMember} onRemoveMember={onRemoveMember} />
+                    onOpenMember={onOpenMember} onRemoveMember={onRemoveMember} onEmphasize={setEmphasizedMemberId} />
                   <div className="tab-content">
                     {memberPanel && <div className="tidy5e-embedded-panel">{memberPanel}</div>}
                   </div>
@@ -306,12 +309,13 @@ function GroupSheetInstance({
   );
 }
 
-function GroupMemberTables({ members, theme, isGm, onOpenMember, onRemoveMember }: {
+function GroupMemberTables({ members, theme, isGm, onOpenMember, onRemoveMember, onEmphasize }: {
   members: readonly TidyGroupMember[];
   theme: TidyTheme;
   isGm: boolean;
   onOpenMember?: (id: string) => void;
   onRemoveMember?: (id: string) => void;
+  onEmphasize: (id: string | undefined) => void;
 }) {
   const [search, setSearch] = useState('');
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
@@ -324,23 +328,26 @@ function GroupMemberTables({ members, theme, isGm, onOpenMember, onRemoveMember 
   const rootFont = typeof document === 'undefined' ? 16 : parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
   const searching = search.trim() !== '';
   const allCollapsed = sections.length > 0 && sections.every(section => collapsed.has(section.key));
-  const toggle = (key: string) => setCollapsed(previous => {
-    const next = new Set(previous);
-    if (next.has(key)) next.delete(key); else next.add(key);
-    return next;
-  });
+  const toggle = (key: string) => {
+    onEmphasize(undefined);
+    setCollapsed(previous => {
+      const next = new Set(previous);
+      if (next.has(key)) next.delete(key); else next.add(key);
+      return next;
+    });
+  };
   return <>
     <section className="action-bar" data-tidy-sheet-part="action-bar">
       <button type="button" className={`button button-secondary button-icon-only expand-button button-toggle ${allCollapsed ? 'collapsed' : 'expanded'}`}
         aria-label={allCollapsed ? 'Expandir todas as seções' : 'Recolher todas as seções'} disabled={searching || sections.length === 0}
-        onClick={() => setCollapsed(allCollapsed ? new Set() : new Set(sections.map(section => section.key)))}>
+        onClick={() => { onEmphasize(undefined); setCollapsed(allCollapsed ? new Set() : new Set(sections.map(section => section.key))); }}>
         <i className="expand-button-indicator fas fa-angles-down fa-fw" aria-hidden="true" />
       </button>
       <search className="clearable-input">
         <span className="icon-and-input"><i className="fa-fw fa-solid fa-magnifying-glass" aria-hidden="true" />
-          <input type="text" aria-label="Buscar membros" placeholder="Buscar membros…" value={search} onChange={e => setSearch(e.target.value)} />
+          <input type="text" aria-label="Buscar membros" placeholder="Buscar membros…" value={search} onChange={e => { onEmphasize(undefined); setSearch(e.target.value); }} />
         </span>
-        {search && <button type="button" className="unbutton clear-input" aria-label="Limpar busca" onClick={() => setSearch('')}><i className="fas fa-xmark fa-fw" aria-hidden="true" /></button>}
+        {search && <button type="button" className="unbutton clear-input" aria-label="Limpar busca" onClick={() => { onEmphasize(undefined); setSearch(''); }}><i className="fas fa-xmark fa-fw" aria-hidden="true" /></button>}
       </search>
     </section>
     <div className="tab-content" ref={ref}>
@@ -375,7 +382,11 @@ function GroupMemberTables({ members, theme, isGm, onOpenMember, onRemoveMember 
               });
               const actionKeys = groupMemberActionKeys(m, actionOptions);
               return <div key={m.id} className="tidy-table-row group-member" data-member-id={m.id}
-                data-context-menu="group-member" onContextMenu={e => openMenu(e, menu, theme)}>
+                data-context-menu="group-member" onContextMenu={e => openMenu(e, menu, theme)}
+                onMouseEnter={() => onEmphasize(m.id)}
+                onMouseLeave={e => { if (!e.currentTarget.contains(document.activeElement)) onEmphasize(undefined); }}
+                onFocus={() => onEmphasize(m.id)}
+                onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) onEmphasize(undefined); }}>
               <div className="tidy-table-cell actor-image-container">
                 {onOpenMember ? <button type="button" className="unbutton" aria-label={`Abrir ficha: ${m.name}`} onClick={() => onOpenMember(m.id)}>
                   <SecondaryActorPortrait image={m.image} name={m.name} icon="fas fa-user" />
