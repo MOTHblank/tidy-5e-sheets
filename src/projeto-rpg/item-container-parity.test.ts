@@ -144,3 +144,14 @@ it('groups activity targeting, consumption, effects and recovery without introdu
   expect(common).toContain("type !== 'forward'");
   expect(common).toContain('não alteram o contador de usos atual');
 });
+
+
+it('uses grouped roll controls and preserves imported multi-choice values', () => {
+  const roll = source('./sheets/item/ActivityRollFields.tsx');
+  for (const label of ['Classe de dificuldade', 'Classificação', 'Crítico', 'Escalonamento da parte']) expect(roll).toContain('<ActivitySplitGroup label="' + label + '"');
+  expect(roll).toContain('form-group stacked checkbox-grid');
+  expect(roll).toContain('values.filter(id => !Object.hasOwn(choices, id))');
+  expect(roll).toContain('values.filter(value => value !== id)');
+  expect(roll).toContain('roll.parts.length === 0');
+  expect(roll).toContain('Substituir fórmula por dado');
+});
