@@ -139,7 +139,7 @@ export function HomebrewSettingsEditor({hostPanel,bankedInspirationPanel}: {host
       <div className="form-group slim"><label>Inverter valor e modificador</label><div className="form-fields"><input type="checkbox" aria-label="Inverter valor e modificador" checked={draft} onChange={e=>{setDraft(e.target.checked);setMessage('');}} /></div><p className="hint">Preferência visual pessoal; não altera as regras nem os valores calculados.</p></div>
       <div className="controls-row flexrow"><button type="button" className="button button-secondary" onClick={()=>{setDraft(false);setMessage('Padrão preparado. Salve para aplicar.');}}>Restaurar padrão visual</button><button type="button" className="button button-secondary" onClick={reload}>Desfazer</button><button type="button" className="button button-primary" disabled={draft===baseline||swap!==baseline} onClick={save}>Salvar preferência</button></div>
       {swap!==baseline&&<p role="alert">A preferência mudou. Desfaça para carregar o valor atual.</p>}
-      {message&&<p role="status">{message}</p>
+      {message&&<p role="status">{message}</p>}
     </fieldset>
     {hostPanel!=null&&<fieldset><legend>Regras da mesa<GoldHeaderUnderline /></legend><div className="tidy5e-embedded-panel">{hostPanel}</div></fieldset>}
   </section>;

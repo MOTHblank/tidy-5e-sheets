@@ -203,3 +203,11 @@ Pinned upstream `src/tooltips/Tooltip.ts` and `src/css/sheets/tooltips.css`: ada
 | f | Closing overlay and accessibility audit |
 
 Standalone React ownership is not the Foundry tooltip service; arbitrary UUID lookup, interactive tooltip behavior, nested control description association and per-instance theme inheritance remain open. Tests added, not executed; browser behavior and visual parity unverified. No VTT, dist or lockfile changes.
+
+## P2.5b — Favorite reference tooltips
+
+Pinned `src/sheets/quadrone/Tidy5eCharacterSheetQuadrone.svelte.ts` (`_prepareFavorites`), `src/sheets/quadrone/actor/character-parts/favorites/FavoriteEffect.svelte`, `src/tooltips/Tooltip.ts`, and `src/css/sheets/tooltips.css`: respect the scoped Favorite reference preference for current Host-provided spell, feature and active-effect descriptions. Keep the native favorite action button, associate the visible overlay with that button, and fall back to its original title when the preference is off or the description is blank/missing. No wrapper that changes favorite row sizing, no HTML interpretation or UUID lookup, and no change to inspection, roll, or edit permissions.
+
+The VTT integration at `cfba0db816b1e84a56cacc2c270bc4dc734cc902` already projects these descriptions; no changes in the VTT. Condition, creature type, skill, tool, weapon mastery, item property, and other favorite reference content still require authorized Host projections. The current names, rules details and document links are not inferred from Foundry identifiers. No distribution or lockfile changes.
+
+Validation: typecheck and build pass after repairing a pre-existing JSX typo and adding an explicit type for the global-section test fixture. Targeted reference/lifecycle tests pass; the full suite retains the same seven unrelated failures reproduced on the baseline after the JSX fix. A standalone Chromium smoke test verified focus, hover, Escape, the button's description association, preference-off cleanup, and unchanged click behavior. VTT rendering and visual equivalence are not verified. Next: P2.5c overlay stack and Escape routing.

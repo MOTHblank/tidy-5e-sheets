@@ -1,4 +1,5 @@
 import {
+  type HTMLAttributes,
   type ReactNode,
   useCallback,
   useEffect,
@@ -13,6 +14,10 @@ import { createTooltipOwnership, isTooltipAnchorUsable } from './tooltip-lifecyc
 
 const ownership = createTooltipOwnership();
 
+type TooltipTriggerProps = Pick<HTMLAttributes<HTMLElement>,
+  'aria-describedby' | 'onMouseEnter' | 'onMouseLeave' | 'onFocus' | 'onBlur'
+> & { ref: (element: HTMLElement | null) => void };
+
 export interface TidyTooltipProps {
   content: ReactNode;
   theme?: 'theme-dark' | 'theme-light';
@@ -20,6 +25,14 @@ export interface TidyTooltipProps {
   disabled?: boolean;
   children: ReactNode;
 }
+
+type TooltipProps =
+  | (TidyTooltipProps & { renderTrigger?: never })
+  | (Omit<TidyTooltipProps, 'children'> & {
+    children?: never;
+    /** Attach all trigger props to a single existing DOM element. */
+    renderTrigger: (props: TooltipTriggerProps) => ReactNode;
+  });
 
 export function getTooltipPosition(
   trigger: Pick<DOMRect, 'left' | 'top' | 'bottom' | 'width'>,
@@ -44,14 +57,18 @@ export function TidyTooltip({
   delayMs = 220,
   disabled = false,
   children,
-}: TidyTooltipProps) {
+  renderTrigger,
+}: TooltipProps) {
   const active = useTabPanelActive();
   const tooltipId = useId();
   const hovered = useRef(false);
   const focused = useRef(false);
   const [open, setOpen] = useState(false);
   const [coords, setCoords] = useState<{ left: number; top: number }>({ left: 0, top: 0 });
-  const triggerRef = useRef<HTMLSpanElement | null>(null);
+  const triggerRef = useRef<HTMLElement | null>(null);
+  const setTriggerRef = useCallback((element: HTMLElement | null) => {
+    triggerRef.current = element;
+  }, []);
   const tooltipRef = useRef<HTMLDivElement | null>(null);
   const timerRef = useRef<number | null>(null);
   const cancellationRef = useRef<(() => void) | null>(null);
@@ -143,45 +160,44 @@ export function TidyTooltip({
     return () => window.removeEventListener('keydown', onKey, true);
   }, [active, open, disabled, hide]);
 
-  return (
-    <span
-      ref={triggerRef}
-      style={{ display: 'inline-flex', alignItems: 'center' }}
-      aria-describedby={active && open && !disabled ? tooltipId : undefined}
-      onMouseEnter={() => { hovered.current = true; show(); }}
-      onMouseLeave={() => { hovered.current = false; if (!focused.current) hide(); }}
-      onFocus={() => { focused.current = true; show(); }}
-      onBlur={(event) => {
-        if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
-        focused.current = false;
-        if (!hovered.current) hide();
-      }}
-    >
-      {children}
-      {active && open &&
-        !disabled &&
-        typeof document !== 'undefined' &&
-        createPortal(
-          <div
-            ref={tooltipRef}
-            id={tooltipId}
-            role="tooltip"
-            className={`tidy5e-sheet application quadrone tooltip tidy-tooltip themed ${theme}`}
-            style={{
-              position: 'fixed',
-              left: `${coords.left}px`,
-              top: `${coords.top}px`,
-              zIndex: 9998,
-              maxWidth: 'min(22rem, calc(100vw - 16px))',
-              maxHeight: 'calc(100vh - 16px)',
-              overflow: 'hidden',
-              pointerEvents: 'none',
-            }}
-          >
-            {content}
-          </div>,
-          document.body,
-        )}
-    </span>
-  );
+  const triggerProps: TooltipTriggerProps = {
+    ref: setTriggerRef,
+    'aria-describedby': active && open && !disabled ? tooltipId : undefined,
+    onMouseEnter: () => { hovered.current = true; show(); },
+    onMouseLeave: () => { hovered.current = false; if (!focused.current) hide(); },
+    onFocus: () => { focused.current = true; show(); },
+    onBlur: (event) => {
+      if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
+      focused.current = false;
+      if (!hovered.current) hide();
+    },
+  };
+
+  const portal = active && open &&
+    !disabled &&
+    typeof document !== 'undefined' &&
+    createPortal(
+      <div
+        ref={tooltipRef}
+        id={tooltipId}
+        role="tooltip"
+        className={`tidy5e-sheet application quadrone tooltip tidy-tooltip themed ${theme}`}
+        style={{
+          position: 'fixed',
+          left: `${coords.left}px`,
+          top: `${coords.top}px`,
+          zIndex: 9998,
+          maxWidth: 'min(22rem, calc(100vw - 16px))',
+          maxHeight: 'calc(100vh - 16px)',
+          overflow: 'hidden',
+          pointerEvents: 'none',
+        }}
+      >
+        {content}
+      </div>,
+      document.body,
+    );
+
+  if (renderTrigger) return <>{renderTrigger(triggerProps)}{portal}</>;
+  return <span {...triggerProps} style={{ display: 'inline-flex', alignItems: 'center' }}>{children}{portal}</span>;
 }

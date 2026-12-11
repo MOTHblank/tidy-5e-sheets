@@ -16,6 +16,7 @@ import { inventoryActivityRoute } from '../features/inventory-activity';
 import { canEquip, favoriteCharges, favoriteWeaponAttack } from '../features/favorite-item-context';
 import { InlineSpellCasting } from './InlineSpellCasting';
 import { useTidySetting } from '../settings/store';
+import { FavoriteReference } from '../tooltips/FavoriteReference';
 import { FavoriteAction } from './TidyItemTable';
 import { spellDescription } from '../spellbook';
 import { FAVORITE_SORT_MIME } from '../features/favorite-order';
@@ -28,6 +29,7 @@ interface FavoriteRow {
   icon: string;
   image?: string;
   subtitle?: string;
+  referenceText?: string;
   use?: () => void;
   inspect?: () => void;
   primary?: ReactNode;
@@ -37,7 +39,7 @@ interface FavoriteRow {
   menu?: ContextMenuItem[];
 }
 
-function FavoriteRollButton({ row }: { row: FavoriteRow }) {
+function FavoriteRollButton({ row, showReference, theme }: { row: FavoriteRow; showReference: boolean; theme: TidyCharacterContext['theme'] }) {
   const action = row.use ?? row.inspect;
   const classes = 'button button-borderless favorite-button' + (row.type === 'effect' ? ' favorite-effect' : '');
   const contents = <>
@@ -52,9 +54,13 @@ function FavoriteRollButton({ row }: { row: FavoriteRow }) {
       </span>
     </span>
   </>;
-  return action ? <button type="button" className={classes} onClick={action}
-    aria-label={(row.use ? 'Usar ' : 'Ver ') + row.name} title={[row.name, row.subtitle].filter(Boolean).join(' · ')}>{contents}</button>
-    : <div className={classes + ' view-only'} title={[row.name, row.subtitle].filter(Boolean).join(' · ')}>{contents}</div>;
+  const title = [row.name, row.subtitle].filter(Boolean).join(' · ');
+  if (!action) return <div className={classes + ' view-only'} title={title}>{contents}</div>;
+  return <FavoriteReference enabled={showReference} theme={theme} name={row.name} text={row.referenceText}
+    buttonProps={{
+      type: 'button', className: classes, onClick: action,
+      'aria-label': (row.use ? 'Usar ' : 'Ver ') + row.name, title,
+    }}>{contents}</FavoriteReference>;
 }
 
 function Modifier({ total }: { total: number }) {
@@ -68,6 +74,7 @@ export function CharacterFavorites({ ctx, visible }: { ctx: TidyCharacterContext
   const { sheet, sheetView, character, canEdit, slots, actions } = ctx;
   const { openMenu, closeMenu } = useTidyContextMenu();
   const [menusEnabled] = useTidySetting('useContextMenu');
+  const [referencesEnabled] = useTidySetting('referenceTooltipFavorite');
   useEffect(() => {
     if (!visible) return;
     return closeMenu;
@@ -141,12 +148,15 @@ export function CharacterFavorites({ ctx, visible }: { ctx: TidyCharacterContext
     } else if (pin.kind === 'feature') {
       const feature = sheet.features.find(entry => 'feature:' + entry.source.id + ':' + entry.feature.id === pin.id);
       if (!feature) continue;
+      row.referenceText = feature.feature.description;
       row.inspect = () => ctx.setDetail({ title: feature.feature.name, text: feature.feature.description });
     } else {
       const castable = sheet.spellcasting.castable?.some(spell => spell.spellId === id);
       const canCast = canEdit && castable && sheet.spellcasting.canCast !== false && !!slots.castSpellForm;
       row.use = canCast ? () => toggleOpen(pin.id) : undefined;
-      row.inspect = () => ctx.setDetail({ title: pin.name, text: spellDescription(sheetView.details, id) ?? 'Descrição não disponibilizada pelo Host.' });
+      const description = spellDescription(sheetView.details, id);
+      row.referenceText = description;
+      row.inspect = () => ctx.setDetail({ title: pin.name, text: description ?? 'Descrição não disponibilizada pelo Host.' });
       if (visible && opened === pin.id && canCast) row.after = <InlineSpellCasting spellName={pin.name} onClose={() => setOpened(null)}>
         {slots.castSpellForm?.({ ctx, spellId: id })}
       </InlineSpellCasting>;
@@ -186,7 +196,7 @@ export function CharacterFavorites({ ctx, visible }: { ctx: TidyCharacterContext
     const id = 'effect:' + effect.id;
     const subtitle = [effect.source, effect.duration].filter(Boolean).join(' · ');
     rows.set(id, { id, type: 'effect', name: effect.name, icon: 'spell',
-      subtitle, inspect: () => ctx.setDetail({ title: effect.name, text: [subtitle, effect.description].filter(Boolean).join('\n') || 'Efeito ativo gerenciado pelo Host.' }) });
+      subtitle, referenceText: effect.description, inspect: () => ctx.setDetail({ title: effect.name, text: [subtitle, effect.description].filter(Boolean).join('\n') || 'Efeito ativo gerenciado pelo Host.' }) });
   }
   for (const pool of spellSlotPools(sheet.spellcasting, character.spellSlotsSpent)) {
     const id = 'slot:' + pool.key;
@@ -228,7 +238,7 @@ export function CharacterFavorites({ ctx, visible }: { ctx: TidyCharacterContext
               reorder.keyboard(event,row.id);
             }}
             onContextMenu={menu}>
-            <FavoriteRollButton row={row} />
+            <FavoriteRollButton row={row} showReference={visible && referencesEnabled} theme={ctx.theme} />
             {(row.primary || row.secondary) && <div className="favorite-context stacked">
               {row.primary && <span className="primary">{row.primary}</span>}
               {row.secondary && <span className="secondary font-default-medium">{row.secondary}</span>}
