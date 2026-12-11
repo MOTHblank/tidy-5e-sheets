@@ -1,5 +1,5 @@
 import type { TidyContainerItem, TidyGroupMember } from '../host-api';
-import { containerInventoryColumns, containerItemValue } from './container-inventory';
+import { containerInventoryColumns, containerItemValue, inlineContainerStatus } from './container-inventory';
 import { knownNumber } from './group-statistics';
 
 /** Group weapon/default inventory partition and native widths at f4e01c7.
@@ -32,4 +32,9 @@ export function groupInventoryCellValue(item: TidyContainerItem, key: string): s
 /** Do not infer death, currency value, or load from unavailable/hidden data. */
 export function groupInventoryMemberSummary(member: TidyGroupMember) {
   return member.canObserve === false ? undefined : member.inventorySummary;
+}
+
+/** Use stable stock identity across sorting/filtering; duplicates are never expandable. */
+export function groupInventoryExpansionKey(item: TidyContainerItem, groupId: string, items: readonly TidyContainerItem[]): string | undefined {
+  return inlineContainerStatus(item, [groupId], items) === 'invalid' ? undefined : item.id;
 }

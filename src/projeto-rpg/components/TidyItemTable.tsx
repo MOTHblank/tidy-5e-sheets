@@ -20,8 +20,8 @@ export function visibleItemColumns(columns: readonly ItemColumn[], widthPx: numb
   let availableRems = widthPx / rootFontPx - actionsWidthRems;
   const hidden = new Set<string>();
   for (const column of [...columns].sort((a, b) => b.priority - a.priority)) {
-    availableRems -= column.widthRems;
-    if (availableRems < minPrimaryRems) hidden.add(column.key);
+    if (availableRems - column.widthRems < minPrimaryRems) hidden.add(column.key);
+    else availableRems -= column.widthRems;
   }
   return columns.filter(column => !hidden.has(column.key));
 }
@@ -60,8 +60,8 @@ export function matchesItem(search: string, ...values: string[]): boolean {
   return !query || values.some(value => value.toLocaleLowerCase('pt-BR').includes(query));
 }
 
-export function ItemsActionBar({ controls, sectionKeys, configSections, children, placeholder = 'Buscar…' }: {
-  controls: ItemTableControls; sectionKeys: readonly string[]; configSections?: readonly LayoutEntry[]; children?: ReactNode; placeholder?: string;
+export function ItemsActionBar({ controls, sectionKeys, configSections, children, placeholder = 'Buscar…', disableCollapse = false, configTab }: {
+  controls: ItemTableControls; sectionKeys: readonly string[]; configSections?: readonly LayoutEntry[]; children?: ReactNode; placeholder?: string; disableCollapse?: boolean; configTab?: string;
 }) {
   const [configOpen, setConfigOpen] = useState(false);
   const visibleKeys = sectionKeys.filter(key => !controls.layout.sections.hidden.includes(key));
@@ -69,7 +69,7 @@ export function ItemsActionBar({ controls, sectionKeys, configSections, children
   return <section className="action-bar tidy-shared-action-bar" data-tidy-sheet-part="action-bar">
     <button type="button" className={`button button-secondary button-icon-only expand-button button-toggle ${collapsed ? 'collapsed' : 'expanded'}`}
       aria-label={collapsed ? 'Expandir todas as seções' : 'Recolher todas as seções'} title={collapsed ? 'Expandir todas as seções' : 'Recolher todas as seções'}
-      disabled={visibleKeys.length === 0} onClick={() => controls.toggleAll(visibleKeys)}>
+      disabled={disableCollapse || visibleKeys.length === 0} onClick={() => controls.toggleAll(visibleKeys)}>
       <i className="expand-button-indicator fas fa-angles-down fa-fw" aria-hidden="true" />
     </button>
     <search className="clearable-input">
@@ -85,27 +85,27 @@ export function ItemsActionBar({ controls, sectionKeys, configSections, children
       <i className={`fas ${controls.sort === 'name' ? 'fa-arrow-down-a-z' : 'fa-arrow-down-1-9'}`} aria-hidden="true" />
     </button>
     {configSections && <button type="button" className="button button-icon-only" aria-label="Configurar aba" title="Configurar aba" onClick={() => setConfigOpen(true)}><i className="fas fa-gear" /></button>}
-    {configOpen && configSections && typeof document !== 'undefined' && createPortal(<TableOptions tab={controls.tab} sections={configSections} layout={controls.layout} onSave={value => controls.updateLayout(() => value)} onClose={() => setConfigOpen(false)} />, document.body)}
+    {configOpen && configSections && typeof document !== 'undefined' && createPortal(<TableOptions tab={configTab ?? controls.tab} sections={configSections} layout={controls.layout} onSave={value => controls.updateLayout(() => value)} onClose={() => setConfigOpen(false)} />, document.body)}
   </section>;
 }
 function widthStyle(widthRems: number): CSSProperties {
   return { '--tidy-table-column-width': widthRems + 'rem' } as CSSProperties;
 }
-export function TidyItemTable<T>({ sectionKey, title, rows, columns = [], actionWidthRems = 0, controls, renderRow, className = '', empty, headerEnd }: {
+export function TidyItemTable<T>({ sectionKey, title, rows, columns = [], actionWidthRems = 0, controls, renderRow, className = '', empty, headerEnd, forceOpen = false }: {
   sectionKey: string; title: ReactNode; rows: readonly T[]; columns?: readonly ItemColumn[]; actionWidthRems?: number; controls: ItemTableControls;
-  renderRow: (row: T, columns: readonly ItemColumn[], index: number) => ReactNode; className?: string; empty?: ReactNode; headerEnd?: ReactNode;
+  renderRow: (row: T, columns: readonly ItemColumn[], index: number) => ReactNode; className?: string; empty?: ReactNode; headerEnd?: ReactNode; forceOpen?: boolean;
 }) {
   const ref = useRef<HTMLElement>(null);
   const width = useResizeWidth(ref);
   const rootFont = typeof document === 'undefined' ? 16 : parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
   const visible = visibleItemColumns(orderedEntries(columns, controls.layout.columns[sectionDomain(sectionKey)]), width, rootFont, actionWidthRems);
-  const open = !controls.collapsed.has(sectionKey);
+  const open = forceOpen || !controls.collapsed.has(sectionKey);
   if (controls.layout.sections.hidden.includes(sectionKey)) return null;
   return <section ref={ref} className={`tidy-table ${className}`} data-tidy-sheet-part="item-table" data-tidy-section-key={sectionKey}>
     <header className="tidy-table-header-row toggleable theme-dark" data-tidy-sheet-part="table-header-row">
       <div className="tidy-table-header-cell header-label-cell primary">
         <button type="button" className={`button button-borderless button-icon-only expand-button${open ? ' expanded' : ''}`}
-          aria-label={open ? 'Recolher seção' : 'Expandir seção'} aria-expanded={open} onClick={() => controls.toggle(sectionKey)}>
+          aria-label={open ? 'Recolher seção' : 'Expandir seção'} aria-expanded={open} disabled={forceOpen} onClick={() => controls.toggle(sectionKey)}>
           <i className="fas fa-angle-right" aria-hidden="true" />
         </button>
         <h3>{title}</h3><span className="table-header-count">{rows.length}</span>

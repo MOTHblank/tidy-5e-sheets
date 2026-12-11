@@ -4,9 +4,9 @@ import { ItemsActionBar, TidyItemTable, TidyItemRow, useItemTableControls } from
 import { ReadOnlyActorInventoryFooter } from '../components/ActorInventoryFooter';
 import { SecondaryActorPortrait } from './SecondaryActorPortrait';
 import { groupMemberKind } from './group-member-layout';
-import { containerInventorySections, containerHasMatchingDescendant, inlineContainerStatus } from './container-inventory';
+import { containerInventorySections, containerHasMatchingDescendant } from './container-inventory';
 import { InlineContainerContents, NestedCapacityCell } from './InlineContainerContents';
-import { groupInventoryColumns, groupInventoryCellValue, groupInventoryMemberSummary } from './group-inventory';
+import { groupInventoryColumns, groupInventoryCellValue, groupInventoryMemberSummary, groupInventoryExpansionKey } from './group-inventory';
 import { humanizeId } from '../labels';
 import { knownNumber } from './group-statistics';
 
@@ -61,7 +61,7 @@ export function GroupInventoryTab({ group, onOpenMember, inventoryPanel }: {
   const allSections = containerInventorySections(group.inventory);
   const sections = controls.orderSections(containerInventorySections(group.inventory, controls.search, controls.sort, [group.id]));
   const searching = controls.search.trim() !== '';
-  const tableControls = searching ? { ...controls, collapsed: new Set<string>() } : controls;
+  const visibleSections = sections.filter(section => !controls.layout.sections.hidden.includes(section.key));
   const toggleItem = (key: string) => setExpanded(previous => {
     const next = new Set(previous);
     if (next.has(key)) next.delete(key); else next.add(key);
@@ -70,22 +70,24 @@ export function GroupInventoryTab({ group, onOpenMember, inventoryPanel }: {
   return <>
     <MemberInventorySidebar members={group.members} onOpenMember={onOpenMember} />
     <div className="tab-right-column">
-      <ItemsActionBar controls={controls} sectionKeys={sections.map(s => s.key)} configSections={allSections.map(({key,label})=>({key,label}))} placeholder="Buscar no inventário…" />
+      <ItemsActionBar controls={controls} sectionKeys={sections.map(s => s.key)} configSections={allSections.map(({key,label})=>({key,label}))} placeholder="Buscar no inventário…" disableCollapse={searching} configTab="group-inventory" />
       <div className="tab-content">
         <div className="tidy-table-container">
-          {!sections.length && <div className="inventory-empty empty-state-container"><span className="color-text-lighter font-default-medium">
+          {!visibleSections.length && <div className="inventory-empty empty-state-container"><span className="color-text-lighter font-default-medium">
             {group.inventory.length === 0 ? 'Nenhum item no estoque do grupo.' : searching ? 'Nenhum item corresponde à busca.' : 'Nenhuma seção visível.'}
           </span></div>}
           {sections.map(section => <TidyItemTable key={section.key} sectionKey={section.key} title={section.label}
-            rows={section.rows} columns={groupInventoryColumns(section.kind, section.rows)} controls={tableControls}
+            rows={section.rows} columns={groupInventoryColumns(section.kind, section.rows)} controls={controls} forceOpen={searching}
             renderRow={(item, columns, index) => {
-              const key = JSON.stringify([item.id,index]);
+              const identity = groupInventoryExpansionKey(item, group.id, group.inventory);
+              const key = identity ?? JSON.stringify(['invalid',item.id,index]);
               const nested = section.kind === 'container';
-              const valid = inlineContainerStatus(item,[group.id],group.inventory) !== 'invalid';
-              const open = expanded.has(key) || (nested && containerHasMatchingDescendant(item, controls.search, [group.id], group.inventory));
+              const valid = identity !== undefined;
+              const forced = valid && nested && containerHasMatchingDescendant(item, controls.search, [group.id], group.inventory);
+              const open = valid && (expanded.has(key) || forced);
               return <TidyItemRow key={key} id={item.id} kind={item.kind ?? 'other'} name={item.name} icon={section.icon} image={item.image}
                 subtitle={[item.kind ? humanizeId(item.kind) : undefined, item.rarity].filter(Boolean).join(' · ')}
-                equipped={item.equipped} expanded={open} onExpand={() => toggleItem(key)} columns={columns}
+                equipped={item.equipped} expanded={open} onExpand={valid && !forced ? () => toggleItem(key) : undefined} columns={columns}
                 cell={column => nested ? valid ? <NestedCapacityCell item={item} column={column} /> : <span>—</span> : <span className="font-data-medium">{groupInventoryCellValue(item,column)}</span>}
                 summary={<span>Quantidade: {groupInventoryCellValue(item,'quantity')} · Peso: {groupInventoryCellValue(item,'weight')}{!valid && ' · Identificador inválido ou duplicado.'}</span>}
                 afterRow={open && nested && <InlineContainerContents item={item} ancestors={[group.id]} siblings={group.inventory} search={controls.search} sort={controls.sort} />} />;

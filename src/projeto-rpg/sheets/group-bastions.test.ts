@@ -36,6 +36,9 @@ describe('group bastion projection',()=>{
     expect(canGroupBastionAction(b,f,'add-hireling',false)).toBe(true);
     expect(canGroupBastionAction(b,f,'add-defender',true)).toBe(false);
     expect(canGroupBastionAction({...b,revision:undefined},f,'use',true)).toBe(false);
+    expect(canGroupBastionAction({...b,revision:0},f,'use',true)).toBe(false);
+    expect(canGroupBastionAction({...b,facilities:[{...f,disabled:true}]},{...f,disabled:true},'use',true)).toBe(false);
+    expect(canGroupBastionAction({...b,facilities:[{...f,building:true}]},{...f,building:true},'add-hireling',true)).toBe(false);
     expect(canGroupBastionAction({...b,facilities:[f,f]},f,'use',true)).toBe(false);
     expect(bastionFacilityColumns.map(c=>c.widthRems)).toEqual([7,10,5,5]);
     expect(bastionOrderColumns.map(c=>c.key)).toEqual(['progress','facility','player']);

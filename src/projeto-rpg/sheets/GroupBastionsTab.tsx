@@ -38,8 +38,8 @@ function BastionTable({ name, title, count, columns, open, toggle, children }: {
 }
 
 function Occupancy({ occupancy, label, theme, add }: { occupancy?: TidyBastionOccupancy; label: string; theme: TidyTheme; add?: () => void }) {
-  if (!occupancy || !Number.isFinite(occupancy.count) || occupancy.count < 0 || occupancy.max === 0) return <span className="color-text-lightest">—</span>;
-  const text = <><span className="value font-label-medium color-text-default">{occupancy.count}</span><span className="separator">/</span><span className="max font-default-medium color-text-default">{occupancy.max ?? '—'}</span></>;
+  if (!occupancy || !Number.isFinite(occupancy.count) || occupancy.count < 0) return <span className="color-text-lightest">—</span>;
+  const text = <><span className="value font-label-medium color-text-default">{occupancy.count}</span>{occupancy.max !== undefined && <><span className="separator">/</span><span className="max font-default-medium color-text-default">{occupancy.max}</span></>}</>;
   const trigger = add ? <button type="button" className="unbutton bastion-occupancy interactive" aria-label={'Adicionar '+label.toLocaleLowerCase('pt-BR')} onClick={add}>{text}</button> : <span className="bastion-occupancy" tabIndex={0}>{text}</span>;
   return occupancy.occupants !== undefined ? <TidyTooltip theme={theme} content={<OccupantSummaryTooltip title={label} occupants={occupancy.occupants} capacity={occupancy.max} />}>{trigger}</TidyTooltip> : trigger;
 }
@@ -84,7 +84,7 @@ export function GroupBastionsTab({ group, isGm, theme, onOpenMember, actions }: 
     catch (e) { setError(e instanceof Error ? e.message : String(e)); }
     finally { pending.current = false;setBusy(false); }
   };
-  const openFacility = (section: BastionSection, facility: TidyGroupBastionFacility) => actions?.onOpenFacility && section.bastion.facilities?.filter(f=>f.id===facility.id).length===1
+  const openFacility = (section: BastionSection, facility: TidyGroupBastionFacility) => actions?.onOpenFacility && group.bastions?.filter(b=>b.id===section.bastion.id).length===1 && section.bastion.facilities?.filter(f=>f.id===facility.id).length===1
     ? () => actions.onOpenFacility?.(section.bastion.id,facility.id) : undefined;
   const action = (section: BastionSection, facility: TidyGroupBastionFacility, kind: BastionFacilityAction) => {
     const b = section.bastion;

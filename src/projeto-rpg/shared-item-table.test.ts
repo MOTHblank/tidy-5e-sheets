@@ -21,6 +21,10 @@ describe('upstream column runtime and table filtering', () => {
     expect(visibleItemColumns(activityColumns, 320, 16, 4.6875, 10).map(c => c.key)).toEqual(['uses']);
     expect(visibleItemColumns(activityColumns, 320, 16, 4.6875)).toEqual([]);
   });
+  it('does not consume width for hidden columns', () => {
+    const mixed: ItemColumn[] = [{key:'large',label:'Large',widthRems:10,priority:2},{key:'small',label:'Small',widthRems:3,priority:1}];
+    expect(visibleItemColumns(mixed, 256, 16, 0).map(c => c.key)).toEqual(['small']);
+  });
   it('sorts without mutating source data and searches origin and name', () => {
     const input = ['Z', 'A'];
     expect(sortItems(input, 'name', x => x)).toEqual(['A', 'Z']);
