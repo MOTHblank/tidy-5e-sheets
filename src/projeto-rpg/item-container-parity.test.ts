@@ -115,3 +115,18 @@ it('covers all item subtype layouts and groups facility occupants and renown val
   expect(physicalDetailRows('facility', { quantity: 1 })).toEqual([]);
   expect(physicalDetailRows('renown', { quantity: 1 })).toEqual([]);
 });
+
+
+it('uses Quadrone form groups for common and type-specific activity configuration', () => {
+  const common = source('./sheets/item/ActivityConfigurationFields.tsx');
+  for (const label of ['Custo de ativação', 'Tempo de duração', 'Distância']) expect(common).toContain('<ActivitySplitGroup label="' + label + '"');
+  expect(common).toContain('activation?.value ?? 1');
+  expect(common).toContain('special: range.special');
+  for (const file of ['ActivityRollFields', 'ActivitySpecialFields']) {
+    expect(source('./sheets/item/' + file + '.tsx')).toContain('<ActivityFormField label={label}>');
+  }
+  const field = source('./sheets/item/ActivityFormField.tsx');
+  expect(field).toContain('htmlFor={id}');
+  expect(field).toContain('cloneElement(children, { id })');
+  expect(field).toContain('form-group split-group');
+});
