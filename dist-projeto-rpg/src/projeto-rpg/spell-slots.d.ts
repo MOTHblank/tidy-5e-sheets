@@ -18,7 +18,7 @@ export interface SpellSlotPool {
  * The host still computes and validates every spend/restore; no optimistic state. */
 export declare function spellSlotPools(casting: Casting, spent: Spent | undefined): SpellSlotPool[];
 /** A shared pool is not owned by a class. Place it in an unambiguous level
- * header only, or a dedicated resource header when sorting/filtering or
+ * header only, or the compact resource strip when sorting/filtering or
  * multiclass grouping makes that association ambiguous. Pact is always separate. */
 export declare function assignSpellSlotHeaders(pools: readonly SpellSlotPool[], visibleSections: readonly SpellbookSection[], hiddenSectionKeys?: readonly string[]): {
     pool: SpellSlotPool;

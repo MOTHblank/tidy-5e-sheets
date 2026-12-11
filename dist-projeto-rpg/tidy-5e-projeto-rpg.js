@@ -14241,7 +14241,7 @@ function $u(e, t) {
 		let i = t.created?.[String(r)] ?? 0, a = (e.slots[r - 1] ?? 0) + i;
 		a <= 0 || n.push({
 			key: "level:" + r,
-			label: "Espaços compartilhados — " + r + "º círculo",
+			label: "Espaços de magia — " + r + "º círculo",
 			slot: { level: r },
 			level: r,
 			total: a,
@@ -14805,7 +14805,7 @@ function fd({ ctx: e, visible: t }) {
 			type: "slot",
 			name: e.slot === "pact" ? "Magia de Pacto" : e.level + "º círculo",
 			icon: "spell",
-			subtitle: e.slot === "pact" ? e.level + "º círculo" : "Espaços compartilhados",
+			subtitle: e.slot === "pact" ? e.level + "º círculo" : "Espaços de magia",
 			primary: /* @__PURE__ */ _(Qu, {
 				pool: e,
 				canEdit: o && t,
@@ -19419,7 +19419,7 @@ function Fp({ ctx: e }) {
 					children: /* @__PURE__ */ _("div", {
 						className: `sheet-footer-left spellcasting-cards flexcol${y ? " collapse-spellcasting-cards compact" : ""}`,
 						children: w.map((t) => {
-							let n = e.abilities.find((e) => e.key === t.ability), r = n?.label ?? Ao[t.ability].short.toUpperCase(), i = t.preparedSpellIds?.length;
+							let n = e.abilities.find((e) => e.key === t.ability), r = n?.label ?? Ao[t.ability].short.toUpperCase(), i = t.preparedSpellIds?.length, a = i === void 0 ? "Limite de preparo" : "Preparadas";
 							return [!1, !0].map((e) => /* @__PURE__ */ v("div", {
 								className: `spellcasting-class-card${e ? " compact" : ""} flexrow${w.length > 1 ? " multiclass" : ""}`,
 								"data-ability": t.ability,
@@ -19493,13 +19493,15 @@ function Fp({ ctx: e }) {
 											})]
 										}),
 										/* @__PURE__ */ v("div", {
+											title: a,
 											className: `pill pill-medium hide-collapsed${e ? " prepared hide-tiny" : ""}`,
 											children: [e ? /* @__PURE__ */ _("i", {
 												className: "fa-solid fa-book",
-												"aria-label": "Preparadas"
+												role: "img",
+												"aria-label": a
 											}) : /* @__PURE__ */ _("span", {
 												className: "label font-label-medium color-text-lighter",
-												children: "Preparadas"
+												children: a
 											}), /* @__PURE__ */ v("span", {
 												className: "value preparations",
 												children: [i !== void 0 && /* @__PURE__ */ v(g, { children: [/* @__PURE__ */ _("span", {
@@ -19674,7 +19676,7 @@ function zp({ ctx: e, controls: t, sections: n, castingRowKey: r, onCastRow: i, 
 		panelActive: u,
 		menusEnabled: m
 	};
-	let [b, x] = p(/* @__PURE__ */ new Set()), [S, C] = p(/* @__PURE__ */ new Set()), [w, T] = p(null), E = f(/* @__PURE__ */ new Set()), D = t.orderSections(n), O = o ? ed($u(h, e.character.spellSlotsSpent), D, t.layout.sections.hidden) : [], k = async (t, n) => {
+	let [b, x] = p(/* @__PURE__ */ new Set()), [S, C] = p(/* @__PURE__ */ new Set()), [w, T] = p(null), E = f(/* @__PURE__ */ new Set()), D = t.orderSections(n), O = o ? ed($u(h, e.character.spellSlotsSpent), D, t.layout.sections.hidden) : [], k = O.filter((e) => e.sectionKey === void 0), A = async (t, n) => {
 		let r = td(e.character.id, t, n, c && u);
 		if (r && !E.current.has(t.key)) {
 			E.current.add(t.key), C((e) => /* @__PURE__ */ new Set([...e, t.key])), T(null);
@@ -19690,20 +19692,20 @@ function zp({ ctx: e, controls: t, sections: n, castingRowKey: r, onCastRow: i, 
 				});
 			}
 		}
-	}, A = (t) => /* @__PURE__ */ v("div", {
+	}, j = (t) => /* @__PURE__ */ v("div", {
 		className: "flexrow flexshrink",
 		children: [/* @__PURE__ */ _(Qu, {
 			pool: t,
 			canEdit: c && u,
 			busy: S.has(t.key),
 			onChange: (e) => {
-				k(t, e);
+				A(t, e);
 			}
 		}), /* @__PURE__ */ _(Ku, {
 			active: e.favorites.has("slot:" + t.key),
 			toggle: () => e.toggleFavorite("slot:" + t.key)
 		})]
-	}), j = (e, n) => t.actionKeys("spell", bu(Eu, {
+	}), M = (e, n) => t.actionKeys("spell", bu(Eu, {
 		cast: ef(n, c, !!l.castSpellForm, h.canCast),
 		prepare: !!(a && Cl(e.key, n))
 	}));
@@ -19712,18 +19714,27 @@ function zp({ ctx: e, controls: t, sections: n, castingRowKey: r, onCastRow: i, 
 			role: "alert",
 			children: w
 		}),
-		O.filter((e) => e.sectionKey === void 0).map(({ pool: e }) => /* @__PURE__ */ _("section", {
-			className: "tidy-table spell-section",
-			"data-tidy-sheet-part": "spell-slot-pool",
-			"data-slot-pool": e.key,
-			children: /* @__PURE__ */ _("header", {
-				className: "tidy-table-header-row theme-dark spell-method method-spell",
-				children: /* @__PURE__ */ v("div", {
-					className: "tidy-table-header-cell header-label-cell primary",
-					children: [/* @__PURE__ */ _("h3", { children: e.label }), A(e)]
-				})
-			})
-		}, e.key)),
+		k.length > 0 && /* @__PURE__ */ v("div", {
+			className: "spell-slot-strip",
+			role: "group",
+			"aria-label": "Espaços de magia",
+			children: [/* @__PURE__ */ _("span", {
+				className: "font-label-medium color-text-lighter",
+				children: "Espaços de magia"
+			}), k.map(({ pool: e }) => /* @__PURE__ */ v("div", {
+				className: "spell-slot-chip",
+				"data-tidy-sheet-part": "spell-slot-pool",
+				"data-slot-pool": e.key,
+				children: [/* @__PURE__ */ v("span", {
+					className: "font-label-medium color-text-gold",
+					children: [
+						e.slot === "pact" ? "Pacto · " : "",
+						e.level,
+						"º"
+					]
+				}), j(e)]
+			}, e.key))]
+		}),
 		D.map((n) => {
 			let o = (t) => {
 				let r = y.current;
@@ -19747,12 +19758,12 @@ function zp({ ctx: e, controls: t, sections: n, castingRowKey: r, onCastRow: i, 
 					} : void 0;
 				}));
 			}
-			let p = Su(n.rows, (e) => [...j(n, e), ...f.get(e)?.inline.map((e) => e.id) ?? []]), S = O.find((e) => e.sectionKey === n.key);
+			let p = Su(n.rows, (e) => [...M(n, e), ...f.get(e)?.inline.map((e) => e.id) ?? []]), S = O.find((e) => e.sectionKey === n.key);
 			return /* @__PURE__ */ _(Wu, {
 				sectionKey: n.key,
 				title: n.title,
 				rows: n.rows,
-				headerEnd: S && A(S.pool),
+				headerEnd: S && j(S.pool),
 				className: `spell-section${n.key.startsWith("spell:grant:") ? " granted-spells" : ""}`,
 				columns: Ap,
 				controls: t,
@@ -19763,7 +19774,7 @@ function zp({ ctx: e, controls: t, sections: n, castingRowKey: r, onCastRow: i, 
 						y.ritual ? "Ritual" : "",
 						y.concentration ? "Concentração" : "",
 						y.prepared === !0 ? "Preparada" : y.prepared === !1 ? "Não preparada" : ""
-					].filter(Boolean).join(" · "), M = () => x((e) => {
+					].filter(Boolean).join(" · "), j = () => x((e) => {
 						let t = new Set(e);
 						return t.has(w) ? t.delete(w) : t.add(w), t;
 					}), N = u && ef(y, c, !!l.castSpellForm, h.canCast) ? () => i(w) : void 0, P = !!N && r === w, F = l.castSpellForm, I = () => o(y), L = () => {
@@ -19782,7 +19793,7 @@ function zp({ ctx: e, controls: t, sections: n, castingRowKey: r, onCastRow: i, 
 						image: E?.image ?? void 0,
 						subtitle: A,
 						expanded: T,
-						onExpand: M,
+						onExpand: j,
 						onUse: N,
 						useLabel: `Opções de conjuração: ${y.name}`,
 						useIcon: "fa-solid fa-wand-sparkles",
@@ -19834,7 +19845,7 @@ function zp({ ctx: e, controls: t, sections: n, castingRowKey: r, onCastRow: i, 
 							})
 						}, w) : void 0,
 						actions: /* @__PURE__ */ v(g, { children: [/* @__PURE__ */ _(Rd, {
-							keys: j(n, y),
+							keys: M(n, y),
 							renderers: {
 								prepare: () => a && /* @__PURE__ */ _("button", {
 									type: "button",
