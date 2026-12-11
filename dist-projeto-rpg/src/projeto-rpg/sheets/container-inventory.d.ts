@@ -1,5 +1,7 @@
 import type { TidyContainerItem } from '../host-api';
-export declare function containerInventorySections(items: readonly TidyContainerItem[], search?: string, sort?: 'original' | 'name'): {
+import type { TidyDragPayload } from '../features/drag-and-drop';
+export declare function containerHasMatchingDescendant(item: TidyContainerItem, search: string, ancestors: readonly string[], siblings: readonly TidyContainerItem[]): boolean;
+export declare function containerInventorySections(items: readonly TidyContainerItem[], search?: string, sort?: 'original' | 'name', ancestors?: readonly string[]): {
     rows: TidyContainerItem[];
     key: string;
     kind: "weapon" | "tool" | "consumable" | "equipment" | "feat" | "loot" | "spell" | "container" | "other";
@@ -17,3 +19,6 @@ export declare function containerItemValue(item: TidyContainerItem, key: string)
  * must not create navigable projections. */
 export declare const MAX_INLINE_CONTAINER_DEPTH = 8;
 export declare function inlineContainerStatus(item: TidyContainerItem, ancestors: readonly string[], siblings: readonly TidyContainerItem[]): 'available' | 'unknown' | 'invalid';
+/** Root callbacks cannot target a nested recipient. The host validates all
+ * cross-document containment, capacity and ownership rules. */
+export declare function canDropIntoContainer(payload: TidyDragPayload, containerId: string, items: readonly TidyContainerItem[]): boolean;
