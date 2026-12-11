@@ -8,6 +8,7 @@ import type { TidyTheme } from '../../types';
 import { useTidyContextMenu, type ContextMenuItem } from '../../context-menu/FloatingContextMenu';
 import { useTidySettings } from '../../settings/store';
 import { ItemEffectEditor } from './ItemEffectEditor';
+import { itemEffectSections, itemEffectRiderRows, itemEffectTags } from './effect-table-presentation';
 import { changeEffect, effectActivityLinked, effectReferenced, effectDurationLabel, saveEffect, EFFECT_KINDS } from './effect-configuration';
 
 // Upstream duration column is 6rem; source documents are not projected by the host.
@@ -24,6 +25,7 @@ export function ItemEffectsTab(props: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const width = useResizeWidth(ref);
   const entries = item.effects ?? [];
+  const sections = itemEffectSections(entries);
   const latest = useRef(props);
   latest.current = props;
   const mounted = useRef(true);
@@ -49,8 +51,10 @@ export function ItemEffectsTab(props: Props) {
   };
   const mutate = (entry: TidyItemEffect, action: 'toggle' | 'delete' | 'duplicate') => {
     if (!mounted.current || !activeRef.current || !latest.current.unlocked || !latest.current.onChange) return;
+    if (latest.current.item.id !== item.id) return;
     if (action === 'delete' && !window.confirm('Remover este efeito?')) return;
     const current = latest.current;
+    if (!mounted.current || !activeRef.current || current.item.id !== item.id || !current.onChange) return;
     const next = changeEffect(current.item, entry, action, current.unlocked, action === 'duplicate' ? crypto.randomUUID() : undefined);
     if (!next) { setError('O efeito mudou ou está vinculado. Revise os vínculos.'); return; }
     setError(''); setEditing(previous => previous?.entry?.id === entry.id ? null : previous);
@@ -67,18 +71,20 @@ export function ItemEffectsTab(props: Props) {
     }} />;
   return <div ref={ref} className="tidy-table-container" data-tidy-sheet-part="item-effect-tables">
     {error && <p role="alert">{error}</p>}
-    <section className="tidy-table">
-      <header className={'tidy-table-header-row theme-dark' + (!entries.length ? ' diminished' : '')} data-tidy-sheet-part="table-header-row">
-        <div className="tidy-table-header-cell header-label-cell primary"><h3>Efeitos</h3><span className="table-header-count">{entries.length}</span></div>
+    {sections.map(section => <section className="tidy-table" key={section.key} data-tidy-section-key={section.key}>
+      <header className={'tidy-table-header-row theme-dark' + (!section.rows.length ? ' diminished' : '')} data-tidy-sheet-part="table-header-row">
+        <div className="tidy-table-header-cell header-label-cell primary"><h3>{section.label}</h3><span className="table-header-count">{section.rows.length}</span></div>
         {columns.map(column => <div key={column.key} className="tidy-table-header-cell" data-tidy-column-key={column.key} style={widthStyle(column.widthRems)}>{column.label}</div>)}
-        {editable && <div className="tidy-table-header-cell header-cell-actions" data-tidy-column-key="row-actions" style={widthStyle(actionWidth)}><button type="button" className="tidy-table-button button button-borderless button-icon-only" aria-label="Criar efeito" onClick={() => edit()}><i className="fas fa-plus" aria-hidden="true" /></button></div>}
+        {editable && <div className="tidy-table-header-cell header-cell-actions" data-tidy-column-key="row-actions" style={widthStyle(actionWidth)}><button type="button" className="tidy-table-button button button-borderless button-icon-only" aria-label="Criar efeito" onClick={() => edit()} disabled={section.key !== 'base'} hidden={section.key !== 'base'}><i className="fas fa-plus" aria-hidden="true" /></button></div>}
       </header>
       <div className="item-table-body">
         {!entries.length && <div className="empty-state-container">Nenhum efeito associado a este item.</div>}
-        {editing && !editing.entry && editor}
-        {entries.map(entry => {
+        {section.key === 'base' && editing && !editing.entry && editor}
+        {section.rows.map(entry => {
           const linked = effectActivityLinked(item, entry.id), referenced = effectReferenced(item, entry.id);
           const config = entry.configuration, duration = effectDurationLabel(config), open = expanded === entry.id;
+          const riders = open ? itemEffectRiderRows(item, entry) : [];
+          const tags = open ? itemEffectTags(entry) : [];
           const actions: ContextMenuItem[] = editable ? [
             { id: 'edit', label: 'Editar efeito', icon: 'fas fa-pen-to-square', onSelect: () => edit(entry) },
             { id: 'duplicate', label: 'Duplicar efeito', icon: 'fas fa-copy', onSelect: () => mutate(entry, 'duplicate') },
@@ -115,19 +121,34 @@ export function ItemEffectsTab(props: Props) {
                 {duration && <p>Duração declarada: {duration}</p>}
                 {config.statuses?.length ? <p>Estados: {config.statuses.join(', ')}</p> : null}
                 {config.condition && <p>Condição: {config.condition.type}{config.condition.level === undefined ? '' : ' · nível ' + config.condition.level}</p>}
-                {config.riders && <div className="flexcol" data-tidy-sheet-part="enchantment-riders">
-                  {config.riders.activities?.map(id => <p key={'activity:' + id}>Atividade vinculada: {(item.activities ?? []).find(row => row.id === id)?.name ?? id + ' (indisponível)'}</p>)}
-                  {config.riders.effects?.map(id => <p key={'effect:' + id}>Efeito vinculado: {(item.effects ?? []).find(row => row.id === id)?.name ?? id + ' (indisponível)'}</p>)}
-                  {config.riders.items?.map(id => <p key={'item:' + id}>Item vinculado: {id}</p>)}
+                {config.changes.length > 0 && <table className="effect-summary-changes-table">
+                  <colgroup><col style={{width:'50%'}}/><col style={{width:'20%'}}/><col style={{width:'30%'}}/></colgroup>
+                  <thead><tr><th scope="col">Atributo</th><th scope="col">Tipo</th><th scope="col">Valor</th></tr></thead>
+                  <tbody>{config.changes.map((row,index) => <tr key={row.id+':'+index}>
+                    <td title={row.key} className="break-word"><span className="effect-label flexcol"><span className="effect-change-name font-label-small color-text-gold-emphasis">{row.key}</span></span></td>
+                    <td><span className="effect-change-mode-label font-label-medium">{row.type}</span></td>
+                    <td className="break-word" title={row.value}>{row.value}
+                      {row.priority !== undefined && <div className="font-default-small">Prioridade: {row.priority}</div>}
+                      {row.replacement && <div className="font-default-small">Substituição: {row.replacement}</div>}
+                      {row.conditions && <div className="font-default-small">Condições: {row.conditions}</div>}
+                    </td>
+                  </tr>)}</tbody>
+                </table>}
+                {riders.length > 0 && <div className="flexcol" data-tidy-sheet-part="enchantment-riders">
+                  <strong>Referências vinculadas</strong>
+                  {riders.map(rider => <div key={rider.key} className="flexrow">
+                    <span className="inline-activity-arrow"><i className="fa-solid fa-turn-up fa-fw fa-rotate-90 color-text-disabled" aria-hidden="true"/></span>
+                    <span className="break-word">{rider.kind === 'activities' ? 'Atividade' : rider.kind === 'effects' ? 'Efeito' : 'Item'}: {rider.name}{rider.unavailable ? ' (indisponível)' : ''}</span>
+                  </div>)}
                 </div>}
-                {config.changes.map(row => <p key={row.id}>{row.key} · {row.type} · {row.value}{row.priority === undefined ? '' : ' · prioridade ' + row.priority}</p>)}
               </>}
+              {tags.length > 0 && <div className="inline-wrapped-elements" data-tidy-sheet-part="item-property-list">{tags.map(tag => <span key={tag} className="tag">{tag}</span>)}</div>}
               {referenced && <p className="color-text-lighter">Referenciado por outra definição deste item.</p>}
             </div>}
             {editing?.entry?.id === entry.id && editor}
           </div>;
         })}
       </div>
-    </section>
+    </section>)}
   </div>;
 }
