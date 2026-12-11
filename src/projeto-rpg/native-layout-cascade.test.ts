@@ -86,7 +86,7 @@ describe('native character tab strip and vitals', () => {
     expect(item).toContain('item.effects?.length ?? 0');
   });
   it('retains host permission checks and native bounded death save adjustments', () => {
-    expect(header).toContain('if (canEdit && ctx.isGm) void actions.resetDeathSaves()');
+    expect(header).toContain('if (canResetSaves) void actions.resetDeathSaves()');
     expect(header).toContain('Math.max(0, character.deathSaves.failures - 1)');
     expect(header).toContain('Math.min(3, character.deathSaves.failures + 1)');
     expect(header).toContain('Math.max(0, character.deathSaves.successes - 1)');

@@ -1,8 +1,9 @@
 import { ActorSidebarToggle } from './components/ActorSidebarToggle';
 import { BankedInspirationBadge } from './components/BankedInspiration';
 import { CharacterSubtitle } from './components/CharacterSubtitle';
+import { characterInCombat, deathSaveTrayState } from './features/death-saves';
 import { CharacterHitPoints } from './components/CharacterHitPoints';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { ProjetoRpgTabDefinition } from './ProjetoRpgTidyApi';
 import { MAX_EXHAUSTION_LEVEL } from './labels';
 import { useTidySetting } from './settings/store';
@@ -120,9 +121,12 @@ export function TidyHeader({
   // Exhaustion bar toggle
   const [exhaustionBarFocused, setExhaustionBarFocused] = useState(false);
 
-  const actorIsDead =
-    character.deathSaves.dead ||
-    (ctx.hp.value === 0 && ctx.hp.max > 0 && character.deathSaves.failures >= 3 && character.deathSaves.successes < 3);
+  const actorIsDead = character.deathSaves.dead;
+  const deathSavesId = useId();
+  const deathTray = deathSaveTrayState(ctx.hp, character.deathSaves, characterInCombat(ctx.view.state, character.id), canEdit);
+  const canAdjustSaves = canEdit && ctx.isGm && !actorIsDead && ctx.hp.max > 0 && ctx.hp.value === 0;
+  const canResetSaves = canAdjustSaves && (character.deathSaves.successes > 0 || character.deathSaves.failures > 0 || character.deathSaves.stable);
+  const deathToggleLabel = ctx.showDeathSaves ? 'Ocultar salvaguardas contra a morte' : 'Mostrar salvaguardas contra a morte';
 
   const hasHeldInspiration = character.inspiration !== null;
   const hasHeroicInspiration = character.heroicInspiration === true;
@@ -379,7 +383,7 @@ export function TidyHeader({
             onShapeChange={canEdit && unlocked ? ctx.setPortraitShape : undefined}
           >
           {ctx.showDeathSaves && (
-            <div className="death-saves-overlay">
+            <div id={deathSavesId} className="death-saves-overlay" role="group" aria-label="Salvaguardas contra a morte">
               <div className="failures flexcol" data-tidy-sheet-part="death-save-failures">
                 {[0, 1, 2].map((i) => {
                   const filled = character.deathSaves.failures >= i + 1;
@@ -391,7 +395,7 @@ export function TidyHeader({
                       title="Falha na salvaguarda contra a morte"
                       className={`button button-borderless button-icon-only${filled ? ' checked' : ''}`}
                       aria-pressed={filled}
-                      disabled={!ctx.isGm}
+                      disabled={!canAdjustSaves}
                       onClick={() => {
                         const next = filled ? Math.max(0, character.deathSaves.failures - 1) : Math.min(3, character.deathSaves.failures + 1);
                         void actions.setDeathSaves(character.deathSaves.successes, next);
@@ -403,23 +407,18 @@ export function TidyHeader({
                 })}
               </div>
 
-              <button
+              {deathTray.canRoll ? <button
                 type="button"
                 aria-label="Rolar salvaguarda contra a morte"
-                title="Rolar salvaguarda contra a morte (clique direito para zerar, se mestre)"
+                title={deathTray.hint}
                 className="death-save-roll-button button button-borderless button-icon-only"
                 data-tidy-sheet-part="death-save-roller"
-                disabled={!canEdit}
-                onClick={() => {
-                  actions.rollDeathSave();
-                }}
-                onContextMenu={(e) => {
-                  e.preventDefault();
-                  if (ctx.isGm) void actions.resetDeathSaves();
-                }}
+                onClick={() => { if (deathTray.canRoll) actions.rollDeathSave(); }}
               >
-                <i className="fas fa-dice-d20" />
-              </button>
+                <i className="fas fa-dice-d20" aria-hidden="true" />
+              </button> : <span className="death-tray-status font-label-medium" title={deathTray.hint}>
+                {deathTray.label}
+              </span>}
 
               <div className="successes flexcol" data-tidy-sheet-part="death-save-successes">
                 {[0, 1, 2].map((i) => {
@@ -432,7 +431,7 @@ export function TidyHeader({
                       title="Sucesso na salvaguarda contra a morte"
                       className={`button button-borderless button-icon-only${filled ? ' checked' : ''}`}
                       aria-pressed={filled}
-                      disabled={!ctx.isGm}
+                      disabled={!canAdjustSaves}
                       onClick={() => {
                         const next = filled ? Math.max(0, character.deathSaves.successes - 1) : Math.min(3, character.deathSaves.successes + 1);
                         void actions.setDeathSaves(next, character.deathSaves.failures);
@@ -443,6 +442,11 @@ export function TidyHeader({
                   );
                 })}
               </div>
+              {canResetSaves && <button type="button" className="button button-borderless button-icon-only death-tray-reset"
+                aria-label="Zerar contagem de salvaguardas contra a morte" title="Zerar contagem"
+                onClick={() => { if (canResetSaves) void actions.resetDeathSaves(); }}>
+                <i className="fas fa-rotate-left" aria-hidden="true" />
+              </button>}
             </div>
           )}
 
@@ -504,24 +508,17 @@ export function TidyHeader({
                     </div>
                   )}
 
-                  {ctx.api.config.showDeathSavesToggle && (canEdit || unlocked) && (
-                    <div className={`death-saves aux-config${ctx.showDeathSaves ? ' dying' : ''}`}>
-                      <button
-                        type="button"
-                        className={unlocked ? 'button button-borderless button-icon-only button-config aux-config-target' : `button button-borderless button-icon-only button-death-saves${character.deathSaves.failures >= 3 ? ' dead' : ''}`}
-                        disabled={!canEdit}
-                        aria-pressed={ctx.showDeathSaves}
-                        aria-label={ctx.showDeathSaves ? 'Ocultar salvaguardas contra a morte' : 'Mostrar salvaguardas contra a morte'}
-                        title="Alternar salvaguardas contra a morte no retrato (clique direito para zerar, se mestre)"
-                        onClick={() => {
-                          ctx.setShowDeathSaves(!ctx.showDeathSaves);
-                        }}
-                        onContextMenu={(e) => {
-                          e.preventDefault();
-                          if (canEdit && ctx.isGm) void actions.resetDeathSaves();
-                        }}
+                  {ctx.api.config.showDeathSavesToggle && (
+                    <div className={`death-saves aux-config${deathTray.dying ? ' dying' : ''}`}>
+                      <button type="button"
+                        className={`button button-borderless button-icon-only button-death-saves${actorIsDead ? ' dead' : ''}`}
+                        aria-expanded={ctx.showDeathSaves}
+                        aria-controls={ctx.showDeathSaves ? deathSavesId : undefined}
+                        aria-label={deathToggleLabel}
+                        title={deathToggleLabel}
+                        onClick={() => ctx.setShowDeathSaves(!ctx.showDeathSaves)}
                       >
-                        <i className={unlocked ? 'fas fa-cog' : 'fas fa-skull'} />
+                        <i className="fas fa-skull" aria-hidden="true" />
                       </button>
                     </div>
                   )}

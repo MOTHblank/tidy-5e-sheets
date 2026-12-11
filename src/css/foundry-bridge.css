@@ -1512,3 +1512,28 @@
   outline: 1px solid var(--t5e-color-gold);
   outline-offset: -2px;
 }
+
+/* Opening the portrait tray is a local view action, not the Foundry edit
+ * configuration cog. Keep the skull visible and give it a keyboard outline. */
+.tidy5e-sheet.application.quadrone.character .actor-vitals-row .button-death-saves[aria-expanded="true"]:not(.dead) {
+  background-color: var(--t5e-component-field-background-active);
+}
+.tidy5e-sheet.application.quadrone.character .actor-vitals-row .button-death-saves:focus-visible {
+  outline: 1px solid var(--t5e-color-gold);
+  outline-offset: -2px;
+}
+.tidy5e-sheet.application.quadrone.character .death-saves-overlay .death-tray-status {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  padding: .25rem .375rem;
+  border-radius: .25rem;
+  color: var(--t5e-color-text-default);
+  background: var(--t5e-component-card-dark-darker);
+  white-space: nowrap;
+}
+.tidy5e-sheet.application.quadrone.character .death-saves-overlay .death-tray-reset {
+  position: absolute;
+  inset: auto auto .25rem 50%;
+  transform: translateX(-50%);
+}

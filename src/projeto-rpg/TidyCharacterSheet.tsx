@@ -32,7 +32,8 @@ import {
   splitModifier,
 } from './adapter';
 import type { CharacterSheetView, RollState, TableView } from './host-api';
-import { signed } from './labels';
+import { currentHitPoints, signed } from './labels';
+import { deathTrayPreference, type DeathTrayPreference } from './features/death-saves';
 import { scopedStorageKey, themeScopeAttribute } from './persistence-scope';
 import { moveFavorite } from './features/favorite-order';
 import { TidySettingsScope, useTidySetting } from './settings/store';
@@ -215,7 +216,6 @@ function CharacterSheetInstance({
       portraitShape: shape,
     });
   }, [canEdit, unlocked, characterId, campaignId, playerId]);
-  const [showDeathSaves, setShowDeathSaves] = useState(false);
   const [editingScores, setEditingScores] = useState(false);
   const [detail, setDetail] = useState<SheetDetail | null>(null);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
@@ -296,6 +296,16 @@ function CharacterSheetInstance({
 
   const sheetView = load.status === 'ready' ? load.view : null;
   const sheet = sheetView?.sheet ?? null;
+  const automaticDeathTray = !!record && (!!record.deathSaves.dead ||
+    (!!sheet && sheet.hpMax.total > 0 && currentHitPoints(sheet.hpMax.total, record.hp) === 0));
+  const [deathTray, setDeathTray] = useState<DeathTrayPreference | null>(null);
+  const currentDeathTray = deathTrayPreference(deathTray, characterId, automaticDeathTray);
+  if (deathTray !== currentDeathTray) setDeathTray(currentDeathTray);
+  const showDeathSaves = currentDeathTray.visible;
+  const setShowDeathSaves = useCallback((visible: boolean) => {
+    setDeathTray({ actorId: characterId, automatic: automaticDeathTray, visible });
+  }, [characterId, automaticDeathTray]);
+
 
   const ctx: TidyCharacterContext | null = useMemo(() => {
     if (!record || !sheetView || !sheet) return null;
@@ -331,7 +341,7 @@ function CharacterSheetInstance({
       portraitSrc: resolveCharacterPortrait(view, characterId, portraitShape),
       portraitShape,
       setPortraitShape,
-      showDeathSaves: showDeathSaves || (hp.value === 0 && hp.max > 0),
+      showDeathSaves,
       setShowDeathSaves,
       hp,
       hd,
@@ -381,6 +391,7 @@ function CharacterSheetInstance({
     portraitShape,
     setPortraitShape,
     showDeathSaves,
+    setShowDeathSaves,
     rolls,
     roller,
     detail,

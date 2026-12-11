@@ -15,6 +15,7 @@ import { InventoryTables, inventorySections } from './InventoryTab';
 import { SpellTables, characterSpellSections } from './SpellbookTab';
 import type { TidyCharacterContext } from '../types';
 import { useTidySetting } from '../settings/store';
+import { characterInCombat } from '../features/death-saves';
 import { actionInventory, actionSpellSections } from '../features/action-list';
 
 const ATTACK_COLUMNS: readonly ItemColumn[] = [
@@ -95,7 +96,7 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
   const [filter, setFilter] = useState<'all' | 'attacks' | 'inventory' | 'spells' | 'features'>('all');
   const [selectedSpellId, setSelectedSpellId] = useState<string | undefined>();
   if ((!panelActive || !canEdit || !slots.castSpellForm) && selectedSpellId !== undefined) setSelectedSpellId(undefined);
-  const inCombat = view.state.combat?.combatants.some(c => view.state.tokens[c.tokenId]?.characterId === character.id) ?? false;
+  const inCombat = characterInCombat(view.state, character.id);
   const targets = Object.values(view.state.tokens).filter(t => t.mapId === view.state.activeMapId && t.characterId !== character.id).map(t => ({ id: t.id, name: t.name }));
   const currentHp = currentHitPoints(sheet.hpMax.total, character.hp);
   const hasResourceSlots = slots.hitDiceControl !== undefined || slots.resourcesControl !== undefined || slots.heldInspiration !== undefined;
