@@ -32,3 +32,7 @@ The exported formula editor follows `src/applications/max-prepared-spells-config
 ## P2.1d — Tab configuration list interactions
 
 Pinned upstream `src/applications/settings/tab-configuration/parts/{SortableListbox,TabConfigurationSortableListbox,SortableListboxSnippets}.svelte`: use the native FieldToggle, insertion-gap drop indicator and drag styling, stable row IDs, keyboard selection and Alt+Arrow reorder shortcuts. Retain independently focusable row labels and switches rather than placing interactive controls inside ARIA listbox options. Foundry viewer levels remain omitted; only host-authorized tabs supplied to the editor can be shown. Explicit save/reset remain unchanged. Browser drag and focus behavior unverified.
+
+## P2.1e — Shared section/column/action configuration
+
+Pinned `src/applications/settings/sheet-tab-options/SheetTabOptions.svelte` and `src/applications/settings/tab-configuration/parts/SortableListbox.svelte`: tab settings and table section/column/action settings now share the same React sortable list, insertion indicator, keyboard shortcuts and native visibility control. Unknown layout IDs are preserved when reordering known rows. Column/action ordering is a standalone presentation adapter; no rule mutation or permission changes. Browser behavior remains unverified.

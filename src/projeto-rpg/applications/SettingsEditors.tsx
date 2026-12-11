@@ -1,8 +1,8 @@
-import { useState, useRef, useId, type CSSProperties } from 'react';
+import { useState, useId, type CSSProperties } from 'react';
 import { tidy5eProjetoRpgApi, type ProjetoRpgTidyApi } from '../ProjetoRpgTidyApi';
-import { configuredTabRows, documentConfigurationKey, effectiveHeaderConfiguration, effectiveTabConfiguration, moveTabToGap, setHeaderControlLocation, toHeaderControlConfiguration, toTabConfiguration, type ConfigurableTab, type ConfigurableControl, type SheetConfigurationTarget } from '../settings/sheet-configuration';
+import { configuredTabRows, documentConfigurationKey, effectiveHeaderConfiguration, effectiveTabConfiguration, setHeaderControlLocation, toHeaderControlConfiguration, toTabConfiguration, type ConfigurableTab, type ConfigurableControl, type SheetConfigurationTarget } from '../settings/sheet-configuration';
 import { useTidySettingsStore } from '../settings/store';
-import { FieldToggle } from '../components/FieldToggle';
+import { SortableConfigurationList } from '../components/SortableConfigurationList';
 import { SIDEBAR_TABS, normalizeSidebarTabs } from '../components/CharacterSidebarTabs';
 import type { TidySidebarTabId } from '../types';
 
@@ -46,34 +46,7 @@ export function TabConfigurationEditor({ target, tabs, onSaved }: {
   const key = documentConfigurationKey(target);
   const read = () => effectiveTabConfiguration(store.getSnapshot(), target);
   const [rows,setRows] = useState<TabRow[]>(() => configuredTabRows(tabs,read()));
-  const [selected,setSelected] = useState<string | null>(null);
   const [message,setMessage] = useState('');
-  const dragged = useRef<string | null>(null);
-  const [dragging,setDragging] = useState<string | null>(null);
-  const [dropGap,setDropGap] = useState<number | null>(null);
-  const rowRefs = useRef(new Map<string, HTMLLIElement>());
-  const clearDrag = () => { dragged.current = null; setDragging(null); setDropGap(null); };
-  const gapAt = (clientY: number) => {
-    const index = rows.findIndex(row => { const rect = rowRefs.current.get(row.id)?.getBoundingClientRect(); return rect !== undefined && clientY < rect.top + rect.height / 2; });
-    return index < 0 ? rows.length : index;
-  };
-  const indicatorTop = dropGap === null ? undefined : dropGap < rows.length
-    ? (rowRefs.current.get(rows[dropGap]!.id)?.offsetTop ?? 0) - 6
-    : (() => { const last = rowRefs.current.get(rows[rows.length - 1]?.id ?? ''); return last ? last.offsetTop + last.offsetHeight + 4 : 0; })();
-  const move = (from: string, to: string) => {
-    setRows(prev => {
-      const i = prev.findIndex(x => x.id === from), j = prev.findIndex(x => x.id === to);
-      if (i < 0 || j < 0 || i === j) return prev;
-      const next = [...prev]; const row = next.splice(i,1)[0]; if (!row) return prev;
-      next.splice(j,0,row); return next;
-    });
-    setSelected(from); setMessage('');
-  };
-  const selectedIndex = rows.findIndex(row => row.id === selected);
-  const shift = (delta: number) => {
-    const from = rows[selectedIndex], to = rows[selectedIndex + delta];
-    if (from && to) move(from.id,to.id);
-  };
   const save = () => {
     if (!rows.some(row => row.show)) return;
     const next = toTabConfiguration(rows,read());
@@ -98,55 +71,9 @@ export function TabConfigurationEditor({ target, tabs, onSaved }: {
   return <div className="dialog-content-container flexcol">
     <h2>Configuração de abas — {sheetTypeLabel(target.type)}</h2>
     <p className="settings-description">Ordene as abas e selecione as que deseja exibir. As permissões e a disponibilidade continuam sob controle da mesa.</p>
-    <fieldset className="sortable-listbox">
-      <div className="sortable-listbox-header"><span className="sortable-listbox-header-label font-label-medium tabs-label">Abas</span><span className="sortable-listbox-header-label visibility-label">Visível</span></div>
-      <div className="sortable-listbox-body">
-        <div className="controls">
-          <button type="button" className="button button-primary button-icon-only" aria-label="Mover para cima" aria-keyshortcuts="Alt+ArrowUp" disabled={selectedIndex <= 0} onClick={() => shift(-1)}><i className="fas fa-arrow-up" aria-hidden="true" /></button>
-          <button type="button" className="button button-primary button-icon-only" aria-label="Mover para baixo" aria-keyshortcuts="Alt+ArrowDown" disabled={selectedIndex < 0 || selectedIndex >= rows.length-1} onClick={() => shift(1)}><i className="fas fa-arrow-down" aria-hidden="true" /></button>
-        </div>
-        <ul className="sortable-listbox-items-list" aria-label="Ordem das abas"
-          onDragOver={event => {
-            const id = dragged.current;
-            if (!id) return;
-            event.preventDefault();
-            event.dataTransfer.dropEffect = 'move';
-            const gap = gapAt(event.clientY);
-            const index = rows.findIndex(row => row.id === id);
-            setDropGap(index < 0 || gap === index || gap === index + 1 ? null : gap);
-          }}
-          onDragLeave={event => { if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setDropGap(null); }}
-          onDrop={event => {
-            const id = dragged.current;
-            if (!id) return;
-            event.preventDefault(); event.stopPropagation();
-            const gap = gapAt(event.clientY);
-            setRows(previous => moveTabToGap(previous,id,gap));
-            setSelected(id); setMessage(''); clearDrag();
-          }}>
-          {rows.map(row => <li key={row.id} ref={element => { if (element) rowRefs.current.set(row.id,element); else rowRefs.current.delete(row.id); }}
-            className={`listbox-item${selected === row.id ? ' focused theme-dark' : ''}${row.show ? '' : ' marked-as-hidden'}${dragging === row.id ? ' dragging' : ''}`}
-            draggable onDragStart={event => { dragged.current = row.id; setDragging(row.id); setSelected(row.id); event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain',row.id); }}
-            onDragEnd={clearDrag}>
-            <i className="drag-grip fa-solid fa-grip-lines fa-fw" aria-hidden="true" />
-            {row.iconClass && <i className={row.iconClass + ' fa-fw tab-row-icon'} aria-hidden="true" />}
-            <button type="button" className="button button-borderless sortable-listbox-item-label font-label-medium" data-section-key={row.id} aria-pressed={selected === row.id} onFocus={()=>setSelected(row.id)} onClick={() => setSelected(row.id)}
-              onKeyDown={event => {
-                if (!['ArrowUp','ArrowDown','Home','End'].includes(event.key)) return;
-                event.preventDefault(); event.stopPropagation();
-                const i=rows.findIndex(x=>x.id===row.id);
-                const next=event.key==='Home'?0:event.key==='End'?rows.length-1:i+(event.key==='ArrowUp'?-1:1);
-                const other=rows[next];
-                if (!other) return;
-                if (event.altKey && (event.key==='ArrowUp'||event.key==='ArrowDown')) move(row.id,other.id);
-                else if (!event.altKey) { setSelected(other.id); rowRefs.current.get(other.id)?.querySelector<HTMLButtonElement>('button.sortable-listbox-item-label')?.focus(); }
-              }}>{row.title}</button>
-            <div className="tab-visibility-switch"><FieldToggle label={`Exibir ${row.title}`} checked={row.show} disabled={false} onChange={() => { setRows(prev => prev.map(x => x.id === row.id ? {...x,show:!x.show}:x)); setMessage(''); }} /></div>
-          </li>)}
-          {indicatorTop !== undefined && <li className="drop-line" style={{top:indicatorTop}} role="presentation" aria-hidden="true" />}
-        </ul>
-      </div>
-    </fieldset>
+    <SortableConfigurationList rows={rows} label="Ordem das abas" heading="Abas" visibilityHeading="Visível"
+      onReorder={ids => { setRows(previous => ids.flatMap(id => previous.filter(row => row.id === id))); setMessage(''); }}
+      onToggle={id => { setRows(previous => previous.map(row => row.id === id ? {...row,show:!row.show}:row)); setMessage(''); }} />
     <div className="controls-row flexrow">
       <button type="button" className="button button-secondary" onClick={reset}>{target.id !== undefined ? 'Usar padrão da mesa' : 'Restaurar padrão'}</button>
       <button type="button" className="button button-primary" disabled={!rows.some(row => row.show)} onClick={save}>Salvar abas</button>
