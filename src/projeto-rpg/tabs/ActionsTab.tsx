@@ -4,7 +4,8 @@ import { SectionAssignmentAction } from '../components/SectionAssignmentAction';
 import { RowActionsColumn } from '../components/RowActionsColumn';
 import { resolveRowActions, getRowActionWidthRems, ATTACK_ROW_ACTIONS } from '../features/row-actions';
 import { SheetPins } from '../components/SheetPins';
-import { Fragment, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
+import { ActionSpellOrganization, useActionSpellGrouping } from '../components/ActionSpellOrganization';
 import { useInlineSpellCasting } from '../features/use-inline-spell-casting';
 import { currentHitPoints, damageLabel, humanizeId, signed } from '../labels';
 import { FavoriteAction, ItemsActionBar, TidyItemRow, TidyItemTable, matchesItem, sortItems, useItemTableControls, type ItemColumn, type ItemTableControls } from '../components/TidyItemTable';
@@ -62,9 +63,8 @@ function AttackTable({ ctx, controls, section }: { ctx: TidyCharacterContext; co
     }} />;
 }
 
-/** CharacterSheetTab.svelte dispatches to the same inventory, feature and
- * spell tables. Activation groups require host activity metadata; the port
- * groups by known origin/type and keeps existing combat panels. */
+/** Like CharacterSheetTab.svelte, dispatch to the existing inventory, feature
+ * and spell tables. Only spells have a common timing projection in this Host. */
 export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
   const panel = useTabPanelAttributes('actions');
   const panelActive = useTabPanelActive();
@@ -75,10 +75,12 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
   const [includeLongCasting]=useTidySetting('actionListIncludeMinuteLongSpellsAsActions');
   const [includeUsable]=useTidySetting('characterSheetTabAutomaticallyIncludeUsableItems');
   const items = actionInventory(sheet.inventory, ctx.sheetView.inventoryDetails, includeConsumables,includeUsable);
-  const spellSections = (search: string) => actionSpellSections(
-    characterSpellSections(ctx, {...controls, search: ''}), ctx.sheetView.spellDetails,
-    { limitToCantrips, hasCastableList: sheet.spellcasting.castable !== undefined, search,includeLongCasting },
-  );
+  const [grouping, setGrouping] = useActionSpellGrouping(character.id);
+  const tabContent = useRef<HTMLDivElement>(null);
+  const sourceSpells = characterSpellSections(ctx, {...controls, search: ''});
+  const spellSections = (search: string) => actionSpellSections(sourceSpells, ctx.sheetView.spellDetails,
+    { limitToCantrips, hasCastableList: sheet.spellcasting.castable !== undefined, search, includeLongCasting, grouping });
+  const allSpellSections = spellSections('');
   const [filter, setFilter] = useState<'all' | 'attacks' | 'inventory' | 'spells' | 'features'>('all');
   const [selectedSpellId, setSelectedSpellId] = useState<string | undefined>();
   if ((!panelActive || !canEdit || !slots.castSpellForm) && selectedSpellId !== undefined) setSelectedSpellId(undefined);
@@ -88,7 +90,8 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
   const hasResourceSlots = slots.hitDiceControl !== undefined || slots.resourcesControl !== undefined || slots.heldInspiration !== undefined;
   const attacks = filter === 'all' || filter === 'attacks' ? attackSections(ctx,controls) : [];
   const inventory = filter === 'all' || filter === 'inventory' ? inventorySections(ctx, controls, items) : [];
-  const spells = filter === 'all' || filter === 'spells' ? spellSections(controls.search) : [];
+  const showSpells = filter === 'all' || filter === 'spells';
+  const spells = !showSpells ? [] : controls.search.trim() ? spellSections(controls.search) : allSpellSections;
   const rowCasting = useInlineSpellCasting(ctx, controls, spells);
   const onCastRow = (key: string) => {
     setSelectedSpellId(undefined);
@@ -106,7 +109,7 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
     <ItemsActionBar controls={controls} sectionKeys={keys} configSections={[
       ...attackSections(ctx,{...controls,search:''}).map(section=>({key:section.key,label:section.title})),
       ...inventorySections(ctx, {...controls,search:''}, items).map(section => ({key:section.key,label:section.title})),
-      ...spellSections('').map(section => ({key:section.key,label:section.title})),
+      ...allSpellSections.map(section => ({key:section.key,label:section.title})),
       ...featureSections(ctx, {...controls,search:''}).map(section => ({key:section.key,label:section.title})),
     ]} placeholder="Filtrar ataques e ações…">
       <div className="button-group" role="group" aria-label="Filtrar ações">
@@ -115,7 +118,7 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
           aria-pressed={filter === key} onClick={() => setFilter(value => value === key ? 'all' : key)}>{label}</button>)}
       </div>
     </ItemsActionBar>
-    <div className="tab-content">
+    <div className="tab-content" ref={tabContent}>
       {canEdit && slots.rollToolbar && (
         <div className="tidy5e-roll-toolbar-bar tidy5e-embedded-panel" role="group" aria-label="Opções da próxima rolagem">
           {slots.rollToolbar({ ctx, targets })}
@@ -134,6 +137,11 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
           ...spells.map(section => ({key:section.key,content:<SpellTables ctx={ctx} controls={controls} sections={[section]} castingRowKey={rowCasting.key} onCastRow={onCastRow} />})),
           ...features.map(section => ({key:section.key,content:<FeatureTables ctx={ctx} controls={controls} sections={[section]} />})),
         ]).map(section => <Fragment key={section.key}>{section.content}</Fragment>)}
+        {showSpells && allSpellSections.length > 0 && <ActionSpellOrganization grouping={grouping} onChange={next => {
+          rowCasting.clear();
+          setGrouping(() => next);
+          if (tabContent.current) tabContent.current.scrollTop = 0;
+        }} />}
           {/* Death Saves Panel (when at 0 HP or active) */}
           {slots.deathSavesPanel?.({ ctx, currentHp, inCombat })}
 

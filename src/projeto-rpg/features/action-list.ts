@@ -8,6 +8,7 @@ const ACTIVATIONS = [
   ['other', 'Outras magias'],
 ] as const;
 type Activation = typeof ACTIVATIONS[number][0];
+export type ActionSpellGrouping = 'timing' | 'origin';
 
 /** The native spell catalog exposes castingTime text, not Foundry activation
  * objects. Recognize only the explicit canonical English labels and their
@@ -44,7 +45,7 @@ export function longSpellCastingTime(time?:string):boolean {
 /** Preserve source identity for duplicated class/grant rows and custom
  * sections. Do not infer damage, duration or effect flags from descriptions. */
 export function actionSpellSections(sections: readonly SpellbookSection[], presentation: Readonly<Record<string, TidySpellPresentation>> | undefined,
-  options: { limitToCantrips: boolean; hasCastableList: boolean; search: string; includeLongCasting?:boolean }): SpellbookSection[] {
+  options: { limitToCantrips: boolean; hasCastableList: boolean; search: string; includeLongCasting?:boolean; grouping?: ActionSpellGrouping }): SpellbookSection[] {
   const grouped = new Map<Activation, SpellbookRow[]>();
   const custom: SpellbookSection[] = [];
   const query = options.search.trim().toLocaleLowerCase('pt-BR');
@@ -52,6 +53,12 @@ export function actionSpellSections(sections: readonly SpellbookSection[], prese
   const eligible = (row: SpellbookRow) => !(row.level !== undefined && row.level > 0 &&
     (options.limitToCantrips || (options.hasCastableList && !row.castable))) &&
     (options.includeLongCasting!==false || !longSpellCastingTime(presentation?.[row.id]?.castingTime));
+  if (options.grouping === 'origin') {
+    return sections.flatMap(section => {
+      const rows = section.rows.filter(row => eligible(row) && matches(row, section.title));
+      return rows.length ? [{ ...section, rows }] : [];
+    });
+  }
   for (const section of sections) {
     const rows = section.rows.filter(eligible);
     if (section.key.startsWith('custom:')) {

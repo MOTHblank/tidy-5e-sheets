@@ -67,3 +67,34 @@ describe('advanced action presentation preferences',()=>{
     expect(actionInventory(source,undefined,true,true)).toEqual(source);
   });
 });
+
+describe('Actions spell organization by origin', () => {
+  const row = (id: string, level: number, castable: boolean, sourceKey: string, sourceLabel: string): SpellbookRow => ({
+    id, name: id, level, castable, sourceKey, sourceLabel, ritual: false, concentration: false, prepared: undefined,
+  });
+  const original = [
+    { key: 'spell:class:a', title: 'Class A', rows: [row('shield', 1, true, 'spell:class:a', 'Class A'), row('identify', 1, true, 'spell:class:a', 'Class A'), row('blocked', 1, false, 'spell:class:a', 'Class A')] },
+    { key: 'spell:class:b', title: 'Class B', rows: [row('shield', 1, true, 'spell:class:b', 'Class B'), row('light', 0, true, 'spell:class:b', 'Class B')] },
+    { key: 'custom:spell:utility', title: 'Utility', rows: [row('misty', 2, true, 'spell:class:a', 'Class A')] },
+  ];
+  const metadata = { shield: { castingTime: 'Reaction' }, identify: { castingTime: '1 minute' }, light: { castingTime: 'Action' }, misty: { castingTime: 'Bonus Action' } };
+  const opts = { limitToCantrips: false, hasCastableList: true, includeLongCasting: false, search: '' };
+  it('keeps origin headers and independent copies without changing eligibility or custom assignments', () => {
+    const origin = actionSpellSections(original, metadata, { ...opts, grouping: 'origin' });
+    const timing = actionSpellSections(original, metadata, { ...opts, grouping: 'timing' });
+    expect(origin.map(section => [section.key, section.rows.map(spell => spell.id)])).toEqual([
+      ['spell:class:a', ['shield']], ['spell:class:b', ['shield', 'light']], ['custom:spell:utility', ['misty']],
+    ]);
+    const identities = (sections: typeof origin) => sections.flatMap(section => section.rows.map(spell => [spell.sourceKey, spell.id].join('/'))).sort();
+    expect(identities(origin)).toEqual(identities(timing));
+    expect(origin.at(-1)).toEqual(timing.at(-1));
+    expect(actionSpellSections(original, metadata, { ...opts, grouping: 'origin', limitToCantrips: true })).toEqual([
+      { ...original[1], rows: [original[1]!.rows[1]] },
+    ]);
+  });
+  it('searches by origin or custom title and preserves spells missing timing metadata', () => {
+    expect(actionSpellSections(original, undefined, { ...opts, grouping: 'origin', search: 'class b' })).toEqual([original[1]]);
+    expect(actionSpellSections(original, undefined, { ...opts, grouping: 'origin', search: 'utility' })).toEqual([original[2]]);
+    expect(actionSpellSections(original, undefined, { ...opts, grouping: 'origin' })[0]?.rows.map(spell => spell.id)).toEqual(['shield', 'identify']);
+  });
+});
