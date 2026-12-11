@@ -19414,7 +19414,7 @@ function Bp({ column: e, value: t, concentration: n, ritual: r }) {
 	}) : t;
 }
 function Vp({ ctx: e }) {
-	let t = Ea("spellbook"), n = Ta(), { sheet: r, sheetView: i, canEdit: a, setDetail: o, slots: s } = e, { names: c } = i, l = Wu(e.character.id, "spellbook", "character", e.canEdit && e.unlocked), [u, d] = p({}), f = l.sort === "name" ? "name" : "level", [m, h] = p(!1), [y, b] = p(!1), [x, S] = p(), C = r.spellcasting, { classes: w, granted: T } = C, E = w.length > 0 || T.length > 0 || !!C.castable?.length || ad(C, e.character.spellSlotsSpent).length > 0, D = a && E && (s.concentrationControl !== void 0 || s.spellSlotsControl !== void 0 || s.castSpellForm !== void 0);
+	let t = Ea("spellbook"), n = Ta(), { sheet: r, sheetView: i, canEdit: a, setDetail: o, slots: s } = e, { names: c } = i, l = Wu(e.character.id, "spellbook", "character", e.canEdit && e.unlocked), [u, d] = p({}), f = l.sort === "name" ? "name" : "level", [m, h] = p(!1), [y, b] = p(!0), [x, S] = p(), C = r.spellcasting, { classes: w, granted: T } = C, E = w.length > 0 || T.length > 0 || !!C.castable?.length || ad(C, e.character.spellSlotsSpent).length > 0, D = a && E && (s.concentrationControl !== void 0 || s.spellSlotsControl !== void 0 || s.castSpellForm !== void 0);
 	(!n || !D) && (m && h(!1), x !== void 0 && S(void 0));
 	let O = Hp(e, {
 		...l,
@@ -19490,33 +19490,39 @@ function Vp({ ctx: e }) {
 				w.length > 0 && /* @__PURE__ */ _("div", {
 					className: `sheet-footer spellbook-footer flexrow${w.length > 1 ? " multiclass" : ""}`,
 					children: /* @__PURE__ */ _("div", {
-						className: `sheet-footer-left spellcasting-cards flexcol${y ? " collapse-spellcasting-cards compact" : ""}`,
+						className: `sheet-footer-left spellcasting-cards flexcol${y ? " compact" : ""}`,
 						children: w.map((t) => {
-							let n = e.abilities.find((e) => e.key === t.ability), r = n?.label ?? ko[t.ability].short.toUpperCase(), i = t.preparedSpellIds?.length, a = i === void 0 ? "Limite de preparo" : "Preparadas";
+							let n = e.abilities.find((e) => e.key === t.ability), i = n?.label ?? ko[t.ability].short.toUpperCase(), a = t.preparedSpellIds?.length, s = r.classes[0]?.classId === t.classId, l = Ro(t.classId, c), u = a === void 0 ? "Limite de preparo" : "Preparadas";
 							return [!1, !0].map((e) => /* @__PURE__ */ v("div", {
-								className: `spellcasting-class-card${e ? " compact" : ""} flexrow${w.length > 1 ? " multiclass" : ""}`,
+								className: `spellcasting-class-card${e ? " compact" : ""} flexrow${w.length > 1 ? " multiclass" : ""}${s ? " primary" : ""}`,
 								"data-ability": t.ability,
-								children: [/* @__PURE__ */ _("div", {
+								children: [/* @__PURE__ */ v("div", {
 									className: "header flexshrink",
-									children: /* @__PURE__ */ _("button", {
+									children: [/* @__PURE__ */ _("button", {
 										type: "button",
 										className: "unbutton name font-title-small",
 										"aria-expanded": !y,
+										title: y ? "Expandir resumo de conjuração" : "Recolher resumo de conjuração",
 										onClick: () => b((e) => !e),
-										children: Ro(t.classId, c)
-									})
+										children: l
+									}), s && /* @__PURE__ */ _("i", {
+										className: "fa-solid fa-chess-queen primary-icon color-text-gold-emphasis",
+										role: "img",
+										"aria-label": "Classe inicial",
+										title: "Classe inicial"
+									})]
 								}), /* @__PURE__ */ v("div", {
 									className: "info pills flex1",
 									children: [
 										!e && /* @__PURE__ */ _("div", {
 											className: "spellcasting-ability pill pill-medium hide-collapsed",
-											children: r
+											children: i
 										}),
 										/* @__PURE__ */ v("div", {
 											className: e ? "" : "pill pill-medium",
-											title: r,
+											title: i,
 											children: [/* @__PURE__ */ _("span", {
-												className: "label font-label-medium color-text-lighter",
+												className: `label font-label-medium ${e ? "color-text-gold-emphasis" : "color-text-lighter"}`,
 												children: e ? ko[t.ability].short.toUpperCase() : "Atributo"
 											}), n && /* @__PURE__ */ v("span", {
 												className: "value",
@@ -19566,20 +19572,20 @@ function Vp({ ctx: e }) {
 											})]
 										}),
 										/* @__PURE__ */ v("div", {
-											title: a,
-											className: `pill pill-medium hide-collapsed${e ? " prepared hide-tiny" : ""}`,
+											title: u,
+											className: `pill pill-medium hide-collapsed${e ? " spellbook-prep-count hide-tiny" : ""}`,
 											children: [e ? /* @__PURE__ */ _("i", {
 												className: "fa-solid fa-book",
 												role: "img",
-												"aria-label": a
+												"aria-label": u
 											}) : /* @__PURE__ */ _("span", {
 												className: "label font-label-medium color-text-lighter",
-												children: a
+												children: u
 											}), /* @__PURE__ */ v("span", {
 												className: "value preparations",
-												children: [i !== void 0 && /* @__PURE__ */ v(g, { children: [/* @__PURE__ */ _("span", {
+												children: [a !== void 0 && /* @__PURE__ */ v(g, { children: [/* @__PURE__ */ _("span", {
 													className: "count font-data-medium",
-													children: i
+													children: a
 												}), /* @__PURE__ */ _("span", {
 													className: "separator font-default-medium color-text-gold",
 													children: "/"
