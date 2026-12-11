@@ -22,6 +22,10 @@ export function containerInventorySections(items: readonly TidyContainerItem[], 
   }));
 }
 export function containerInventoryColumns(kind: string) {
+  if (kind === 'container') return [
+    {key:'capacityTracker', label:'Capacidade', widthRems:7, priority:200},
+    {key:'capacityBar', label:'', widthRems:7, priority:100},
+  ];
   return [
     {key:'quantity', label:'Qtd', widthRems:5, priority:kind==='consumable'?400:300},
     {key:'weight', label:'Peso', widthRems:5, priority:kind==='loot'||kind==='consumable'?100:200},
@@ -31,4 +35,12 @@ export function containerItemValue(item: TidyContainerItem, key: string): string
   const value = key==='quantity' ? item.quantity : key==='weight' ? item.weight : undefined;
   if (value===undefined || !Number.isFinite(value) || value<0) return '—';
   return value.toLocaleString('pt-BR', {maximumFractionDigits:2}) + (key==='weight' ? ' lb' : '');
+}
+
+/** Bounded path-local traversal: imported cycles or ambiguous sibling IDs
+ * must not create navigable projections. */
+export const MAX_INLINE_CONTAINER_DEPTH = 8;
+export function inlineContainerStatus(item: TidyContainerItem, ancestors: readonly string[], siblings: readonly TidyContainerItem[]): 'available' | 'unknown' | 'invalid' {
+  if (!item.id || ancestors.includes(item.id) || siblings.filter(row=>row.id===item.id).length !== 1 || ancestors.length > MAX_INLINE_CONTAINER_DEPTH) return 'invalid';
+  return item.kind?.toLowerCase() === 'container' && item.containerContents?.items !== undefined ? 'available' : 'unknown';
 }

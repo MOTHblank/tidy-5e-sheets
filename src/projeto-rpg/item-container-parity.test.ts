@@ -22,7 +22,7 @@ describe('Quadrone item and container layout', () => {
     expect(container).toContain('className="currencies"');
     expect(container).toContain('containerCurrencyEditResult(current.currency, draft)');
     expect(container).toContain('columns={containerInventoryColumns(section.kind)}');
-    expect(container).toContain('containerItemValue(item,key)');
+    expect(container).toContain('<NestedCapacityCell item={item} column={key}');
   });
 });
 
@@ -362,4 +362,15 @@ it('uses shared container inventory controls and guarded row actions', () => {
   expect(sheet).toContain('<TidyItemRow key={item.id');
   expect(sheet).toContain("current.selectedTab !== 'contents'");
   expect(sheet).toContain('rows.length === 1');
+});
+
+
+it('renders nested container projections only when expanded and active',()=>{
+  const sheet=source('./sheets/TidyContainerSheet.tsx');
+  const inline=source('./sheets/InlineContainerContents.tsx');
+  expect(sheet).toContain("open && nested && selectedTab === 'contents'");
+  expect(inline).toContain('inlineContainerStatus(item, ancestors, siblings)');
+  expect(inline).toContain('showTracker={false}');
+  expect(inline).toContain('inline-container-view');
+  expect(inline).not.toContain('onRemoveItem');
 });
