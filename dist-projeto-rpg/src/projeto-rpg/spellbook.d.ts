@@ -1,13 +1,16 @@
 import type { ProjetoRpgDerivedSheet, TidySpellPresentation } from './host-api';
 type Spellcasting = ProjetoRpgDerivedSheet['spellcasting'];
 export type SpellFilter = 'all' | 'ritual' | 'concentration' | 'prepared' | 'unprepared';
+export type SpellFilterKey = 'ritual' | 'concentration' | 'prepared';
+export type SpellFilterChoices = Readonly<Partial<Record<SpellFilterKey, boolean>>>;
+export type SpellFilterQuery = SpellFilter | SpellFilterChoices;
 export type SpellSort = 'name' | 'level';
 export interface SpellbookRow {
     id: string;
     name: string;
     level: number | undefined;
-    ritual: boolean;
-    concentration: boolean;
+    ritual: boolean | undefined;
+    concentration: boolean | undefined;
     castable: boolean;
     prepared: boolean | undefined;
     sourceLabel?: string;
@@ -18,8 +21,12 @@ export interface SpellbookSection {
     title: string;
     rows: SpellbookRow[];
 }
+/** Svelte FilterToggle uses primary click for inclusion and context click
+ * for exclusion. Repeating the same choice restores the unset state. */
+export declare function toggleSpellFilter(filters: SpellFilterChoices, key: SpellFilterKey, include: boolean): SpellFilterChoices;
+export declare function hasSpellFilters(filter: SpellFilterQuery): boolean;
 /** Preserve the host's sources and choices; never infer prepared spells or slot costs. */
-export declare function spellbookSections(casting: Spellcasting, names: Record<string, string>, search: string, filter: SpellFilter, sort: SpellSort, presentation?: Readonly<Record<string, TidySpellPresentation>>): SpellbookSection[];
+export declare function spellbookSections(casting: Spellcasting, names: Record<string, string>, search: string, filter: SpellFilterQuery, sort: SpellSort, presentation?: Readonly<Record<string, TidySpellPresentation>>): SpellbookSection[];
 /** The host accepts a complete, unique selection of exactly this size. */
 export declare function wizardPreparationLimit(known: readonly string[], limit: number): number;
 export declare function wizardPreparationSelection(known: readonly string[], limit: number, selected: ReadonlySet<string>): string[] | undefined;
