@@ -1,3 +1,6 @@
+import { useState } from 'react';
+import { isRollKind } from './activity-roll-configuration';
+import { isSpecialKind } from './activity-special-configuration';
 import { ActivityFormField, ActivitySplitGroup } from './ActivityFormField';
 import type { TidyActivityConfiguration as Config, TidyItemEffect } from '../../host-api';
 import { ActivityRollFields } from './ActivityRollFields';
@@ -19,9 +22,23 @@ function Expression({ label, value, onChange, top = false }: { label: string; va
   return <ActivityFormField label={label} top={top}><input value={value ?? ''} onChange={e => onChange(e.target.value)} /></ActivityFormField>;
 }
 
+type ConfigurationSection = 'activation' | 'roll' | 'resources' | 'effects';
+
+export function activityConfigurationSections(type: string): readonly { id: ConfigurationSection; label: string }[] {
+  return [
+    { id: 'activation', label: 'Ativação e alvos' },
+    ...(isRollKind(type) || isSpecialKind(type) ? [{ id: 'roll' as const, label: 'Configuração do tipo' }] : []),
+    { id: 'resources', label: 'Consumo e usos' },
+    { id: 'effects', label: type === 'forward' ? 'Visibilidade' : 'Efeitos e visibilidade' },
+  ];
+}
+
 export function ActivityConfigurationFields({ type, value, effects, onChange }: {
   type: string; value: Config | undefined; effects: readonly TidyItemEffect[]; onChange: (value: Config) => void;
 }) {
+  const [selected, setSelected] = useState<ConfigurationSection>('activation');
+  const sections = activityConfigurationSections(type);
+  const section = sections.some(entry => entry.id === selected) ? selected : 'activation';
   const config = value ?? {};
   const update = <K extends keyof Config,>(key: K, next: Config[K]) => {
     const result = { ...config };
@@ -54,11 +71,18 @@ export function ActivityConfigurationFields({ type, value, effects, onChange }: 
     if (limited) update('limitedUses', { ...limited, recovery: limited.recovery.map((row, i) => i === index ? next : row) });
   };
   const changeCost = (index: number, next: Cost) => update('consumption', costs.map((cost, i) => i === index ? next : cost));
-  return <details className="flexcol">
-    <summary>Configuração de ativação, alvos e consumo</summary>
+  return <section className="flexcol" data-tidy-sheet-part="activity-configuration" aria-label="Configuração da atividade">
     <p className="color-text-lighter font-default-small">Metadados da definição. O Host valida fórmulas, referências, permissões e gastos. Não alteram recursos atuais nem executam ações.</p>
-    <ActivityRollFields type={type} value={config.roll} onChange={next => update('roll', next)} />
-    <ActivitySpecialFields type={type} value={config.special} onChange={next => update('special', next)} />
+    <nav className="flexrow" style={{ flexWrap: 'wrap' }} aria-label="Seções da configuração">
+      {sections.map(entry => <button key={entry.id} type="button"
+        className={'button ' + (section === entry.id ? 'button-primary' : 'button-secondary')}
+        aria-pressed={section === entry.id} onClick={() => setSelected(entry.id)}>{entry.label}</button>)}
+    </nav>
+    {section === 'roll' && <div className="flexcol" data-activity-configuration-section="roll">
+      <ActivityRollFields type={type} value={config.roll} onChange={next => update('roll', next)} />
+      <ActivitySpecialFields type={type} value={config.special} onChange={next => update('special', next)} />
+    </div>}
+    {section === 'activation' && <div className="flexcol" data-activity-configuration-section="activation">
     <fieldset className="flexcol">
       <legend>Ativação</legend>
       <ActivitySplitGroup label="Custo de ativação">
@@ -119,6 +143,8 @@ export function ActivityConfigurationFields({ type, value, effects, onChange }: 
         </ActivitySplitGroup>}
       </fieldset>
     </>}
+    </div>}
+    {section === 'effects' && <div className="flexcol" data-activity-configuration-section="effects">
     <fieldset className="flexcol">
       <legend>Visibilidade declarada</legend>
       {!visibility ? <button type="button" className="button button-borderless" onClick={() => update('visibility', {})}>Configurar restrições</button> : <>
@@ -153,6 +179,8 @@ export function ActivityConfigurationFields({ type, value, effects, onChange }: 
       </div>)}
       <p className="color-text-lighter font-default-small">Somente efeitos deste item. O vínculo não aplica nem ativa efeitos.</p>
     </fieldset>}
+    </div>}
+    {section === 'resources' && <div className="flexcol" data-activity-configuration-section="resources">
     <fieldset className="flexcol">
       <legend><div className="legend-with-button"><span>Consumo declarado</span>
         <button type="button" className="button button-borderless" onClick={() => update('consumption', [...costs, { type: 'activityUses', value: '1' }])}><i className="fas fa-plus" aria-hidden="true" /> Adicionar consumo</button>
@@ -217,6 +245,7 @@ export function ActivityConfigurationFields({ type, value, effects, onChange }: 
           <button type="button" className="button button-borderless" onClick={() => update('limitedUses', { ...limited, recovery: limited.recovery.filter((_, index) => index !== i) })}>Remover recuperação {i + 1}</button>
         </div>)}
     </fieldset>}
-    {value && <button type="button" className="button button-borderless" onClick={() => onChange({})}>Limpar configuração declarada</button>}
-  </details>;
+    </div>}
+    {value && <button type="button" className="button button-borderless" onClick={() => { if (window.confirm('Limpar toda a configuração declarada desta atividade?')) onChange({}); }}>Limpar toda a configuração declarada</button>}
+  </section>;
 }

@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ITEM_DETAIL_GROUPS, ITEM_SUBTYPE_FIELDS, physicalDetailRows } from './sheets/item/ItemSubtypeDetails';
+import { activityConfigurationSections } from './sheets/item/ActivityConfigurationFields';
 
 const source = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
@@ -167,4 +168,21 @@ it('groups specialized activity configuration without dropping imported selectio
   expect(special).toContain('profiles.length === 0');
   expect(special).toContain('<legend>Herança</legend>');
   expect(special).toContain('<legend>Bônus declarados</legend>');
+});
+
+
+it('offers only applicable activity configuration sections and retains the editor-owned draft', () => {
+  for (const type of ['attack', 'save', 'damage', 'heal', 'check', 'cast', 'summon', 'transform', 'enchant', 'teleport']) {
+    expect(activityConfigurationSections(type).map(entry => entry.id)).toEqual(['activation', 'roll', 'resources', 'effects']);
+  }
+  expect(activityConfigurationSections('forward').map(entry => entry.id)).toEqual(['activation', 'resources', 'effects']);
+  expect(activityConfigurationSections('utility').map(entry => entry.id)).toEqual(['activation', 'resources', 'effects']);
+  const common = source('./sheets/item/ActivityConfigurationFields.tsx');
+  expect(common).toContain('aria-pressed={section === entry.id}');
+  expect(common).toContain('const result = { ...config }');
+  const editor = source('./sheets/item/DefinitionEditors.tsx');
+  expect(editor).toContain('key={draft.type} type={draft.type} value={configuration}');
+  expect(editor).toContain('validActivityConfiguration(configuration, draft.type, effects)');
+  expect(editor).toContain('activityCreatesCycle(entries, effects, linked)');
+  expect(editor).toContain('replaceEntry(entries, before, linked)');
 });
