@@ -1,3 +1,4 @@
+import { TooltipButton } from '../tooltips/TooltipButton';
 import { useTabPanelAttributes, useTabPanelActive } from '../components/TidyPersistentTab';
 import { applyCustomSections } from '../features/custom-item-sections';
 import { SectionAssignmentAction } from '../components/SectionAssignmentAction';
@@ -57,20 +58,20 @@ function AttackTable({ ctx, controls, section }: { ctx: TidyCharacterContext; co
         state={mastery && <i className="fa-solid fa-circle-star color-icon-theme-highlight highlighted mastery item-state-indicator"
           title={mastery} aria-label={mastery} role="img" />}
         summary={<>
-          <button type="button" className="button button-borderless" onClick={inspectAttack}>Acerto {signed(a.attack.total)}</button>
-          <button type="button" className="button button-borderless" onClick={inspectDamage}>Bônus de dano</button>
+          <TooltipButton type="button" className="button button-borderless" title="Ver conta do ataque" onClick={inspectAttack}>Acerto {signed(a.attack.total)}</TooltipButton>
+          <TooltipButton type="button" className="button button-borderless" title="Ver conta do dano" onClick={inspectDamage}>Bônus de dano</TooltipButton>
           <span> · Alcance {reach}</span>
           <ul>{damage.map(({ formula, type }, index) => <li key={index}>{formula} {type}</li>)}</ul>
         </>}
         columns={visible} actionWidthRems={actionWidth}
-        cell={key => key === 'roll' ? <button type="button" className="button button-borderless" onClick={inspectAttack}>{signed(a.attack.total)}</button> :
+        cell={key => key === 'roll' ? <TooltipButton type="button" className="button button-borderless" title="Ver conta do ataque" onClick={inspectAttack}>{signed(a.attack.total)}</TooltipButton> :
           key === 'formula' ? <AttackDamageCell parts={damage} onInspect={inspectDamage} onExpand={() => toggle(true)} /> : reach}
         actions={<RowActionsColumn keys={rowKeys} renderers={{
           section: () => <SectionAssignmentAction controls={controls} id={favKey} name={a.name} />,
           favorite: () => <FavoriteAction active={ctx.favorites.has(favKey)} toggle={() => ctx.toggleFavorite(favKey)} />,
-          attack: () => <button type="button" className="button button-borderless button-icon-only" aria-label={'Rolar ataque: ' + a.name} title="Rolar ataque" onClick={rollAttack}><i className="fas fa-dice-d20" /></button>,
-          damage: () => <button type="button" className="button button-borderless button-icon-only" aria-label="Rolar dano" onClick={() => roller?.damage(a.instanceId, false)}><i className="fas fa-dice" /></button>,
-          critical: () => <button type="button" className="button button-borderless button-icon-only" aria-label="Rolar dano crítico" onClick={() => { if (roller) roller.damage(a.instanceId, true); }}><i className="fas fa-burst" /></button>,
+          attack: () => <TooltipButton type="button" className="button button-borderless button-icon-only" aria-label={'Rolar ataque: ' + a.name} title="Rolar ataque" onClick={rollAttack}><i className="fas fa-dice-d20" /></TooltipButton>,
+          damage: () => <TooltipButton type="button" className="button button-borderless button-icon-only" aria-label="Rolar dano" onClick={() => roller?.damage(a.instanceId, false)}><i className="fas fa-dice" /></TooltipButton>,
+          critical: () => <TooltipButton type="button" className="button button-borderless button-icon-only" aria-label="Rolar dano crítico" onClick={() => { if (roller) roller.damage(a.instanceId, true); }}><i className="fas fa-burst" /></TooltipButton>,
         }} />} />;
     }} />;
 }
@@ -138,7 +139,7 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
       )}
         <SheetPins ctx={ctx} tab="actions" search={controls.search} onCast={spellId => { if (panelActive) { rowCasting.clear(); setSelectedSpellId(spellId); } }} />
       {panelActive && selectedSpellId !== undefined && canEdit && slots.castSpellForm && <div className="tidy5e-embedded-panel">
-        <button type="button" className="button button-borderless button-icon-only" aria-label="Fechar conjuração" onClick={() => setSelectedSpellId(undefined)}><i className="fas fa-times" /></button>
+        <TooltipButton type="button" className="button button-borderless button-icon-only" aria-label="Fechar conjuração" onClick={() => setSelectedSpellId(undefined)}><i className="fas fa-times" /></TooltipButton>
         <div key={selectedSpellId}>{slots.castSpellForm({ ctx, spellId: selectedSpellId })}</div>
       </div>}
       <div className="tidy-table-container">

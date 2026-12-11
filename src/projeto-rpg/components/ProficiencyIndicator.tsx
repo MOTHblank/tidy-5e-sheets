@@ -1,3 +1,4 @@
+import { TooltipButton } from '../tooltips/TooltipButton';
 export type ProficiencyValue = 0 | 0.5 | 1 | 2;
 
 const states: Record<ProficiencyValue, { icon: string; label: string }> = {
@@ -17,9 +18,9 @@ export function proficiencyValue(level: 'none' | 'half' | 'proficient' | 'expert
  * Never cycle a derived value or suggest that it can be changed directly. */
 export function ProficiencyIndicator({ value, name }: { value: ProficiencyValue; name: string }) {
   const state = states[value];
-  return <button type="button" className="button button-borderless button-icon-only proficiency"
+  return <TooltipButton type="button" className="button button-borderless button-icon-only proficiency"
     data-proficiency={String(value)} disabled
     aria-label={name + ': ' + state.label} title={state.label + ' — derivada das fontes do personagem'}>
     <i className={state.icon} aria-hidden="true" />
-  </button>;
+  </TooltipButton>;
 }

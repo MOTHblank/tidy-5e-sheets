@@ -1,3 +1,5 @@
+import { TooltipButton } from '../tooltips/TooltipButton';
+import { TidyTooltip } from '../tooltips/TooltipPortal';
 import { spellItemReference } from '../features/character-item-reference';
 import { useTabPanelAttributes, useTabPanelActive } from '../components/TidyPersistentTab';
 import { applyCustomSections, appendGlobalSections } from '../features/custom-item-sections';
@@ -50,7 +52,7 @@ function SpellCellValue({ column, value, concentration, ritual }: {
 }) {
   if (column === 'school') {
     const icon = schoolIcon(value);
-    return icon ? <span className="spell-school-icon" role="img" aria-label={value}><GameIcon name={icon} /></span> : value;
+    return icon ? <TidyTooltip content={value} renderTrigger={trigger => <span {...trigger} className="spell-school-icon" role="img" aria-label={value} tabIndex={0}><GameIcon name={icon} /></span>} /> : value;
   }
   if (column === 'components') return <SpellComponentsCell value={value === '—' ? '' : value} concentration={concentration} ritual={ritual} />;
   if (column === 'castingTime') return <SpellCastingTimeCell time={value} compact />;
@@ -400,16 +402,16 @@ export function SpellTables({ ctx, controls, sections, castingRowKey, onCastRow,
       }
       const level = canBrowse ? spellbookCircleLevel(section.key) : undefined;
       const headerActions = level !== undefined ? <>
-        <button type="button" className="tidy-table-button button button-borderless button-icon-only"
+        <TooltipButton type="button" className="tidy-table-button button button-borderless button-icon-only"
           aria-label={`Buscar no compêndio: ${section.title}`} title="Buscar no compêndio"
           onClick={() => setCatalog({ sectionKey: section.key, level, title: section.title, mode: 'browse' })}>
           <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
-        </button>
-        {canGrant && <button type="button" className="tidy-table-button button button-borderless button-icon-only"
+        </TooltipButton>
+        {canGrant && <TooltipButton type="button" className="tidy-table-button button button-borderless button-icon-only"
           aria-label={`Adicionar magia: ${section.title}`} title="Adicionar magia do compêndio"
           onClick={() => setCatalog({ sectionKey: section.key, level, title: section.title, mode: 'grant' })}>
           <i className="fa-solid fa-plus" aria-hidden="true" />
-        </button>}
+        </TooltipButton>}
       </> : undefined;
       const actionWidth = getRowActionWidthRems(section.rows, spell => [...rowKeys, ...(extensions.get(spell)?.inline.map(item => item.id) ?? [])],
         level === undefined ? [] : canGrant ? ['browse', 'add'] : ['browse']);
@@ -492,20 +494,20 @@ export function SpellTables({ ctx, controls, sections, castingRowKey, onCastRow,
           {castForm({ ctx, spellId: spell.id })}
         </InlineSpellCasting> : undefined}
         actions={<><RowActionsColumn keys={rowKeys} renderers={{
-          prepare: () => preparation ? <button type="button" className="tidy-table-button button button-borderless button-icon-only"
+          prepare: () => preparation ? <TooltipButton type="button" className="tidy-table-button button button-borderless button-icon-only"
             aria-label={`Preparar magia: ${spell.name}`} aria-pressed={preparation.selected.has(spell.id)}
             title={preparation.selected.has(spell.id) ? 'Preparada (seleção)' : 'Não preparada (seleção)'}
             disabled={!panelActive || preparation.disabled(spell.id)} onClick={() => { if (panelActive) preparation.toggle(spell.id); }}>
             <i aria-hidden="true" className={`spell-row-icon method-spell can-prepare fa-solid ${preparation.selected.has(spell.id) ? 'fa-book prepared' : 'fa-book-open unprepared'}`} />
-          </button> : <span className="spellbook-preparation-marker" role="img" title={presentation.label} aria-label={presentation.label}>
+          </TooltipButton> : <span className="spellbook-preparation-marker" role="img" title={presentation.label} aria-label={presentation.label}>
             <i className={'spell-row-icon fa-solid ' + presentation.icon} aria-hidden="true" />
           </span>,
           section: () => <SectionAssignmentAction controls={controls} id={'spell:'+spell.id} name={spell.name} />,
           favorite: () => <FavoriteAction active={ctx.favorites.has('spell:' + spell.id)} toggle={() => ctx.toggleFavorite('spell:' + spell.id)} />,
-          menu: () => showRowMenu && <button type="button" className="tidy-table-button button button-borderless button-icon-only"
+          menu: () => showRowMenu && <TooltipButton type="button" className="tidy-table-button button button-borderless button-icon-only"
             aria-label={`Menu da magia: ${spell.name}`} title="Menu da magia" aria-haspopup="menu" onClick={showRowMenu}>
             <i className="fa-solid fa-ellipsis-vertical" aria-hidden="true" />
-          </button>,
+          </TooltipButton>,
         }} /><RowExtensionActions actions={rowExtensions.inline} /></>} />;
     }} />; })}</>;
 }

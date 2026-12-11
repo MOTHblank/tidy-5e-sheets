@@ -1,3 +1,4 @@
+import { TooltipButton } from '../tooltips/TooltipButton';
 import { useEffect, useId, useRef, useState, type MouseEvent } from 'react';
 import { useTabPanelActive } from './TidyPersistentTab';
 import { SafeExtension } from './ExtensionBoundary';
@@ -26,15 +27,15 @@ function SavingThrowRow({ ctx, ability }: { ctx: TidyCharacterContext; ability: 
   };
   return <li className="aux-config">
     <ProficiencyIndicator value={ability.saveProficient ? 1 : 0} name={ability.label} />
-    <button type="button" className="button button-borderless use-ability-roll-button"
+    <TooltipButton type="button" className="button button-borderless use-ability-roll-button"
       data-tidy-sheet-part="ability-save-roller" data-has-roll-modes=""
       data-action="roll" data-type="save" data-ability={ability.key} disabled={!ctx.canEdit}
-      onClick={roll} onContextMenu={menu} aria-label={label}>{ability.label}</button>
-    <button type="button" className="modifier button button-borderless" title="Ver a conta" aria-label={'Ver modificadores de ' + label}
+      onClick={roll} onContextMenu={menu} aria-label={label} title={`Rolar ${label.toLowerCase()} (clique direito para ver a conta)`}>{ability.label}</TooltipButton>
+    <TooltipButton type="button" className="modifier button button-borderless" title="Ver a conta" aria-label={'Ver modificadores de ' + label}
       onClick={inspect} onContextMenu={menu}>
       <span className="font-label-medium color-text-lightest">{ability.save.sign}</span>
       <span className="font-data-medium">{ability.save.value}</span>
-    </button>
+    </TooltipButton>
     <SkillConfiguration ctx={ctx} ability={ability} />
   </li>;
 }
@@ -58,13 +59,13 @@ function ConcentrationConfiguration({ ctx }: { ctx: TidyCharacterContext }) {
   }, [enabled]);
   if (!enabled || !slot) return null;
   return <>
-    <button type="button" className="button button-borderless button-icon-only aux-config-target"
+    <TooltipButton type="button" className="button button-borderless button-icon-only aux-config-target"
       data-action="showConfiguration" data-config="ability" data-ability="concentration"
       aria-label="Configurar concentração" title="Configurar concentração"
       aria-haspopup="dialog" aria-expanded={open}
       onClick={() => { if (dialog.current && !dialog.current.open) { dialog.current.showModal(); setOpen(true); } }}>
       <i className="fa-solid fa-cog" aria-hidden="true" />
-    </button>
+    </TooltipButton>
     <dialog ref={dialog} className="tidy-skill-config" aria-labelledby={heading}
       onClose={() => setOpen(false)}
       onCancel={event => { event.preventDefault(); event.stopPropagation(); close(); }}
@@ -98,16 +99,16 @@ function ConcentrationRow({ ctx }: { ctx: TidyCharacterContext }) {
       ? <i className="active-concentration-icon fas fa-arrow-rotate-left fa-spin fa-spin-reverse"
           aria-label="Concentração ativa" title={ctx.character.concentration?.name} style={{ fontSize: 'var(--icon-size)' }} />
       : <i className="fas fa-head-side-brain color-text-gold" aria-hidden="true" />}
-    <button type="button" className="button button-borderless use-ability-roll-button"
+    <TooltipButton type="button" className="button button-borderless use-ability-roll-button"
       data-tidy-sheet-part="ability-save-roller" data-has-roll-modes="" disabled={!ctx.canEdit}
       title={explanation} aria-label={'Concentração. ' + explanation} onClick={roll} onContextMenu={menu}>
       Concentração{ctx.isConcentrating ? ' (Ativa)' : ''}
-    </button>
-    <button type="button" className="modifier button button-borderless" disabled={!con}
+    </TooltipButton>
+    <TooltipButton type="button" className="modifier button button-borderless" disabled={!con}
       title="Modificador base de Constituição" onClick={inspect} onContextMenu={menu}>
       <span className="font-label-medium color-text-lightest">{ctx.concentrationSave.sign}</span>
       <span className="font-data-medium">{ctx.concentrationSave.value}</span>
-    </button>
+    </TooltipButton>
     <ConcentrationConfiguration ctx={ctx} />
   </li>;
 }

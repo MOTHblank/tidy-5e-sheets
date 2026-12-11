@@ -1,3 +1,4 @@
+import { TooltipButton } from '../tooltips/TooltipButton';
 import { useRef, useState } from 'react';
 import type { TidyCharacterContext } from '../types';
 import { bankedResources, bankedSource, canManageBanked, validBankedSourceChange } from '../settings/banked-inspiration';
@@ -24,13 +25,13 @@ export function BankedInspirationBadge({ctx}: {ctx:TidyCharacterContext}) {
     } catch(cause){if(JSON.stringify([latest.current.view.state.campaign.id,latest.current.view.info.playerId,latest.current.character.id])===scope)latest.current.setErrorBanner(cause instanceof Error?cause.message:String(cause));} finally {pending.current=false;setBusy(false);}
   };
   return <div className="inspiration-badge theme-dark stacked" data-tidy-sheet-part="inspiration-tracker-container" title={source.name+' — '+source.available+'/'+source.max}>
-    <button type="button" className={'inspiration button button-borderless button-icon-only stacked'+(source.available>0?' inspired':'')} data-tidy-sheet-part="banked-inspiration-value"
+    <TooltipButton type="button" className={'inspiration button button-borderless button-icon-only stacked'+(source.available>0?' inspired':'')} data-tidy-sheet-part="banked-inspiration-value"
       aria-label={`Inspiração acumulada: ${source.available} de ${source.max} — ${source.name}`} onClick={()=>ctx.setDetail({title:'Inspiração acumulada',text:`${source.name}: ${source.available}/${source.max} usos restantes. Este é o recurso da característica, não um novo estoque de Inspiração Heroica.`})}>
       <span className="inspiration-level theme-dark"><span className="level font-data-large color-text-inverse">{source.available}</span></span>
-    </button>
+    </TooltipButton>
     {canManage&&<div className="inspiration-controls" data-tidy-sheet-part="banked-inspiration-controls-container">
-      <button type="button" className="button button-borderless button-icon-only inspiration-control" aria-label="Diminuir inspiração acumulada" data-tidy-sheet-part="banked-inspiration-decrementer" disabled={busy||source.available===0} onClick={()=>void change('spend')}><i className="fas fa-hexagon-minus" aria-hidden="true" /></button>
-      <button type="button" className="button button-borderless button-icon-only inspiration-control" aria-label="Aumentar inspiração acumulada" data-tidy-sheet-part="banked-inspiration-incrementer" disabled={busy||source.available>=source.max} onClick={()=>void change('restore')}><i className="fas fa-hexagon-plus" aria-hidden="true" /></button>
+      <TooltipButton type="button" className="button button-borderless button-icon-only inspiration-control" aria-label="Diminuir inspiração acumulada" data-tidy-sheet-part="banked-inspiration-decrementer" disabled={busy||source.available===0} onClick={()=>void change('spend')}><i className="fas fa-hexagon-minus" aria-hidden="true" /></TooltipButton>
+      <TooltipButton type="button" className="button button-borderless button-icon-only inspiration-control" aria-label="Aumentar inspiração acumulada" data-tidy-sheet-part="banked-inspiration-incrementer" disabled={busy||source.available>=source.max} onClick={()=>void change('restore')}><i className="fas fa-hexagon-plus" aria-hidden="true" /></TooltipButton>
     </div>}
   </div>;
 }

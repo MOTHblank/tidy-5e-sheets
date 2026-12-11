@@ -1,3 +1,4 @@
+import { TooltipButton } from '../tooltips/TooltipButton';
 import {globalEmptySectionNames,knownGlobalSectionNames} from '../features/custom-item-sections';
 import {useDragCancellation} from '../features/use-drag-cancellation';
 import {staysInDropTarget} from '../features/drag-lifecycle';
@@ -123,25 +124,25 @@ export function ItemsActionBar({ controls, sectionKeys, configSections, children
   const collapsed = controls.allCollapsed(visibleKeys);
   const resetDrop=useSectionAssignmentDrop(controls,null,controls.canConfigure && Object.keys(controls.customSections.assignments).length>0);
   return <section className="action-bar tidy-shared-action-bar" data-tidy-sheet-part="action-bar">
-    <button type="button" className={`button button-secondary button-icon-only expand-button button-toggle ${collapsed ? 'collapsed' : 'expanded'}`}
+    <TooltipButton type="button" className={`button button-secondary button-icon-only expand-button button-toggle ${collapsed ? 'collapsed' : 'expanded'}`}
       aria-label={collapsed ? 'Expandir todas as seções' : 'Recolher todas as seções'} title={collapsed ? 'Expandir todas as seções' : 'Recolher todas as seções'}
       disabled={disableCollapse || visibleKeys.length === 0} onClick={() => controls.toggleAll(visibleKeys)}>
       <i className="expand-button-indicator fas fa-angles-down fa-fw" aria-hidden="true" />
-    </button>
+    </TooltipButton>
     <search className="clearable-input">
       <span className="icon-and-input">
         <i className="fa-fw fa-solid fa-magnifying-glass" aria-hidden="true" />
         <input type="text" aria-label={placeholder} placeholder={placeholder} value={controls.search} onChange={e => controls.setSearch(e.target.value)} />
       </span>
-      {controls.search && <button type="button" className="unbutton clear-input" aria-label="Limpar busca" onClick={() => controls.setSearch('')}><i className="fas fa-xmark fa-fw" /></button>}
+      {controls.search && <TooltipButton type="button" className="unbutton clear-input" aria-label="Limpar busca" onClick={() => controls.setSearch('')}><i className="fas fa-xmark fa-fw" /></TooltipButton>}
     </search>
     {children}
     {controls.canConfigure && Object.keys(controls.customSections.assignments).length>0&&<span className="button button-tertiary" title="Arraste o controle de seção para restaurar a seção original" data-tidy-section-reset-drop="" {...resetDrop.handlers} style={resetDrop.over?{outline:'2px dashed currentColor'}:undefined}><i className="fa-solid fa-folder-tree" aria-hidden="true"/> Seção original</span>}
-    <button type="button" className="button button-secondary button-icon-only" aria-label={controls.sort === 'name' ? 'Restaurar ordem original' : 'Ordenar por nome'}
+    <TooltipButton type="button" className="button button-secondary button-icon-only" aria-label={controls.sort === 'name' ? 'Restaurar ordem original' : 'Ordenar por nome'}
       title={controls.sort === 'name' ? 'Restaurar ordem original' : 'Ordenar por nome'} onClick={() => controls.setSort(value => value === 'name' ? 'original' : 'name')}>
       <i className={`fas ${controls.sort === 'name' ? 'fa-arrow-down-a-z' : 'fa-arrow-down-1-9'}`} aria-hidden="true" />
-    </button>
-    {controls.canConfigure && configSections && <button type="button" className="button button-icon-only" aria-label="Configurar aba" title="Configurar aba" onClick={() => setConfigOpen(true)}><i className="fas fa-gear" /></button>}
+    </TooltipButton>
+    {controls.canConfigure && configSections && <TooltipButton type="button" className="button button-icon-only" aria-label="Configurar aba" title="Configurar aba" onClick={() => setConfigOpen(true)}><i className="fas fa-gear" /></TooltipButton>}
     {controls.canConfigure && configOpen && configSections && typeof document !== 'undefined' && createPortal(<TableOptions tab={configTab ?? controls.tab} sections={configSections} layout={controls.layout} onSave={value => controls.updateLayout(() => value)} onClose={() => setConfigOpen(false)} />, document.body)}
   </section>;
 }
@@ -189,13 +190,13 @@ export function TidyItemTable<T>({ sectionKey, title, rows, columns = [], action
       style={assignmentDrop.over?{outline:'2px dashed currentColor',outlineOffset:'-2px'}:undefined}
       onKeyDown={event=>{if(menusEnabled)rowMenuKeyboard(event,menu);}}>
       <div className="tidy-table-header-cell header-label-cell primary">
-        <button type="button" className={`button button-borderless button-icon-only expand-button${open ? ' expanded' : ''}`}
+        <TooltipButton type="button" className={`button button-borderless button-icon-only expand-button${open ? ' expanded' : ''}`}
           aria-label={open ? 'Recolher seção' : 'Expandir seção'} aria-expanded={open} disabled={forceOpen} onClick={() => controls.toggle(sectionKey)}>
           <i className="fas fa-angle-right" aria-hidden="true" />
-        </button>
+        </TooltipButton>
         <h3>{title}</h3><span className="table-header-count">{rows.length}</span>
         {headerEnd}
-        {menusEnabled && panelActive && (controls.canConfigure && (!forceOpen || customTitle) || extensionItems.length > 0) && <button type="button" className="tidy-table-button button button-borderless button-icon-only" aria-label="Opções da seção" aria-haspopup="menu" onClick={menu}><i className="fa-solid fa-ellipsis-vertical" aria-hidden="true"/></button>}
+        {menusEnabled && panelActive && (controls.canConfigure && (!forceOpen || customTitle) || extensionItems.length > 0) && <TooltipButton type="button" className="tidy-table-button button button-borderless button-icon-only" aria-label="Opções da seção" aria-haspopup="menu" onClick={menu}><i className="fa-solid fa-ellipsis-vertical" aria-hidden="true"/></TooltipButton>}
       </div>
       {visible.map(column => <div key={column.key} className="tidy-table-header-cell" data-tidy-column-key={column.key} style={widthStyle(column.widthRems)}>{column.label}</div>)}
       {actionWidthRems > 0 && <div className="tidy-table-header-cell header-cell-actions" data-tidy-column-key="row-actions" style={widthStyle(actionWidthRems)}>{headerActions}</div>}
@@ -225,12 +226,12 @@ export function TidyItemRow({ id, kind, name, icon, image, subtitle, equipped, e
       } : undefined}>
       <div className="highlight" />
       {!iconExpands && !iconAction ? <span className="tidy-table-row-use-button" aria-hidden="true">{artwork}</span> :
-      <button type="button" className="tidy-table-row-use-button" aria-label={onUse ? (useLabel ?? `Usar ${name}`) : onOpen ? `Abrir ficha: ${name}` : `Ver ${name}`}
-        aria-expanded={onUse ? useExpanded : undefined} title={onUse ? useLabel : undefined}
+      <TooltipButton type="button" className="tidy-table-row-use-button" aria-label={onUse ? (useLabel ?? `Usar ${name}`) : onOpen ? `Abrir ficha: ${name}` : `Ver ${name}`}
+        aria-expanded={onUse ? useExpanded : undefined} title={onUse ? (useLabel ?? `Usar ${name}`) : onOpen ? `Abrir ficha: ${name}` : `Ver ${name}`}
         disabled={!iconAction} onClick={iconAction}>
         {artwork}
         <span className="roll-prompt"><i className={onUse ? (useIcon ?? 'fa-solid fa-dice-d20') : 'fa-solid fa-book-open'} aria-hidden="true" /></span>
-      </button>}
+      </TooltipButton>}
       <div className="tidy-table-cell primary item-label text-cell">
         {onExpand ? <button type="button" className="unbutton item-name" title={name} aria-expanded={expanded} draggable={!!onDragStart} onDragStart={onDragStart} onClick={onExpand}>
           <span className="cell-text"><span className="cell-name">{name}</span>{subtitle && <span className="cell-context">{subtitle}</span>}</span>
@@ -245,6 +246,6 @@ export function TidyItemRow({ id, kind, name, icon, image, subtitle, equipped, e
   </div>;
 }
 export function FavoriteAction({ active, toggle }: { active: boolean; toggle: () => void }) {
-  return <button type="button" className="button button-borderless button-icon-only" aria-pressed={active} aria-label={active ? 'Remover dos favoritos' : 'Fixar nos favoritos'}
-    onClick={toggle}><i className={`${active ? 'fas color-text-gold' : 'far color-text-lightest'} fa-star`} /></button>;
+  return <TooltipButton type="button" className="button button-borderless button-icon-only" aria-pressed={active} aria-label={active ? 'Remover dos favoritos' : 'Fixar nos favoritos'}
+    onClick={toggle}><i className={`${active ? 'fas color-text-gold' : 'far color-text-lightest'} fa-star`} /></TooltipButton>;
 }

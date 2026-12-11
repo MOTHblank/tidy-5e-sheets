@@ -1,3 +1,4 @@
+import { TooltipButton } from '../tooltips/TooltipButton';
 import { effectiveTabPins, reorderTabPins, tabPinScope, pinCounter, type TabPinPreference, type PinResource } from '../features/tab-pin-preferences';
 import { PIN_SORT_MIME } from '../features/favorite-order';
 import { useFavoriteReorder } from '../features/use-favorite-reorder';
@@ -147,10 +148,10 @@ export function SheetPins({ ctx, tab, search, onCast, renderControls }: {
   const latest=useRef({ctx,panelActive,menusEnabled,pins,command});
   latest.current={ctx,panelActive,menusEnabled,pins,command};
   return <>
-    {renderControls ? renderControls(canConfigure && <button type="button" className="button button-secondary button-small button-icon-only"
+    {renderControls ? renderControls(canConfigure && <TooltipButton type="button" className="button button-secondary button-small button-icon-only"
       aria-label="Configurar fixados" title="Configurar fixados" aria-expanded={configOpen} onClick={() => setConfigOpen(value => !value)}>
       <i className="fas fa-thumbtack" aria-hidden="true" />
-    </button>) : canConfigure && <div className="flexrow controls-row"><button type="button" className="button button-borderless button-small"
+    </TooltipButton>) : canConfigure && <div className="flexrow controls-row"><button type="button" className="button button-borderless button-small"
       aria-expanded={configOpen} onClick={() => setConfigOpen(value => !value)}><i className="fas fa-thumbtack" aria-hidden="true" /> Configurar fixados</button></div>}
     {canConfigure&&configOpen&&<fieldset key={preferenceKey} className="flexcol"><legend>Fixados nesta aba</legend>
       <p className="hint">{saved===undefined?'Herdados dos favoritos até a primeira alteração.':'Configuração independente dos favoritos.'}</p>
@@ -193,10 +194,10 @@ export function SheetPins({ ctx, tab, search, onCast, renderControls }: {
           reorder.keyboard(event,pin.id);
         }}>
           <div className="pin-document-image">
-            <button type="button" className="tidy-table-row-use-button" disabled={!primary} aria-label={use ? 'Usar ' + pin.name : 'Ver ' + pin.name} onClick={primary}>
+            <TooltipButton type="button" className="tidy-table-row-use-button" disabled={!primary} aria-label={use ? 'Usar ' + pin.name : 'Ver ' + pin.name} onClick={primary}>
               {pin.image ? <img className="item-image" src={pin.image} alt="" /> : <GameIcon name={pin.icon} className="item-image" />}
               <span className="roll-prompt"><i className={use ? 'fas fa-dice-d20' : 'fas fa-book-open'} aria-hidden="true" /></span>
-            </button>
+            </TooltipButton>
           </div>
           <div className="pin-details">
             <div className="pin-name-container flexrow" title={pin.name}>
@@ -205,12 +206,12 @@ export function SheetPins({ ctx, tab, search, onCast, renderControls }: {
             {pin.value !== undefined ? <div className="pin-counter"><span className="font-data-medium">{pin.value}</span></div> :
               pin.subtitle && <div className="pin-context"><span className="subtitle font-default-medium color-text-lighter truncate">{pin.subtitle}</span></div>}
           </div>
-          {panelActive && (menusEnabled ? <button type="button" className="button button-icon-only button-borderless" aria-label={'Opções de ' + pin.name} aria-haspopup="menu" onClick={menu}><i className="fas fa-ellipsis-vertical" /></button> : <button type="button" className="button button-icon-only button-borderless" aria-label={'Desafixar ' + pin.name} onClick={unpin}><i className="fa-regular fa-thumbtack"/></button>)}
+          {panelActive && (menusEnabled ? <TooltipButton type="button" className="button button-icon-only button-borderless" aria-label={'Opções de ' + pin.name} aria-haspopup="menu" onClick={menu}><i className="fas fa-ellipsis-vertical" /></TooltipButton> : <TooltipButton type="button" className="button button-icon-only button-borderless" aria-label={'Desafixar ' + pin.name} onClick={unpin}><i className="fa-regular fa-thumbtack"/></TooltipButton>)}
         </div>;
       })}
     </div>}
     {canEdit && panelActive && useLine && <div className="tidy5e-embedded-panel">
-      <button type="button" className="button button-borderless button-icon-only" aria-label="Fechar uso de item" onClick={() => setUseId(null)}><i className="fas fa-times" /></button>
+      <TooltipButton type="button" className="button button-borderless button-icon-only" aria-label="Fechar uso de item" onClick={() => setUseId(null)}><i className="fas fa-times" /></TooltipButton>
       {(useLine.charges != null || useLine.spells != null) && slots.itemChargesControl?.({ ctx, line: useLine })}
       {useLine.use != null && slots.itemUseForm?.({ ctx, line: useLine, onDone: () => setUseId(null) })}
     </div>}

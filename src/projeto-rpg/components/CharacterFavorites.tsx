@@ -1,3 +1,4 @@
+import { TooltipButton } from '../tooltips/TooltipButton';
 import { featureItemReference, pinnedSpellReference } from '../features/character-item-reference';
 import { rowMenuKeyboard } from '../context-menu/secondary-row-menu';
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -144,7 +145,7 @@ export function CharacterFavorites({ ctx, visible }: { ctx: TidyCharacterContext
         onToggleFavorite: () => ctx.toggleFavorite(pin.id),
       });
       if (visible && opened === pin.id && (use || charges)) row.after = <div className="tidy5e-embedded-panel">
-        <button type="button" className="button button-borderless button-icon-only" aria-label="Fechar uso de item" onClick={() => setOpened(null)}><i className="fas fa-times" /></button>
+        <TooltipButton type="button" className="button button-borderless button-icon-only" aria-label="Fechar uso de item" onClick={() => setOpened(null)}><i className="fas fa-times" /></TooltipButton>
         {charges && slots.itemChargesControl?.({ ctx, line })}
         {use && slots.itemUseForm?.({ ctx, line, onDone: () => setOpened(null) })}
       </div>;
@@ -246,8 +247,8 @@ export function CharacterFavorites({ ctx, visible }: { ctx: TidyCharacterContext
               {row.primary && <span className="primary">{row.primary}</span>}
               {row.secondary && <span className="secondary font-default-medium">{row.secondary}</span>}
             </div>}
-            {menusEnabled ? <button type="button" className="button button-borderless button-icon-only" title="Opções" aria-haspopup="menu" aria-label={'Opções de ' + row.name}
-              onClick={menu}><i className="fas fa-ellipsis-vertical" aria-hidden="true" /></button> : <FavoriteAction active toggle={() => ctx.toggleFavorite(row.id)} /> }
+            {menusEnabled ? <TooltipButton type="button" className="button button-borderless button-icon-only" title="Opções" aria-haspopup="menu" aria-label={'Opções de ' + row.name}
+              onClick={menu}><i className="fas fa-ellipsis-vertical" aria-hidden="true" /></TooltipButton> : <FavoriteAction active toggle={() => ctx.toggleFavorite(row.id)} /> }
           </div>
           {row.after}
         </Fragment>;
