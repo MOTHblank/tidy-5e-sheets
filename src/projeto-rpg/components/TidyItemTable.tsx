@@ -1,3 +1,4 @@
+import { SECTION_ASSIGNMENT_MIME, liveSectionDrag, sectionAssignmentChange, type SectionAssignmentDrag } from '../features/section-assignment-drag';
 import { rowMenuKeyboard } from '../context-menu/secondary-row-menu';
 import { useTidyContextMenu } from '../context-menu/FloatingContextMenu';
 import { buildSectionContextMenu } from '../context-menu/builders';
@@ -37,6 +38,7 @@ export type ItemSort = 'original' | 'name';
 export function useItemTableControls(documentId: string, tab: string) {
   const [layout, updateLayout] = useTableLayout(documentId, tab);
   const customSections = useCustomSections(JSON.stringify([documentId,tab]));
+  const sectionDrag=useRef<SectionAssignmentDrag|null>(null);
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<ItemSort>('original');
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
@@ -52,12 +54,46 @@ export function useItemTableControls(documentId: string, tab: string) {
     for (const key of keys) { if (open) next.delete(key); else next.add(key); }
     return next;
   });
-  return { search, setSearch, sort, setSort, collapsed, toggle, allCollapsed, toggleAll, tab, layout, updateLayout, customSections,
+  return { search, setSearch, sort, setSort, collapsed, toggle, allCollapsed, toggleAll, tab, layout, updateLayout, customSections, sectionDrag,
     orderSections: <T extends {key:string}>(entries: readonly T[]) => orderedEntries(entries, layout.sections),
     actionKeys: (domain: TableDomain, keys: readonly string[]) => actionPartition(keys, layout.actions[domain]),
   };
 }
 export type ItemTableControls = ReturnType<typeof useItemTableControls>;
+
+/** Only the local assignment handle in this mounted table controller can originate a drop. */
+function useSectionAssignmentDrop(controls:ItemTableControls,targetKey:string|null,enabled:boolean) {
+  const [over,setOver]=useState(false);
+  const active=useTabPanelActive();
+  const latest=useRef({controls,targetKey,enabled,active});
+  latest.current={controls,targetKey,enabled,active};
+  useEffect(()=>{if(!enabled||!active)setOver(false);},[enabled,active]);
+  const eligible=(event:import('react').DragEvent<HTMLElement>)=>{
+    const now=latest.current;
+    return now.active&&now.enabled&&event.dataTransfer.types.includes(SECTION_ASSIGNMENT_MIME)&&
+      liveSectionDrag(now.controls.sectionDrag.current,now.controls.customSections.scopeKey,now.controls.customSections.assignments,now.targetKey);
+  };
+  return {over,handlers:{
+    onDragOver:(event:import('react').DragEvent<HTMLElement>)=>{
+      if(!eligible(event)){setOver(false);return;}
+      event.preventDefault();event.stopPropagation();event.dataTransfer.dropEffect='move';setOver(true);
+    },
+    onDragLeave:(event:import('react').DragEvent<HTMLElement>)=>{
+      if(event.relatedTarget instanceof Node&&event.currentTarget.contains(event.relatedTarget))return;
+      setOver(false);
+    },
+    onDrop:(event:import('react').DragEvent<HTMLElement>)=>{
+      setOver(false);
+      if(!eligible(event))return;
+      const now=latest.current,drag=now.controls.sectionDrag.current;
+      if(!drag||event.dataTransfer.getData(SECTION_ASSIGNMENT_MIME)!==drag.id)return;
+      const target=sectionAssignmentChange(now.controls.customSections.assignments,drag.id,drag.previous,now.targetKey);
+      if(!target)return;
+      event.preventDefault();event.stopPropagation();now.controls.sectionDrag.current=null;
+      now.controls.customSections.assignIfCurrent(drag.id,drag.previous,target.name);
+    },
+  }};
+}
 
 export function sortItems<T>(items: readonly T[], sort: ItemSort, name: (item: T) => string): T[] {
   return sort === 'name' ? [...items].sort((a,b) => name(a).localeCompare(name(b), 'pt-BR')) : [...items];
@@ -73,6 +109,7 @@ export function ItemsActionBar({ controls, sectionKeys, configSections, children
   const [configOpen, setConfigOpen] = useState(false);
   const visibleKeys = sectionKeys.filter(key => !controls.layout.sections.hidden.includes(key));
   const collapsed = controls.allCollapsed(visibleKeys);
+  const resetDrop=useSectionAssignmentDrop(controls,null,Object.keys(controls.customSections.assignments).length>0);
   return <section className="action-bar tidy-shared-action-bar" data-tidy-sheet-part="action-bar">
     <button type="button" className={`button button-secondary button-icon-only expand-button button-toggle ${collapsed ? 'collapsed' : 'expanded'}`}
       aria-label={collapsed ? 'Expandir todas as seções' : 'Recolher todas as seções'} title={collapsed ? 'Expandir todas as seções' : 'Recolher todas as seções'}
@@ -87,6 +124,7 @@ export function ItemsActionBar({ controls, sectionKeys, configSections, children
       {controls.search && <button type="button" className="unbutton clear-input" aria-label="Limpar busca" onClick={() => controls.setSearch('')}><i className="fas fa-xmark fa-fw" /></button>}
     </search>
     {children}
+    {Object.keys(controls.customSections.assignments).length>0&&<span className="button button-tertiary" title="Arraste o controle de seção para restaurar a seção original" data-tidy-section-reset-drop="" {...resetDrop.handlers} style={resetDrop.over?{outline:'2px dashed currentColor'}:undefined}><i className="fa-solid fa-folder-tree" aria-hidden="true"/> Seção original</span>}
     <button type="button" className="button button-secondary button-icon-only" aria-label={controls.sort === 'name' ? 'Restaurar ordem original' : 'Ordenar por nome'}
       title={controls.sort === 'name' ? 'Restaurar ordem original' : 'Ordenar por nome'} onClick={() => controls.setSort(value => value === 'name' ? 'original' : 'name')}>
       <i className={`fas ${controls.sort === 'name' ? 'fa-arrow-down-a-z' : 'fa-arrow-down-1-9'}`} aria-hidden="true" />
@@ -115,6 +153,7 @@ export function TidyItemTable<T>({ sectionKey, title, rows, columns = [], action
   latest.current={controls,sectionKey,forceOpen,panelActive,menusEnabled};
   useEffect(()=>{if(!panelActive||!menusEnabled)setRenameTheme(null);},[panelActive,menusEnabled]);
   const customTitle=/^custom:(?:inventory|spell|feature|attack):(.+)$/.exec(sectionKey)?.[1];
+  const assignmentDrop=useSectionAssignmentDrop(controls,sectionKey,!!customTitle&&!controls.layout.sections.hidden.includes(sectionKey));
   const current=()=>latest.current.panelActive && latest.current.menusEnabled && latest.current.sectionKey===sectionKey && !latest.current.controls.layout.sections.hidden.includes(sectionKey);
   const menu=(event:Parameters<typeof openMenu>[0])=>{
     if(!menusEnabled||!current())return;
@@ -126,7 +165,8 @@ export function TidyItemTable<T>({ sectionKey, title, rows, columns = [], action
   };
   if (controls.layout.sections.hidden.includes(sectionKey)) return null;
   return <section ref={ref} className={`tidy-table ${className}`} data-tidy-sheet-part="item-table" data-tidy-section-key={sectionKey}>
-    <header className="tidy-table-header-row toggleable theme-dark" data-tidy-sheet-part="table-header-row" data-context-menu="section" onContextMenu={menu}
+    <header className="tidy-table-header-row toggleable theme-dark" data-tidy-sheet-part="table-header-row" data-context-menu="section" onContextMenu={menu} {...assignmentDrop.handlers}
+      style={assignmentDrop.over?{outline:'2px dashed currentColor',outlineOffset:'-2px'}:undefined}
       onKeyDown={event=>{if(menusEnabled)rowMenuKeyboard(event,menu);}}>
       <div className="tidy-table-header-cell header-label-cell primary">
         <button type="button" className={`button button-borderless button-icon-only expand-button${open ? ' expanded' : ''}`}

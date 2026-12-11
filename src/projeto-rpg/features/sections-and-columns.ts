@@ -1,4 +1,4 @@
-import { renameCustomSection } from './custom-item-sections';
+import { assignedSection, renameCustomSection } from './custom-item-sections';
 import { useCallback, useEffect, useState } from 'react';
 import { useTidySetting, useTidySettingsStore } from '../settings/store';
 import { scopedStorageKey, type PersistenceScope } from '../persistence-scope';
@@ -116,7 +116,8 @@ export function saveCustomSections(docId: string, data: CustomSectionMap, scope?
 
 export function useCustomSections(docId: string) {
   const { scope } = useTidySettingsStore();
-  const [data, update] = useDocumentState(documentKey(CUSTOM_SECTION_PREFIX, docId, scope), readSections);
+  const scopeKey=documentKey(CUSTOM_SECTION_PREFIX, docId, scope);
+  const [data, update] = useDocumentState(scopeKey, readSections);
   const assignSection = useCallback((entryId: string, sectionName: string | null) => {
     update((prev) => {
       const assignments = { ...prev.assignments };
@@ -125,13 +126,22 @@ export function useCustomSections(docId: string) {
       return { ...prev, assignments };
     });
   }, [update]);
+  const assignIfCurrent=useCallback((entryId:string,previous:string|undefined,sectionName:string|null)=>{
+    update(prev=>{
+      if(assignedSection(prev.assignments,entryId)!==previous)return prev;
+      const assignments={...prev.assignments};
+      if(sectionName===null)delete assignments[entryId];
+      else Object.defineProperty(assignments,entryId,{value:sectionName,enumerable:true,configurable:true,writable:true});
+      return {...prev,assignments};
+    });
+  },[update]);
   const setSectionOrder = useCallback((order: string[]) => {
     update((prev) => ({ ...prev, sectionOrder: [...order] }));
   }, [update]);
   const renameSection = useCallback((key:string, name:string|null) => {
     update(previous=>({...previous,assignments:renameCustomSection(previous.assignments,key,name)}));
   },[update]);
-  return { assignments: data.assignments, sectionOrder: data.sectionOrder, assignSection, setSectionOrder, renameSection };
+  return { scopeKey, assignments: data.assignments, sectionOrder: data.sectionOrder, assignSection, assignIfCurrent, setSectionOrder, renameSection };
 }
 
 const PINS_STORAGE_PREFIX = 'tidy5e:projeto-rpg:pins';
