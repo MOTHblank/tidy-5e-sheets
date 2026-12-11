@@ -5,7 +5,8 @@ import { GameIcon } from '../components/GameIcon';
 import { useEffect, useRef, useState } from 'react';
 import { ItemsActionBar, TidyItemTable, TidyItemRow, useItemTableControls } from '../components/TidyItemTable';
 import { calculateRowActionWidthRems } from '../features/row-actions';
-import { containerInventorySections, containerInventoryColumns, containerItemValue } from './container-inventory';
+import { containerInventorySections, containerInventoryColumns, containerItemValue, inlineContainerStatus } from './container-inventory';
+import { InlineContainerContents, NestedCapacityCell } from './InlineContainerContents';
 import { ContainerCapacityBar } from '../components/ContainerCapacityBar';
 import { capacityPresentation } from './container-capacity';
 import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
@@ -160,7 +161,8 @@ function ContainerSheetInstance({
   const removeItem = (item: TidyContainerItem) => {
     const current = inventoryHost.current;
     const row = currentRow(item);
-    if (row && current.canEdit && JSON.stringify(row) === JSON.stringify(item)) current.onRemoveItem?.(item.id);
+    // Compare the direct row fields; nested read-only projections may be cyclic.
+    if (row && current.canEdit && row.name === item.name && row.kind === item.kind && row.quantity === item.quantity && row.weight === item.weight && row.rarity === item.rarity && row.equipped === item.equipped) current.onRemoveItem?.(item.id);
   };
   const toggleItem = (id: string) => setExpanded(previous => {
     const next = new Set(previous);
@@ -275,7 +277,9 @@ function ContainerSheetInstance({
                   {sections.map(section => <TidyItemTable key={section.key} sectionKey={section.key} title={section.label}
                     rows={section.rows} columns={containerInventoryColumns(section.kind)} controls={controls} actionWidthRems={actionWidth}
                     renderRow={(item, columns, index) => {
-                      const unique = !!item.id && container.items.filter(row=>row.id===item.id).length===1;
+                      const unique = !!item.id && item.id !== container.id && container.items.filter(row=>row.id===item.id).length===1;
+                      const nested = section.kind === 'container';
+                      const validNested = inlineContainerStatus(item,[container.id],container.items) !== 'invalid';
                       const canOpen = unique && itemOpen(item.id);
                       const canRemove = unique && canEdit && !!onRemoveItem;
                       const menu = buildItemContextMenu({canEdit:canRemove, onInspect:canOpen ? ()=>openItem(item) : undefined, onDelete:canRemove ? ()=>removeItem(item) : undefined});
@@ -286,7 +290,7 @@ function ContainerSheetInstance({
                         expanded={open} onExpand={()=>toggleItem(item.id)} {...(canOpen ? {onOpen:()=>openItem(item)} : {})}
                         onContextMenu={event=>{if (selectedTab==='contents' && menu.length) openMenu(event,menu,theme);}}
                         columns={columns} actionWidthRems={actionWidth}
-                        cell={key=><span className="font-data-medium" title={containerItemValue(item,key)}>{containerItemValue(item,key)}</span>}
+                        cell={key=>nested && !validNested ? <span>—</span> : <NestedCapacityCell item={item} column={key}/>}
                         actions={useContextMenu ? menu.length>0 && <button type="button" className="button button-borderless button-icon-only" aria-label={'Opções de '+item.name} onClick={event=>openMenu(event,menu,theme)}><i className="fas fa-ellipsis-vertical" aria-hidden="true"/></button> : <>
                           {canOpen && <button type="button" className="button button-borderless button-icon-only" aria-label={'Abrir '+item.name} onClick={()=>openItem(item)}><i className="fas fa-circle-info" aria-hidden="true"/></button>}
                           {canRemove && <button type="button" className="button button-borderless button-icon-only" aria-label={'Remover '+item.name} onClick={()=>removeItem(item)}><i className="fas fa-trash" aria-hidden="true"/></button>}
@@ -294,8 +298,10 @@ function ContainerSheetInstance({
                         summary={<div className="flexcol">
                           <span>Quantidade: {containerItemValue(item,'quantity')} · Peso: {containerItemValue(item,'weight')}</span>
                           {!unique && <span role="alert">Identificador indisponível ou duplicado.</span>}
+                          {nested && validNested && item.containerContents?.capacity && <span>Capacidade: {capacityPresentation(item.containerContents.capacity)?.label ?? '—'}</span>}
                           {canOpen && <button type="button" className="button button-borderless" onClick={()=>openItem(item)}>Abrir ficha</button>}
-                        </div>}/>;
+                        </div>}
+                        afterRow={open && nested && selectedTab === 'contents' && <InlineContainerContents item={item} ancestors={[container.id]} siblings={container.items}/>}/>;
                     }}/>)}
                 </div>
                 {cap && <footer className="contents-footer"><ContainerCapacityBar capacity={cap} /></footer>}
