@@ -1436,4 +1436,24 @@
 /* React action bar hosts filter controls even at narrow widths because it has
  * no Foundry filter menu. Wrapping keeps active filters reachable. */
 .tidy5e-sheet .tidy-shared-action-bar { flex-wrap: wrap; }
+
+/* Keep character search usable even with the per-tab sidebar expanded.
+ * The upstream action-bar container shortens filter labels at 30rem; once
+ * even the short labels stop fitting, let controls wrap in keyboard order. */
+.tidy5e-sheet.application.quadrone.character :is(.actions, .inventory) > .tidy-shared-action-bar > search {
+  flex: 1 1 11rem;
+  min-inline-size: min(11rem, 100%);
+}
+
+.tidy5e-sheet.application.quadrone.character :is(.actions, .inventory) > .tidy-shared-action-bar > .button-group {
+  flex-wrap: wrap;
+  max-inline-size: 100%;
+}
+
 .tidy5e-sheet .tidy-table-row-v2 > :is(.tidy-table-cell, .tidy-table-header-cell):not(.primary) { min-width: 0; overflow-wrap: anywhere; }
+
+@container action-bar (width < 30rem) {
+  .tidy5e-sheet.application.quadrone.character .tidy-shared-action-bar > .button-group > [data-filter-abbr] {
+    padding-inline: var(--t5e-size-1x);
+  }
+}

@@ -18365,12 +18365,20 @@ function Jf({ ctx: e }) {
 					children: [/* @__PURE__ */ _("button", {
 						type: "button",
 						className: `button button-secondary button-toggle${d === "equipped" ? " active" : ""}`,
+						"aria-label": "Equipados",
+						title: "Equipados",
+						"data-filter-text": "Equipados",
+						"data-filter-abbr": "Equip.",
 						"aria-pressed": d === "equipped",
 						onClick: () => f((e) => e === "equipped" ? "all" : "equipped"),
 						children: "Equipados"
 					}), /* @__PURE__ */ _("button", {
 						type: "button",
 						className: `button button-secondary button-toggle${d === "attuned" ? " active" : ""}`,
+						"aria-label": "Sintonizados",
+						title: "Sintonizados",
+						"data-filter-text": "Sintonizados",
+						"data-filter-abbr": "Sint.",
 						"aria-pressed": d === "attuned",
 						onClick: () => f((e) => e === "attuned" ? "all" : "attuned"),
 						children: "Sintonizados"
@@ -19675,19 +19683,23 @@ function hp({ ctx: e }) {
 	], P = [
 		{
 			key: "attacks",
-			label: "Ataques"
+			label: "Ataques",
+			short: "Atq."
 		},
 		{
 			key: "inventory",
-			label: "Itens"
+			label: "Itens",
+			short: "Itens"
 		},
 		{
 			key: "spells",
-			label: "Magias"
+			label: "Magias",
+			short: "Mag."
 		},
 		{
 			key: "features",
-			label: "Características"
+			label: "Características",
+			short: "Caract."
 		}
 	];
 	return /* @__PURE__ */ v("div", {
@@ -19727,9 +19739,13 @@ function hp({ ctx: e }) {
 				className: "button-group",
 				role: "group",
 				"aria-label": "Filtrar ações",
-				children: P.map(({ key: e, label: t }) => /* @__PURE__ */ _("button", {
+				children: P.map(({ key: e, label: t, short: n }) => /* @__PURE__ */ _("button", {
 					type: "button",
 					className: `button button-secondary button-toggle${y === e ? " active" : ""}`,
+					"aria-label": t,
+					title: t,
+					"data-filter-text": t,
+					"data-filter-abbr": n,
 					"aria-pressed": y === e,
 					onClick: () => b((t) => t === e ? "all" : e),
 					children: t

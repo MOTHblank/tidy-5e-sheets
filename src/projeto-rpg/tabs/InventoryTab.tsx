@@ -57,8 +57,8 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
     <div {...panel} aria-label="Inventário">
       <ItemsActionBar controls={controls} sectionKeys={sectionKeys} configSections={[...inventorySections(ctx, {...controls,search:''}).map(section => ({key:section.key,label:section.title})), ...containerSectionOptions(containerForest(sheet.containers ?? []))]} placeholder="Filtrar inventário…">
         <div className="button-group" role="group" aria-label="Filtros de inventário">
-          <button type="button" className={`button button-secondary button-toggle${filter === 'equipped' ? ' active' : ''}`} aria-pressed={filter === 'equipped'} onClick={() => setFilter(value => value === 'equipped' ? 'all' : 'equipped')}>Equipados</button>
-          <button type="button" className={`button button-secondary button-toggle${filter === 'attuned' ? ' active' : ''}`} aria-pressed={filter === 'attuned'} onClick={() => setFilter(value => value === 'attuned' ? 'all' : 'attuned')}>Sintonizados</button>
+          <button type="button" className={`button button-secondary button-toggle${filter === 'equipped' ? ' active' : ''}`} aria-label="Equipados" title="Equipados" data-filter-text="Equipados" data-filter-abbr="Equip." aria-pressed={filter === 'equipped'} onClick={() => setFilter(value => value === 'equipped' ? 'all' : 'equipped')}>Equipados</button>
+          <button type="button" className={`button button-secondary button-toggle${filter === 'attuned' ? ' active' : ''}`} aria-label="Sintonizados" title="Sintonizados" data-filter-text="Sintonizados" data-filter-abbr="Sint." aria-pressed={filter === 'attuned'} onClick={() => setFilter(value => value === 'attuned' ? 'all' : 'attuned')}>Sintonizados</button>
         </div>
         {canEdit && <button type="button" className="button button-icon-only button-secondary" aria-label="Adicionar item do compêndio" aria-expanded={showAddDrawer} onClick={toggleDrawer}><i className="fas fa-book-atlas" /></button>}
       </ItemsActionBar>

@@ -96,7 +96,12 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
   };
   const features = filter === 'all' || filter === 'features' ? featureSections(ctx, controls) : [];
   const keys = [...attacks.map(section=>section.key), ...inventory.map(s => s.key), ...spells.map(s => s.key), ...features.map(s => s.key)];
-  const filters = [{ key: 'attacks', label: 'Ataques' }, { key: 'inventory', label: 'Itens' }, { key: 'spells', label: 'Magias' }, { key: 'features', label: 'Características' }] as const;
+  const filters = [
+    { key: 'attacks', label: 'Ataques', short: 'Atq.' },
+    { key: 'inventory', label: 'Itens', short: 'Itens' },
+    { key: 'spells', label: 'Magias', short: 'Mag.' },
+    { key: 'features', label: 'Características', short: 'Caract.' },
+  ] as const;
   return <div {...panel}>
     <ItemsActionBar controls={controls} sectionKeys={keys} configSections={[
       ...attackSections(ctx,{...controls,search:''}).map(section=>({key:section.key,label:section.title})),
@@ -105,7 +110,8 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
       ...featureSections(ctx, {...controls,search:''}).map(section => ({key:section.key,label:section.title})),
     ]} placeholder="Filtrar ataques e ações…">
       <div className="button-group" role="group" aria-label="Filtrar ações">
-        {filters.map(({key,label}) => <button key={key} type="button" className={`button button-secondary button-toggle${filter === key ? ' active' : ''}`}
+        {filters.map(({key,label,short}) => <button key={key} type="button" className={`button button-secondary button-toggle${filter === key ? ' active' : ''}`}
+          aria-label={label} title={label} data-filter-text={label} data-filter-abbr={short}
           aria-pressed={filter === key} onClick={() => setFilter(value => value === key ? 'all' : key)}>{label}</button>)}
       </div>
     </ItemsActionBar>
