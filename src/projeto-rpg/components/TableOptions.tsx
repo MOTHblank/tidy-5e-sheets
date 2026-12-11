@@ -8,7 +8,7 @@ import { ACTION_LABELS, COLUMN_OPTIONS, DOMAIN_LABELS, emptyList, emptyTableLayo
 const ACTION_OPTIONS: Record<TableDomain, LayoutEntry[]> = {
   attack: ATTACK_ROW_ACTIONS.map(({key}) => ({key,label:ACTION_LABELS[key] ?? key})),
   inventory: INVENTORY_ROW_ACTIONS.map(({key}) => ({key,label:ACTION_LABELS[key] ?? key})),
-  feature: FEATURE_ROW_ACTIONS.map(({key}) => ({key,label:ACTION_LABELS[key] ?? key})),
+  feature: FEATURE_ROW_ACTIONS.map(({key}) => ({key,label:key === 'menu' ? 'Menu da característica' : ACTION_LABELS[key] ?? key})),
   spell: SPELL_ROW_ACTIONS.map(({key}) => ({key,label:ACTION_LABELS[key] ?? key})),
   container: [],
 };

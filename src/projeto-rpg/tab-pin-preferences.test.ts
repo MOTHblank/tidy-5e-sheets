@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {effectiveTabPins,reorderTabPins,pinCounter,validTabPinList} from './features/tab-pin-preferences';
+import {changeTabPinMembership,tabPinScope,effectiveTabPins,reorderTabPins,pinCounter,validTabPinList} from './features/tab-pin-preferences';
 import {validatedSettings} from './settings/store';
 describe('independent tab pins',()=>{
   it('distinguishes inherited and explicitly empty lists',()=>{
@@ -22,4 +22,12 @@ describe('independent tab pins',()=>{
     expect(validatedSettings({tabPinPreferences:{key:[{id:'a',resource:'bad'}]}})).toEqual({});
     expect(validatedSettings({tabPinPreferences:{key:[]}})).toEqual({tabPinPreferences:{key:[]}});
   });
+});
+
+it('changes only the requested pin and ignores stale menu labels',()=>{
+  const rows=[{ id:'feature:druid:wild_shape', alias:'Forma' },{id:'missing'}];
+  expect(changeTabPinMembership(rows,'feature:druid:wild_shape',false)).toBe(rows);
+  expect(changeTabPinMembership(rows,'feature:druid:wild_shape',true)).toEqual([rows[1]]);
+  expect(changeTabPinMembership(rows,'feature:druid:druidic',false)).toEqual([...rows,{id:'feature:druid:druidic'}]);
+  expect(tabPinScope('campaign','player','character','features')).not.toBe(tabPinScope('campaign','player','character','actions'));
 });

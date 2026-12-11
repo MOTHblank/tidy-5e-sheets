@@ -40,7 +40,10 @@ export const INVENTORY_ROW_ACTIONS: readonly RowActionDefinition<InventoryAction
 export const ATTACK_ROW_ACTIONS: readonly RowActionDefinition<boolean>[] = [
   { key: 'favorite' }, { key: 'attack', condition: canRoll => canRoll }, { key: 'damage', condition: canRoll => canRoll }, { key: 'critical', condition: canRoll => canRoll }, { key: 'section' },
 ];
-export const FEATURE_ROW_ACTIONS: readonly RowActionDefinition<undefined>[] = [{ key: 'favorite' }, { key: 'inspect' }, { key: 'section' }];
+export const FEATURE_ROW_ACTIONS: readonly RowActionDefinition<{ inFeatures?: boolean; menu?: boolean }>[] = [
+  { key: 'favorite' }, { key: 'inspect', condition: data => !data.inFeatures }, { key: 'section' },
+  { key: 'menu', condition: data => data.menu === true },
+];
 export const SPELL_ROW_ACTIONS: readonly RowActionDefinition<{ menu?: boolean }>[] = [
   { key: 'prepare' },
   { key: 'favorite' },

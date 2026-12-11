@@ -1,9 +1,14 @@
 import { useTabPanelAttributes, useTabPanelActive } from '../components/TidyPersistentTab';
 import { applyCustomSections, appendGlobalSections } from '../features/custom-item-sections';
-import { SectionAssignmentAction } from '../components/SectionAssignmentAction';
+import { SectionAssignmentAction, SectionAssignmentPicker } from '../components/SectionAssignmentAction';
 import { RowActionsColumn } from '../components/RowActionsColumn';
 import { resolveRowActions, getRowActionWidthRems, FEATURE_ROW_ACTIONS } from '../features/row-actions';
 import { SheetPins } from '../components/SheetPins';
+import { useTidyContextMenu } from '../context-menu/FloatingContextMenu';
+import { buildItemContextMenu } from '../context-menu/builders';
+import { useTidySetting, useTidySettingsStore } from '../settings/store';
+import { changeTabPinMembership, effectiveTabPins, tabPinScope } from '../features/tab-pin-preferences';
+import { itemDescriptionChatMessage } from '../features/item-description-chat';
 import { useRef, useState } from 'react';
 import { FEATURE_CATEGORIES, featureCategory, featureActivityRows, featureColumnCells, isWildShapeFeature, hasUniqueActivityOwner, activitiesForFeature, mayOpenFeatureActivity, progressionForFeatureSection, type FeatureCategory } from '../features/feature-presentation';
 import { humanizeId } from '../labels';
@@ -60,6 +65,15 @@ export function FeatureTables({ ctx, controls, sections }: { ctx: TidyCharacterC
   const panelActive = useTabPanelActive();
   const hasControls = panelActive && ctx.canEdit && !!ctx.slots.featureActivityOptions;
   const showMetadata = controls.tab === 'features';
+  const { openMenu } = useTidyContextMenu();
+  const [menusEnabled] = useTidySetting('useContextMenu');
+  const store = useTidySettingsStore();
+  const [sectionPicker, setSectionPicker] = useState<{ id: string; name: string; isAvailable: () => boolean } | null>(null);
+  const pendingChat = useRef(new Set<string>());
+  const scope = tabPinScope(ctx.view.state.campaign.id, ctx.view.info.playerId, ctx.character.id, controls.tab);
+  const latest = useRef({ ctx, controls, sections, scope, panelActive, menusEnabled });
+  latest.current = { ctx, controls, sections, scope, panelActive, menusEnabled };
+  if (sectionPicker && !sectionPicker.isAvailable()) setSectionPicker(null);
   const allActivities = featureActivityRows(ctx.sheet.featureUses, ctx.sheet.resources, ctx.character.resourcesSpent);
   const available = allActivities.filter(row => mayOpenFeatureActivity(row, isFeatureShortRest(ctx)));
   const optionsFor = (entry: Feature) => {
@@ -75,9 +89,12 @@ export function FeatureTables({ ctx, controls, sections }: { ctx: TidyCharacterC
       return JSON.stringify([section.key, entry.source.id, entry.feature.id]) === activeKey && (options.activityIds.length > 0 || options.wildShape);
     }));
   if (activeKey !== null && !active) setActiveKey(null);
-  const rowKeys = controls.actionKeys('feature', resolveRowActions(FEATURE_ROW_ACTIONS, undefined));
+  const rowKeys = controls.actionKeys('feature', resolveRowActions(FEATURE_ROW_ACTIONS, { inFeatures: showMetadata, menu: showMetadata && menusEnabled && panelActive }));
   const actionWidth = getRowActionWidthRems([undefined], () => rowKeys);
-  return <>{controls.orderSections(sections).map(section => {
+  return <>
+    {sectionPicker && <SectionAssignmentPicker controls={controls} id={sectionPicker.id} name={sectionPicker.name}
+      initialTheme={ctx.theme} isAvailable={sectionPicker.isAvailable} onClose={() => setSectionPicker(null)} />}
+    {controls.orderSections(sections).map(section => {
     const progression = controls.tab === 'features' && ctx.canEdit && ctx.unlocked && ctx.openProgression && ctx.slots.buildPanel
       ? progressionForFeatureSection(section, ctx.sheetView.progressionSources) : undefined;
     return <TidyItemTable key={section.key} sectionKey={section.key} title={section.title} rows={section.rows}
@@ -102,8 +119,68 @@ export function FeatureTables({ ctx, controls, sections }: { ctx: TidyCharacterC
       };
 
       const toggle = () => setExpanded(previous => { const next = new Set(previous); if (next.has(key)) next.delete(key); else next.add(key); return next; });
+      const inspect = () => ctx.setDetail({ title: entry.feature.name, text: entry.feature.description });
+      const sameFeature = (row: Feature) => row.source.id === entry.source.id && row.feature.id === entry.feature.id;
+      const currentRow = () => {
+        const now = latest.current;
+        if (now.scope !== scope || !now.panelActive || !now.menusEnabled ||
+          now.controls.collapsed.has(section.key) || now.controls.layout.sections.hidden.includes(section.key)) return;
+        const matches = now.ctx.sheet.features.filter(sameFeature);
+        const visible = now.sections.find(group => group.key === section.key)?.rows.some(sameFeature);
+        if (visible && matches.length === 1 && JSON.stringify(matches[0]) === JSON.stringify(entry)) return now;
+      };
+      const shareInChat = async () => {
+        const now = currentRow();
+        const requestKey = JSON.stringify([scope, favKey]);
+        if (!now?.ctx.canEdit || pendingChat.current.has(requestKey)) return;
+        pendingChat.current.add(requestKey);
+        try {
+          const text = itemDescriptionChatMessage(`Característica: ${entry.feature.name}`, entry.source.name, entry.feature.description);
+          const result = await now.ctx.adapter.dispatch({ kind: 'chat.message', data: { text } });
+          if (result && latest.current.scope === scope) latest.current.ctx.setErrorBanner(result);
+        } catch (error) {
+          if (latest.current.scope === scope) latest.current.ctx.setErrorBanner(error instanceof Error ? error.message : String(error));
+        } finally {
+          pendingChat.current.delete(requestKey);
+        }
+      };
+      const showMenu = showMetadata && menusEnabled && panelActive && ctx.sheet.features.filter(sameFeature).length === 1 ?
+        (event: Parameters<typeof openMenu>[0]) => {
+          const now = currentRow();
+          if (!now) return;
+          const isFavorite = now.ctx.favorites.has(favKey);
+          const canConfigure = () => currentRow()?.controls.canConfigure === true;
+          const items = buildItemContextMenu({
+            canEdit: now.ctx.canEdit,
+            onInspect: () => { const current = currentRow(); current?.ctx.setDetail({ title: entry.feature.name, text: entry.feature.description }); },
+            onToggleFavorite: () => { const current = currentRow(); if (current && current.ctx.favorites.has(favKey) === isFavorite) current.ctx.toggleFavorite(favKey); },
+            isFavorite,
+            onUse: canUse ? () => { if (currentRow()?.ctx.canEdit) setActiveKey(featureKey); } : undefined,
+            useLabel: 'Opções da característica',
+            useIcon: 'fas fa-bolt fa-fw',
+            onDisplayInChat: now.ctx.canEdit ? () => { void shareInChat(); } : undefined,
+            onChooseSection: now.controls.canConfigure ? () => {
+              if (canConfigure()) setSectionPicker({ id: favKey, name: entry.feature.name, isAvailable: canConfigure });
+            } : undefined,
+          });
+          if (now.controls.canConfigure) for (const [tab, label] of [['features', 'no topo'], ['actions', 'na aba Ações']] as const) {
+            const key = tabPinScope(now.ctx.view.state.campaign.id, now.ctx.view.info.playerId, now.ctx.character.id, tab);
+            const snapshots = store.get('tabPinPreferences');
+            const pinned = effectiveTabPins(snapshots[key], now.ctx.favorites).some(pin => pin.id === favKey);
+            items.push({ id: 'pin-' + tab, label: (pinned ? 'Desafixar ' : 'Fixar ') + label,
+              icon: 'fa-solid fa-thumbtack fa-fw', group: 'customize', onSelect: () => {
+                const current = currentRow();
+                if (!current?.controls.canConfigure) return;
+                const all = store.get('tabPinPreferences');
+                const rows = effectiveTabPins(all[key], current.ctx.favorites);
+                const updated = changeTabPinMembership(rows, favKey, pinned);
+                if (updated !== rows) store.set('tabPinPreferences', { ...all, [key]: [...updated] });
+              } });
+          }
+          openMenu(event, items, now.ctx.theme);
+        } : undefined;
       return <TidyItemRow key={key} id={key} kind="feat" name={entry.feature.name} icon="feature" subtitle={entry.source.name}
-        expanded={open} onExpand={toggle} iconExpands={false}
+        expanded={open} onExpand={toggle} iconExpands={false} onContextMenu={showMenu}
         onUse={canUse ? () => setActiveKey(previous => previous === featureKey ? null : featureKey) : undefined}
         useLabel={`Opções de ${entry.feature.name}`} useExpanded={useOpen} useIcon="fas fa-bolt"
         columns={columns} cell={cell} actionWidthRems={actionWidth} summary={entry.feature.description}
@@ -112,7 +189,11 @@ export function FeatureTables({ ctx, controls, sections }: { ctx: TidyCharacterC
         actions={<RowActionsColumn keys={rowKeys} renderers={{
           section: () => <SectionAssignmentAction controls={controls} id={favKey} name={entry.feature.name} />,
           favorite: () => <FavoriteAction active={ctx.favorites.has(favKey)} toggle={() => ctx.toggleFavorite(favKey)} />,
-          inspect: () => <button type="button" className="button button-borderless button-icon-only" aria-label="Abrir descrição no painel de detalhes" onClick={() => ctx.setDetail({ title: entry.feature.name, text: entry.feature.description })}><i className="fas fa-circle-info" /></button>,
+          inspect: () => <button type="button" className="button button-borderless button-icon-only" aria-label="Abrir descrição no painel de detalhes" onClick={inspect}><i className="fas fa-circle-info" /></button>,
+          menu: () => showMenu && <button type="button" className="tidy-table-button button button-borderless button-icon-only"
+            aria-label={`Menu da característica: ${entry.feature.name}`} title="Menu da característica" aria-haspopup="menu" onClick={showMenu}>
+            <i className="fa-solid fa-ellipsis-vertical" aria-hidden="true" />
+          </button>,
         }} />} />;
     }} />; })}</>;
 }

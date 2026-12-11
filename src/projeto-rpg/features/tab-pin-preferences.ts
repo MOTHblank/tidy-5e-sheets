@@ -16,6 +16,14 @@ export function validTabPinList(value:unknown):value is TabPinPreference[]{
 export function effectiveTabPins(saved:readonly TabPinPreference[]|undefined,favorites:ReadonlySet<string>):TabPinPreference[]{
   return saved===undefined?[...favorites].filter(validDragIdentity).map(id=>({id})):saved.map(row=>({...row}));
 }
+/** Compare the menu's observed membership with the latest preferences. */
+export function changeTabPinMembership(rows: readonly TabPinPreference[], id: string, wasPinned: boolean): readonly TabPinPreference[] {
+  if (!validDragIdentity(id) || rows.some(row => row.id === id) !== wasPinned) return rows;
+  return wasPinned ? rows.filter(row => row.id !== id) : [...rows, { id }];
+}
+export function tabPinScope(campaignId: string, playerId: string, characterId: string, tab: string): string {
+  return JSON.stringify([campaignId, playerId, characterId, tab]);
+}
 export function reorderTabPins(rows:readonly TabPinPreference[],id:string,target:string,position:FavoritePosition):TabPinPreference[]{
   const order=new Set(rows.map(row=>row.id));
   const next=moveFavorite(order,id,target,position);

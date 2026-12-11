@@ -1,3 +1,4 @@
+import { itemDescriptionChatMessage } from './features/item-description-chat';
 import type { ProjetoRpgDerivedSheet, TidySpellPresentation } from './host-api';
 import { nameOf } from './labels';
 import { longSpellCastingTime, spellActivation } from './features/action-list';
@@ -162,9 +163,7 @@ export function spellDescription(details: Readonly<Record<string, string>> | und
 export function spellChatMessage(row: Pick<SpellbookRow, 'name' | 'level'>, metadata: TidySpellPresentation | undefined, description: string | undefined): string {
   const level = row.level === undefined ? '' : row.level === 0 ? 'Truque' : row.level + 'º círculo';
   const timing = [level, metadata?.castingTime, metadata?.range, metadata?.components].filter(Boolean).join(' · ');
-  const text = [`Magia: ${row.name}`, timing, description?.trim()].filter(Boolean).join('\n\n');
-  if (text.length <= 2000) return text;
-  return text.slice(0, 1999).replace(/[\uD800-\uDBFF]$/, '').trimEnd() + '…';
+  return itemDescriptionChatMessage(`Magia: ${row.name}`, timing, description);
 }
 
 /** Do not conflate a preparation draft, availability, or granted spells

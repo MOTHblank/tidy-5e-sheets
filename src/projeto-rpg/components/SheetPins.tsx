@@ -1,4 +1,4 @@
-import { effectiveTabPins, reorderTabPins, pinCounter, type TabPinPreference, type PinResource } from '../features/tab-pin-preferences';
+import { effectiveTabPins, reorderTabPins, tabPinScope, pinCounter, type TabPinPreference, type PinResource } from '../features/tab-pin-preferences';
 import { PIN_SORT_MIME } from '../features/favorite-order';
 import { useFavoriteReorder } from '../features/use-favorite-reorder';
 import { rowMenuKeyboard } from '../context-menu/secondary-row-menu';
@@ -81,7 +81,7 @@ export function SheetPins({ ctx, tab, search, onCast, renderControls }: {
   const { openMenu } = useTidyContextMenu();
   const store=useTidySettingsStore();
   const [allPreferences]=useTidySetting('tabPinPreferences');
-  const preferenceKey=JSON.stringify([ctx.view.state.campaign.id,ctx.view.info.playerId,ctx.character.id,tab]);
+  const preferenceKey=tabPinScope(ctx.view.state.campaign.id,ctx.view.info.playerId,ctx.character.id,tab);
   const readSaved=()=>{const all=store.get('tabPinPreferences');return Object.hasOwn(all,preferenceKey)?all[preferenceKey]:undefined;};
   const saved=Object.hasOwn(allPreferences,preferenceKey)?allPreferences[preferenceKey]:undefined;
   const candidates=sheetPinCandidates(ctx,tab);
