@@ -29,6 +29,6 @@ export function FieldToggle({ checked, disabled, label, onChange }: { checked: b
     /></svg
   >
 
-    <input type="checkbox" className="toggle hidden" checked={checked} disabled={disabled} aria-label={label} onChange={onChange} />
+    <input type="checkbox" className="toggle" checked={checked} disabled={disabled} aria-label={label} onChange={onChange} />
   </label>;
 }
