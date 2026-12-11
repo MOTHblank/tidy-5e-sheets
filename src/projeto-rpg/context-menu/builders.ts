@@ -48,36 +48,31 @@ export function buildItemContextMenu(params: {
   return items;
 }
 
+/** Native effect commands. Definition and live effect capabilities are supplied independently. */
 export function buildEffectContextMenu(params: {
   canEdit: boolean;
-  disabled?: boolean;
-  onToggle?: () => void;
-  onInspect?: () => void;
-  onDelete?: () => void;
+  disabled?: boolean | undefined;
+  concentration?: boolean;
+  inFavorites?: boolean;
+  isFavorite?: boolean;
+  onViewSource?: (() => void) | undefined;
+  onToggle?: (() => void) | undefined;
+  onBreakConcentration?: (() => void) | undefined;
+  onInspect?: (() => void) | undefined;
+  onEdit?: (() => void) | undefined;
+  onToggleFavorite?: (() => void) | undefined;
+  onDuplicate?: (() => void) | undefined;
+  onDelete?: (() => void) | undefined;
 }): ContextMenuItem[] {
   const items: ContextMenuItem[] = [];
-  if (params.onInspect) {
-    items.push({ id: 'inspect', label: 'Ver Efeito', icon: 'fas fa-eye', group: 'action', onSelect: params.onInspect });
-  }
-  if (params.canEdit && params.onToggle) {
-    items.push({
-      id: 'toggle',
-      label: params.disabled ? 'Ativar Efeito' : 'Desativar Efeito',
-      icon: params.disabled ? 'fas fa-toggle-on' : 'fas fa-toggle-off',
-      group: 'state',
-      onSelect: params.onToggle,
-    });
-  }
-  if (params.canEdit && params.onDelete) {
-    items.push({
-      id: 'delete',
-      label: 'Remover Efeito',
-      icon: 'fas fa-trash',
-      group: 'danger',
-      danger: true,
-      onSelect: params.onDelete,
-    });
-  }
+  if (params.onViewSource) items.push({id:'source',label:'Ver item de origem',icon:'fas fa-eye fa-fw',group:'common',onSelect:params.onViewSource});
+  if (params.canEdit && !params.concentration && params.onToggle) items.push({id:'toggle',label:params.disabled?'Ativar efeito':'Desativar efeito',icon:params.disabled?'fas fa-check fa-fw':'fas fa-times fa-fw',group:'state',onSelect:params.onToggle});
+  if (params.canEdit && params.concentration && params.onBreakConcentration) items.push({id:'concentration',label:'Encerrar concentração',icon:'fas fa-unlink fa-fw',group:'state',onSelect:params.onBreakConcentration});
+  if (params.canEdit && params.onEdit) items.push({id:'edit',label:'Editar efeito',icon:'fas fa-pencil-alt fa-fw',group:'common',onSelect:params.onEdit});
+  else if (params.onInspect) items.push({id:'inspect',label:'Ver efeito',icon:'fas fa-eye fa-fw',group:'common',onSelect:params.onInspect});
+  if (params.onToggleFavorite) items.push({id:'favorite',label:params.isFavorite?'Remover dos favoritos':'Fixar nos favoritos',icon:params.isFavorite?'fa-regular fa-star fa-fw':'fa-solid fa-star fa-fw inactive',group:'common',onSelect:params.onToggleFavorite});
+  if (params.canEdit && !params.inFavorites && params.onDuplicate) items.push({id:'duplicate',label:'Duplicar efeito',icon:'fas fa-copy fa-fw',group:'common',onSelect:params.onDuplicate});
+  if (params.canEdit && !params.inFavorites && !params.concentration && params.onDelete) items.push({id:'delete',label:'Remover efeito',icon:'fas fa-trash fa-fw',group:'be-careful',danger:true,onSelect:params.onDelete});
   return items;
 }
 

@@ -38,7 +38,8 @@ export function effectActivityLinked(item: TidyItemSheetData, id: string): boole
 export function effectReferenced(item: TidyItemSheetData, id: string): boolean {
   return effectRiderReferenced(item.effects ?? [], id) || effectActivityLinked(item, id) || (item.advancements ?? []).some(row => row.configuration?.kind === 'ModifyItem' && row.configuration.changes.some(change => change.effectId === id));
 }
-function currentEffect(item: TidyItemSheetData, expected: TidyItemEffect): TidyItemEffect | undefined {
+export function currentEffect(item: TidyItemSheetData, expected: TidyItemEffect): TidyItemEffect | undefined {
+  if (!text(expected.id)) return undefined;
   const matches = (item.effects ?? []).filter(row => row.id === expected.id);
   return matches.length === 1 && JSON.stringify(matches[0]) === JSON.stringify(expected) ? matches[0] : undefined;
 }
