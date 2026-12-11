@@ -1,3 +1,4 @@
+import { ActivityFormField, ActivitySplitGroup } from './ActivityFormField';
 import type { TidyActivityConfiguration as Config, TidyItemEffect } from '../../host-api';
 import { ActivityRollFields } from './ActivityRollFields';
 import { ActivitySpecialFields } from './ActivitySpecialFields';
@@ -5,17 +6,17 @@ import { ACTIVATION, RANGE, DISTANCE, AFFECTS, AREA, CONSUMPTION, scalarActivati
 
 type Cost = NonNullable<Config['consumption']>[number];
 type Recovery = NonNullable<Config['limitedUses']>['recovery'][number];
-function Choice({ label, value, choices, onChange, empty = true }: {
-  label: string; value: string; choices: Readonly<Record<string, string>>; onChange: (value: string) => void; empty?: boolean;
+function Choice({ label, value, choices, onChange, empty = true, top = false }: {
+  label: string; value: string; choices: Readonly<Record<string, string>>; onChange: (value: string) => void; empty?: boolean; top?: boolean;
 }) {
-  return <label className="flexcol">{label}<select value={value} onChange={e => onChange(e.target.value)}>
+  return <ActivityFormField label={label} top={top}><select value={value} onChange={e => onChange(e.target.value)}>
     {empty && <option value="">Não configurado</option>}
     {value && !Object.hasOwn(choices, value) && <option value={value} disabled>{value} (importado)</option>}
     {Object.entries(choices).map(([id, text]) => <option key={id} value={id}>{text}</option>)}
-  </select></label>;
+  </select></ActivityFormField>;
 }
-function Expression({ label, value, onChange }: { label: string; value: string | undefined; onChange: (value: string) => void }) {
-  return <label className="flexcol">{label}<input value={value ?? ''} onChange={e => onChange(e.target.value)} /></label>;
+function Expression({ label, value, onChange, top = false }: { label: string; value: string | undefined; onChange: (value: string) => void; top?: boolean }) {
+  return <ActivityFormField label={label} top={top}><input value={value ?? ''} onChange={e => onChange(e.target.value)} /></ActivityFormField>;
 }
 
 export function ActivityConfigurationFields({ type, value, effects, onChange }: {
@@ -60,23 +61,25 @@ export function ActivityConfigurationFields({ type, value, effects, onChange }: 
     <ActivitySpecialFields type={type} value={config.special} onChange={next => update('special', next)} />
     <fieldset className="flexcol">
       <legend>Ativação</legend>
-      <Choice label="Tipo de ativação" choices={ACTIVATION} value={activation?.type ?? ''} onChange={id => update('activation', id ? { type: id, ...(scalarActivation(id) ? { value: 1 } : {}), ...(activation?.condition === undefined ? {} : { condition: activation.condition }) } : undefined)} />
-      {activation && <>
-        {scalarActivation(activation.type) && <label className="flexcol">Quantidade<input type="number" min={0} step={1} value={Number.isFinite(activation.value) ? activation.value : ''} onChange={e => update('activation', { ...activation, value: e.target.value === '' ? NaN : Number(e.target.value) })} /></label>}
-        <Expression label="Condição" value={activation.condition} onChange={text => update('activation', { ...activation, condition: text })} />
-      </>}
+      <ActivitySplitGroup label="Custo de ativação">
+        {activation && scalarActivation(activation.type) && <ActivityFormField label="Quantidade" top><input type="number" min={0} step={1} value={Number.isFinite(activation.value) ? activation.value : ''} onChange={e => update('activation', { ...activation, value: e.target.value === '' ? NaN : Number(e.target.value) })} /></ActivityFormField>}
+        <Choice label="Tipo de ativação" top choices={ACTIVATION} value={activation?.type ?? ''} onChange={id => update('activation', id ? { type: id, ...(scalarActivation(id) ? { value: activation?.value ?? 1 } : {}), ...(activation?.condition === undefined ? {} : { condition: activation.condition }) } : undefined)} />
+      </ActivitySplitGroup>
+      {activation && <Expression label="Condição" value={activation.condition} onChange={text => update('activation', { ...activation, condition: text })} />}
     </fieldset>
     {type !== 'forward' && <>
       <fieldset className="flexcol">
         <legend>Duração</legend>
-        <Choice label="Unidade de duração" choices={DURATION} value={duration?.units ?? ''} onChange={units => {
+        <ActivitySplitGroup label="Tempo de duração">
+          {duration && scalarDuration(duration.units) && <Expression label="Duração (valor ou fórmula)" top value={duration.value} onChange={text => update('duration', { ...duration, value: text })} />}
+          <Choice label="Unidade de duração" top choices={DURATION} value={duration?.units ?? ''} onChange={units => {
           if (!units) { update('duration', undefined); return; }
           const next = { ...duration, units };
           if (scalarDuration(units)) next.value = duration?.value ?? '1'; else delete next.value;
           update('duration', next);
         }} />
+        </ActivitySplitGroup>
         {duration && <>
-          {scalarDuration(duration.units) && <Expression label="Duração (valor ou fórmula)" value={duration.value} onChange={text => update('duration', { ...duration, value: text })} />}
           <Expression label="Duração especial" value={duration.special} onChange={text => update('duration', { ...duration, special: text })} />
           <label className="flexcol">Concentração<select value={duration.concentration === undefined ? '' : String(duration.concentration)} onChange={e => {
             const next = { ...duration }; if (e.target.value === '') delete next.concentration; else next.concentration = e.target.value === 'true'; update('duration', next);
@@ -86,11 +89,11 @@ export function ActivityConfigurationFields({ type, value, effects, onChange }: 
       </fieldset>
       <fieldset className="flexcol">
         <legend>Alcance</legend>
-        <Choice label="Unidade de alcance" choices={RANGE} value={range?.units ?? ''} onChange={units => update('range', units ? { units, ...(scalarRange(units) ? { value: range?.value ?? '5' } : {}) } : undefined)} />
-        {range && <>
-          {scalarRange(range.units) && <Expression label="Distância (valor ou fórmula)" value={range.value} onChange={text => update('range', { ...range, value: text })} />}
-          <Expression label="Condição especial" value={range.special} onChange={text => update('range', { ...range, special: text })} />
-        </>}
+        <ActivitySplitGroup label="Distância">
+          {range && scalarRange(range.units) && <Expression label="Distância (valor ou fórmula)" top value={range.value} onChange={text => update('range', { ...range, value: text })} />}
+          <Choice label="Unidade de alcance" top choices={RANGE} value={range?.units ?? ''} onChange={units => update('range', units ? { units, ...(scalarRange(units) ? { value: range?.value ?? '5' } : {}), ...(range?.special === undefined ? {} : { special: range.special }) } : undefined)} />
+        </ActivitySplitGroup>
+        {range && <Expression label="Condição especial" value={range.special} onChange={text => update('range', { ...range, special: text })} />}
       </fieldset>
       <fieldset className="flexcol">
         <legend>Alvos e área</legend>

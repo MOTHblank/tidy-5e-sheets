@@ -1,30 +1,31 @@
+import { ActivityFormField } from './ActivityFormField';
 import type { TidySpecialActivityConfiguration as Special, TidyCreatureProfile as Profile } from '../../host-api';
 import { ABILITIES } from './activity-roll-configuration';
 import { SPELL_PROPERTIES, CREATURE_SIZES, CREATURE_TYPES, MOVEMENT, SUMMON_MODE, TRANSFORM_MODE, DISTANCE_UNITS, SUMMON_BONUSES, isSpecialKind, emptySpecial } from './activity-special-configuration';
 
 function Field({ label, value, change }: { label: string; value: string | undefined; change: (value: string) => void }) {
-  return <label className="flexcol">{label}<input value={value ?? ''} onChange={e => change(e.target.value)} /></label>;
+  return <ActivityFormField label={label}><input value={value ?? ''} onChange={e => change(e.target.value)} /></ActivityFormField>;
 }
 function Choice({ label, value, options, change, required = false }: { label: string; value: string | undefined; options: Readonly<Record<string, string>>; change: (value: string) => void; required?: boolean }) {
-  return <label className="flexcol">{label}<select value={value ?? ''} onChange={e => change(e.target.value)}>
+  return <ActivityFormField label={label}><select value={value ?? ''} onChange={e => change(e.target.value)}>
     {!required && <option value="">Padrão / não configurado</option>}
     {value && !Object.hasOwn(options, value) && <option value={value} disabled>{value} (importado)</option>}
     {Object.entries(options).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
-  </select></label>;
+  </select></ActivityFormField>;
 }
 function Multiple({ label, values, options, change }: { label: string; values: readonly string[] | undefined; options: Readonly<Record<string, string>>; change: (values: string[]) => void }) {
-  return <label className="flexcol">{label}<select multiple value={[...(values ?? [])]} onChange={e => change(Array.from(e.target.selectedOptions, option => option.value))}>
+  return <ActivityFormField label={label}><select multiple value={[...(values ?? [])]} onChange={e => change(Array.from(e.target.selectedOptions, option => option.value))}>
     {Object.entries(options).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
     {(values ?? []).filter(key => !Object.hasOwn(options, key)).map(key => <option key={key} value={key}>{key} (importado)</option>)}
-  </select></label>;
+  </select></ActivityFormField>;
 }
 function Flag({ label, value, change }: { label: string; value: boolean | undefined; change: (value: boolean | undefined) => void }) {
-  return <label className="flexcol">{label}<select value={value === undefined ? '' : String(value)} onChange={e => change(e.target.value === '' ? undefined : e.target.value === 'true')}>
+  return <ActivityFormField label={label}><select value={value === undefined ? '' : String(value)} onChange={e => change(e.target.value === '' ? undefined : e.target.value === 'true')}>
     <option value="">Padrão do Host</option><option value="true">Sim</option><option value="false">Não</option>
-  </select></label>;
+  </select></ActivityFormField>;
 }
 function NumberField({ label, value, max, change }: { label: string; value: number | undefined; max?: number; change: (value: number | undefined) => void }) {
-  return <label className="flexcol">{label}<input type="number" min={0} max={max} step={1} value={value ?? ''} onChange={e => change(e.target.value === '' ? undefined : Number(e.target.value))} /></label>;
+  return <ActivityFormField label={label}><input type="number" min={0} max={max} step={1} value={value ?? ''} onChange={e => change(e.target.value === '' ? undefined : Number(e.target.value))} /></ActivityFormField>;
 }
 function set<T extends object, K extends keyof T>(row: T, key: K, value: T[K]): T {
   const next = { ...row };
