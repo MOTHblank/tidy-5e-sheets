@@ -1,3 +1,4 @@
+import {validDragIdentity} from '../features/drag-and-drop';
 import type { ProjetoRpgDerivedSheet } from '../host-api';
 import { nameOf } from '../labels';
 
@@ -41,4 +42,16 @@ export function editableSpellSourceChoices(
   const allowed = choices[row.id] ?? [];
   const options = row.classes.filter(c=>allowed.some(option=>option.classId===c.id));
   return current && !options.some(c=>c.id===current) ? [...options,{id:current,name:current,stale:true}] : [...options];
+}
+
+export interface SpellSourceDraft {spellId:string;expectedClassId:string|null;classId:string|null}
+/** A staged choice can only update a currently exposed row and explicit allowed source. */
+export function spellSourceDraftIntent(characterId:string,draft:SpellSourceDraft,rows:readonly SpellSourceRow[],choices:import('../host-api').CharacterSheetView['spellClassChoices'],current:Readonly<Record<string,string>>|undefined,canEdit:boolean):Extract<import('../host-api').ProjetoRpgIntent,{kind:'spell.class_source'}>|undefined {
+  if(!canEdit||choices===undefined||!validDragIdentity(characterId)||!validDragIdentity(draft.spellId))return undefined;
+  const matches=rows.filter(row=>row.id===draft.spellId);
+  if(matches.length!==1)return undefined;
+  const previous=current&&Object.hasOwn(current,draft.spellId)?current[draft.spellId]??null:null;
+  if(previous!==draft.expectedClassId||draft.classId===previous)return undefined;
+  if(draft.classId!==null&&(!validDragIdentity(draft.classId)||!editableSpellSourceChoices(matches[0]!,choices,previous??undefined).some(option=>option.id===draft.classId&&!option.stale)))return undefined;
+  return {kind:'spell.class_source',data:{characterId,...draft}};
 }

@@ -1,8 +1,8 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { TidyCharacterContext } from '../types';
 import { nameOf } from '../labels';
 import { GoldHeaderUnderline } from '../components/GoldHeaderUnderline';
-import { editableSpellSourceChoices, filterSpellSourceRows, spellSourceRows } from '../settings/spell-sources';
+import { editableSpellSourceChoices, filterSpellSourceRows, spellSourceRows, spellSourceDraftIntent, type SpellSourceDraft } from '../settings/spell-sources';
 import { useTidySetting } from '../settings/store';
 import { BankedInspirationSourceEditor } from '../components/BankedInspiration';
 
@@ -55,16 +55,37 @@ export function SpellSourceAssignmentsEditor({ctx}: {ctx:TidyCharacterContext}) 
   const [withoutClass,setWithoutClass]=useState(false);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState<string|null>(null);
+  const [draft,setDraft]=useState<SpellSourceDraft|null>(null);
+  const [awaiting,setAwaiting]=useState<SpellSourceDraft|null>(null);
   const pending=useRef(false);
+  const mounted=useRef(true);
+  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
+  const scope=JSON.stringify([ctx.view.state.campaign.id,ctx.view.info.playerId,ctx.character.id]);
+  const latest=useRef({ctx,scope});latest.current={ctx,scope};
   const choices=ctx.sheetView.spellClassChoices;
-  const save=async(spellId:string,classId:string)=>{
-    if(!ctx.canEdit||choices===undefined||pending.current)return;
+  const allRows=spellSourceRows(ctx.sheet.spellcasting,ctx.sheetView.names);
+  const rows=filterSpellSourceRows(allRows,search,withoutClass);
+  const currentClass=(id:string)=>ctx.character.spellClassSources?.[id]??null;
+  const awaitingRefresh=!!awaiting&&currentClass(awaiting.spellId)===awaiting.expectedClassId;
+  useEffect(()=>{if(awaiting&&!awaitingRefresh)setAwaiting(null);},[awaiting,awaitingRefresh]);
+  useEffect(()=>{setDraft(null);setAwaiting(null);setError(null);},[scope]);
+  const validDraft=draft?spellSourceDraftIntent(ctx.character.id,draft,allRows,choices,ctx.character.spellClassSources,ctx.canEdit):undefined;
+  const save=async()=>{
+    if(!draft||pending.current||awaitingRefresh)return;
+    const now=latest.current;
+    if(now.scope!==scope)return;
+    const current=now.ctx;
+    const intent=spellSourceDraftIntent(current.character.id,draft,spellSourceRows(current.sheet.spellcasting,current.sheetView.names),current.sheetView.spellClassChoices,current.character.spellClassSources,current.canEdit);
+    if(!intent){setError('A fonte ou as opções disponíveis mudaram. Desfaça e selecione novamente.');return;}
     pending.current=true;setBusy(true);setError(null);
-    try {setError(await ctx.adapter.dispatch({kind:'spell.class_source',data:{characterId:ctx.character.id,spellId,classId:classId||null,expectedClassId:ctx.character.spellClassSources?.[spellId]??null}}));}
-    catch(cause){setError(cause instanceof Error?cause.message:String(cause));}
-    finally{pending.current=false;setBusy(false);}
+    try{
+      const problem=await current.adapter.dispatch(intent);
+      if(!mounted.current||latest.current.scope!==scope)return;
+      if(problem){setError(problem);return;}
+      setAwaiting(draft);setDraft(null);
+    }catch(cause){if(mounted.current&&latest.current.scope===scope)setError(cause instanceof Error?cause.message:String(cause));}
+    finally{pending.current=false;if(mounted.current)setBusy(false);}
   };
-  const rows=filterSpellSourceRows(spellSourceRows(ctx.sheet.spellcasting,ctx.sheetView.names),search,withoutClass);
   return <section className="spell-source-item-assignments dialog-content-container flexcol">
     <h2>Fontes das magias</h2>
     <p className="settings-description">Selecione a classe preferida entre as fontes válidas de cada magia. Isso não concede magias, altera a preparação ou modifica fontes fixas. A opção automática mantém a seleção do motor.</p>
@@ -78,7 +99,10 @@ export function SpellSourceAssignmentsEditor({ctx}: {ctx:TidyCharacterContext}) 
         <tbody>{rows.map(row=><tr className="tidy-table-row" key={row.id}>
           <td className="tidy-table-cell primary">{row.name}</td>
           <td className="tidy-table-cell">{row.classes.map(c=>c.name).join(', ')||'—'}</td>
-          {choices!==undefined&&<td className="tidy-table-cell">{(editableSpellSourceChoices(row,choices,ctx.character.spellClassSources?.[row.id]).length>0)?<select aria-label={'Fonte preferida: '+row.name} value={ctx.character.spellClassSources?.[row.id]??''} disabled={!ctx.canEdit||busy} onChange={e=>void save(row.id,e.target.value)}>
+          {choices!==undefined&&<td className="tidy-table-cell">{(editableSpellSourceChoices(row,choices,ctx.character.spellClassSources?.[row.id]).length>0)?<select aria-label={'Fonte preferida: '+row.name} value={draft?.spellId===row.id?draft.classId??'':currentClass(row.id)??''} disabled={!ctx.canEdit||busy||awaitingRefresh||!!draft&&draft.spellId!==row.id} onChange={event=>{
+            const classId=event.target.value||null,expectedClassId=currentClass(row.id);
+            setError(null);setDraft(classId===expectedClassId?null:{spellId:row.id,classId,expectedClassId});
+          }}>
             <option value="">Automática</option>{editableSpellSourceChoices(row,choices,ctx.character.spellClassSources?.[row.id]).map(option=><option key={option.id} value={option.id} disabled={option.stale}>{option.name}{option.stale?' (indisponível)':''}</option>)}
           </select>:<span className="hint">Fonte fixa / indisponível</span>}</td>}
           <td className="tidy-table-cell">{row.grants.length?row.grants.join(', '):'—'} <span className="color-text-lighter">({row.id})</span></td>
@@ -86,6 +110,9 @@ export function SpellSourceAssignmentsEditor({ctx}: {ctx:TidyCharacterContext}) 
       </table>
       {!rows.length&&<p className="hint">Nenhuma magia corresponde ao filtro.</p>}
     </div>
+    {draft&&<div className="controls-row flexrow"><button type="button" className="button button-secondary" disabled={busy} onClick={()=>{setDraft(null);setError(null);}}>Desfazer</button><button type="button" className="button button-primary" disabled={busy||!validDraft||awaitingRefresh} onClick={()=>void save()}>{busy?'Salvando…':'Salvar fonte'}</button></div>}
+    {draft&&!validDraft&&<p role="alert">A fonte ou as opções disponíveis mudaram. Desfaça antes de editar novamente.</p>}
+    {awaitingRefresh&&<p role="status">Alteração aceita. Aguardando atualização da ficha.</p>}
     {error&&<p role="alert">{error}</p>}
     {choices===undefined&&<p className="hint">Este host ainda não permite selecionar a fonte preferida.</p>}
     <HostEditor ctx={ctx} kind="spells" />
@@ -94,6 +121,14 @@ export function SpellSourceAssignmentsEditor({ctx}: {ctx:TidyCharacterContext}) 
 
 export function HomebrewSettingsEditor({hostPanel,bankedInspirationPanel}: {hostPanel?:ReactNode;bankedInspirationPanel?:ReactNode}) {
   const [swap,setSwap]=useTidySetting('swapAbilityScoreAndBonus');
+  const [draft,setDraft]=useState(swap);
+  const [baseline,setBaseline]=useState(swap);
+  const [message,setMessage]=useState('');
+  const reload=()=>{setDraft(swap);setBaseline(swap);setMessage('');};
+  const save=()=>{
+    if(swap!==baseline){setMessage('A preferência mudou. Desfaça para carregar o valor atual.');return;}
+    setSwap(draft);setBaseline(draft);setMessage('Preferência salva.');
+  };
   return <section className="dialog-content-container flexcol">
     <h2>Homebrew e regras opcionais</h2>
     <fieldset><legend>Inspiração<GoldHeaderUnderline /></legend>
@@ -101,7 +136,10 @@ export function HomebrewSettingsEditor({hostPanel,bankedInspirationPanel}: {host
       {bankedInspirationPanel ?? <p className="hint">Este host não fornece a configuração de inspiração acumulada.</p>}
     </fieldset>
     <fieldset><legend>Apresentação dos atributos<GoldHeaderUnderline /></legend>
-      <div className="form-group slim"><label>Inverter valor e modificador</label><div className="form-fields"><input type="checkbox" aria-label="Inverter valor e modificador" checked={swap} onChange={e=>setSwap(e.target.checked)} /></div><p className="hint">Preferência visual pessoal; não altera as regras nem os valores calculados.</p></div>
+      <div className="form-group slim"><label>Inverter valor e modificador</label><div className="form-fields"><input type="checkbox" aria-label="Inverter valor e modificador" checked={draft} onChange={e=>{setDraft(e.target.checked);setMessage('');}} /></div><p className="hint">Preferência visual pessoal; não altera as regras nem os valores calculados.</p></div>
+      <div className="controls-row flexrow"><button type="button" className="button button-secondary" onClick={()=>{setDraft(false);setMessage('Padrão preparado. Salve para aplicar.');}}>Restaurar padrão visual</button><button type="button" className="button button-secondary" onClick={reload}>Desfazer</button><button type="button" className="button button-primary" disabled={draft===baseline||swap!==baseline} onClick={save}>Salvar preferência</button></div>
+      {swap!==baseline&&<p role="alert">A preferência mudou. Desfaça para carregar o valor atual.</p>}
+      {message&&<p role="status">{message}</p>
     </fieldset>
     {hostPanel!=null&&<fieldset><legend>Regras da mesa<GoldHeaderUnderline /></legend><div className="tidy5e-embedded-panel">{hostPanel}</div></fieldset>}
   </section>;

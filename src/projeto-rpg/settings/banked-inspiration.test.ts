@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bankedResources, bankedSource, canManageBanked } from './banked-inspiration';
+import { bankedResources, bankedSource, canManageBanked, validBankedSourceChange } from './banked-inspiration';
 
 const config={enabled:true,gmOnly:true,sources:{hero:'pool'}};
 const resources=[{id:'pool',name:'Pool',max:4},{id:'zero',name:'Zero',max:0},{id:'bad',name:'Bad',max:'7'},null];
@@ -20,4 +20,15 @@ describe('banked inspiration',()=>{
     expect(canManageBanked({...config,gmOnly:false},true,false)).toBe(true);
     expect(canManageBanked({...config,gmOnly:false},false,false)).toBe(false);
   });
+});
+
+describe('banked source eligibility',()=>{
+ const resource={id:'r',name:'Resource',max:3};
+ it('rejects ambiguous and unavailable source choices',()=>{
+   expect(bankedResources([resource,resource])).toEqual([]);
+   expect(validBankedSourceChange('', 'r',[resource])).toBe(true);
+   expect(validBankedSourceChange('r','r',[resource])).toBe(false);
+   expect(validBankedSourceChange('r','missing',[resource])).toBe(false);
+   expect(validBankedSourceChange('r','',[])).toBe(true);
+ });
 });
