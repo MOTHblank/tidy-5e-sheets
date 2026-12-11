@@ -76,6 +76,10 @@ pnpm run update:tidy
 
 ## Development
 
+### Supported translation catalogs
+
+The standalone port retains Brazilian Portuguese (`public/lang/pt-BR.json`) and US English (`public/lang/en.json`, the upstream English catalog name). The React implementation currently bundles Portuguese strings; retaining the English catalog does not imply runtime language switching.
+
 ### Prerequisites
 
 - Node.js >= 22.13
