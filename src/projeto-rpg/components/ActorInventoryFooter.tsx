@@ -1,6 +1,7 @@
 import { useId, type Dispatch, type SetStateAction } from 'react';
 import { GameIcon } from './GameIcon';
 import type { TidyCharacterContext } from '../types';
+import type { Currency } from '../host-api';
 import { resolveContainerCurrencyEdit, type ContainerCurrencyDraft } from '../sheets/container-currency';
 
 const CURRENCIES = [
@@ -67,5 +68,20 @@ export function ActorInventoryFooter({ ctx, variant, draft, setDraft, onBrowse }
         <i className="fas fa-plus" />
       </button>
     </div>}
+  </div>;
+}
+
+/** ActorInventoryFooter.svelte with useAttunement=false and no mutation capability. */
+export function ReadOnlyActorInventoryFooter({ currency }: { currency: Currency }) {
+  const id = useId();
+  return <div className="sheet-footer flexrow inventory-footer footer-pinned">
+    <div className="currency-container flexrow flex1" aria-label="Tesouro do grupo">
+      {CURRENCIES.map(({ key, abbr, label }) => <label key={key} className="input-group" title={label}>
+        <GameIcon name="coin" className={`currency ${key}`} />
+        <input type="text" id={id + '-' + key} aria-label={label} className={`currency-item uninput currency-${key}`}
+          value={currency[key]} readOnly disabled />
+        <span className={`denomination ${key}`} data-denom={key}>{abbr}</span>
+      </label>)}
+    </div>
   </div>;
 }
