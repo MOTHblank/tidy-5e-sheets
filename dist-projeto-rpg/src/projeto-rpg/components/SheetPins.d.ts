@@ -1,4 +1,5 @@
 import { type TabPinPreference } from '../features/tab-pin-preferences';
+import { type ReactNode } from 'react';
 import type { TidyCharacterContext } from '../types';
 export type PinTab = 'actions' | 'inventory' | 'features' | 'spellbook';
 export interface LiveSheetPin {
@@ -17,9 +18,10 @@ export declare function liveSheetPins(ctx: Pick<TidyCharacterContext, 'sheet' | 
 /** SheetPinItem.svelte / SheetPinActivity.svelte (f4e01c7): native pin
  * hierarchy, using the existing scoped favorite IDs as the host adapter.
  * No fabricated aliases, activities, or resource counters. */
-export declare function SheetPins({ ctx, tab, search, onCast }: {
+export declare function SheetPins({ ctx, tab, search, onCast, renderControls }: {
     ctx: TidyCharacterContext;
     tab: PinTab;
     search: string;
     onCast?: (spellId: string) => void;
+    renderControls?: (pinControl: ReactNode) => ReactNode;
 }): import("react").JSX.Element;
