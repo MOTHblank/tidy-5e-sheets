@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ITEM_DETAIL_GROUPS, ITEM_SUBTYPE_FIELDS, physicalDetailRows } from './sheets/item/ItemSubtypeDetails';
 import { activityConfigurationSections } from './sheets/item/ActivityConfigurationFields';
+import { effectConfigurationSections } from './sheets/item/ItemEffectEditor';
 
 const source = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
@@ -221,4 +222,19 @@ it('presents rider checkbox groups and local dependency diagnostics', () => {
   expect(editor).toContain('riderIssues?.duplicates[kind]');
   expect(editor).toContain('riderIssues?.cycle');
   expect(editor).toContain('Limpar todas as dependências deste encantamento?');
+});
+
+
+it('offers applicable effect configuration sections and keeps editing scoped to the current item', () => {
+  for (const kind of ['base', 'condition'] as const) expect(effectConfigurationSections(kind).map(entry => entry.id)).toEqual(['details', 'conditions', 'duration', 'changes']);
+  expect(effectConfigurationSections('enchantment').map(entry => entry.id)).toEqual(['details', 'conditions', 'duration', 'changes', 'riders']);
+  const editor = source('./sheets/item/ItemEffectEditor.tsx');
+  expect(editor).toContain('aria-pressed={section === entry.id}');
+  expect(editor).toContain('const [draft, setDraft]');
+  expect(editor).toContain("section === 'riders' && config.kind === 'enchantment'");
+  expect(editor).toContain('Limpar toda a configuração declarada deste efeito?');
+  const tab = source('./sheets/item/ItemEffectsTab.tsx');
+  expect(tab).toContain('editing.itemId === item.id');
+  expect(tab).toContain('current.item.id !== editing.itemId');
+  expect(tab).toContain('saveEffect(current.item, editing.entry, next, current.unlocked)');
 });
