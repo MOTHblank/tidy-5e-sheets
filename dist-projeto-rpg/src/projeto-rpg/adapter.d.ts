@@ -1,13 +1,13 @@
 import type { FoundryBridgeAdapter } from './FoundryBridgeAdapter';
 import type { CharacterSheetView, ProjetoRpgDerivedSheet, Roller, SessionCharacter, TableView } from './host-api';
-import type { ModifierParts, TidyAbilityEntry, TidyBiographyStub, TidyClassSubtitleEntry, TidySheetActions, TidySkillEntry, TidySpeedSenseEntry } from './types';
+import type { ModifierParts, PortraitShape, TidyAbilityEntry, TidyBiographyStub, TidyClassSubtitleEntry, TidySheetActions, TidySkillEntry, TidySpeedSenseEntry } from './types';
 export declare function splitModifier(value: number): ModifierParts;
 export declare const EMPTY_BIO_STUB: TidyBiographyStub;
-/**
- * Resolves a character portrait URL from `character.portrait`, falling back to
- * any linked map token's `image` when no portrait is stored on the character yet.
- */
-export declare function resolveCharacterPortrait(view: TableView, characterId: string): string | null;
+/** Prefer the character artwork unless Token mode requests the linked map
+ * artwork. A character window does not identify a specific placed token, so
+ * only use a single distinct image from the current map (or, when not on that
+ * map, the visible linked tokens). Never guess between different token images. */
+export declare function resolveCharacterPortrait(view: TableView, characterId: string, shape?: PortraitShape): string | null;
 export declare function buildAbilities(sheet: ProjetoRpgDerivedSheet): TidyAbilityEntry[];
 export declare function buildSkills(sheet: ProjetoRpgDerivedSheet): TidySkillEntry[];
 export declare function buildSpeeds(sheet: ProjetoRpgDerivedSheet): TidySpeedSenseEntry[];

@@ -50,7 +50,11 @@ describe('tidy-sheet adapter helpers', () => {
     expect(tidy5eProjetoRpgApi.isTidy5eFactionSheet({ sheetKind: 'faction' })).toBe(true);
   });
 
-  it('resolves character portrait preferring character.portrait over token.image', () => {
+  it('matches the upstream transparent fallback without stamping over theme settings', () => {
+    expect(tidy5eProjetoRpgApi.config.defaultPortraitShape).toBe('transparent');
+  });
+
+  it('uses character artwork unless Token mode selects unambiguous linked artwork', () => {
     const baseView = (portrait: string | null | undefined, tokenImage: string | null): TableView => ({
       info: { mode: 'player', role: 'player', playerId: 'p1', campaignName: 'Mesa' },
       state: {
@@ -80,6 +84,22 @@ describe('tidy-sheet adapter helpers', () => {
     expect(resolveCharacterPortrait(baseView('a'.repeat(64), 'b'.repeat(64)), 'c1')).toBe(`vtt-asset://${'a'.repeat(64)}`);
     expect(resolveCharacterPortrait(baseView(null, 'b'.repeat(64)), 'c1')).toBe(`vtt-asset://${'b'.repeat(64)}`);
     expect(resolveCharacterPortrait(baseView(null, null), 'c1')).toBeNull();
+
+    const view = baseView('character-art', 'token-art');
+    const token = view.state.tokens.t1!;
+    const next = (tokens: typeof view.state.tokens, activeMapId: string | null = 'm1'): TableView =>
+      ({ ...view, state: { ...view.state, activeMapId, tokens } });
+    expect(resolveCharacterPortrait(view, 'c1', 'token')).toBe('vtt-asset://token-art');
+    expect(resolveCharacterPortrait(next({
+      elsewhere: { ...token, id: 'elsewhere', mapId: 'm2', image: 'other-map-art' }, t1: token,
+    }), 'c1', 'token')).toBe('vtt-asset://token-art');
+    expect(resolveCharacterPortrait(next({
+      t1: token, duplicate: { ...token, id: 'duplicate', image: 'different-active-art' },
+    }), 'c1', 'token')).toBe('vtt-asset://character-art');
+    expect(resolveCharacterPortrait(next({
+      t1: token, unrelated: { ...token, id: 'unrelated', characterId: 'other', image: 'foreign-art' },
+    }), 'c1', 'token')).toBe('vtt-asset://token-art');
+    expect(resolveCharacterPortrait(view, 'c1', 'round')).toBe('vtt-asset://character-art');
   });
 
   it('imports and dispatches character portrait updates through FoundryBridgeAdapter', async () => {

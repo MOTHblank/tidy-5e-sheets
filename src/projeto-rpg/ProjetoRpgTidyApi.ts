@@ -87,7 +87,7 @@ export class ProjetoRpgTidyApi {
 
   readonly config: ProjetoRpgSheetConfig = {
     defaultTheme: 'theme-dark',
-    defaultPortraitShape: 'round',
+    defaultPortraitShape: 'transparent',
     showExhaustionBar: true,
     showDeathSavesToggle: true,
     defaultSheets: {

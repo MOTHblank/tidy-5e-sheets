@@ -21,6 +21,7 @@ import {
 } from './labels';
 import type {
   ModifierParts,
+  PortraitShape,
   TidyAbilityEntry,
   TidyBiographyStub,
   TidyClassSubtitleEntry,
@@ -54,21 +55,25 @@ export const EMPTY_BIO_STUB: TidyBiographyStub = {
   faith: '',
 };
 
-/**
- * Resolves a character portrait URL from `character.portrait`, falling back to
- * any linked map token's `image` when no portrait is stored on the character yet.
- */
-export function resolveCharacterPortrait(view: TableView, characterId: string): string | null {
+/** Prefer the character artwork unless Token mode requests the linked map
+ * artwork. A character window does not identify a specific placed token, so
+ * only use a single distinct image from the current map (or, when not on that
+ * map, the visible linked tokens). Never guess between different token images. */
+export function resolveCharacterPortrait(view: TableView, characterId: string, shape?: PortraitShape): string | null {
   const character = view.state.characters[characterId];
-  if (character?.portrait) {
-    return `vtt-asset://${character.portrait}`;
+  if (!character) return null;
+  const characterPortrait = character.portrait ? `vtt-asset://${character.portrait}` : null;
+  if (shape !== 'token' && characterPortrait !== null) return characterPortrait;
+
+  const linked = Object.values(view.state.tokens).filter(token => token.characterId === characterId);
+  if (shape === 'token') {
+    const active = linked.filter(token => token.mapId === view.state.activeMapId);
+    const images = [...new Set((active.length ? active : linked).flatMap(token => token.image ? [token.image] : []))];
+    return images.length === 1 ? `vtt-asset://${images[0]}` : characterPortrait;
   }
-  for (const token of Object.values(view.state.tokens)) {
-    if (token.characterId === characterId && token.image) {
-      return `vtt-asset://${token.image}`;
-    }
-  }
-  return null;
+  // Retain the legacy fallback for characters without stored artwork.
+  const fallback = linked.find(token => token.image)?.image;
+  return fallback ? `vtt-asset://${fallback}` : null;
 }
 
 export function buildAbilities(sheet: ProjetoRpgDerivedSheet): TidyAbilityEntry[] {

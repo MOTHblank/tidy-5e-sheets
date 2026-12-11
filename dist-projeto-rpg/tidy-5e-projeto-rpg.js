@@ -5618,7 +5618,7 @@ var lo = 0, uo = class e {
 	settings = xe;
 	config = {
 		defaultTheme: "theme-dark",
-		defaultPortraitShape: "round",
+		defaultPortraitShape: "transparent",
 		showExhaustionBar: !0,
 		showDeathSavesToggle: !0,
 		defaultSheets: {
@@ -15429,11 +15429,18 @@ var ld = {
 	hair: "",
 	faith: ""
 };
-function ud(e, t) {
-	let n = e.state.characters[t];
-	if (n?.portrait) return `vtt-asset://${n.portrait}`;
-	for (let n of Object.values(e.state.tokens)) if (n.characterId === t && n.image) return `vtt-asset://${n.image}`;
-	return null;
+function ud(e, t, n) {
+	let r = e.state.characters[t];
+	if (!r) return null;
+	let i = r.portrait ? `vtt-asset://${r.portrait}` : null;
+	if (n !== "token" && i !== null) return i;
+	let a = Object.values(e.state.tokens).filter((e) => e.characterId === t);
+	if (n === "token") {
+		let t = a.filter((t) => t.mapId === e.state.activeMapId), n = [...new Set((t.length ? t : a).flatMap((e) => e.image ? [e.image] : []))];
+		return n.length === 1 ? `vtt-asset://${n[0]}` : i;
+	}
+	let o = a.find((e) => e.image)?.image;
+	return o ? `vtt-asset://${o}` : null;
 }
 function dd(e) {
 	return To.map((t) => {
@@ -22827,7 +22834,7 @@ function gm({ view: e, characterId: t, onClose: n, floating: r = !1, api: i = fo
 			onProgressionRequestHandled: j,
 			theme: ee,
 			setTheme: te,
-			portraitSrc: ud(e, t),
+			portraitSrc: ud(e, t, ne),
 			portraitShape: ne,
 			setPortraitShape: ae,
 			showDeathSaves: oe || n.value === 0 && n.max > 0,

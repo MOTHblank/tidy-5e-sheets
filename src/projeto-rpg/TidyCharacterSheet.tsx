@@ -328,7 +328,7 @@ function CharacterSheetInstance({
       onProgressionRequestHandled,
       theme,
       setTheme,
-      portraitSrc: resolveCharacterPortrait(view, characterId),
+      portraitSrc: resolveCharacterPortrait(view, characterId, portraitShape),
       portraitShape,
       setPortraitShape,
       showDeathSaves: showDeathSaves || (hp.value === 0 && hp.max > 0),
