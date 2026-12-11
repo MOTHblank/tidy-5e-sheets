@@ -1,10 +1,11 @@
-import { type CSSProperties, type ReactNode, useRef, useState } from 'react';
+import { type CSSProperties, type ReactNode, type DragEvent, useEffect, useRef, useState } from 'react';
 import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
 import { SecondaryAbilityScore } from '../components/SecondaryAbilityScore';
 import { TidyContextMenuProvider, useTidyContextMenu } from '../context-menu/FloatingContextMenu';
 import { buildVehicleMemberContextMenu } from '../context-menu/builders';
 import { currentMenuRow, rowMenuKeyboard } from '../context-menu/secondary-row-menu';
-import type { Ability, TidyVehicleSheetData } from '../host-api';
+import { VEHICLE_ROLE_DRAG_MIME, vehicleRoleDrag, resolveVehicleRoleDrop, type VehicleRoleDrag } from './vehicle-role-drag';
+import type { Ability, TidyVehicleSheetData, TidyVehiclePassenger } from '../host-api';
 import { ABILITIES, conditionLabel, sizeLabel } from '../labels';
 import { useTidyTheme } from '../theme/engine';
 import { OccupantSummaryTooltip } from '../tooltips/QuadroneTooltips';
@@ -103,6 +104,65 @@ function VehicleSheetInstance({
     { id: 'description', title: 'Descrição', iconClass: 'fas fa-book-open' },
   ], customTabs, 'statblock', { documentName: 'Actor', type: 'vehicle', id: vehicle.id });
   const sidebar = useActorSidebarPreference('vehicle', tabSelection.selectedTabId);
+  const crewActive=tabSelection.isTabActive('crew');
+  const dragEnabled=crewActive&&isGm&&!!onSwitchMemberRole;
+  const drag=useRef<{payload:VehicleRoleDrag;source:HTMLElement}|null>(null);
+  const [roleHover,setRoleHover]=useState<TidyVehiclePassenger['role']|null>(null);
+  const roleHost=useRef({vehicle,isGm,crewActive,onSwitchMemberRole});
+  roleHost.current={vehicle,isGm,crewActive,onSwitchMemberRole};
+  const occupantsSnapshot=JSON.stringify(vehicle.crewAndPassengers??[]);
+  const clearRoleDrag=()=>{drag.current=null;setRoleHover(null);};
+  useEffect(()=>{
+    clearRoleDrag();
+    const end=()=>clearRoleDrag();
+    window.addEventListener('dragend',end);
+    return ()=>{drag.current=null;window.removeEventListener('dragend',end);};
+  },[vehicle.id,dragEnabled,occupantsSnapshot]);
+  const currentRole=(member:TidyVehiclePassenger)=>{
+    const now=roleHost.current;
+    return now.crewActive&&now.isGm&&now.onSwitchMemberRole&&now.vehicle.id===vehicle.id?vehicleRoleDrag(now.vehicle,member):undefined;
+  };
+  const switchRole=(member:TidyVehiclePassenger)=>{
+    if(currentRole(member))roleHost.current.onSwitchMemberRole?.(member.id);
+  };
+  const roleSource=(member:TidyVehiclePassenger)=>({
+    draggable:dragEnabled&&!!vehicleRoleDrag(vehicle,member),
+    'data-tidy-draggable':dragEnabled&&vehicleRoleDrag(vehicle,member)?'':undefined,
+    onDragStart:(event:DragEvent<HTMLElement>)=>{
+      const payload=currentRole(member);
+      if(!payload){event.preventDefault();return;}
+      event.stopPropagation();
+      drag.current={payload,source:event.currentTarget};
+      event.dataTransfer.effectAllowed='move';
+      event.dataTransfer.setData(VEHICLE_ROLE_DRAG_MIME,member.id);
+    },
+    onDragEnd:clearRoleDrag,
+  });
+  const roleTarget=(role:TidyVehiclePassenger['role'])=>{
+    const resolve=(event:DragEvent<HTMLElement>)=>{
+      const now=roleHost.current,source=drag.current;
+      if(!now.crewActive||!now.isGm||!now.onSwitchMemberRole||!source||!source.source.isConnected||source.source.closest('[hidden], [inert], [aria-hidden="true"]')||!event.dataTransfer.types.includes(VEHICLE_ROLE_DRAG_MIME))return undefined;
+      return resolveVehicleRoleDrop(now.vehicle,source.payload,role);
+    };
+    return {
+      'data-area':role==='crew'?'crew':'passengers',
+      'data-tidy-role-drop':role,
+      style:roleHover===role?{outline:'2px dashed currentColor',outlineOffset:'-2px'}:undefined,
+      onDragOver:(event:DragEvent<HTMLElement>)=>{
+        if(!resolve(event)){setRoleHover(previous=>previous===role?null:previous);return;}
+        event.preventDefault();event.stopPropagation();event.dataTransfer.dropEffect='move';setRoleHover(role);
+      },
+      onDragLeave:(event:DragEvent<HTMLElement>)=>{
+        if(event.relatedTarget instanceof Node&&event.currentTarget.contains(event.relatedTarget))return;
+        setRoleHover(previous=>previous===role?null:previous);
+      },
+      onDrop:(event:DragEvent<HTMLElement>)=>{
+        const member=resolve(event);
+        if(!member||event.dataTransfer.getData(VEHICLE_ROLE_DRAG_MIME)!==member.id){clearRoleDrag();return;}
+        event.preventDefault();event.stopPropagation();clearRoleDrag();switchRole(member);
+      },
+    };
+  };
 
   return (
     <SheetWindow
@@ -299,7 +359,7 @@ function VehicleSheetInstance({
               <div {...tabPanelAttributes('crew', tabSelection.isTabActive('crew'), 'tidy-tab crew-and-passengers')}>
                 <div className="tab-content">
                   <div className="tidy-table-container">
-                    <section className="tidy-table">
+                    <section className="tidy-table" {...roleTarget('crew')}>
                       <header className="tidy-table-header-row theme-dark">
                         <div className="tidy-table-header-cell header-label-cell primary">
                           <TidyTooltip
@@ -332,18 +392,19 @@ function VehicleSheetInstance({
                               key={p.id}
                               className="tidy-table-row flexrow"
                               style={{ padding: '0.4rem 0.65rem' }}
-                              data-context-menu="vehicle-member" data-member-id={p.id} tabIndex={menusEnabled&&isGm?0:undefined}
+                              data-context-menu="vehicle-member" data-member-id={p.id} {...roleSource(p)} tabIndex={menusEnabled&&isGm?0:undefined}
                               onContextMenu={event=>memberMenu(p,event)} onKeyDown={event=>rowMenuKeyboard(event,anchor=>memberMenu(p,anchor))}
                             >
                               <div className="tidy-table-cell primary item-label secondary-member-name-cell"><SecondaryActorPortrait image={p.image} name={p.name} icon="fas fa-user" /><span className="cell-name font-label-medium">{p.name}</span></div>
                               {p.station && <span className="pill pill-small">{p.station}</span>}
+                              {dragEnabled&&!!vehicleRoleDrag(vehicle,p)&&<button type="button" className="button button-borderless button-icon-only" aria-label={p.role==='crew'?'Mover '+p.name+' para passageiros':'Designar '+p.name+' como tripulante'} title={p.role==='crew'?'Mover para passageiros':'Designar como tripulação'} onClick={()=>switchRole(p)}><i className={p.role==='crew'?'fa-solid fa-user-minus':'fa-solid fa-user-plus'} aria-hidden="true"/></button>}
                             </div>
                           ))
                         )}
                       </div>
                     </section>
 
-                    <section className="tidy-table">
+                    <section className="tidy-table" {...roleTarget('passenger')}>
                       <header className="tidy-table-header-row theme-dark">
                         <div className="tidy-table-header-cell header-label-cell primary">
                           <h3>Passageiros</h3>
@@ -360,9 +421,10 @@ function VehicleSheetInstance({
                           </div>
                         ) : (
                           passengers.map((p) => (
-                            <div key={p.id} className="tidy-table-row flexrow" style={{ padding: '0.4rem 0.65rem' }} data-member-id={p.id} data-context-menu="vehicle-member" tabIndex={menusEnabled&&isGm?0:undefined}
+                            <div key={p.id} className="tidy-table-row flexrow" style={{ padding: '0.4rem 0.65rem' }} data-member-id={p.id} data-context-menu="vehicle-member" {...roleSource(p)} tabIndex={menusEnabled&&isGm?0:undefined}
                               onContextMenu={event=>memberMenu(p,event)} onKeyDown={event=>rowMenuKeyboard(event,anchor=>memberMenu(p,anchor))}>
                               <div className="tidy-table-cell primary item-label secondary-member-name-cell"><SecondaryActorPortrait image={p.image} name={p.name} icon="fas fa-user" /><span className="cell-name font-label-medium">{p.name}</span></div>
+                              {dragEnabled&&!!vehicleRoleDrag(vehicle,p)&&<button type="button" className="button button-borderless button-icon-only" aria-label={p.role==='crew'?'Mover '+p.name+' para passageiros':'Designar '+p.name+' como tripulante'} title={p.role==='crew'?'Mover para passageiros':'Designar como tripulação'} onClick={()=>switchRole(p)}><i className={p.role==='crew'?'fa-solid fa-user-minus':'fa-solid fa-user-plus'} aria-hidden="true"/></button>}
                             </div>
                           ))
                         )}
