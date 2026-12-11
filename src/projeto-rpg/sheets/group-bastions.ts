@@ -49,8 +49,9 @@ export function groupBastionOrders(sections: readonly BastionSection[]) {
 
 export type BastionFacilityAction = 'use' | 'increment' | 'decrement' | 'add-hireling' | 'add-defender';
 export function canGroupBastionAction(bastion: TidyGroupBastion, facility: TidyGroupBastionFacility, action: BastionFacilityAction, isGm: boolean): boolean {
-  if (bastion.canObserve === false || !bastion.ownerId || !Number.isSafeInteger(bastion.revision) ||
+  if (bastion.canObserve === false || !bastion.ownerId || (!Number.isSafeInteger(bastion.revision) || (bastion.revision ?? 0) < 1) ||
       !facility.id || bastion.facilities?.filter(f => f.id === facility.id).length !== 1) return false;
+  if (facility.disabled || facility.building) return false;
   if (action === 'use') return facility.canUse === true;
   if (action === 'increment' || action === 'decrement') {
     const progress = facility.progress;

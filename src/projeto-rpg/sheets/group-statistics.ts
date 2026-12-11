@@ -33,7 +33,7 @@ export function groupSkillValue(member: TidyGroupMember, skill: Skill): TidyGrou
 }
 
 export function groupSkillVisible(entries: readonly (TidyGroupSkill | undefined)[], expanded: boolean): boolean {
-  return expanded || entries.some(entry => entry?.proficient === true || entry?.passive !== undefined);
+  return expanded || entries.some(entry => entry?.proficient === true || (entry?.proficient === undefined && entry?.passive !== undefined));
 }
 
 export function groupProficiencyClass(proficient: boolean | undefined): string {

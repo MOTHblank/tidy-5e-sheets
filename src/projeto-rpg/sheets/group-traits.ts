@@ -18,7 +18,7 @@ function memberTraits(member: TidyGroupMember, kind: TidyGroupTraitKind): readon
   const traits = member.traits?.[kind];
   if (traits !== undefined) return traits;
   if (kind === 'speeds' && member.speed && knownNumber(member.speed.value) !== undefined)
-    return [{ key: 'walk', label: 'Caminhada', ...member.speed }];
+    return [{ key: 'legacy-speed', label: 'Deslocamento', ...member.speed }];
   return [];
 }
 

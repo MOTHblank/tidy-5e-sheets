@@ -26,6 +26,8 @@ describe('group statistics', () => {
     expect(groupSkillVisible([{ passive: 0 }], false)).toBe(true);
     expect(groupSkillVisible([{ proficient: true }], false)).toBe(true);
     expect(groupSkillVisible([{ total: 5 }], false)).toBe(false);
+    expect(groupSkillVisible([{ total: 5, passive: 15, proficient: false }], false)).toBe(false);
+    expect(groupSkillVisible([{ total: 5, passive: 15, proficient: false }], true)).toBe(true);
     expect(groupSkillVisible([], true)).toBe(true);
     expect(groupProficiencyClass(undefined)).toBe('');
     expect(groupProficiencyClass(false)).toBe(' member-unproficient');

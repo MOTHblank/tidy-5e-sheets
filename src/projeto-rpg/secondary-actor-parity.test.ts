@@ -15,7 +15,7 @@ describe('secondary actor Quadrone parity', () => {
     expect(group).toContain('meter meter-small progress hit-points');
     expect(group).toContain('if (m.hpKnown === false) return unknown');
     expect(group).toContain('m.canObserve !== false && m.hpKnown !== false');
-    expect(group).toContain('m.canObserve !== false && columns.map');
+    expect(group).toContain('m.canObserve === false ? <span className="color-text-disabled">—</span> : <GroupMemberCell');
     expect(group).toContain('visibleItemColumns(groupMemberColumns');
   });
   it('uses encounter difficulty and current-turn styling', () => {

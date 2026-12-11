@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TidyContainerItem, TidyGroupMember } from '../host-api';
-import { groupInventoryColumns, groupInventoryCellValue, groupInventoryMemberSummary } from './group-inventory';
+import { groupInventoryColumns, groupInventoryCellValue, groupInventoryMemberSummary, groupInventoryExpansionKey } from './group-inventory';
 import { containerInventorySections } from './container-inventory';
 
 const item = (id: string, extra: Partial<TidyContainerItem> = {}): TidyContainerItem => ({ id, name:id, quantity:1, ...extra });
@@ -22,6 +22,13 @@ describe('group inventory projection', () => {
     const bag = item('bag',{kind:'container',containerContents:{items:[item('Gema')]}});
     expect(containerInventorySections([bag],'gema','name',['group'])[0]?.rows).toEqual([bag]);
     expect(containerInventorySections([item('bag',{kind:'container'})],'gema','name',['group'])).toEqual([]);
+  });
+  it('keys expansion by stable item identity and rejects ambiguous rows', () => {
+    const a = item('a'), b = item('b');
+    expect(groupInventoryExpansionKey(a,'g',[a,b])).toBe('a');
+    expect(groupInventoryExpansionKey(a,'g',[b,a])).toBe('a');
+    expect(groupInventoryExpansionKey(a,'g',[a,a])).toBeUndefined();
+    expect(groupInventoryExpansionKey(item('g'),'g',[item('g')])).toBeUndefined();
   });
   it('suppresses unobservable member wealth and load', () => {
     const m:TidyGroupMember = {id:'a',name:'A',hp:{value:0,max:0},inventorySummary:{wealth:{value:0,denomination:'PO'},load:{value:0,max:100}}};

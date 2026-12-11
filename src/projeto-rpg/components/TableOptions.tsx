@@ -13,7 +13,7 @@ const ACTION_OPTIONS: Record<TableDomain, LayoutEntry[]> = {
   container: [],
 };
 const TAB_DOMAINS: Record<string, TableDomain[]> = {
-  actions:['attack','inventory','spell','feature'], inventory:['inventory','container'], features:['feature'], spellbook:['spell'],
+  actions:['attack','inventory','spell','feature'], inventory:['inventory','container'], 'group-inventory':['container'], features:['feature'], spellbook:['spell'],
 };
 /** Native SortableListbox hierarchy, with keyboard/button and drag reordering.
  * Visibility is a local presentation preference, never document permissions. */
@@ -66,6 +66,7 @@ function SortableList({ entries, value, onChange, visibility }: { entries: reado
  * The latter are local adapters to the upstream column and row action runtimes. */
 export function TableOptions({ tab, sections, layout, onSave, onClose }: {tab:string; sections:readonly LayoutEntry[]; layout:TableLayout; onSave:(value:TableLayout)=>void; onClose:()=>void}) {
   const [draft,setDraft] = useState(layout);
+  const columnOptions = (domain: TableDomain) => tab === 'group-inventory' && domain === 'container' ? [...COLUMN_OPTIONS.container, {key:'uses',label:'Usos'}, {key:'time',label:'Tempo'}, {key:'price',label:'Preço'}, {key:'capacityTracker',label:'Capacidade'}, {key:'capacityBar',label:'Barra de capacidade'}] : COLUMN_OPTIONS[domain];
   return <DocumentSheetDialog title="Configurar aba" iconClass="fas fa-gear" dialogClass="sheet-tab-configuration"
     confirmLabel="Salvar" cancelLabel="Cancelar" onClose={onClose} onConfirm={() => {onSave(draft);onClose();}}>
     <fieldset className="section-config-container">
@@ -74,8 +75,8 @@ export function TableOptions({ tab, sections, layout, onSave, onClose }: {tab:st
     </fieldset>
     {(TAB_DOMAINS[tab] ?? []).map(domain => <fieldset key={domain}>
       <legend>{DOMAIN_LABELS[domain]}<GoldHeaderUnderline /></legend>
-      {COLUMN_OPTIONS[domain].length > 0 && <><h3 className="font-title-small">Colunas</h3>
-        <SortableList entries={COLUMN_OPTIONS[domain]} value={draft.columns[domain] ?? emptyList()} visibility
+      {columnOptions(domain).length > 0 && <><h3 className="font-title-small">Colunas</h3>
+        <SortableList entries={columnOptions(domain)} value={draft.columns[domain] ?? emptyList()} visibility
           onChange={value => setDraft(previous => ({...previous,columns:{...previous.columns,[domain]:value}}))} /></>}
       {ACTION_OPTIONS[domain].length > 0 && <><h3 className="font-title-small">Ordem das ações</h3>
         <SortableList entries={ACTION_OPTIONS[domain]} value={draft.actions[domain] ?? emptyList()} visibility={false}

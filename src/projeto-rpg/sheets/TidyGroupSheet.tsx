@@ -278,11 +278,11 @@ function GroupMemberTables({ members, theme, isGm, onOpenMember, onRemoveMember,
               const menu = buildGroupMemberContextMenu({
                 canEdit: isGm && m.canObserve !== false,
                 onOpenSheet: onOpenMember ? () => onOpenMember(m.id) : undefined,
-                onRemoveMember: onRemoveMember ? () => onRemoveMember(m.id) : undefined,
+                onRemoveMember: onRemoveMember ? () => { if (window.confirm(`Remover ${m.name} do grupo?`)) onRemoveMember(m.id); } : undefined,
               });
               const actionKeys = groupMemberActionKeys(m, actionOptions);
               return <div key={m.id} className="tidy-table-row group-member" data-member-id={m.id}
-                data-context-menu="group-member" onContextMenu={e => openMenu(e, menu, theme)}
+                data-context-menu="group-member" onContextMenu={menuEnabled && menu.length ? e => openMenu(e, menu, theme) : undefined}
                 onMouseEnter={() => onEmphasize(m.id)}
                 onMouseLeave={e => { if (!e.currentTarget.contains(document.activeElement)) onEmphasize(undefined); }}
                 onFocus={() => onEmphasize(m.id)}
@@ -300,10 +300,10 @@ function GroupMemberTables({ members, theme, isGm, onOpenMember, onRemoveMember,
                   {m.canObserve !== false && m.subtitle && <span className="font-label-medium color-text-gold-emphasis">{m.subtitle}</span>}
                 </div>
               </div>
-              {m.canObserve !== false && columns.map(column => <div key={column.key} className="tidy-table-cell" data-tidy-column-key={column.key} style={memberColumnWidth(column)}>
-                <GroupMemberCell member={m} column={column.key} />
+              {columns.map(column => <div key={column.key} className="tidy-table-cell" data-tidy-column-key={column.key} style={memberColumnWidth(column)}>
+                {m.canObserve === false ? <span className="color-text-disabled">—</span> : <GroupMemberCell member={m} column={column.key} />}
               </div>)}
-              {m.canObserve !== false && actionWidth > 0 && <div className="tidy-table-cell tidy-table-actions" data-tidy-column-key="row-actions" style={actionStyle}>
+              {actionWidth > 0 && <div className="tidy-table-cell tidy-table-actions" data-tidy-column-key="row-actions" style={actionStyle}>
                 <RowActionsColumn keys={actionKeys} renderers={{
                   remove: () => <button type="button" className="button button-borderless button-icon-only" title="Remover do grupo"
                     aria-label={`Remover ${m.name} do grupo`} onClick={() => { if (window.confirm(`Remover ${m.name} do grupo?`)) onRemoveMember?.(m.id); }}>
