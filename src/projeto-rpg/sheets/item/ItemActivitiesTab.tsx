@@ -1,3 +1,5 @@
+import { useDefinitionReorder } from './use-definition-reorder';
+import { ACTIVITY_ORDER_MIME,activityOrderGroup } from './definition-order';
 import { rowMenuKeyboard } from '../../context-menu/secondary-row-menu';
 import { useTabPanelAttributes, useTabPanelActive } from '../../components/TidyPersistentTab';
 import { useEffect, useRef, useState, type ReactNode, type CSSProperties } from 'react';
@@ -74,6 +76,10 @@ export function ItemActivitiesTab(props: Props) {
   useEffect(() => { if (!editable) setEditing(null); }, [editable]);
   useEffect(() => { if (!panelActive) setActiveSelection(undefined); }, [panelActive]);
   useEffect(() => { setEditing(null); setActiveSelection(undefined); setExpanded(new Set()); setError(''); }, [itemId]);
+  const reorder=useDefinitionReorder({scope:itemId,rows:entries,enabled:editable&&!editing&&!active,mime:ACTIVITY_ORDER_MIME,group:activityOrderGroup,onChange:activities=>{
+    const current=latest.current;
+    if(mounted.current&&activeRef.current&&current.itemId===itemId&&current.unlocked)current.onChange?.({activities});
+  }});
   const actionCount = !panelActive ? 0 : editable ? (entries.some(entry => entry.type !== 'order') ? 3 : 1) : useContextMenu && (entries.some(entry => entry.type !== 'order') || onUseActivity || renderActivityControls) ? 1 : 0;
   const actionWidth = actionCount ? calculateRowActionWidthRems(actionCount) : 0;
   const rootFont = typeof document === 'undefined' ? 16 : parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
@@ -158,7 +164,7 @@ export function ItemActivitiesTab(props: Props) {
               setExpanded(previous => new Set([...previous, entry.id]));
             };
             const referenced = hasForwardReferences(entries, entry.id) || activityRiderReferenced(effects, entry.id);
-            const menuItems = buildActivityContextMenu({ canEdit: rowEditable, configurable, onUse: use, onInspect: inspect, onEdit: () => edit(entry), onDuplicate: () => mutate(entry, 'duplicate'), ...(referenced ? {} : { onDelete: () => mutate(entry, 'delete') }) });
+            const menuItems = [...buildActivityContextMenu({ canEdit: rowEditable, configurable, onUse: use, onInspect: inspect, onEdit: () => edit(entry), onDuplicate: () => mutate(entry, 'duplicate'), ...(referenced ? {} : { onDelete: () => mutate(entry, 'delete') }) }),...reorder.menu(entry.id)];
             const menu = (event: Parameters<typeof openMenu>[0]) => { if (panelActive && activeRef.current && useContextMenu && menuItems.length && currentEntry(entry)) openMenu(event, menuItems, theme); };
             const usage = activityUsesLabel(entry.uses);
             const configurationLabels = activityConfigurationLabels(entry.configuration ? {...entry.configuration, appliedEffects: []} : undefined, effects);
@@ -171,7 +177,10 @@ export function ItemActivitiesTab(props: Props) {
             const data: Record<string, string | undefined> = { time: entry.activation, formulas: entry.damage, uses: usage?.text };
             const rowEditing = unique && editing?.entry?.id === entry.id;
             return <div key={unique ? entry.id : entry.id + ':' + index} className="tidy-table-row-container activity" data-item-id={itemId} data-activity-id={entry.id} data-configurable={configurable} tabIndex={-1}>
-              <div className={'tidy-table-row tidy-table-row-v2' + (open ? ' expanded' : '')} data-tidy-table-row="" data-tidy-sheet-part="activity-table-row" data-context-menu="activities" onContextMenu={menu} onKeyDown={event=>{if(useContextMenu&&menuItems.length&&currentEntry(entry))rowMenuKeyboard(event,menu);}}>
+              <div className={'tidy-table-row tidy-table-row-v2' + (open ? ' expanded' : '')} data-tidy-table-row="" data-tidy-sheet-part="activity-table-row" data-context-menu="activities" {...reorder.handlers(entry.id,entry.name)} onContextMenu={menu} onKeyDown={event=>{
+                if(useContextMenu&&menuItems.length&&currentEntry(entry)&&(event.key==='ContextMenu'||(event.shiftKey&&event.key==='F10'))){rowMenuKeyboard(event,menu);return;}
+                reorder.keyboard(event,entry.id);
+              }}>
                 <div className="highlight" />
                 <button type="button" className="tidy-table-row-use-button" aria-label={'Usar ' + entry.name} disabled={!use} onClick={use}
                   aria-expanded={hasControls ? active === entry.id : undefined}>

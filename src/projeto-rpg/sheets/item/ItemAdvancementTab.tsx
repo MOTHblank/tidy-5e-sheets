@@ -1,3 +1,6 @@
+import { rowMenuKeyboard } from '../../context-menu/secondary-row-menu';
+import { useDefinitionReorder } from './use-definition-reorder';
+import { ADVANCEMENT_ORDER_MIME,advancementOrderGroup } from './definition-order';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { AdvancementEditor } from './DefinitionEditors';
 import { advancementConfigurationLabels, hitDieLabels, advancementValueLabel } from './advancement-configuration';
@@ -55,6 +58,10 @@ export function ItemAdvancementTab(props: Props) {
   }, [closeMenu]);
   useEffect(() => { if (!editable) setEditing(null); }, [editable]);
   useEffect(() => { setEditing(previous => previous?.itemId === itemId && previous.subtype === subtype ? previous : null); setExpanded(new Set()); setError(''); }, [itemId, subtype]);
+  const reorder=useDefinitionReorder({scope:JSON.stringify([itemId,subtype]),rows:entries,enabled:editable&&!editing,mime:ADVANCEMENT_ORDER_MIME,group:advancementOrderGroup,onChange:advancements=>{
+    const current=latest.current;
+    if(mounted.current&&activeRef.current&&current.itemId===itemId&&current.subtype===subtype&&current.unlocked)current.onChange?.({advancements});
+  }});
   const sections = advancementSections(entries);
   const actionWidth = editable ? calculateRowActionWidthRems(3) : 0;
   const rootFont = typeof document === 'undefined' ? 16 : parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
@@ -108,11 +115,15 @@ export function ItemAdvancementTab(props: Props) {
         const items: ContextMenuItem[] = editable ? [
           { id: 'edit', label: 'Editar progressão', icon: 'fas fa-pen-to-square', onSelect: () => edit(entry) },
           { id: 'duplicate', label: 'Duplicar progressão', icon: 'fas fa-copy', onSelect: () => mutate(entry, 'duplicate') },
+          ...reorder.menu(entry.id),
           { id: 'delete', label: 'Remover progressão', icon: 'fas fa-trash', group: 'danger', danger: true, onSelect: () => mutate(entry, 'delete') },
         ] : [];
         const menu = (event: Parameters<typeof openMenu>[0]) => { if (editable && activeRef.current) openMenu(event, items, theme); };
         return <div className="tidy-table-row-container activity" data-id={entry.id} key={entry.id}>
-          <div className={'tidy-table-row tidy-table-row-v2 advancement-item' + (open ? ' expanded' : '')} data-tidy-table-row="" data-tidy-sheet-part="advancement-table-row" onContextMenu={menu}>
+          <div className={'tidy-table-row tidy-table-row-v2 advancement-item' + (open ? ' expanded' : '')} data-tidy-table-row="" data-tidy-sheet-part="advancement-table-row" {...reorder.handlers(entry.id,entry.title)} onContextMenu={useContextMenu?menu:undefined} onKeyDown={event=>{
+            if(useContextMenu&&(event.key==='ContextMenu'||(event.shiftKey&&event.key==='F10'))){rowMenuKeyboard(event,menu);return;}
+            reorder.keyboard(event,entry.id);
+          }}>
             <div className="highlight" />
             <button type="button" className="tidy-table-row-use-button" disabled={!editable} aria-label={'Editar ' + entry.title} onClick={() => edit(entry)}>
               <GameIcon name="feature" className="item-image" /><span className="roll-prompt"><i className="fas fa-pen-to-square" aria-hidden="true" /></span>
