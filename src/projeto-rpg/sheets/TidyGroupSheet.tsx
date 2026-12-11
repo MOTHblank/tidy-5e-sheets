@@ -20,6 +20,7 @@ import { useTidySettings, useTidySettingsStore } from '../settings/store';
 import { RowActionsColumn } from '../components/RowActionsColumn';
 import { GroupStatisticsSidebar } from './GroupStatisticsSidebar';
 import { GroupInventoryTab } from './GroupInventoryTab';
+import { GroupBastionsTab, type GroupBastionActions } from './GroupBastionsTab';
 
 export interface TidyGroupSheetProps {
   group: TidyGroupSheetData;
@@ -29,6 +30,7 @@ export interface TidyGroupSheetProps {
   onGroupRest?: (kind: 'short' | 'long') => Promise<string | null>;
   restDisabled?: boolean;
   supportsBastions?: boolean;
+  bastionActions?: GroupBastionActions;
   memberPanel?: ReactNode;
   inventoryPanel?: ReactNode;
   floating?: boolean;
@@ -55,6 +57,7 @@ function GroupSheetInstance({
   onGroupRest,
   restDisabled = false,
   supportsBastions = true,
+  bastionActions,
   memberPanel,
   inventoryPanel,
   floating = false,
@@ -201,36 +204,7 @@ function GroupSheetInstance({
 
             <TidyPersistentTab active={tabSelection.isTabActive('bastions')} available={tabSelection.isTabAvailable('bastions')}>
               <div {...tabPanelAttributes('bastions', tabSelection.isTabActive('bastions'), 'tidy-tab bastions')}>
-                <div className="tab-content">
-                  {!group.bastions || group.bastions.length === 0 ? (
-                    <p className="color-text-lighter font-default-medium">
-                      Nenhum bastião registrado para este grupo.
-                    </p>
-                  ) : (
-                    <section className="tidy-table">
-                      <header className="tidy-table-header-row theme-dark">
-                        <div className="tidy-table-header-cell header-label-cell primary">
-                          <h3>Bastiões</h3>
-                        </div>
-                      </header>
-                      <div className="item-table-body">
-                        {group.bastions.map((b) => (
-                          <div key={b.id} className="tidy-table-row flexcol" style={{ padding: '0.45rem 0.65rem' }}>
-                            <div className="flexrow" style={{ justifyContent: 'space-between' }}>
-                              {onOpenMember && b.ownerId ? <button type="button" className="unbutton font-label-medium" onClick={() => onOpenMember(b.ownerId!)}>{b.name}</button> : <strong className="font-label-medium">{b.name}</strong>}
-                              {b.ownerName && (
-                                <span className="font-default-small color-text-lighter">{b.ownerName}</span>
-                              )}
-                            </div>
-                            {b.summary && (
-                              <span className="font-default-small color-text-lighter">{b.summary}</span>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    </section>
-                  )}
-                </div>
+                <GroupBastionsTab group={group} isGm={isGm} theme={theme} onOpenMember={onOpenMember} actions={bastionActions} />
               </div>
             </TidyPersistentTab>
 
