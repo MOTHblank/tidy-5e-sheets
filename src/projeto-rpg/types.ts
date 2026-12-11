@@ -174,6 +174,9 @@ export interface TidyHostSlots {
   resourcesControl?: (props: { ctx: TidyCharacterContext }) => ReactNode;
   heldInspiration?: (props: { ctx: TidyCharacterContext }) => ReactNode;
   featureUses?: (props: { ctx: TidyCharacterContext }) => ReactNode;
+  /** Open only the explicitly selected Host activities, or native Wild Shape. */
+  featureActivityOptions?: (props: { ctx: TidyCharacterContext; activityIds: readonly string[]; wildShape: boolean }) => ReactNode;
+  canOpenWildShape?: (ctx: TidyCharacterContext) => boolean;
   saveEffectForm?: (props: {
     ctx: TidyCharacterContext;
     targets: readonly { id: string; name: string }[];

@@ -181,3 +181,7 @@ Pinned `ActorSpellbookFooter.svelte` swaps to compact cards when the end of the 
 ### Spellbook contextual chat and section selection
 
 Pinned `context-menu/tidy5e-item-context-menu.ts` dispatches a display card independently of use and invokes the sheet's section selector for organization. The port sends the spell name, known metadata and description through the Host's ordinary 2,000-character `chat.message` in table chat; it does not open a cast form, spend a slot, set concentration or create spell effects. Validate current row/character and edit authority before sharing. The menu's Choose Section uses the same scoped, conditional assignment picker as the inline drag handle and is gated by Edit mode. It does not edit derived spell definitions or grant a spell.
+
+### Features icon versus description
+
+Pinned `TidyItemTable.svelte` separates image use from the expandable item summary. In the port, the name continues expanding the description. The icon opens the selected Host activity controls inline, just like spell icons; passive features render non-interactive artwork. Match activity ownership only by the Host's enclosing feature ID and source, never by a display name or a shared pool. Attacks that trigger an activity on hit and short-rest-only actions outside a short rest do not open an ordinary activation. Wild Shape goes to the Host's existing form picker. No icon spends resources by itself.

@@ -32,9 +32,10 @@ export function progressionForFeatureSection(section: { key: string; rows: reado
   return matches.length === 1 ? { kind: matches[0]!.kind, id: matches[0]!.id } : undefined;
 }
 
-interface ActivityRow {
+export interface ActivityRow {
   id: string; name: string; source: Source; activation?: string;
   resource?: string; balance?: string; costLabel?: string;
+  originFeatureId?: string; manual: boolean; duringShortRest: boolean;
 }
 const object = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const text = (value: unknown): value is string => typeof value === 'string' && value.trim().length > 0;
@@ -58,7 +59,10 @@ export function featureActivityRows(uses: readonly unknown[] | undefined, resour
     if (!object(use) || !text(use.id) || counts.get(use.id) !== 1 || !text(use.name) ||
         !object(use.source) || !text(use.source.id) || !text(use.source.name)) return [];
     const source: Source = { id: use.source.id, name: use.source.name, ...(text(use.source.kind) ? { kind: use.source.kind } : {}) };
-    const row: ActivityRow = { id: use.id, name: use.name, source, ...(text(use.action) ? { activation: use.action } : {}) };
+    const row: ActivityRow = { id: use.id, name: use.name, source,
+      manual: use.onHit === undefined, duringShortRest: use.during === 'short_rest',
+      ...(text(use.originFeatureId) ? { originFeatureId: use.originFeatureId } : {}),
+      ...(text(use.action) ? { activation: use.action } : {}) };
     if (object(use.cost) && text(use.cost.resourceId) && integer(use.cost.amount) && use.cost.amount > 0) {
       const primary = pool(use.cost.resourceId);
       row.resource = primary?.name ?? use.cost.resourceId;
@@ -73,4 +77,14 @@ export function featureActivityRows(uses: readonly unknown[] | undefined, resour
     }
     return [row];
   });
+}
+
+
+/** A same-named activity or a shared resource does not establish ownership. */
+export function activitiesForFeature(activities: readonly ActivityRow[], source: Source, featureId: string): ActivityRow[] {
+  return activities.filter(row => row.originFeatureId === featureId && row.source.id === source.id && row.source.kind === source.kind);
+}
+
+export function mayOpenFeatureActivity(activity: ActivityRow, shortRest: boolean): boolean {
+  return activity.manual && (!activity.duringShortRest || shortRest);
 }

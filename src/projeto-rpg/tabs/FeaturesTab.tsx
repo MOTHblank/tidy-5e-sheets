@@ -5,7 +5,7 @@ import { RowActionsColumn } from '../components/RowActionsColumn';
 import { resolveRowActions, getRowActionWidthRems, FEATURE_ROW_ACTIONS } from '../features/row-actions';
 import { SheetPins } from '../components/SheetPins';
 import { useRef, useState } from 'react';
-import { FEATURE_CATEGORIES, featureCategory, featureActivityRows, progressionForFeatureSection, type FeatureCategory } from '../features/feature-presentation';
+import { FEATURE_CATEGORIES, featureCategory, featureActivityRows, activitiesForFeature, mayOpenFeatureActivity, progressionForFeatureSection, type FeatureCategory } from '../features/feature-presentation';
 import { humanizeId } from '../labels';
 import { FavoriteAction, ItemsActionBar, TidyItemRow, TidyItemTable, matchesItem, sortItems, useItemTableControls, type ItemTableControls, type ItemColumn } from '../components/TidyItemTable';
 import type { TidyCharacterContext } from '../types';
@@ -32,8 +32,42 @@ export function featureSections(ctx: TidyCharacterContext, controls: ItemTableCo
     ...section, rows: sortItems(section.rows.filter(entry => matchesItem(controls.search, entry.feature.name, entry.source.name, section.title)), controls.sort, entry => entry.feature.name),
   })).filter(section=>section.rows.length),'feature',controls.emptyGlobalSections,category==='all'&&!controls.search.trim());
 }
+function isFeatureShortRest(ctx: TidyCharacterContext): boolean {
+  const rest = ctx.view.state.rest;
+  return rest?.kind === 'short' && rest.characterIds.includes(ctx.character.id);
+}
+
+function InlineFeatureOptions({ ctx, title, activityIds, wildShape = false, onClose }: {
+  ctx: TidyCharacterContext; title: string; activityIds: readonly string[]; wildShape?: boolean; onClose: () => void;
+}) {
+  return <div className="tidy5e-embedded-panel" data-tidy-sheet-part="feature-use-row" role="group" aria-label={`Ativar: ${title}`}>
+    <button type="button" className="button button-borderless button-icon-only" aria-label="Fechar opções da característica" onClick={onClose}>
+      <i className="fas fa-times" aria-hidden="true" />
+    </button>
+    {ctx.slots.featureActivityOptions?.({ ctx, activityIds, wildShape })}
+  </div>;
+}
+
 export function FeatureTables({ ctx, controls, sections }: { ctx: TidyCharacterContext; controls: ItemTableControls; sections: ReturnType<typeof featureSections> }) {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
+  const [activeKey, setActiveKey] = useState<string | null>(null);
+  const panelActive = useTabPanelActive();
+  const hasControls = panelActive && ctx.canEdit && !!ctx.slots.featureActivityOptions;
+  const available = featureActivityRows(ctx.sheet.featureUses, ctx.sheet.resources, ctx.character.resourcesSpent)
+    .filter(row => mayOpenFeatureActivity(row, isFeatureShortRest(ctx)));
+  const optionsFor = (entry: Feature) => {
+    const activityIds = activitiesForFeature(available, entry.source, entry.feature.id).map(row => row.id);
+    const wildShape = entry.source.kind === 'class' && entry.source.id === 'druid' && entry.feature.id === 'wild_shape' &&
+      (ctx.slots.canOpenWildShape?.(ctx) ?? false);
+    return { activityIds, wildShape };
+  };
+  const active = activeKey !== null && hasControls && sections.some(section =>
+    !controls.collapsed.has(section.key) && !controls.layout.sections.hidden.includes(section.key) &&
+    section.rows.some(entry => {
+      const options = optionsFor(entry);
+      return JSON.stringify([section.key, entry.source.id, entry.feature.id]) === activeKey && (options.activityIds.length > 0 || options.wildShape);
+    }));
+  if (activeKey !== null && !active) setActiveKey(null);
   const rowKeys = controls.actionKeys('feature', resolveRowActions(FEATURE_ROW_ACTIONS, undefined));
   const actionWidth = getRowActionWidthRems([undefined], () => rowKeys);
   return <>{controls.orderSections(sections).map(section => {
@@ -46,9 +80,19 @@ export function FeatureTables({ ctx, controls, sections }: { ctx: TidyCharacterC
       const duplicate = section.rows.filter(row => row.source.id === entry.source.id && row.feature.id === entry.feature.id).length > 1;
       const key = duplicate ? favKey + ':' + index : favKey;
       const open = expanded.has(key);
+      const featureKey = JSON.stringify([section.key, entry.source.id, entry.feature.id]);
+      const { activityIds, wildShape } = optionsFor(entry);
+      const canUse = hasControls && !duplicate && (activityIds.length > 0 || wildShape);
+      const useOpen = canUse && activeKey === featureKey;
+
       const toggle = () => setExpanded(previous => { const next = new Set(previous); if (next.has(key)) next.delete(key); else next.add(key); return next; });
       return <TidyItemRow key={key} id={key} kind="feat" name={entry.feature.name} icon="feature" subtitle={entry.source.name}
-        expanded={open} onExpand={toggle} actionWidthRems={actionWidth} summary={entry.feature.description}
+        expanded={open} onExpand={toggle} iconExpands={false}
+        onUse={canUse ? () => setActiveKey(previous => previous === featureKey ? null : featureKey) : undefined}
+        useLabel={`Opções de ${entry.feature.name}`} useExpanded={useOpen} useIcon="fas fa-bolt"
+        actionWidthRems={actionWidth} summary={entry.feature.description}
+        afterRow={useOpen && <InlineFeatureOptions key={JSON.stringify([featureKey, activityIds, wildShape])} ctx={ctx}
+          title={entry.feature.name} activityIds={activityIds} wildShape={wildShape} onClose={() => setActiveKey(null)} />}
         actions={<RowActionsColumn keys={rowKeys} renderers={{
           section: () => <SectionAssignmentAction controls={controls} id={favKey} name={entry.feature.name} />,
           favorite: () => <FavoriteAction active={ctx.favorites.has(favKey)} toggle={() => ctx.toggleFavorite(favKey)} />,
@@ -67,6 +111,13 @@ export function FeaturesTab({ ctx }: { ctx: TidyCharacterContext }) {
   const activities = featureActivityRows(sheet.featureUses, sheet.resources, ctx.character.resourcesSpent).filter(row =>
     (category === 'all' || featureCategory(row.source, sheet) === category) && matchesItem(controls.search, row.name, row.source.name, row.activation ?? '', row.resource ?? ''));
   const activityKey = 'feature:host-activities';
+  const [selectedActivity, setSelectedActivity] = useState<string | null>(null);
+  const [expandedActivity, setExpandedActivity] = useState<string | null>(null);
+  const hasControls = panelActive && canEdit && !!slots.featureActivityOptions;
+  const canUseActivity = (row: typeof activities[number]) => hasControls && mayOpenFeatureActivity(row, isFeatureShortRest(ctx));
+  const visibleActivity = !controls.collapsed.has(activityKey) && !controls.layout.sections.hidden.includes(activityKey);
+  if (selectedActivity !== null && (!visibleActivity || !activities.some(row => row.id === selectedActivity && canUseActivity(row)))) setSelectedActivity(null);
+
   const availableCategories = new Set([...sheet.features.map(entry => featureCategory(entry.source, sheet)), ...featureActivityRows(sheet.featureUses, sheet.resources, ctx.character.resourcesSpent).map(row => featureCategory(row.source, sheet))]);
   const canBuild = controls.canConfigure && !!slots.buildPanel;
   const focusBuild = () => { if (canBuild && panelActive) { buildPanel.current?.scrollIntoView({ block: 'start' }); buildPanel.current?.focus(); } };
@@ -116,9 +167,21 @@ export function FeaturesTab({ ctx }: { ctx: TidyCharacterContext }) {
         {sections.length > 0 && <FeatureTables ctx={ctx} controls={controls} sections={sections} />}
         {activities.length > 0 && <TidyItemTable sectionKey={activityKey} title="Atividades de características" rows={activities} controls={controls} columns={ACTIVITY_COLUMNS}
           headerEnd={canEdit && slots.featureUses && ctx.selectTab && <button type="button" className="button button-borderless button-icon-only" title="Abrir ações do Host" aria-label="Abrir ações do Host" onClick={() => ctx.selectTab?.('actions')}><i className="fas fa-bolt" aria-hidden="true" /></button>}
-          renderRow={(row, columns) => <TidyItemRow key={row.id} id={row.id} kind="feat" name={row.name} icon="feature"
-            subtitle={[row.source.name, row.activation].filter(Boolean).join(' · ')} columns={columns}
-            cell={key => key === 'activation' ? row.activation ?? '—' : key === 'uses' ? <span className="inline-uses" title={row.resource ?? 'Recurso não informado'}>{row.balance ?? '—'}</span> : row.costLabel ?? '—'} />} />}
+          renderRow={(row, columns) => {
+            const feature = row.originFeatureId === undefined ? undefined : sheet.features.find(entry =>
+              entry.source.id === row.source.id && entry.source.kind === row.source.kind && entry.feature.id === row.originFeatureId);
+            const canUse = canUseActivity(row);
+            const useOpen = canUse && selectedActivity === row.id;
+            return <TidyItemRow key={row.id} id={row.id} kind="feat" name={row.name} icon="feature" iconExpands={false}
+              subtitle={[row.source.name, row.activation].filter(Boolean).join(' · ')} columns={columns}
+              expanded={expandedActivity === row.id}
+              onExpand={feature ? () => setExpandedActivity(previous => previous === row.id ? null : row.id) : undefined}
+              summary={feature?.feature.description}
+              onUse={canUse ? () => setSelectedActivity(previous => previous === row.id ? null : row.id) : undefined}
+              useLabel={`Opções de ${row.name}`} useExpanded={useOpen} useIcon="fas fa-bolt"
+              afterRow={useOpen && <InlineFeatureOptions ctx={ctx} title={row.name} activityIds={[row.id]} onClose={() => setSelectedActivity(null)} />}
+              cell={key => key === 'activation' ? row.activation ?? '—' : key === 'uses' ? <span className="inline-uses" title={row.resource ?? 'Recurso não informado'}>{row.balance ?? '—'}</span> : row.costLabel ?? '—'} />;
+          }} />}
         {!sections.length && !activities.length && <div className="features-empty empty-state-container">Nenhuma característica encontrada.{canBuild && !controls.search.trim() && category === 'all' && <button type="button" className="button button-tertiary" onClick={focusBuild}><i className="fas fa-plus" aria-hidden="true" /> Abrir progressão</button>}</div>}
       </div>
       {canBuild && <div className="sheet-footer flexrow features-footer"><div className="footer-content-right flexrow">
