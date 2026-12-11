@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ProjetoRpgDerivedSheet } from '../host-api';
-import { editableSpellSourceChoices, filterSpellSourceRows, spellSourceRows } from './spell-sources';
+import { editableSpellSourceChoices, filterSpellSourceRows, spellSourceRows, spellSourceDraftIntent } from './spell-sources';
 
 const stat={total:0,parts:[]};
 const casting:ProjetoRpgDerivedSheet['spellcasting']={
@@ -36,4 +36,21 @@ describe('explicit spell source choices',()=>{
   it('allows clearing stale assignments without making them selectable',()=>{
     expect(editableSpellSourceChoices(row,{},'wizard')).toEqual([{id:'wizard',name:'wizard',stale:true}]);
   });
+});
+
+describe('staged spell source intent',()=>{
+ const rows=spellSourceRows(casting,{});
+ const choices={shared:[{classId:'cleric',ability:'wis' as const,modes:['free' as const]}]};
+ const draft={spellId:'shared',expectedClassId:null,classId:'cleric'};
+ it('requires current authority, explicit choices and the expected previous assignment',()=>{
+   expect(spellSourceDraftIntent('pc',draft,rows,choices,{},true)).toEqual({kind:'spell.class_source',data:{characterId:'pc',...draft}});
+   expect(spellSourceDraftIntent('pc',draft,rows,choices,{shared:'wizard'},true)).toBeUndefined();
+   expect(spellSourceDraftIntent('pc',draft,rows,undefined,{},true)).toBeUndefined();
+   expect(spellSourceDraftIntent('pc',draft,rows,choices,{},false)).toBeUndefined();
+   expect(spellSourceDraftIntent('pc',{...draft,classId:'wizard'},rows,choices,{},true)).toBeUndefined();
+   expect(spellSourceDraftIntent('pc',draft,[],choices,{},true)).toBeUndefined();
+ });
+ it('clears a stale assignment without permitting new fixed sources',()=>{
+   expect(spellSourceDraftIntent('pc',{spellId:'shared',expectedClassId:'wizard',classId:null},rows,{}, {shared:'wizard'},true)?.data.classId).toBeNull();
+ });
 });

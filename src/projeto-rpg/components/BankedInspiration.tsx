@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import type { TidyCharacterContext } from '../types';
-import { bankedResources, bankedSource, canManageBanked } from '../settings/banked-inspiration';
+import { bankedResources, bankedSource, canManageBanked, validBankedSourceChange } from '../settings/banked-inspiration';
 import { GoldHeaderUnderline } from './GoldHeaderUnderline';
 
 export function BankedInspirationBadge({ctx}: {ctx:TidyCharacterContext}) {
@@ -9,14 +9,19 @@ export function BankedInspirationBadge({ctx}: {ctx:TidyCharacterContext}) {
   const canManage=canManageBanked(config,ctx.canEdit,ctx.isGm);
   const [busy,setBusy]=useState(false);
   const pending=useRef(false);
+  const latest=useRef(ctx);latest.current=ctx;
+  const scope=JSON.stringify([ctx.view.state.campaign.id,ctx.view.info.playerId,ctx.character.id]);
   if(!source)return null;
   const change=async(direction:'spend'|'restore')=>{
-    if(!canManage||pending.current)return;
+    const current=latest.current;
+    if(scope!==JSON.stringify([current.view.state.campaign.id,current.view.info.playerId,current.character.id]))return;
+    const live=bankedSource(current.view.state.bankedInspiration,current.character,current.sheet.resources);
+    if(!canManageBanked(current.view.state.bankedInspiration,current.canEdit,current.isGm)||pending.current||!live||live.id!==source.id||live.available!==source.available||live.max!==source.max||(direction==='spend'?live.available===0:live.available>=live.max))return;
     pending.current=true;setBusy(true);
     try {
-      const error=await ctx.adapter.dispatch({kind:'banked_inspiration.change',data:{characterId:ctx.character.id,resourceId:source.id,direction,expectedAvailable:source.available}});
-      ctx.setErrorBanner(error);
-    } finally {pending.current=false;setBusy(false);}
+      const error=await current.adapter.dispatch({kind:'banked_inspiration.change',data:{characterId:current.character.id,resourceId:live.id,direction,expectedAvailable:live.available}});
+      if(latest.current===current||JSON.stringify([latest.current.view.state.campaign.id,latest.current.view.info.playerId,latest.current.character.id])===scope)latest.current.setErrorBanner(error);
+    } catch(cause){if(JSON.stringify([latest.current.view.state.campaign.id,latest.current.view.info.playerId,latest.current.character.id])===scope)latest.current.setErrorBanner(cause instanceof Error?cause.message:String(cause));} finally {pending.current=false;setBusy(false);}
   };
   return <div className="inspiration-badge theme-dark stacked" data-tidy-sheet-part="inspiration-tracker-container" title={source.name+' — '+source.available+'/'+source.max}>
     <button type="button" className={'inspiration button button-borderless button-icon-only stacked'+(source.available>0?' inspired':'')} data-tidy-sheet-part="banked-inspiration-value"
@@ -37,12 +42,18 @@ export function BankedInspirationSourceEditor({ctx}: {ctx:TidyCharacterContext})
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState<string|null>(null);
   const pending=useRef(false);
+  const latest=useRef(ctx);latest.current=ctx;
+  const scope=JSON.stringify([ctx.view.state.campaign.id,ctx.view.info.playerId,ctx.character.id]);
   if(!config?.enabled)return null;
   const canManage=canManageBanked(config,ctx.canEdit,ctx.isGm);
   const change=async(id:string)=>{
-    if(pending.current||!canManage)return;
+    const current=latest.current;
+    const sameScope=()=>scope===JSON.stringify([latest.current.view.state.campaign.id,latest.current.view.info.playerId,latest.current.character.id]);
+    const currentConfig=current.view.state.bankedInspiration;
+    if(!sameScope()||pending.current||!canManageBanked(currentConfig,current.canEdit,current.isGm)||(currentConfig?.sources[current.character.id]??'')!==sourceId||!validBankedSourceChange(sourceId,id,current.sheet.resources))return;
     pending.current=true;setBusy(true);setError(null);
-    try {setError(await ctx.adapter.dispatch({kind:'banked_inspiration.source',data:{characterId:ctx.character.id,resourceId:id||null}}));}
+    try {const problem=await current.adapter.dispatch({kind:'banked_inspiration.source',data:{characterId:current.character.id,resourceId:id||null}});if(sameScope())setError(problem);}
+    catch(cause){if(sameScope())setError(cause instanceof Error?cause.message:String(cause));}
     finally{pending.current=false;setBusy(false);}
   };
   return <fieldset>
