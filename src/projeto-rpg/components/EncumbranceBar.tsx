@@ -1,3 +1,6 @@
+import { TidyTooltip } from '../tooltips/TooltipPortal';
+import { WeightDistributionTooltip } from '../tooltips/QuadroneTooltips';
+import { inventoryWeightSummary } from '../tooltips/inventory-reference';
 import type { InventoryLoad } from '../host-api';
 
 export const formatWeight = (value: number): string => value.toLocaleString('pt-BR', { maximumFractionDigits: 3 });
@@ -15,12 +18,12 @@ export function EncumbranceBar({ load }: { load: InventoryLoad }) {
         </span>
       </div>
       {ratio !== undefined && (
-        <div role="meter" aria-label={unknownItems > 0 ? 'Carga conhecida' : 'Capacidade de carga usada'}
+        <TidyTooltip content={<WeightDistributionTooltip {...inventoryWeightSummary(load)} />} renderTrigger={trigger => <div {...trigger} tabIndex={0} data-tooltip-direction="UP" role="meter" aria-label={unknownItems > 0 ? 'Carga conhecida' : 'Capacidade de carga usada'}
           aria-valuemin={0} aria-valuemax={100} aria-valuenow={ratio}
           aria-valuetext={`${formatWeight(weight)} libras de ${formatWeight(capacity ?? 0)}${unknownItems ? ', total parcial' : ''}`}
           style={{ background: 'rgba(128,128,128,0.2)', height: '0.65rem', borderRadius: '0.3rem', overflow: 'hidden' }}>
           <div style={{ width: `${ratio}%`, height: '100%', background: status === 'overloaded' ? '#b54c40' : 'var(--t5e-primary-accent-color, #77946b)' }} />
-        </div>
+        </div>} />
       )}
       <span className="font-default-small color-text-lighter">
         Itens: {formatWeight(load.itemWeight)} lb · Moedas: {formatWeight(load.coinWeight)} lb

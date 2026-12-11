@@ -1,5 +1,4 @@
 import { signed } from '../labels';
-import { ContainerCapacityBar } from '../components/ContainerCapacityBar';
 import { capacityPresentation } from '../sheets/container-capacity';
 
 /**
@@ -9,28 +8,31 @@ import { capacityPresentation } from '../sheets/container-capacity';
 export function AttunementSummaryTooltip({
   attunedItems,
   max,
+  used = attunedItems.length,
 }: {
   attunedItems: readonly { id: string; name: string }[];
   max: number;
+  used?: number;
 }) {
   return (
     <div className="document-list-summary-tooltip">
       <h3 className="font-title-small">
-        Itens Sintonizados ({attunedItems.length}/{max})
+        Itens Sintonizados ({used}/{max})
       </h3>
       <hr />
       {attunedItems.length === 0 ? (
-        <span className="font-default-small color-text-lighter">Nenhum item sintonizado.</span>
+        <span className="font-default-small color-text-lighter">{used > 0 ? "Nomes dos itens não disponibilizados pelo Host." : "Nenhum item sintonizado."}</span>
       ) : (
         <ul className="unlist tooltip-list">
           {attunedItems.map((item) => (
-            <li key={item.id} className="font-default-small">
-              <i className="fas fa-sun color-text-gold" style={{ marginRight: '0.35rem' }} />
-              {item.name}
+            <li key={item.id} className="image-and-name">
+              <i className="fas fa-sun color-text-gold" aria-hidden="true" />
+              <div className="item-name truncate">{item.name}</div>
             </li>
           ))}
         </ul>
       )}
+      {attunedItems.length > 0 && used !== attunedItems.length && <div className="font-default-small color-text-lighter">A lista disponível não corresponde ao total informado pelo Host.</div>}
     </div>
   );
 }
@@ -48,7 +50,7 @@ export function ContainerCapacityTooltip({
   max: number;
   units: string;
   capacityType?: 'weight' | 'items';
-  itemCount: number;
+  itemCount?: number;
   unknownItems?: number;
   coinWeight?: number;
 }) {
@@ -60,13 +62,11 @@ export function ContainerCapacityTooltip({
         Capacidade do Recipiente
       </h3>
       <hr />
-      <ContainerCapacityBar capacity={capacity} />
+      {display && <div className="label flexrow"><i className={capacity.type === 'weight' ? 'fas fa-weight-hanging text-label-icon' : 'fas fa-box text-label-icon'} aria-hidden="true" /><span className="row"><span className="value font-weight-label">{display.current}</span><span className="separator">/</span><span className="max color-text-default">{display.maximum}</span></span><span className="units color-text-lightest">{display.units}</span></div>}
       {display && <div className="font-default-small color-text-lighter">{display.usageLabel}{display.severity === 'exceeded' && max !== 0 ? ' (acima da capacidade)' : ''}</div>}
       {display?.note && <div className="font-default-small color-text-lighter">{display.note}</div>}
       {coinWeight !== undefined && Number.isFinite(coinWeight) && coinWeight >= 0 && <div className="font-default-small color-text-lighter">Peso das moedas: {coinWeight.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} lb</div>}
-      <div className="font-default-small color-text-lighter">
-        Itens armazenados: {itemCount}
-      </div>
+      {itemCount !== undefined && <div className="font-default-small color-text-lighter">Entradas armazenadas: {itemCount}</div>}
     </div>
   );
 }
@@ -266,28 +266,32 @@ export function OccupantSummaryTooltip({
 export function WeightDistributionTooltip({
   entries,
   units = 'lb',
+  total = entries.reduce((sum, e) => sum + e.weight, 0),
+  partial = false,
+  notices = [],
 }: {
-  entries: readonly { id: string; name: string; weight: number; max?: number }[];
+  entries: readonly { id: string; name: string; weight: number; max?: number; icon?: string }[];
   units?: string;
+  total?: number;
+  partial?: boolean;
+  notices?: readonly string[];
 }) {
-  const total = entries.reduce((sum, e) => sum + e.weight, 0);
+  const format = (weight: number) => weight.toLocaleString('pt-BR', { maximumFractionDigits: 3 });
   return (
     <div className="document-list-summary-tooltip weight-distribution-tooltip">
       <h3 className="font-title-small">
-        Distribuição de Peso ({total.toFixed(1)} {units})
+        Distribuição de Peso ({format(total)}{partial ? '+' : ''} {units})
       </h3>
       <hr />
-      <ul className="unlist tooltip-list">
+      <ul className="weight-distribution unlist">
         {entries.map((entry) => (
-          <li key={entry.id} className="flexrow tooltip-list-row">
-            <span className="font-default-small">{entry.name}</span>
-            <span className="font-data-small">
-              {entry.weight.toFixed(1)}
-              {entry.max !== undefined ? `/${entry.max}` : ''} {units}
-            </span>
+          <li key={entry.id}>
+            <span className="label">{entry.icon && <i className={entry.icon + " color-text-lighter"} aria-hidden="true" />}<span className="truncate">{entry.name}</span></span>
+            <span><span className="value">{format(entry.weight)}{entry.max !== undefined ? `/${format(entry.max)}` : ""}</span> <span className="units color-text-lighter">{units}</span></span>
           </li>
         ))}
       </ul>
+      {notices.map(notice => <div key={notice} className="font-default-small color-text-lighter">{notice}</div>)}
     </div>
   );
 }

@@ -80,6 +80,7 @@ export function InlineContainerTables({ ctx, controls, nodes }: { ctx: TidyChara
     return <TidyItemTable sectionKey={'containers:' + parent} title="Recipientes" rows={sortItems(entries, controls.sort, node => node.container.name)}
       columns={COLUMNS} controls={controls} renderRow={(node, visible) => {
         const c = node.container;
+        const fullContainer = allContainers.find(entry => entry.id === c.id);
         const open = searching || expanded.has(c.id);
         const toggle = () => setExpanded(previous => { const next = new Set(previous); if (next.has(c.id)) next.delete(c.id); else next.add(c.id); return next; });
         return <TidyItemRow key={c.id} id={c.id} kind="container" name={c.name} icon="other"
@@ -87,7 +88,7 @@ export function InlineContainerTables({ ctx, controls, nodes }: { ctx: TidyChara
           columns={visible} cell={key => key === 'quantity' ? '1' : formatWeight(c.carriedWeight) + (c.carriedUnknown ? '+' : '')}
           expanded={open} onExpand={toggle} onOpen={() => setNavigation([c.id])}
           afterRow={open && <div className="inline-content-view full-height" data-item-id={c.id}>
-            {c.capacity !== undefined && <ContainerCapacityBar capacity={containerCapacity(c)!} />}
+            {c.capacity !== undefined && <ContainerCapacityBar capacity={containerCapacity(c)!} itemCount={fullContainer ? containerPreview(ctx.character.id, fullContainer, allContainers).items.length : undefined} />}
             <div role="region" aria-label={c.name} className="flex-column extra-small-gap flex-1 inline-container-view" data-tidy-container-id={c.id}>
               {controls.orderSections([
                 ...KINDS.flatMap(kind => {
