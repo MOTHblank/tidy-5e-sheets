@@ -297,3 +297,13 @@ it('scopes advancement draft commits to the active item and latest host snapshot
   expect(editor).toContain('if (!onSave(next)) setError(conflict)');
   expect(source('./sheets/TidyItemSheet.tsx')).toContain('<ItemAdvancementTab itemId={item.id}');
 });
+
+
+it('uses declared effect categories, structured change summaries and finite rider references', () => {
+  const tab = source('./sheets/item/ItemEffectsTab.tsx');
+  expect(tab).toContain('itemEffectSections(entries)');
+  expect(tab).toContain('effect-summary-changes-table');
+  expect(tab).toContain('itemEffectRiderRows(item, entry)');
+  expect(tab).toContain('inline-activity-arrow');
+  expect(tab).toContain('itemEffectTags(entry)');
+});
