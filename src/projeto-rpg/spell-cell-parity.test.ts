@@ -18,6 +18,9 @@ describe('Quadrone spell cell and skill presentation', () => {
     const sidebar = source('./TidySidebar.tsx');
     expect(sidebar).toContain('button button-borderless skill-ability');
     expect(sidebar).toContain('Opções de');
-    expect(sidebar).toContain('buildSkillRollContextMenu');
+    expect(sidebar).toContain('onClick={(e) => skillMenu(e, skill)}');
+    expect(sidebar).toContain('onContextMenu={(e) => skillMenu(e, skill)}');
+    expect(sidebar).toContain('openMenu(event, characterSkillMenu({');
+    expect(source('./context-menu/character-skill-menu.ts')).toContain('return buildSkillRollContextMenu({');
   });
 });
