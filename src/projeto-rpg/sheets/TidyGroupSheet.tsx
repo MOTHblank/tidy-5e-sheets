@@ -5,7 +5,7 @@ import { buildGroupMemberContextMenu } from '../context-menu/builders';
 import type { TidyGroupMember, TidyGroupSheetData } from '../host-api';
 import { useResizeWidth } from '../components/QuadronePrimitives';
 import { visibleItemColumns, type ItemColumn } from '../components/TidyItemTable';
-import { groupMemberKind, groupMemberSections, groupMemberColumns } from './group-member-layout';
+import { groupMemberKind, groupMemberSections, groupMemberColumns, groupMemberActionKeys, groupMemberActionWidth } from './group-member-layout';
 import { useTidyTheme } from '../theme/engine';
 import { GroupMemberHpTooltip } from '../tooltips/QuadroneTooltips';
 import { TidyTooltip } from '../tooltips/TooltipPortal';
@@ -16,7 +16,8 @@ import { extensionEnabled, SafeExtension } from '../components/ExtensionBoundary
 import { TidyTabs } from '../components/TidyTabs';
 import { useActorTabs } from '../components/useActorTabs';
 import { TidyPersistentTab, tabPanelAttributes } from '../components/TidyPersistentTab';
-import { useTidySettingsStore } from '../settings/store';
+import { useTidySettings, useTidySettingsStore } from '../settings/store';
+import { RowActionsColumn } from '../components/RowActionsColumn';
 
 export interface TidyGroupSheetProps {
   group: TidyGroupSheetData;
@@ -315,6 +316,8 @@ function GroupMemberTables({ members, theme, isGm, onOpenMember, onRemoveMember 
   const [search, setSearch] = useState('');
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const { openMenu } = useTidyContextMenu();
+  const { useContextMenu: menuEnabled } = useTidySettings();
+  const actionOptions = { isGm, canRemove: !!onRemoveMember, canOpen: !!onOpenMember, menuEnabled };
   const sections = groupMemberSections(members, search);
   const ref = useRef<HTMLDivElement>(null);
   const width = useResizeWidth(ref);
@@ -342,7 +345,10 @@ function GroupMemberTables({ members, theme, isGm, onOpenMember, onRemoveMember 
     </section>
     <div className="tab-content" ref={ref}>
       {sections.map(section => {
-        const columns = visibleItemColumns(groupMemberColumns(section.key, members.filter(m => groupMemberKind(m) === section.key)), width, rootFont, 0);
+        const sectionMembers = members.filter(m => groupMemberKind(m) === section.key);
+        const actionWidth = groupMemberActionWidth(sectionMembers, actionOptions);
+        const columns = visibleItemColumns(groupMemberColumns(section.key, sectionMembers), width, rootFont, actionWidth);
+        const actionStyle = { '--tidy-table-column-width': `${actionWidth}rem` } as CSSProperties;
         const open = searching || !collapsed.has(section.key);
         return <section key={section.key} className="tidy-table" data-tidy-section-key={section.key}>
           <header className="tidy-table-header-row toggleable theme-dark">
@@ -358,14 +364,18 @@ function GroupMemberTables({ members, theme, isGm, onOpenMember, onRemoveMember 
                 members={section.members.filter(m => m.canObserve !== false && m.hpKnown !== false).map(m => ({ id: m.id, name: m.name, ...m.hp }))} />}>
                 <span>{column.label}</span></TidyTooltip> : column.label}
             </div>)}
+            {actionWidth > 0 && <div className="tidy-table-header-cell header-cell-actions" data-tidy-column-key="row-actions" style={actionStyle} />}
           </header>
           {open && <div className="item-table-body">
-            {section.members.map(m => <div key={m.id} className="tidy-table-row group-member" data-member-id={m.id}
-              onContextMenu={e => openMenu(e, buildGroupMemberContextMenu({
-                canEdit: isGm,
+            {section.members.map(m => {
+              const menu = buildGroupMemberContextMenu({
+                canEdit: isGm && m.canObserve !== false,
                 onOpenSheet: onOpenMember ? () => onOpenMember(m.id) : undefined,
                 onRemoveMember: onRemoveMember ? () => onRemoveMember(m.id) : undefined,
-              }), theme)}>
+              });
+              const actionKeys = groupMemberActionKeys(m, actionOptions);
+              return <div key={m.id} className="tidy-table-row group-member" data-member-id={m.id}
+                data-context-menu="group-member" onContextMenu={e => openMenu(e, menu, theme)}>
               <div className="tidy-table-cell actor-image-container">
                 {onOpenMember ? <button type="button" className="unbutton" aria-label={`Abrir ficha: ${m.name}`} onClick={() => onOpenMember(m.id)}>
                   <SecondaryActorPortrait image={m.image} name={m.name} icon="fas fa-user" />
@@ -382,7 +392,21 @@ function GroupMemberTables({ members, theme, isGm, onOpenMember, onRemoveMember 
               {m.canObserve !== false && columns.map(column => <div key={column.key} className="tidy-table-cell" data-tidy-column-key={column.key} style={memberColumnWidth(column)}>
                 <GroupMemberCell member={m} column={column.key} />
               </div>)}
-            </div>)}
+              {m.canObserve !== false && actionWidth > 0 && <div className="tidy-table-cell tidy-table-actions" data-tidy-column-key="row-actions" style={actionStyle}>
+                <RowActionsColumn keys={actionKeys} renderers={{
+                  remove: () => <button type="button" className="button button-borderless button-icon-only" title="Remover do grupo"
+                    aria-label={`Remover ${m.name} do grupo`} onClick={() => { if (window.confirm(`Remover ${m.name} do grupo?`)) onRemoveMember?.(m.id); }}>
+                    <i className="fa-solid fa-trash fa-fw" aria-hidden="true" />
+                  </button>,
+                  menu: () => <button type="button" className="button button-borderless button-icon-only" aria-haspopup="menu"
+                    aria-label={`Ações de ${m.name}`} title="Ações" onClick={e => {
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      openMenu({ clientX: rect.left, clientY: rect.bottom, preventDefault: () => e.preventDefault(), stopPropagation: () => e.stopPropagation() }, menu, theme);
+                    }}><i className="fa-solid fa-ellipsis-vertical fa-fw" aria-hidden="true" /></button>,
+                }} />
+              </div>}
+            </div>;
+            })}
           </div>}
         </section>;
       })}
@@ -428,6 +452,29 @@ function GroupMemberCell({ member: m, column }: { member: TidyGroupMember; colum
       {groupMemberKind(m) === 'character' && m.xpPercent !== undefined && <div className="meter meter-small progress xp" style={meterStyle(m.xpPercent)} />}
       <span className="value font-label-medium">{m.xp.toLocaleString('pt-BR')}</span>
     </>;
+    case 'inspiration': {
+      if (m.inspiration === undefined) return unknown;
+      const banked = typeof m.inspiration === 'object' ? m.inspiration : undefined;
+      if (banked && banked.max <= 0) return unknown;
+      const inspired = banked ? banked.value > 0 : m.inspiration === true;
+      const variant = banked ? 'stacked' : 'single';
+      const label = banked ? `Inspiração: ${banked.value}/${banked.max}` : inspired ? 'Com inspiração' : 'Sem inspiração';
+      return <div className={`inspiration-badge theme-dark ${variant}`} data-tidy-sheet-part="inspiration-tracker-container" title={label}>
+        <button type="button" className={`inspiration button button-borderless button-icon-only ${variant}${inspired ? ' inspired' : ''}`}
+          data-tidy-sheet-part={banked ? 'banked-inspiration-value' : 'inspiration-tracker-toggle'} aria-label={label} disabled>
+          {banked && <span className="inspiration-level theme-dark"><span className="level font-data-large color-text-inverse">{banked.value}</span></span>}
+        </button>
+      </div>;
+    }
+    case 'dt': return m.damageThreshold === undefined ? unknown : <span className="value font-data-large color-text-default">{m.damageThreshold}</span>;
+    case 'crew': return m.crew ? <>
+      <div className="meter meter-small progress capacity" style={meterStyle(percent(m.crew.value, m.crew.max))} />
+      <div className="flexrow truncate crew-capacity" title={`${m.crew.value} / ${m.crew.max}`}>
+        <span className="font-label-medium color-text-default">{m.crew.value}</span>
+        <span className="font-body-medium color-text-lightest separator">/</span>
+        <span className="font-default-medium color-text-default">{m.crew.max}</span>
+      </div>
+    </> : unknown;
     case 'passives': return <span className="font-default-small color-text-lighter">P:{m.passivePerception ?? '—'} · I:{m.passiveInvestigation ?? '—'} · N:{m.passiveInsight ?? '—'}</span>;
     default: return unknown;
   }

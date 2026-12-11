@@ -787,6 +787,10 @@ export interface TidyGroupMember {
   xp?: number;
   /** Host-calculated XP progress, when available. */
   xpPercent?: number;
+  /** Host-authoritative heroic inspiration or banked resource snapshot. */
+  inspiration?: boolean | { value: number; max: number };
+  damageThreshold?: number;
+  crew?: { value: number; max: number };
   name: string;
   image?: string | null;
   subtitle?: string;
