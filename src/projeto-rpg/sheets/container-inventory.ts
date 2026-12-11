@@ -1,6 +1,6 @@
 import type { TidyContainerItem } from '../host-api';
 import { humanizeId } from '../labels';
-import type { TidyDragPayload } from '../features/drag-and-drop';
+import { validDragIdentity, type TidyDragPayload } from '../features/drag-and-drop';
 
 const kinds = [
   ['weapon','Armas','weapon'], ['equipment','Equipamentos','armor'],
@@ -60,10 +60,12 @@ export function inlineContainerStatus(item: TidyContainerItem, ancestors: readon
 
 /** Root callbacks cannot target a nested recipient. The host validates all
  * cross-document containment, capacity and ownership rules. */
-export function canDropIntoContainer(payload: TidyDragPayload, containerId: string, items: readonly TidyContainerItem[]): boolean {
-  if (!containerId) return false;
-  if (payload.kind === 'compendium-item') return true;
-  if (payload.kind !== 'item' || payload.itemId === containerId) return false;
-  if (payload.docId === containerId && items.some(row => row.id === payload.itemId)) return false;
+export function canDropIntoContainer(payload: TidyDragPayload, containerId: string, _items: readonly TidyContainerItem[]): boolean {
+  if (!validDragIdentity(containerId)) return false;
+  if (payload.kind === 'compendium-item') return validDragIdentity(payload.itemId);
+  if (payload.kind !== 'item' || !validDragIdentity(payload.docId) || !validDragIdentity(payload.itemId) || payload.itemId === containerId) return false;
+  // Moving from this recipient back into itself is never a transfer, even if
+  // the source disappeared since the drag began.
+  if (payload.docId === containerId) return false;
   return true;
 }

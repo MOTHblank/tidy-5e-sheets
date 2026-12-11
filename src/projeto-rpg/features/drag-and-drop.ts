@@ -15,6 +15,12 @@ export function serializeDragPayload(payload: TidyDragPayload): string {
 }
 
 const MAX_DRAG_PAYLOAD_LENGTH = 16_384;
+const MAX_ID_LENGTH = 512;
+
+/** Identifiers are opaque: never trim or normalize a source identity into another. */
+export function validDragIdentity(value: unknown): value is string {
+  return typeof value === 'string' && value.length > 0 && value.length <= MAX_ID_LENGTH && value === value.trim() && !/[\u0000-\u001f\u007f]/u.test(value);
+}
 
 export function parseDragPayload(raw: string | null | undefined): TidyDragPayload | null {
   if (!raw || raw.length > MAX_DRAG_PAYLOAD_LENGTH) return null;
@@ -22,7 +28,8 @@ export function parseDragPayload(raw: string | null | undefined): TidyDragPayloa
     const parsed: unknown = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
     const p = parsed as Record<string, unknown>;
-    const valid = (value: unknown): value is string => typeof value === 'string' && value.trim().length > 0;
+    const valid = validDragIdentity;
+    const label = (value: unknown): value is string => typeof value === 'string' && value.trim().length > 0 && value.length <= 2048;
     switch (p.kind) {
       case 'item':
         if (!valid(p.docId) || !valid(p.itemId) || (p.sourceSection !== undefined && !valid(p.sourceSection))) return null;
@@ -34,7 +41,7 @@ export function parseDragPayload(raw: string | null | undefined): TidyDragPayloa
       case 'section':
         return valid(p.docId) && valid(p.sectionKey) ? { kind: 'section', docId: p.docId, sectionKey: p.sectionKey } : null;
       case 'compendium-item':
-        return valid(p.itemId) && valid(p.name) ? { kind: 'compendium-item', itemId: p.itemId, name: p.name } : null;
+        return valid(p.itemId) && label(p.name) ? { kind: 'compendium-item', itemId: p.itemId, name: p.name } : null;
       case 'actor':
         return valid(p.actorId) && valid(p.actorType) ? { kind: 'actor', actorId: p.actorId, actorType: p.actorType } : null;
       default:
@@ -45,38 +52,82 @@ export function parseDragPayload(raw: string | null | undefined): TidyDragPayloa
   }
 }
 
+/** Native DataTransfer is protected during dragover. A kind-specific marker
+ * permits early routing without treating untrusted payload text as authorization. */
+const kindMimePrefix = TIDY_DRAG_MIME + '-';
+const kinds: readonly TidyDragPayload['kind'][] = ['item','spell','pin','section','compendium-item','actor'];
+
+export function tidyDragKindMime(kind: TidyDragPayload['kind']): string {
+  return kindMimePrefix + kind;
+}
+
+export function advertisedDragKind(types: readonly string[]): TidyDragPayload['kind'] | null {
+  const markers = types.filter(type => type.startsWith(kindMimePrefix));
+  if (markers.length !== 1) return null;
+  return kinds.find(kind => tidyDragKindMime(kind) === markers[0]) ?? null;
+}
+
+export function acceptsTidyDrag(types: readonly string[], accept?: readonly TidyDragPayload['kind'][]): boolean {
+  if (!types.includes(TIDY_DRAG_MIME) || accept?.length === 0) return false;
+  const hasMarker = types.some(type => type.startsWith(kindMimePrefix));
+  const kind = advertisedDragKind(types);
+  // Legacy typed producers are eligible provisionally; the payload is checked on drop.
+  return hasMarker ? kind !== null && (!accept || accept.includes(kind)) : true;
+}
+
+type DragData = Pick<DataTransfer,'types'|'getData'>;
+export function readTidyDrop(data: DragData, accept?: readonly TidyDragPayload['kind'][]): TidyDragPayload | null {
+  if (!acceptsTidyDrag(Array.from(data.types),accept)) return null;
+  try {
+    const payload = parseDragPayload(data.getData(TIDY_DRAG_MIME));
+    const advertised = advertisedDragKind(Array.from(data.types));
+    if (!payload || (advertised && advertised !== payload.kind) || (accept && !accept.includes(payload.kind))) return null;
+    return payload;
+  } catch { return null; }
+}
+
 export function createDragHandlers(payload: TidyDragPayload) {
   return {
     draggable: true,
     onDragStart: (e: ReactDragEvent) => {
-      e.dataTransfer.effectAllowed = 'move';
-      e.dataTransfer.setData(TIDY_DRAG_MIME, serializeDragPayload(payload));
-      e.dataTransfer.setData('text/plain', serializeDragPayload(payload));
+      const raw = serializeDragPayload(payload);
+      const valid = parseDragPayload(raw);
+      if (!valid) { e.preventDefault(); return; }
+      e.dataTransfer.effectAllowed = valid.kind === 'compendium-item' ? 'copy' : 'move';
+      e.dataTransfer.setData(TIDY_DRAG_MIME, raw);
+      e.dataTransfer.setData(tidyDragKindMime(valid.kind), '');
+      // Retain text for external consumers, never accept it as a typed document drop.
+      e.dataTransfer.setData('text/plain', raw);
     },
   };
 }
 
 export function createDropZoneHandlers(params: {
   accept?: readonly TidyDragPayload['kind'][];
+  /** Current eligibility, including nested recipient boundaries, before highlighting. */
+  canTarget?: (event: ReactDragEvent) => boolean;
+  canDrop?: (payload: TidyDragPayload, event: ReactDragEvent) => boolean;
   onDrop: (payload: TidyDragPayload, event: ReactDragEvent) => void;
   onDragStateChange?: (over: boolean) => void;
 }) {
+  const eligible = (event: ReactDragEvent) => (params.canTarget?.(event) ?? true) && acceptsTidyDrag(Array.from(event.dataTransfer.types),params.accept);
   return {
     onDragOver: (e: ReactDragEvent) => {
-      if (!Array.from(e.dataTransfer.types).some((type) => type === TIDY_DRAG_MIME || type === 'text/plain')) return;
+      if (!eligible(e)) { params.onDragStateChange?.(false); return; }
       e.preventDefault();
-      e.dataTransfer.dropEffect = 'move';
+      const kind = advertisedDragKind(Array.from(e.dataTransfer.types));
+      e.dataTransfer.dropEffect = kind === 'compendium-item' || e.dataTransfer.effectAllowed === 'copy' ? 'copy' : 'move';
       params.onDragStateChange?.(true);
     },
-    onDragLeave: () => {
+    onDragLeave: (e: ReactDragEvent) => {
+      if (e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget)) return;
       params.onDragStateChange?.(false);
     },
     onDrop: (e: ReactDragEvent) => {
       params.onDragStateChange?.(false);
-      const raw = e.dataTransfer.getData(TIDY_DRAG_MIME) || e.dataTransfer.getData('text/plain');
-      const payload = parseDragPayload(raw);
-      if (!payload) return;
-      if (params.accept && !params.accept.includes(payload.kind)) return;
+      if (!eligible(e)) return;
+      const payload = readTidyDrop(e.dataTransfer,params.accept);
+      if (!payload || !(params.canDrop?.(payload,e) ?? true)) return;
       e.preventDefault();
       e.stopPropagation();
       params.onDrop(payload, e);

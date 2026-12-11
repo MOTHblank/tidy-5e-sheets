@@ -48,3 +48,8 @@ it('rejects self-drops and same-container no-ops while delegating external drops
   expect(canDropIntoContainer({kind:'compendium-item',itemId:'root',name:'Template'},'root',items)).toBe(true);
   expect(canDropIntoContainer({kind:'actor',actorId:'a',actorType:'npc'},'root',items)).toBe(false);
 });
+
+it('rejects stale same-recipient drops even when the source row disappeared',()=>{
+  expect(canDropIntoContainer({kind:'item',docId:'root',itemId:'missing'},'root',[])).toBe(false);
+  expect(canDropIntoContainer({kind:'item',docId:'pc',itemId:' '},'root',[])).toBe(false);
+});

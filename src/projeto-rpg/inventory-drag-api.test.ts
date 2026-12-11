@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { parseDragPayload, reorderArray } from './features/drag-and-drop';
+import { parseDragPayload, reorderArray, TIDY_DRAG_MIME, tidyDragKindMime, acceptsTidyDrag, readTidyDrop } from './features/drag-and-drop';
 import { FoundryBridgeAdapter } from './FoundryBridgeAdapter';
 import { ProjetoRpgTidyApi } from './ProjetoRpgTidyApi';
 import type { IpcResult, ProjetoRpgHostBridge, ProjetoRpgIntentOutcome } from './host-api';
@@ -84,5 +84,27 @@ describe('extension lifecycle', () => {
     const snapshot = api.getRegisteredCharacterTabs();
     if (snapshot[0]) snapshot[0].title = 'Changed again';
     expect(api.getRegisteredCharacterTabs()[0]?.title).toBe('Original');
+  });
+});
+
+describe('typed drag routing',()=>{
+  const raw=JSON.stringify({kind:'item',docId:'pc',itemId:'item'});
+  const data=(types:string[],value=raw)=>({types,getData:(type:string)=>type===TIDY_DRAG_MIME?value:''});
+  it('rejects arbitrary plain text and mismatched or ambiguous kind markers',()=>{
+    expect(acceptsTidyDrag(['text/plain'],['item'])).toBe(false);
+    expect(readTidyDrop({types:['text/plain'],getData:()=>raw},['item'])).toBeNull();
+    expect(acceptsTidyDrag([TIDY_DRAG_MIME,tidyDragKindMime('spell')],['item'])).toBe(false);
+    expect(readTidyDrop(data([TIDY_DRAG_MIME,tidyDragKindMime('spell')]))).toBeNull();
+    expect(readTidyDrop(data([TIDY_DRAG_MIME,tidyDragKindMime('item'),tidyDragKindMime('spell')]))).toBeNull();
+  });
+  it('accepts legacy typed producers provisionally and checks actual payload on drop',()=>{
+    expect(acceptsTidyDrag([TIDY_DRAG_MIME],['item'])).toBe(true);
+    expect(readTidyDrop(data([TIDY_DRAG_MIME]),['item'])).toEqual({kind:'item',docId:'pc',itemId:'item'});
+    expect(readTidyDrop(data([TIDY_DRAG_MIME]),['spell'])).toBeNull();
+    expect(readTidyDrop(data([TIDY_DRAG_MIME,tidyDragKindMime('item')]),['item'])).not.toBeNull();
+  });
+  it('rejects malformed opaque identities instead of rewriting them',()=>{
+    for(const id of [' item','item ','a\u0000b','a\nb','x'.repeat(513)])expect(parseDragPayload(JSON.stringify({kind:'item',docId:'pc',itemId:id}))).toBeNull();
+    expect(parseDragPayload(JSON.stringify({kind:'item',docId:'Actor:1',itemId:'item/a:b'}))).toEqual({kind:'item',docId:'Actor:1',itemId:'item/a:b'});
   });
 });

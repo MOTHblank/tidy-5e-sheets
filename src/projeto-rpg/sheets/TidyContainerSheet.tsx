@@ -145,19 +145,23 @@ function ContainerSheetInstance({
   const inventoryHost = useRef({ container, canEdit, onRemoveItem, onOpenItem, canOpenItem, selectedTab, onDropItem, onCreateItem, onBrowseItems });
   inventoryHost.current = { container, canEdit, onRemoveItem, onOpenItem, canOpenItem, selectedTab, onDropItem, onCreateItem, onBrowseItems };
   useEffect(() => {
-    if (selectedTab !== 'contents' || !canEdit) setDragOver(false);
+    if (selectedTab !== 'contents' || !canEdit || !onDropItem) setDragOver(false);
     if (selectedTab !== 'contents') closeMenu();
-  }, [selectedTab, canEdit, closeMenu]);
+  }, [selectedTab, canEdit, onDropItem, closeMenu]);
   const inventoryActive = () => mounted.current && inventoryHost.current.selectedTab === 'contents' && inventoryHost.current.container.id === container.id;
   const dropHandlers = canEdit && onDropItem && selectedTab === 'contents' ? createDropZoneHandlers({
     accept: ['item','compendium-item'],
-    onDrop: (payload, event) => {
+    canTarget: event => {
       const current = inventoryHost.current;
-      if (!inventoryActive() || !current.canEdit || !current.onDropItem) return;
-      // Inline views are read-only; a drop there must not reach the root recipient.
-      if (event.target instanceof Element && event.target.closest('[data-tidy-container-id]')) return;
-      if (canDropIntoContainer(payload, current.container.id, current.container.items)) current.onDropItem(payload);
+      // Inline views are read-only; reject even the dragover feedback there.
+      return inventoryActive() && current.canEdit && !!current.onDropItem &&
+        !(event.target instanceof Element && event.target.closest('[data-tidy-container-id]'));
     },
+    canDrop: payload => {
+      const current=inventoryHost.current;
+      return canDropIntoContainer(payload,current.container.id,current.container.items);
+    },
+    onDrop: payload => { inventoryHost.current.onDropItem?.(payload); },
     onDragStateChange: over => { if (inventoryActive()) setDragOver(over); },
   }) : {};
   const inventoryAction = (action: 'create' | 'browse') => {
