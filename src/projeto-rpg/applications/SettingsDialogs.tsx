@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { ChooseMultipleDialog } from './ChoiceDialogs';
+import { ChooseMultipleDialog, ChooseOneDialog } from './ChoiceDialogs';
 import { SpecialTraitsEditor, SpellSourceAssignmentsEditor, HomebrewSettingsEditor } from './ActorSettingsEditors';
 import type { TidyCharacterContext } from '../types';
 import { tidy5eProjetoRpgApi, type ProjetoRpgTidyApi } from '../ProjetoRpgTidyApi';
@@ -16,6 +16,7 @@ import { TidySettingsScope, useTidySettings, useTidySettingsStore } from '../set
 import { type PersistenceScope } from '../persistence-scope';
 import { TidyThemeEngine, tidyThemeEngine } from '../theme/engine';
 import { ThemeImportService } from '../theme/import-service';
+import { parseSheetThemeChoices, sheetThemePresetChoices, makeSheetThemeExport } from '../theme/sheet-theme-workflows';
 import type { ThemeDocumentTarget, ThemeSettings, WorldThemeSetting } from '../theme/types';
 import { DocumentSheetDialog } from './Dialogs';
 
@@ -47,6 +48,26 @@ function SheetSettingsInstance({ doc,sheetTitle,onClose,api=tidy5eProjetoRpgApi,
   const [draft,setDraft]=useState<Partial<ThemeSettings>>(()=>tidyThemeEngine.getRawSheetThemeSettings(doc.id,doc.scope));
   const [pane,setPane]=useState<'theme'|'tabs'|'header'|'sidebar'|'traits'|'spells'>(initialPane === 'traits' && characterContext?.character.id === doc.id && doc.type === 'character' ? 'traits' : 'theme');
   const [error,setError]=useState('');
+  const settings=useTidySettings();
+  const [themeChoice,setThemeChoice]=useState<{kind:'preset'|'import';options:ReturnType<typeof sheetThemePresetChoices>} | null>(null);
+  const fileInput=useRef<HTMLInputElement>(null);
+  const generation=useRef(0);
+  const currentPane=useRef(pane);
+  currentPane.current=pane;
+  useEffect(()=>()=>{generation.current++;},[]);
+  const invalidateImport=()=>{generation.current++;setThemeChoice(null);};
+  const changeDraft=(next:Partial<ThemeSettings>)=>{invalidateImport();setDraft(next);setError('');};
+  const readThemeFile=async(file:File)=>{
+    invalidateImport();const request=generation.current;setError('');
+    try {
+      const raw=await file.text();
+      if(request!==generation.current||currentPane.current!=='theme')return;
+      const options=parseSheetThemeChoices(raw,file.name);
+      if(!options.length){setError('Arquivo de tema inválido.');return;}
+      if(options.length===1)changeDraft(options[0]!.value.settings);
+      else setThemeChoice({kind:'import',options});
+    }catch{if(request===generation.current&&currentPane.current==='theme')setError('Não foi possível ler o arquivo.');}
+  };
   const defaults=tidyThemeEngine.getSheetThemeSettings({doc,settingsOverride:{}});
   const target={ documentName:doc.documentName??'Actor',type:doc.type??'character',id:doc.id };
   const choices=tabs??settingsTabsFor(target,api);
@@ -62,18 +83,43 @@ function SheetSettingsInstance({ doc,sheetTitle,onClose,api=tidy5eProjetoRpgApi,
     if(!validThemeDraft(draft)){setError('Revise as cores e os caminhos de imagens.');return;}
     if(!Object.keys(draft).length)tidyThemeEngine.clearSheetThemeSettings(doc);
     else tidyThemeEngine.saveSheetThemeSettings(doc,validateThemeSettings(draft));
-    onClose();
+    invalidateImport();onClose();
   };
   return <DocumentSheetDialog dialogClass="tidy-sheet-settings" title="Configurações da Ficha" subtitle={sheetTitle} iconClass="fas fa-palette"
-    confirmLabel={pane==='theme'?'Salvar Tema':undefined} onConfirm={pane==='theme'?save:undefined} onClose={onClose}>
+    confirmLabel={pane==='theme'?'Salvar Tema':undefined} onConfirm={pane==='theme'?save:undefined} onClose={()=>{invalidateImport();onClose();}}>
     <div className="tidy-sheet-settings settings-layout">
       <nav className="settings-nav" aria-label="Configurações da ficha"><div className="nav-group"><h3 className="nav-group-header">Ficha</h3><div className="nav-tab-list">
-        {panes.map(p=><button type="button" key={p.id} className={`button nav-tab icon-start${pane===p.id?' active':''}`} aria-pressed={pane===p.id} onClick={()=>setPane(p.id)}><i className={'fas '+p.icon+' nav-tab-icon'} aria-hidden="true" /><span className="nav-tab-title">{p.title}</span></button>)}
+        {panes.map(p=><button type="button" key={p.id} className={`button nav-tab icon-start${pane===p.id?' active':''}`} aria-pressed={pane===p.id} onClick={()=>{if(p.id!==pane)invalidateImport();setPane(p.id);}}><i className={'fas '+p.icon+' nav-tab-icon'} aria-hidden="true" /><span className="nav-tab-title">{p.title}</span></button>)}
       </div></div></nav>
       <section className="settings-pane">
-        {pane==='theme'&&<><ThemeSettingsEditor draft={draft} defaults={defaults} onChange={next=>{setDraft(next);setError('');}} showActor={target.documentName==='Actor'} showItem={target.documentName==='Item'} />
-          <button type="button" className="button button-secondary" onClick={()=>{setDraft({});setError('');}}><i className="fas fa-rotate-left" /> Restaurar padrão da mesa</button>
-          {error&&<p role="alert">{error}</p>}</>}
+        {pane==='theme'&&<div className="dialog-content-container flexcol" role="region" aria-label="Tema da ficha"
+          onDragOver={event=>{if(Array.from(event.dataTransfer.types).includes('Files'))event.preventDefault();}}
+          onDrop={event=>{
+            const files=event.dataTransfer.files;
+            if(!files.length)return;
+            event.preventDefault();event.stopPropagation();
+            if(files.length===1&&/\.tidy5e-themes?$/i.test(files[0]!.name.trim()))void readThemeFile(files[0]!);
+          }}>
+          <div className="flexrow flexgap-1">
+            <h2>Tema</h2>
+            <button type="button" className="button flexshrink" onClick={()=>{
+              invalidateImport();const options=sheetThemePresetChoices(tidyThemeEngine.getWorldThemes(doc.scope));
+              if(!options.length){setError('Nenhum tema predefinido disponível.');return;}
+              setError('');setThemeChoice({kind:'preset',options});
+            }}><i className="fa-solid fa-sliders" aria-hidden="true" /> Aplicar predefinição</button>
+            <button type="button" className="button flexshrink" onClick={()=>fileInput.current?.click()}><i className="fa-solid fa-file-import" aria-hidden="true" /> Importar</button>
+            <input ref={fileInput} className="theme-import-input hidden" type="file" accept=".tidy5e-theme,.tidy5e-themes,.json" onChange={event=>{
+              const file=event.currentTarget.files?.[0];event.currentTarget.value='';if(file)void readThemeFile(file);
+            }} />
+            <button type="button" className="button flexshrink" onClick={()=>{
+              if(!validThemeDraft(draft)){setError('Revise as cores e os caminhos de imagens.');return;}
+              ThemeImportService.downloadTheme(makeSheetThemeExport(sheetTitle,draft,crypto.randomUUID()),sheetTitle||'theme');
+            }}><i className="fa-solid fa-file-export" aria-hidden="true" /> Exportar</button>
+          </div>
+          <ThemeSettingsEditor draft={draft} defaults={defaults} onChange={changeDraft} showActor={target.documentName==='Actor'} showItem={target.documentName==='Item'} />
+          <button type="button" className="button button-secondary" onClick={()=>changeDraft({})}><i className="fas fa-rotate-left" /> Restaurar padrão da mesa</button>
+          {error&&<p role="alert">{error}</p>}
+        </div>}
         {pane==='tabs'&&<TabConfigurationEditor target={target} tabs={choices}/>}
         {pane==='header'&&<HeaderControlConfigurationEditor target={target} controls={controls??api.getRegisteredHeaderControls()}/>}
         {pane==='sidebar'&&<SidebarPreferencesEditor characterId={doc.id}/>}
@@ -81,6 +127,18 @@ function SheetSettingsInstance({ doc,sheetTitle,onClose,api=tidy5eProjetoRpgApi,
         {pane==='spells'&&actor&&<SpellSourceAssignmentsEditor ctx={actor}/>}
       </section>
     </div>
+    {pane==='theme'&&themeChoice&&typeof document!=='undefined'&&createPortal(<ChooseOneDialog
+      key={themeChoice.kind} title={themeChoice.kind==='preset'?'Escolher predefinição':'Importar tema'}
+      message={themeChoice.kind==='preset'?'Escolha um tema para aplicar à ficha.':undefined}
+      initialTheme={settings.colorScheme} options={themeChoice.options} onClose={()=>setThemeChoice(null)}
+      onChoose={theme=>{
+        if(currentPane.current!=='theme')return;
+        if(themeChoice.kind==='preset'){
+          const latest=Object.values(tidyThemeEngine.getWorldThemes(doc.scope)).filter(entry=>entry.id===theme.id);
+          if(latest.length!==1){setError('A predefinição mudou. Escolha novamente.');return;}
+          changeDraft(latest[0]!.settings);
+        }else changeDraft(theme.settings);
+      }} />,document.body)}
   </DocumentSheetDialog>;
 }
 
