@@ -194,7 +194,10 @@ describe('native character trait entries', () => {
     expect(row).toContain('ctx.isGm && ctx.slots.adjustments');
     expect(row).toContain("configButtonLocation === 'label'");
     expect(row).toContain("configButtonLocation === 'end'");
-    expect(row).toContain('if (!entries.length && !target) return null');
+    expect(row).toContain('const custom = !!onConfigure && !!ctx?.canEdit && ctx.unlocked');
+    expect(row).toContain('if (!entries.length && !target && !custom) return null');
+    expect(row).toContain('(target || custom) && visible');
+    expect(row).toContain('if (!ctx?.canEdit || !ctx.unlocked || !visible) return');
     expect(row).toContain('data-tooltip-direction="UP"');
   });
   it('presents host-derived damage reductions and keeps native trait group order', () => {
@@ -410,7 +413,11 @@ describe('contextual NPC modifier previews', () => {
     expect(details).toContain('preview.bonusDice.map');
     expect(details).toContain('preview.reminders.map');
     expect(details).toContain('Nenhum valor contextual foi presumido');
-    expect(source('./components/NpcSkillsCard.tsx')).toContain('splitModifier(row.bonus)');
+    const skills = source('./components/NpcSkillsCard.tsx');
+    expect(skills).toContain('splitModifier(npcDisplayedModifier(row.bonus, preview) ?? row.bonus)');
+    expect(skills).toContain('onRoll(row.key, row.bonus)');
+    expect(skills).toContain("npcRollTooltip(preview, 'Modificador do bloco: ' + row.bonus)");
+    expect(details).toContain('preview && Number.isFinite(preview.modifier) ? preview.modifier : base');
   });
 });
 
