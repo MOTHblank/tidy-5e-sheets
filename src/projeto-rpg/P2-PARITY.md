@@ -36,3 +36,7 @@ Pinned upstream `src/applications/settings/tab-configuration/parts/{SortableList
 ## P2.1e — Shared section/column/action configuration
 
 Pinned `src/applications/settings/sheet-tab-options/SheetTabOptions.svelte` and `src/applications/settings/tab-configuration/parts/SortableListbox.svelte`: tab settings and table section/column/action settings now share the same React sortable list, insertion indicator, keyboard shortcuts and native visibility control. Unknown layout IDs are preserved when reordering known rows. Column/action ordering is a standalone presentation adapter; no rule mutation or permission changes. Browser behavior remains unverified.
+
+## P2.1f — Choice dialogs and theme bundle workflows
+
+Pinned `src/features/dialog/{ChooseOneDialog,ChooseMultipleDialog,TidyDialog}.svelte*` and `src/settings/editors/world-themes-settings-editor.svelte.ts`: native searchable choice dialogs, default-all multi-selection, partial selection, explicit confirmation and cancellation without mutation. Multi-theme imports and exports now use the shared selector. Imports allocate fresh scoped identities and never replace defaults; exports resolve selected IDs against the latest scoped records. Single-file import behavior retained. Foundry's imperative promise-based application manager is not recreated; React callers own dialog lifecycle. Single-choice component exported for later consumers. Runtime behavior unverified.

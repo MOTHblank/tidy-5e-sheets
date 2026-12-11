@@ -1,4 +1,6 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { ChooseMultipleDialog } from './ChoiceDialogs';
 import { SpecialTraitsEditor, SpellSourceAssignmentsEditor, HomebrewSettingsEditor } from './ActorSettingsEditors';
 import type { TidyCharacterContext } from '../types';
 import { tidy5eProjetoRpgApi, type ProjetoRpgTidyApi } from '../ProjetoRpgTidyApi';
@@ -109,6 +111,12 @@ function WorldSettingsInstance({ onClose, preferenceSync, homebrewPanel, bankedI
   const [tab, setTab] = useState<'general' | 'themes' | 'sheets' | 'homebrew'>('general');
   const [editingTheme,setEditingTheme]=useState<WorldThemeSetting | null>(null);
   const [themeMessage,setThemeMessage]=useState('');
+  const [themeChoice,setThemeChoice]=useState<{kind:'import'|'export';themes:WorldThemeSetting[]} | null>(null);
+  const importGeneration=useRef(0);
+  const activeTab=useRef(tab);
+  activeTab.current=tab;
+  useEffect(()=>()=>{importGeneration.current++;},[]);
+  useEffect(()=>{if(tab!=='themes'){importGeneration.current++;setThemeChoice(null);}},[tab]);
   const [worldThemes, setWorldThemes] = useState<WorldThemeSetting[]>(() =>
     Object.values(tidyThemeEngine.getWorldThemes(scope)).sort((a, b) => a.sort - b.sort),
   );
@@ -120,6 +128,12 @@ function WorldSettingsInstance({ onClose, preferenceSync, homebrewPanel, bankedI
     setWorldThemes(Object.values(tidyThemeEngine.getWorldThemes(scope)).sort((a, b) => a.sort - b.sort));
   };
 
+  const importThemes = (imported: readonly WorldThemeSetting[]): void => {
+    if (!imported.length || activeTab.current !== 'themes') return;
+    const all=tidyThemeEngine.getWorldThemes(scope);
+    for(const theme of imported){const id=crypto.randomUUID();all[id]={...theme,id,isWorldDefault:false,sort:Object.keys(all).length};}
+    tidyThemeEngine.saveWorldThemes(all,scope);refreshThemes();setThemeMessage(`${imported.length} tema(s) importado(s).`);
+  };
   const moveWorldTheme = (id:string, delta:number):void => {
     const all=tidyThemeEngine.getWorldThemes(scope);
     const ordered=Object.values(all).sort((a,b)=>a.sort-b.sort);
@@ -270,21 +284,23 @@ function WorldSettingsInstance({ onClose, preferenceSync, homebrewPanel, bankedI
                     const file = e.target.files?.[0];
                     if (!file) return;
                     e.currentTarget.value='';
+                    const generation=++importGeneration.current;
+                    setThemeChoice(null);setThemeMessage('');
                     void file.text().then(raw=>{
+                      if(generation!==importGeneration.current || activeTab.current!=='themes')return;
                       const single=ThemeImportService.parseThemeJson(raw,file.name);
                       const imported=single?[single]:ThemeImportService.parseBundleJson(raw);
                       if(!imported.length){setThemeMessage('Arquivo de tema inválido.');return;}
-                      const all=tidyThemeEngine.getWorldThemes(scope);
-                      for(const theme of imported){const id=crypto.randomUUID();all[id]={...theme,id,isWorldDefault:false,sort:Object.keys(all).length};}
-                      tidyThemeEngine.saveWorldThemes(all,scope);refreshThemes();setThemeMessage(`${imported.length} tema(s) importado(s).`);
-                    }).catch(()=>setThemeMessage('Não foi possível ler o arquivo.'));
+                      if(imported.length===1)importThemes(imported);
+                      else setThemeChoice({kind:'import',themes:imported});
+                    }).catch(()=>{if(generation===importGeneration.current && activeTab.current==='themes')setThemeMessage('Não foi possível ler o arquivo.');});
                   }}
                 />
               </label>
             </div>
 
             {themeMessage&&<p role="status">{themeMessage}</p>}
-            <div className="controls-row"><button type="button" className="button button-secondary" disabled={!worldThemes.length} onClick={()=>ThemeImportService.downloadBundle(worldThemes)}>Exportar todos os temas</button></div>
+            <div className="controls-row"><button type="button" className="button button-secondary" disabled={!worldThemes.length} onClick={()=>{importGeneration.current++;setThemeChoice({kind:'export',themes:worldThemes});}}>Exportar temas</button></div>
             <section className="tidy-table">
               <header className="tidy-table-header-row theme-dark">
                 <div className="tidy-table-header-cell header-label-cell primary">
@@ -376,6 +392,21 @@ function WorldSettingsInstance({ onClose, preferenceSync, homebrewPanel, bankedI
         ))}
       </div>
       </div>
+      {tab==='themes' && themeChoice && typeof document!=='undefined' && createPortal(<ChooseMultipleDialog
+        key={themeChoice.kind} title={themeChoice.kind==='import'?'Importar temas':'Exportar temas'}
+        message={themeChoice.kind==='import'?'Escolha os temas a importar':'Escolha os temas a exportar'}
+        initialTheme={settings.colorScheme}
+        options={themeChoice.themes.map((theme,index)=>({id:themeChoice.kind==='import'?String(index):theme.id,label:theme.name,value:theme}))}
+        onClose={()=>setThemeChoice(null)}
+        onChoose={themes=>{
+          if(activeTab.current!=='themes')return;
+          if(themeChoice.kind==='import')importThemes(themes);
+          else {
+            const current=tidyThemeEngine.getWorldThemes(scope);
+            const selected=themes.flatMap(theme=>Object.hasOwn(current,theme.id)?[current[theme.id]!]:[]);
+            if(selected.length)ThemeImportService.downloadBundle(selected);
+          }
+        }} />,document.body)}
     </DocumentSheetDialog>
   );
 }

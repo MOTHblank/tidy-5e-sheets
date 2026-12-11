@@ -62,6 +62,7 @@ export {
   SectionSelectorDialog,
   type DocumentSheetDialogProps,
 } from './applications/Dialogs';
+export { ChooseOneDialog, ChooseMultipleDialog, type ChoiceOption } from './applications/ChoiceDialogs';
 export {
   TidySheetSettingsDialog,
   TidyWorldSettingsDialog,
