@@ -374,3 +374,16 @@ it('renders nested container projections only when expanded and active',()=>{
   expect(inline).toContain('inline-container-view');
   expect(inline).not.toContain('onRemoveItem');
 });
+
+
+it('keeps nested filtering and root item actions within the active host context',()=>{
+  const sheet=source('./sheets/TidyContainerSheet.tsx');
+  expect(sheet).toContain('containerHasMatchingDescendant(item,controls.search,[container.id],container.items)');
+  expect(sheet).toContain("event.target.closest('[data-tidy-container-id]')");
+  expect(sheet).toContain('canDropIntoContainer(payload, current.container.id, current.container.items)');
+  expect(sheet).toContain("inventoryAction('create')");
+  expect(sheet).toContain("inventoryAction('browse')");
+  const inline=source('./sheets/InlineContainerContents.tsx');
+  expect(inline).toContain('containerInventorySections(items,search,sort,path)');
+  expect(inline).toContain('containerHasMatchingDescendant(row,search,path,items)');
+});

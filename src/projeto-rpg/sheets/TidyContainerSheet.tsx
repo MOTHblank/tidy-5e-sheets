@@ -5,7 +5,7 @@ import { GameIcon } from '../components/GameIcon';
 import { useEffect, useRef, useState } from 'react';
 import { ItemsActionBar, TidyItemTable, TidyItemRow, useItemTableControls } from '../components/TidyItemTable';
 import { calculateRowActionWidthRems } from '../features/row-actions';
-import { containerInventorySections, containerInventoryColumns, containerItemValue, inlineContainerStatus } from './container-inventory';
+import { containerInventorySections, containerInventoryColumns, containerItemValue, inlineContainerStatus, containerHasMatchingDescendant, canDropIntoContainer } from './container-inventory';
 import { InlineContainerContents, NestedCapacityCell } from './InlineContainerContents';
 import { ContainerCapacityBar } from '../components/ContainerCapacityBar';
 import { capacityPresentation } from './container-capacity';
@@ -33,6 +33,8 @@ export interface TidyContainerSheetProps {
   canOpenItem?: (itemId: string) => boolean;
   onBack?: () => void;
   onDropItem?: (payload: TidyDragPayload) => void;
+  onCreateItem?: () => void;
+  onBrowseItems?: () => void;
   onUpdateCurrency?: (currency: Currency) => void;
   floating?: boolean;
   onClose: () => void;
@@ -66,6 +68,8 @@ function ContainerSheetInstance({
   canOpenItem,
   onBack,
   onDropItem,
+  onCreateItem,
+  onBrowseItems,
   onUpdateCurrency,
   floating = false,
   onClose,
@@ -109,24 +113,16 @@ function ContainerSheetInstance({
     else setCurrencyError('');
   };
   const [dragOver, setDragOver] = useState(false);
-  const { openMenu } = useTidyContextMenu();
+  const { openMenu, closeMenu } = useTidyContextMenu();
   useTidyTheme({ id: container.id, documentName: 'Item', type: 'container' });
 
-  const dropHandlers =
-    canEdit && onDropItem
-      ? createDropZoneHandlers({
-          accept: ['item', 'compendium-item'],
-          onDrop: (payload) => {
-            onDropItem(payload);
-          },
-          onDragStateChange: setDragOver,
-        })
-      : {};
-
   const allSections = containerInventorySections(container.items);
-  const sections = controls.orderSections(containerInventorySections(container.items, controls.search, controls.sort));
+  const searching = controls.search.trim() !== '';
+  const sections = controls.orderSections(containerInventorySections(container.items, controls.search, controls.sort, [container.id]));
   const sectionKeys = sections.map(section => section.key);
-  const actionWidth = calculateRowActionWidthRems(Number(!!(canEdit && onRemoveItem || onOpenItem)) * (useContextMenu ? 1 : Number(!!(canEdit && onRemoveItem)) + Number(!!onOpenItem)));
+  const tableControls = searching ? {...controls, collapsed: new Set<string>()} : controls;
+  const actionCount = (canEdit && onRemoveItem ? 1 : 0) + (onOpenItem ? 1 : 0);
+  const actionWidth = actionCount ? calculateRowActionWidthRems(useContextMenu ? 1 : actionCount) : 0;
 
   const cap = container.capacity;
   const capDisplay = cap ? capacityPresentation(cap) : undefined;
@@ -146,11 +142,32 @@ function ContainerSheetInstance({
   const availableCustomTabs = customTabs.filter(tab => !builtInTabs.some(builtIn => builtIn.id === tab.id));
   const tabs = useConfiguredTabs([...builtInTabs, ...availableCustomTabs], { documentName: 'Item', type: 'container', id: container.id });
   const selectedTab = tabs.some(tab => tab.id === activeTab) ? activeTab : tabs[0]?.id ?? 'contents';
-  const inventoryHost = useRef({ container, canEdit, onRemoveItem, onOpenItem, canOpenItem, selectedTab });
-  inventoryHost.current = { container, canEdit, onRemoveItem, onOpenItem, canOpenItem, selectedTab };
+  const inventoryHost = useRef({ container, canEdit, onRemoveItem, onOpenItem, canOpenItem, selectedTab, onDropItem, onCreateItem, onBrowseItems });
+  inventoryHost.current = { container, canEdit, onRemoveItem, onOpenItem, canOpenItem, selectedTab, onDropItem, onCreateItem, onBrowseItems };
+  useEffect(() => {
+    if (selectedTab !== 'contents' || !canEdit) setDragOver(false);
+    if (selectedTab !== 'contents') closeMenu();
+  }, [selectedTab, canEdit, closeMenu]);
+  const inventoryActive = () => mounted.current && inventoryHost.current.selectedTab === 'contents' && inventoryHost.current.container.id === container.id;
+  const dropHandlers = canEdit && onDropItem && selectedTab === 'contents' ? createDropZoneHandlers({
+    accept: ['item','compendium-item'],
+    onDrop: (payload, event) => {
+      const current = inventoryHost.current;
+      if (!inventoryActive() || !current.canEdit || !current.onDropItem) return;
+      // Inline views are read-only; a drop there must not reach the root recipient.
+      if (event.target instanceof Element && event.target.closest('[data-tidy-container-id]')) return;
+      if (canDropIntoContainer(payload, current.container.id, current.container.items)) current.onDropItem(payload);
+    },
+    onDragStateChange: over => { if (inventoryActive()) setDragOver(over); },
+  }) : {};
+  const inventoryAction = (action: 'create' | 'browse') => {
+    const current = inventoryHost.current;
+    if (!inventoryActive() || !current.canEdit) return;
+    if (action === 'create') current.onCreateItem?.(); else current.onBrowseItems?.();
+  };
   const currentRow = (item: TidyContainerItem) => {
     const current = inventoryHost.current;
-    if (!mounted.current || current.selectedTab !== 'contents' || current.container.id !== container.id) return undefined;
+    if (!mounted.current || current.selectedTab !== 'contents' || current.container.id !== container.id || !item.id || item.id === current.container.id) return undefined;
     const rows = current.container.items.filter(row => row.id === item.id);
     return rows.length === 1 ? rows[0] : undefined;
   };
@@ -275,7 +292,7 @@ function ContainerSheetInstance({
                     <span className="color-text-lighter font-default-medium">{container.items.length === 0 ? 'O recipiente está vazio.' : controls.search.trim() ? 'Nenhum item corresponde à busca.' : 'Nenhuma seção visível.'}</span>
                   </div>}
                   {sections.map(section => <TidyItemTable key={section.key} sectionKey={section.key} title={section.label}
-                    rows={section.rows} columns={containerInventoryColumns(section.kind)} controls={controls} actionWidthRems={actionWidth}
+                    rows={section.rows} columns={containerInventoryColumns(section.kind)} controls={tableControls} actionWidthRems={actionWidth}
                     renderRow={(item, columns, index) => {
                       const unique = !!item.id && item.id !== container.id && container.items.filter(row=>row.id===item.id).length===1;
                       const nested = section.kind === 'container';
@@ -283,7 +300,7 @@ function ContainerSheetInstance({
                       const canOpen = unique && itemOpen(item.id);
                       const canRemove = unique && canEdit && !!onRemoveItem;
                       const menu = buildItemContextMenu({canEdit:canRemove, onInspect:canOpen ? ()=>openItem(item) : undefined, onDelete:canRemove ? ()=>removeItem(item) : undefined});
-                      const open = expanded.has(item.id);
+                      const open = expanded.has(item.id) || (nested && containerHasMatchingDescendant(item,controls.search,[container.id],container.items));
                       return <TidyItemRow key={item.id+':'+index} id={item.id} kind={item.kind ?? 'other'} name={item.name} icon={section.icon}
                         subtitle={[item.kind ? humanizeId(item.kind) : undefined,item.rarity].filter(Boolean).join(' · ')}
                         {...(item.equipped === undefined ? {} : {equipped:item.equipped})}
@@ -301,10 +318,14 @@ function ContainerSheetInstance({
                           {nested && validNested && item.containerContents?.capacity && <span>Capacidade: {capacityPresentation(item.containerContents.capacity)?.label ?? '—'}</span>}
                           {canOpen && <button type="button" className="button button-borderless" onClick={()=>openItem(item)}>Abrir ficha</button>}
                         </div>}
-                        afterRow={open && nested && selectedTab === 'contents' && <InlineContainerContents item={item} ancestors={[container.id]} siblings={container.items}/>}/>;
+                        afterRow={open && nested && selectedTab === 'contents' && <InlineContainerContents item={item} ancestors={[container.id]} siblings={container.items} search={controls.search} sort={controls.sort}/>}/>;
                     }}/>)}
                 </div>
-                {cap && <footer className="contents-footer"><ContainerCapacityBar capacity={cap} /></footer>}
+                {(cap || (canEdit && (onCreateItem || onBrowseItems))) && <footer className="contents-footer">
+                  {cap && <ContainerCapacityBar capacity={cap} />}
+                  {canEdit && onBrowseItems && <button type="button" className="button button-primary button-icon-only" title="Consultar compêndio" aria-label="Consultar compêndio" onClick={()=>inventoryAction('browse')}><i className="fas fa-book" aria-hidden="true"/></button>}
+                  {canEdit && onCreateItem && <button type="button" className="button button-icon-only button-primary item-create" title="Criar item" aria-label="Criar item" onClick={()=>inventoryAction('create')}><i className="fas fa-plus" aria-hidden="true"/></button>}
+                </footer>}
               </div>
             </TidyPersistentTab>
 
