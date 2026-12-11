@@ -1,3 +1,5 @@
+import { PIN_SORT_MIME } from '../features/favorite-order';
+import { useFavoriteReorder } from '../features/use-favorite-reorder';
 import { rowMenuKeyboard } from '../context-menu/secondary-row-menu';
 import { spellDescription } from '../spellbook';
 import { inventoryActivityRoute } from '../features/inventory-activity';
@@ -65,6 +67,7 @@ export function SheetPins({ ctx, tab, search, onCast }: {
   const { sheet, slots, canEdit, actions } = ctx;
   const panelActive = useTabPanelActive();
   const [menusEnabled]=useTidySetting('useContextMenu');
+  const reorder=useFavoriteReorder(ctx,pins.map(pin=>pin.id),panelActive,PIN_SORT_MIME,tab);
   const live = (id: string) => panelActive && pins.some(pin => pin.id === 'item:' + id);
   if (inspectId !== null && !live(inspectId)) setInspectId(null);
   if (useId !== null && (!canEdit || !live(useId))) setUseId(null);
@@ -113,9 +116,12 @@ export function SheetPins({ ctx, tab, search, onCast }: {
         const menu = (event: Parameters<typeof openMenu>[0]) => {
           if(!menusEnabled||!resolve())return;
           const run=(kind:'use'|'inspect')=>{const live=resolve();if(live?.now.menusEnabled)live.now.command(live.current)[kind]?.();};
-          openMenu(event,buildFavoriteContextMenu({onUse:use?()=>run('use'):undefined,onInspect:inspect?()=>run('inspect'):undefined,onRemoveFavorite:()=>{if(latest.current.menusEnabled)unpin();},pin:true}),ctx.theme);
+          openMenu(event,[...buildFavoriteContextMenu({onUse:use?()=>run('use'):undefined,onInspect:inspect?()=>run('inspect'):undefined,onRemoveFavorite:()=>{if(latest.current.menusEnabled)unpin();},pin:true}),...reorder.menu(pin.id)],ctx.theme);
         };
-        return <div key={pin.id} className={`sheet-pin${pin.kind === 'attack' ? ' attribute-pin' : ''}`} data-pin-id={pin.id} onContextMenu={menu} onKeyDown={event=>{if(menusEnabled)rowMenuKeyboard(event,menu);}}>
+        return <div key={pin.id} className={`sheet-pin${pin.kind === 'attack' ? ' attribute-pin' : ''}`} data-pin-id={pin.id} {...reorder.handlers(pin.id,pin.name)} onContextMenu={menu} onKeyDown={event=>{
+          if(menusEnabled&&(event.key==='ContextMenu'||(event.shiftKey&&event.key==='F10'))){rowMenuKeyboard(event,menu);return;}
+          reorder.keyboard(event,pin.id);
+        }}>
           <div className="pin-document-image">
             <button type="button" className="tidy-table-row-use-button" disabled={!primary} aria-label={use ? 'Usar ' + pin.name : 'Ver ' + pin.name} onClick={primary}>
               {pin.image ? <img className="item-image" src={pin.image} alt="" /> : <GameIcon name={pin.icon} className="item-image" />}
