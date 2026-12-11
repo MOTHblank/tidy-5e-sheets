@@ -37,7 +37,7 @@ export declare function progressionForFeatureSection(section: {
     kind: import("../host-api").ProgressionSourceKind;
     id: string;
 } | undefined;
-interface ActivityRow {
+export interface ActivityRow {
     id: string;
     name: string;
     source: Source;
@@ -45,8 +45,14 @@ interface ActivityRow {
     resource?: string;
     balance?: string;
     costLabel?: string;
+    originFeatureId?: string;
+    manual: boolean;
+    duringShortRest: boolean;
 }
 /** Read only the host's explicit activity/resource IDs. A shared pool is not
  * an activity-specific use count; display the raw balance and cost separately. */
 export declare function featureActivityRows(uses: readonly unknown[] | undefined, resources: readonly unknown[] | undefined, spent: Readonly<Partial<Record<string, number>>>): ActivityRow[];
+/** A same-named activity or a shared resource does not establish ownership. */
+export declare function activitiesForFeature(activities: readonly ActivityRow[], source: Source, featureId: string): ActivityRow[];
+export declare function mayOpenFeatureActivity(activity: ActivityRow, shortRest: boolean): boolean;
 export {};
