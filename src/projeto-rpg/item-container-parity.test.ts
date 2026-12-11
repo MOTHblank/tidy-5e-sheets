@@ -261,3 +261,15 @@ it('groups advancement grants, level choices and spell usage settings', () => {
   expect(editor).toContain('!validAdvancementReferences(v.items.map');
   expect(editor).toContain('v.items.length === 0');
 });
+
+
+it('groups scale, trait and item modification configurations and exposes invalid imported rows', () => {
+  const editor=source('./sheets/item/AdvancementConfigurationFields.tsx');
+  expect(editor).toContain('<ActivitySplitGroup label="Nível e valor">');
+  expect(editor).toContain('nextAdvancementLevel(v.scale,1)');
+  expect(editor).toContain('!validScaleRow(v.valueType,row)');
+  expect(editor).toContain('Remover campos importados incompatíveis');
+  expect(editor).toContain('row.pool.length === 0');
+  expect(editor).toContain('row.identifiers.length === 0');
+  expect(editor).toContain('key={row.id}');
+});

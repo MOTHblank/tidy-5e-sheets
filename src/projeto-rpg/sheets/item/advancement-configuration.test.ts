@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validAdvancementConfiguration as valid, defaultAdvancementConfiguration, advancementConfigurationLabels, hitDieLabels, uniqueLevels, nextAdvancementLevel, validAdvancementReferences } from './advancement-configuration';
+import { validAdvancementConfiguration as valid, defaultAdvancementConfiguration, advancementConfigurationLabels, hitDieLabels, uniqueLevels, nextAdvancementLevel, validAdvancementReferences, validScaleRow } from './advancement-configuration';
 
 describe('advancement definition declarations',()=>{
   it('validates ASI budgets and canonical ability references',()=>{
@@ -54,4 +54,15 @@ it('finds unoccupied levels even with duplicate or invalid imported rows and det
   expect(validAdvancementReferences(['custom:a','custom:b'])).toBe(true);
   expect(validAdvancementReferences(['custom:a','custom:a'])).toBe(false);
   expect(validAdvancementReferences([' '])).toBe(false);
+});
+
+
+it('validates scale row values without defaulting missing imported fields', () => {
+  expect(validScaleRow('dice',{level:1,value:'1'})).toBe(false);
+  expect(validScaleRow('dice',{level:1,value:'0',faces:6})).toBe(true);
+  expect(validScaleRow('usage',{level:1,value:'0',period:'lr'})).toBe(true);
+  expect(validScaleRow('number',{level:1,value:'2.5',faces:6})).toBe(false);
+  expect(validScaleRow('number',{level:1,value:'2.5'})).toBe(true);
+  expect(validScaleRow('cr',{level:1,value:'-1'})).toBe(false);
+  expect(nextAdvancementLevel(Array.from({length:20},(_,i)=>({level:i+1})),1)).toBeUndefined();
 });

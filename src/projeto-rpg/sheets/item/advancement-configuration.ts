@@ -19,6 +19,16 @@ export function nextAdvancementLevel(rows: readonly {level: number}[], min = 0):
   return Array.from({ length: 21 - min }, (_, index) => index + min).find(level => !occupied.has(level));
 }
 export const validAdvancementReferences = (values: readonly string[]): boolean => list(values);
+type Scale = Extract<Config, { kind: 'ScaleValue' }>;
+export function validScaleRow(type: Scale['valueType'], row: Scale['scale'][number]): boolean {
+      if (!text(row.value)) return false;
+      if (type === 'dice') return int(Number(row.value)) && /^\d+$/.test(row.value) && row.faces !== undefined && DIE_STEPS.some(f => f === row.faces) && row.period === undefined;
+      if (row.faces !== undefined) return false;
+      if (type === 'usage') return /^\d+$/.test(row.value) && int(Number(row.value)) && row.period !== undefined && Object.hasOwn(USAGE_PERIODS, row.period);
+      if (row.period !== undefined) return false;
+      return type === 'string' || (Number.isFinite(Number(row.value)) && (type !== 'cr' || Number(row.value) >= 0));
+    
+}
 export function validAdvancementConfiguration(v: Config | undefined, type: string): boolean {
   if (!v) return true;
   if (v.kind !== type) return false;
@@ -27,14 +37,7 @@ export function validAdvancementConfiguration(v: Config | undefined, type: strin
     case 'ItemChoice': return uniqueLevels(v.choices) && v.choices.every(row => int(row.count) && bool(row.replacement)) && list(v.pool) && bool(v.allowDrops) && opt(v.itemType) && (!v.restriction || (opt(v.restriction.level) && opt(v.restriction.subtype) && (!v.restriction.lists || list(v.restriction.lists)) && (!v.restriction.schools || list(v.restriction.schools)))) && spell(v.spell);
     case 'ItemGrant': return list(v.items.map(row => row.itemId)) && v.items.every(row => bool(row.optional)) && bool(v.optional) && spell(v.spell);
     case 'ModifyItem': return list(v.changes.map(row => row.id)) && v.changes.every(row => text(row.effectId) && row.identifiers.length > 0 && list(row.identifiers));
-    case 'ScaleValue': return text(v.identifier) && Object.hasOwn(SCALE_TYPES, v.valueType) && uniqueLevels(v.scale, 1) && (v.valueType === 'distance' ? v.units !== undefined && Object.hasOwn(DISTANCE_UNITS, v.units) : v.units === undefined) && v.scale.every(row => {
-      if (!text(row.value)) return false;
-      if (v.valueType === 'dice') return int(Number(row.value)) && /^\d+$/.test(row.value) && row.faces !== undefined && DIE_STEPS.some(f => f === row.faces) && row.period === undefined;
-      if (row.faces !== undefined) return false;
-      if (v.valueType === 'usage') return /^\d+$/.test(row.value) && int(Number(row.value)) && row.period !== undefined && Object.hasOwn(USAGE_PERIODS, row.period);
-      if (row.period !== undefined) return false;
-      return v.valueType === 'string' || (Number.isFinite(Number(row.value)) && (v.valueType !== 'cr' || Number(row.value) >= 0));
-    });
+    case 'ScaleValue': return text(v.identifier) && Object.hasOwn(SCALE_TYPES, v.valueType) && uniqueLevels(v.scale, 1) && (v.valueType === 'distance' ? v.units !== undefined && Object.hasOwn(DISTANCE_UNITS, v.units) : v.units === undefined) && v.scale.every(row => validScaleRow(v.valueType, row));
     case 'Size': return v.sizes.length > 0 && list(v.sizes, CREATURE_SIZES);
     case 'Subclass': return opt(v.suggested) && bool(v.fixed) && (!v.fixed || text(v.suggested));
     case 'Trait': return Object.hasOwn(TRAIT_MODES, v.mode) && list(v.grants) && v.choices.every(row => int(row.count, 1) && row.pool.length > 0 && list(row.pool)) && bool(v.allowReplacements);
