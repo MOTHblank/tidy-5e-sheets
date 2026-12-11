@@ -1,3 +1,4 @@
+import { exportVisualPreferences, importVisualPreferences } from '../settings/visual-preferences';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ChooseMultipleDialog, ChooseOneDialog } from './ChoiceDialogs';
@@ -474,16 +475,7 @@ function PreferenceSyncPanel({ sync }: { sync: PreferenceSync }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const pending = useRef(false);
-  const read = (): SyncedSheetPreferences => {
-    const s = store.getSnapshot();
-    return { colorScheme: s.colorScheme, useContextMenu: s.useContextMenu,
-      swapAbilityScoreAndBonus: s.swapAbilityScoreAndBonus, inlineActivitiesPosition: s.inlineActivitiesPosition,
-      characterSheetTabOrganization: s.characterSheetTabOrganization,
-      referenceTooltipCondition: s.referenceTooltipCondition, referenceTooltipCreatureType: s.referenceTooltipCreatureType,
-      referenceTooltipFavorite: s.referenceTooltipFavorite, referenceTooltipSkill: s.referenceTooltipSkill,
-      referenceTooltipTool: s.referenceTooltipTool, referenceTooltipMastery: s.referenceTooltipMastery,
-      referenceTooltipProperty: s.referenceTooltipProperty };
-  };
+  const read = (): SyncedSheetPreferences => exportVisualPreferences(store.getSnapshot());
   async function save() {
     if (pending.current || !window.confirm('Salvar as preferências visuais deste dispositivo na campanha?')) return;
     pending.current = true; setBusy(true); setMessage(null);
@@ -501,7 +493,9 @@ function PreferenceSyncPanel({ sync }: { sync: PreferenceSync }) {
       <button type="button" disabled={busy} onClick={() => { void save(); }}>Salvar na campanha</button>
       <button type="button" disabled={busy || !sync.record} onClick={() => {
         if (!sync.record || !window.confirm('Substituir as preferências visuais locais pelo perfil salvo?')) return;
-        store.update(sync.record.settings);
+        const profile=importVisualPreferences(sync.record.settings);
+        if(!profile){setMessage('Perfil de preferências inválido ou incompleto. Nenhuma alteração foi aplicada.');return;}
+        store.update(profile);
         setMessage('Preferências carregadas.');
       }}>Carregar perfil</button>
     </div>
