@@ -44,11 +44,21 @@ export interface ActivityRow {
     activation?: string;
     resource?: string;
     balance?: string;
+    recharge?: string;
     costLabel?: string;
+    alternateCost?: boolean;
     originFeatureId?: string;
     manual: boolean;
     duringShortRest: boolean;
 }
+export declare function isWildShapeFeature(source: Source, featureId: string): boolean;
+export declare function hasUniqueActivityOwner(row: ActivityRow, features: ProjetoRpgDerivedSheet['features']): boolean;
+type FeatureColumn = 'uses' | 'time' | 'recovery';
+type Cell = {
+    label: string;
+    title: string;
+};
+export declare function featureColumnCells(column: FeatureColumn, rows: readonly ActivityRow[], wildShape: boolean, resources: readonly unknown[] | undefined, spent: Readonly<Partial<Record<string, number>>>): Cell[];
 /** Read only the host's explicit activity/resource IDs. A shared pool is not
  * an activity-specific use count; display the raw balance and cost separately. */
 export declare function featureActivityRows(uses: readonly unknown[] | undefined, resources: readonly unknown[] | undefined, spent: Readonly<Partial<Record<string, number>>>): ActivityRow[];

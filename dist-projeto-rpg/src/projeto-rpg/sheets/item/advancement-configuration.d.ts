@@ -22,7 +22,7 @@ export declare const SPELL_METHODS: {
     readonly spell: "Magia";
 };
 export declare const USAGE_PERIODS: {
-    [k: string]: "Descanso curto" | "Descanso longo" | "Iniciativa" | "Início do turno" | "Fim do turno" | "Dia" | "Amanhecer" | "Anoitecer" | "Turno" | "Recarga (d6)";
+    [k: string]: "Descanso curto" | "Descanso longo" | "Iniciativa" | "Início do turno" | "Fim do turno" | "Turno" | "Dia" | "Amanhecer" | "Anoitecer" | "Recarga (d6)";
 };
 export declare const uniqueLevels: (rows: readonly {
     level: number;
