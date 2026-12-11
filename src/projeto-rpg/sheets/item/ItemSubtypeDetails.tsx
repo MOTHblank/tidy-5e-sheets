@@ -288,6 +288,24 @@ export const ITEM_DETAIL_GROUPS: Partial<Record<TidyItemSubtype, readonly Detail
   loot: [
     { label: 'Detalhes do saque', keys: ['lootType', 'origin'] },
   ],
+  class: [
+    { label: 'Detalhes da classe', keys: ['hitDie', 'levels'] },
+    { label: 'Multiclasse', keys: ['primaryAbility'] },
+    { label: 'Conjuração', keys: ['spellcastingProgression', 'spellcastingAbility'] },
+  ],
+  subclass: [
+    { label: 'Detalhes da subclasse', keys: ['classIdentifier'] },
+    { label: 'Conjuração', keys: ['spellcastingProgression', 'spellcastingAbility'] },
+  ],
+  // Species and background traits are host-projected scalar summaries.
+  // Upstream represents many of these through advancement documents.
+  species: [
+    { label: 'Detalhes da espécie', keys: ['creatureType', 'size', 'speed', 'darkvision', 'languages'] },
+  ],
+  background: [
+    { label: 'Detalhes do antecedente', keys: ['abilityScores', 'originFeat', 'skills', 'tool'] },
+    { label: 'Equipamento inicial', keys: ['startingEquipment'] },
+  ],
 };
 
 const PHYSICAL_SUBTYPES = new Set<TidyItemSubtype>(['weapon', 'equipment', 'consumable', 'tool', 'loot']);

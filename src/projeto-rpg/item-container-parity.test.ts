@@ -77,7 +77,7 @@ it('renders projected weapon, equipment and spell details in Quadrone form group
 });
 
 
-it.each(['weapon', 'equipment', 'spell', 'consumable', 'feat', 'tool', 'loot'] as const)('groups every projected %s field exactly once', subtype => {
+it.each(['weapon', 'equipment', 'spell', 'consumable', 'feat', 'tool', 'loot', 'class', 'subclass', 'species', 'background'] as const)('groups every projected %s field exactly once', subtype => {
   const groups = ITEM_DETAIL_GROUPS[subtype] ?? [];
   const keys = groups.flatMap(group => group.keys);
   expect([...keys].sort()).toEqual(ITEM_SUBTYPE_FIELDS[subtype].map(field => field.key).sort());
@@ -92,4 +92,17 @@ it('preserves authoritative zero and unknown physical metadata without enabling 
   expect(physicalDetailRows('loot', {}).map(row => row.value)).toEqual(['—', '—', '—', '—']);
   expect(physicalDetailRows('feat', { quantity: 2 })).toEqual([]);
   expect(source('./sheets/item/ItemSubtypeDetails.tsx')).toContain('data-tidy-sheet-part="physical-item-summary" disabled');
+});
+
+
+it('preserves the progression layout boundaries without converting scalar fields into advancements', () => {
+  expect(ITEM_DETAIL_GROUPS.class?.map(group => group.keys)).toEqual([
+    ['hitDie', 'levels'], ['primaryAbility'], ['spellcastingProgression', 'spellcastingAbility'],
+  ]);
+  expect(ITEM_DETAIL_GROUPS.subclass?.map(group => group.keys)).toEqual([
+    ['classIdentifier'], ['spellcastingProgression', 'spellcastingAbility'],
+  ]);
+  expect(ITEM_DETAIL_GROUPS.background?.at(-1)?.keys).toEqual(['startingEquipment']);
+  expect(ITEM_DETAIL_GROUPS.species?.[0]?.keys).toContain('creatureType');
+  expect(physicalDetailRows('class', { quantity: 1 })).toEqual([]);
 });
