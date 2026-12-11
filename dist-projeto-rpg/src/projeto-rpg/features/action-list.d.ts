@@ -2,6 +2,7 @@ import type { CharacterSheetView, InventoryLine, TidySpellPresentation } from '.
 import type { SpellbookSection } from '../spellbook';
 declare const ACTIVATIONS: readonly [readonly ["action", "Ações — Magias"], readonly ["bonus", "Ações bônus — Magias"], readonly ["reaction", "Reações — Magias"], readonly ["other", "Outras magias"]];
 type Activation = typeof ACTIVATIONS[number][0];
+export type ActionSpellGrouping = 'timing' | 'origin';
 /** The native spell catalog exposes castingTime text, not Foundry activation
  * objects. Recognize only the explicit canonical English labels and their
  * conditional suffixes. Mixed or unknown casting times remain unclassified. */
@@ -16,5 +17,6 @@ export declare function actionSpellSections(sections: readonly SpellbookSection[
     hasCastableList: boolean;
     search: string;
     includeLongCasting?: boolean;
+    grouping?: ActionSpellGrouping;
 }): SpellbookSection[];
 export {};
