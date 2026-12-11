@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validAdvancementConfiguration as valid, defaultAdvancementConfiguration, advancementConfigurationLabels, hitDieLabels, uniqueLevels, nextAdvancementLevel, validAdvancementReferences, validScaleRow } from './advancement-configuration';
+import { validAdvancementConfiguration as valid, defaultAdvancementConfiguration, advancementConfigurationLabels, hitDieLabels, uniqueLevels, nextAdvancementLevel, validAdvancementReferences, validScaleRow, advancementValueLabel } from './advancement-configuration';
 
 describe('advancement definition declarations',()=>{
   it('validates ASI budgets and canonical ability references',()=>{
@@ -65,4 +65,14 @@ it('validates scale row values without defaulting missing imported fields', () =
   expect(validScaleRow('number',{level:1,value:'2.5'})).toBe(true);
   expect(validScaleRow('cr',{level:1,value:'-1'})).toBe(false);
   expect(nextAdvancementLevel(Array.from({length:20},(_,i)=>({level:i+1})),1)).toBeUndefined();
+});
+
+
+it('renders only host-projected advancement values, preserving zero and unknown values', () => {
+  const row = {id:'a',title:'Ability increase',type:'AbilityScoreImprovement',level:4,configuration:{kind:'AbilityScoreImprovement' as const,points:2,cap:2}};
+  expect(advancementValueLabel(row)).toBeUndefined();
+  expect(advancementValueLabel({...row,value:0})).toBe('0');
+  expect(advancementValueLabel({...row,value:'2d6'})).toBe('2d6');
+  expect(advancementValueLabel({...row,value:''})).toBeUndefined();
+  expect(advancementValueLabel({...row,value:NaN})).toBeUndefined();
 });

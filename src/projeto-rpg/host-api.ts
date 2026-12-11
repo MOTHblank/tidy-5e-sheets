@@ -683,6 +683,8 @@ export interface TidyItemAdvancement {
   title: string;
   type: string;
   summary?: string;
+  /** Optional authoritative display value, projected by the host. Never derived from the declaration. */
+  value?: string | number;
   /** Declaration only; actual advancement values remain host-owned. */
   configuration?: TidyAdvancementConfiguration;
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { AdvancementEditor } from './DefinitionEditors';
-import { advancementConfigurationLabels, hitDieLabels } from './advancement-configuration';
+import { advancementConfigurationLabels, hitDieLabels, advancementValueLabel } from './advancement-configuration';
 import { advancementSections, changeAdvancement } from './advancement-management';
 import { useResizeWidth } from '../../components/QuadronePrimitives';
 import { visibleItemColumns, type ItemColumn } from '../../components/TidyItemTable';
@@ -35,6 +35,12 @@ export function ItemAdvancementTab(props: Props) {
   const width = useResizeWidth(ref);
   const [editing, setEditing] = useState<{ entry?: TidyItemAdvancement; level?: number } | null>(null);
   const [error, setError] = useState('');
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
+  const toggleSummary = (id: string) => setExpanded(previous => {
+    const next = new Set(previous);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
   const latest = useRef(props);
   latest.current = props;
   const mounted = useRef(true);
@@ -73,7 +79,7 @@ export function ItemAdvancementTab(props: Props) {
     {error && <p role="alert">{error}</p>}
     {canCreate && !sections.length && <button type="button" className="button button-primary" onClick={() => edit()}><i className="fas fa-plus" aria-hidden="true" /> Criar progressão</button>}
     {!canCreate && !sections.length && <div className="empty-state-container">Nenhuma etapa de progressão listada.</div>}
-    {editing && !editing.entry && editor}
+    {editing && !editing.entry && !sections.some(section => section.level === editing.level) && editor}
     {sections.map(section => <section className="tidy-table" key={section.key} data-tidy-section-key={section.key}>
       <header className="tidy-table-header-row theme-dark" data-tidy-sheet-part="table-header-row">
         <div className="tidy-table-header-cell header-label-cell primary"><h3>{section.label}</h3></div>
@@ -82,7 +88,13 @@ export function ItemAdvancementTab(props: Props) {
           {canCreate && <button type="button" className="tidy-table-button button button-borderless button-icon-only" title="Criar progressão" aria-label={'Criar progressão: ' + section.label} onClick={() => edit(undefined, section.level ?? 1)}><i className="fas fa-plus" aria-hidden="true" /></button>}
         </div>}
       </header>
-      <div className="item-table-body">{section.rows.map(entry => {
+      <div className="item-table-body">
+      {editing && !editing.entry && section.level === editing.level && editor}
+      {section.rows.map(entry => {
+        const value = advancementValueLabel(entry);
+        const summary = entry.type === 'HitPoints' ? hitDieLabels(hitDie) : advancementConfigurationLabels(entry.configuration);
+        const hasDetails = value !== undefined || summary.length > 0;
+        const open = expanded.has(entry.id);
         const items: ContextMenuItem[] = editable ? [
           { id: 'edit', label: 'Editar progressão', icon: 'fas fa-pen-to-square', onSelect: () => edit(entry) },
           { id: 'duplicate', label: 'Duplicar progressão', icon: 'fas fa-copy', onSelect: () => mutate(entry, 'duplicate') },
@@ -90,16 +102,23 @@ export function ItemAdvancementTab(props: Props) {
         ] : [];
         const menu = (event: Parameters<typeof openMenu>[0]) => openMenu(event, items, theme);
         return <div className="tidy-table-row-container activity" data-id={entry.id} key={entry.id}>
-          <div className="tidy-table-row tidy-table-row-v2 advancement-item" data-tidy-table-row="" data-tidy-sheet-part="advancement-table-row" onContextMenu={menu}>
+          <div className={'tidy-table-row tidy-table-row-v2 advancement-item' + (open ? ' expanded' : '')} data-tidy-table-row="" data-tidy-sheet-part="advancement-table-row" onContextMenu={menu}>
             <div className="highlight" />
             <button type="button" className="tidy-table-row-use-button" disabled={!editable} aria-label={'Editar ' + entry.title} onClick={() => edit(entry)}>
               <GameIcon name="feature" className="item-image" /><span className="roll-prompt"><i className="fas fa-pen-to-square" aria-hidden="true" /></span>
             </button>
-            <div className="tidy-table-cell primary item-label text-cell"><div className="item-name"><div className="cell-text">
-              <div className="cell-name">{entry.title}</div>
-              <div className="advancement-cell-context">{advancementTypeLabel(entry.type)}{entry.summary && <> · {entry.summary}</>}</div>
-            </div></div></div>
-            {columns.map(column => <div key={column.key} className="tidy-table-cell" data-tidy-column-key={column.key} style={widthStyle(column.widthRems)}><span className="color-text-disabled">—</span></div>)}
+            <div className="tidy-table-cell primary item-label text-cell">
+              {hasDetails ? <button type="button" className="item-name" aria-expanded={open} onClick={() => toggleSummary(entry.id)}>
+                <span className="cell-text"><span className="cell-name">{entry.title}</span><span className="advancement-cell-context">{advancementTypeLabel(entry.type)}{entry.summary && <> · {entry.summary}</>}</span></span>
+                <span className={'row-detail-expand-indicator ' + (open ? 'expanded' : 'collapsed')}><i className="fas fa-angle-right expand-indicator" aria-hidden="true"/></span>
+              </button> : <div className="item-name"><div className="cell-text">
+                <div className="cell-name">{entry.title}</div>
+                <div className="advancement-cell-context">{advancementTypeLabel(entry.type)}{entry.summary && <> · {entry.summary}</>}</div>
+              </div></div>}
+            </div>
+            {columns.map(column => <div key={column.key} className="tidy-table-cell" data-tidy-column-key={column.key} style={widthStyle(column.widthRems)}>
+              {value === undefined ? <span className="color-text-disabled">—</span> : <span className="truncate" title={value}>{value}</span>}
+            </div>)}
             {editable && <div className="tidy-table-cell tidy-table-actions" data-tidy-column-key="row-actions" style={widthStyle(actionWidth)}>
               <button type="button" className="tidy-table-button button button-borderless button-icon-only" aria-label={'Editar ' + entry.title} onClick={() => edit(entry)}><i className="fas fa-pen-to-square" aria-hidden="true" /></button>
               <button type="button" className="tidy-table-button button button-borderless button-icon-only" aria-label={'Remover ' + entry.title} onClick={() => mutate(entry, 'delete')}><i className="fas fa-trash" aria-hidden="true" /></button>
@@ -107,8 +126,9 @@ export function ItemAdvancementTab(props: Props) {
                 <button type="button" className="tidy-table-button button button-borderless button-icon-only" aria-label={'Duplicar ' + entry.title} onClick={() => mutate(entry, 'duplicate')}><i className="fas fa-copy" aria-hidden="true" /></button>}
             </div>}
           </div>
-          {(entry.configuration || entry.type === 'HitPoints') && <div className="editor-rendered-content" data-tidy-sheet-part="advancement-configuration">
-            {(entry.type === 'HitPoints' ? hitDieLabels(hitDie) : advancementConfigurationLabels(entry.configuration)).map((label, i) => <p key={i}>{label}</p>)}
+          {open && hasDetails && <div className="editor-rendered-content" data-tidy-sheet-part="advancement-configuration">
+            {value !== undefined && <p>Valor informado pelo Host: {value}</p>}
+            {summary.map((label, i) => <p key={i}>{label}</p>)}
           </div>}
           {editing?.entry?.id === entry.id && editor}
         </div>;

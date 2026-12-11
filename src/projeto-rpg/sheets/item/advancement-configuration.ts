@@ -1,4 +1,4 @@
-import type { TidyAdvancementConfiguration as Config, TidyAdvancementSpellConfiguration as Spell } from '../../host-api';
+import type { TidyAdvancementConfiguration as Config, TidyAdvancementSpellConfiguration as Spell, TidyItemAdvancement } from '../../host-api';
 import { ABILITIES, DIE_STEPS } from './activity-roll-configuration';
 import { CREATURE_SIZES, DISTANCE_UNITS } from './activity-special-configuration';
 import { RECOVERY_PERIOD } from './activity-configuration';
@@ -60,6 +60,12 @@ export function defaultAdvancementConfiguration(type: string): Config | undefine
 export function hitDieLabels(value: string | number | boolean | undefined): string[] {
   const die = typeof value === 'string' && /^d?(6|8|10|12)$/.test(value) ? Number(value.replace(/^d/, '')) : typeof value === 'number' ? value : undefined;
   return die !== undefined && [6, 8, 10, 12].includes(die) ? ['Dado de vida: d' + die, 'PV iniciais (base): ' + die, 'PV médios por nível (base): ' + (die / 2 + 1)] : ['Dado de vida e PV calculados pelo Host.'];
+}
+/** Match the native value column without interpreting advancement declarations. */
+export function advancementValueLabel(entry: TidyItemAdvancement): string | undefined {
+  const value = entry.value;
+  return typeof value === 'number' ? Number.isFinite(value) ? String(value) : undefined :
+    typeof value === 'string' && value.trim() !== '' ? value : undefined;
 }
 export function advancementConfigurationLabels(v: Config | undefined): string[] {
   if (!v) return [];
