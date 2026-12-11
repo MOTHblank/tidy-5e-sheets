@@ -389,3 +389,5 @@ export type { GroupPresentationActions } from './sheets/GroupPresentation';
 export type { GroupPresentationField, GroupPresentationUpdate } from './sheets/group-presentation';
 
 export type { GroupRollTarget, GroupRollRequest } from './sheets/group-rolls';
+
+export { HOST_INVENTORY_DRAG_MIME, parseHostInventoryDrag, writeHostInventoryDrag, type HostInventoryDrag } from './features/host-inventory-drag';
