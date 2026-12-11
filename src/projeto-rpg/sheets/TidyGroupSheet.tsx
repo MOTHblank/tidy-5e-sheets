@@ -19,6 +19,7 @@ import { TidyPersistentTab, tabPanelAttributes } from '../components/TidyPersist
 import { useTidySettings, useTidySettingsStore } from '../settings/store';
 import { RowActionsColumn } from '../components/RowActionsColumn';
 import { GroupStatisticsSidebar } from './GroupStatisticsSidebar';
+import { GroupInventoryTab } from './GroupInventoryTab';
 
 export interface TidyGroupSheetProps {
   group: TidyGroupSheetData;
@@ -194,39 +195,7 @@ function GroupSheetInstance({
 
             <TidyPersistentTab active={tabSelection.isTabActive('inventory')} available={tabSelection.isTabAvailable('inventory')}>
               <div {...tabPanelAttributes('inventory', tabSelection.isTabActive('inventory'), 'tidy-tab inventory')}>
-                <div className="tab-content">
-                  <section className="tidy-table">
-                    <header className="tidy-table-header-row theme-dark">
-                      <div className="tidy-table-header-cell header-label-cell primary">
-                        <h3>Inventário Compartilhado</h3>
-                        <span className="table-header-count">{group.inventory.length}</span>
-                      </div>
-                    </header>
-                    <div className="item-table-body">
-                      {group.inventory.length === 0 ? (
-                        <div className="empty-state-container" style={{ padding: '1rem' }}>
-                          <span className="color-text-lighter">Nenhum item no estoque do grupo.</span>
-                        </div>
-                      ) : (
-                        group.inventory.map((item) => (
-                          <div key={item.id} className={`tidy-table-row secondary-inventory-row${item.equipped ? ' equipped' : ''}`}>
-                            <span className="tidy-table-cell primary item-label font-label-medium"><span className="cell-name">{item.name}</span></span>
-                            <span className="tidy-table-cell secondary-quantity-column font-data-medium color-text-lighter">×{item.quantity}</span>
-                          </div>
-                        ))
-                      )}
-                    </div>
-                  </section>
-                  {inventoryPanel && <div className="tidy5e-embedded-panel">{inventoryPanel}</div>}
-                </div>
-                <div className="sheet-footer flexrow inventory-footer footer-pinned" style={{ padding: '0.4rem 1rem', gap: '0.75rem' }}>
-                  <span className="font-label-medium color-text-gold">Tesouro:</span>
-                  <span className="font-data-small">{group.currency.pp} PL</span>
-                  <span className="font-data-small">{group.currency.gp} PO</span>
-                  <span className="font-data-small">{group.currency.ep} PE</span>
-                  <span className="font-data-small">{group.currency.sp} PP</span>
-                  <span className="font-data-small">{group.currency.cp} PC</span>
-                </div>
+                <GroupInventoryTab group={group} onOpenMember={onOpenMember} inventoryPanel={inventoryPanel} />
               </div>
             </TidyPersistentTab>
 
