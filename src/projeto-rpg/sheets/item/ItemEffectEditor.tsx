@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ActivityFormField, ActivitySplitGroup } from './ActivityFormField';
 import type { TidyEffectConfiguration as Config, TidyEffectChange as Change, TidyItemEffect, TidyItemSheetData } from '../../host-api';
 import { EFFECT_KINDS, validEffectFilter, validEffectIds } from './effect-configuration';
-import { riderOptions } from './effect-dependencies';
+import { effectRiderIssues, riderOptions } from './effect-dependencies';
 
 function Field({ label, value, change, top = false }: { label: string; top?: boolean; value: string | undefined; change: (value: string) => void }) {
   return <ActivityFormField label={label} top={top}><input value={value ?? ''} onChange={e => change(e.target.value)} /></ActivityFormField>;
@@ -41,6 +41,7 @@ export function ItemEffectEditor({ item, entry, linked, onSave, onCancel }: { it
   const [draft, setDraft] = useState<TidyItemEffect>(() => entry ? structuredClone(entry) : { id: crypto.randomUUID(), name: '', configuration: { kind: 'base', changes: [] } });
   const [error, setError] = useState('');
   const config = draft.configuration;
+  const riderIssues = config?.kind === 'enchantment' ? effectRiderIssues(item, draft) : undefined;
   const update = (configuration: Config | undefined) => setDraft(previous => set(previous, 'configuration', configuration));
   const changeRow = (index: number, next: Change) => { if (config) update({ ...config, changes: config.changes.map((row, i) => i === index ? next : row) }); };
   return <div className="inline-content-view flexcol" style={{ gap: '0.5rem', padding: '0.5rem' }}>
@@ -93,15 +94,27 @@ export function ItemEffectEditor({ item, entry, linked, onSave, onCancel }: { it
           const values = config.riders?.[kind] ?? [];
           const options = riderOptions(item, draft.id, kind);
           const known = new Set(options.map(option => option.id));
-          return <label key={kind} className="flexcol">{kind === 'activities' ? 'Atividades vinculadas' : 'Efeitos vinculados'}
-            <select multiple value={[...values]} onChange={e => update({ ...config, riders: { ...config.riders, [kind]: Array.from(e.target.selectedOptions, option => option.value) } })}>
-              {options.map(option => <option key={option.id} value={option.id}>{option.name}</option>)}
-              {values.filter(id => !known.has(id)).map(id => <option key={id} value={id}>{id} (indisponível)</option>)}
-            </select>
-          </label>;
+          const label = kind === 'activities' ? 'Atividades vinculadas' : 'Efeitos vinculados';
+          const choices = [...options, ...[...new Set(values)].filter(id => !known.has(id)).map(id => ({ id, name: id + ' (indisponível)' }))];
+          const change = (refs: string[]) => update({ ...config, riders: { ...config.riders, [kind]: refs } });
+          return <fieldset key={kind}>
+            <legend>{label}</legend>
+            {!choices.length && <div className="empty">Nenhuma referência local disponível.</div>}
+            <div className="form-group stacked checkbox-grid" role="group" aria-label={label}>
+              <div className="form-fields">
+                {choices.map(option => <label key={option.id} className="checkbox">
+                  <input type="checkbox" checked={values.includes(option.id)} onChange={event => change(event.target.checked ? [...values, option.id] : values.filter(id => id !== option.id))} />
+                  {option.name}
+                </label>)}
+              </div>
+            </div>
+            {!!riderIssues?.unavailable[kind].length && <p role="alert">Remova as referências indisponíveis para salvar alterações nesta configuração.</p>}
+            {!!riderIssues?.duplicates[kind].length && <p role="alert">Referências duplicadas. Desmarque e selecione novamente para corrigir.</p>}
+          </fieldset>;
         })}
         <IDs label="Item vinculado" values={config.riders?.items ?? []} change={items => update({ ...config, riders: { ...config.riders, items } })} />
-        <button type="button" className="button button-borderless" onClick={() => update(set(config, 'riders', undefined))}>Limpar dependências</button>
+        {riderIssues?.cycle && <p role="alert">Dependência circular detectada entre atividades e efeitos deste item. Remova um vínculo antes de salvar alterações nesta configuração.</p>}
+        {config.riders && <button type="button" className="button button-borderless" onClick={() => { if (window.confirm('Limpar todas as dependências deste encantamento?')) update(set(config, 'riders', undefined)); }}>Limpar dependências</button>}
         <p className="color-text-lighter font-default-small">Referências locais únicas, sem ciclos. Itens externos são IDs do Host; nenhuma cópia é criada nesta ficha.</p>
       </fieldset>}
       <fieldset className="flexcol">

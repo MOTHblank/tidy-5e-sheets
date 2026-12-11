@@ -42,16 +42,30 @@ function returnsToSource(activities: readonly TidyItemActivity[], effects: reado
   }
   return false;
 }
-export function validEffectRiders(item: TidyItemSheetData, entry: TidyItemEffect): boolean {
+/** Distinguish local reference errors from cycles for the editor. External
+ * item references are opaque and continue to be checked by the host. */
+export function effectRiderIssues(item: TidyItemSheetData, entry: TidyItemEffect): { invalidKind: boolean; unavailable: Record<Kind, string[]>; duplicates: Record<Kind, string[]>; cycle: boolean } {
   const riders = entry.configuration?.riders;
-  if (!riders) return true;
-  if (entry.configuration?.kind !== 'enchantment') return false;
-  for (const kind of ['activities', 'effects'] as const) {
+  const unavailable: Record<Kind, string[]> = { activities: [], effects: [] };
+  const duplicates: Record<Kind, string[]> = { activities: [], effects: [] };
+  if (riders) for (const kind of ['activities', 'effects'] as const) {
     const available = new Set(riderOptions(item, entry.id, kind).map(row => row.id));
     const refs = riders[kind] ?? [];
-    if (new Set(refs).size !== refs.length || refs.some(id => !available.has(id))) return false;
+    const seen = new Set<string>(), repeated = new Set<string>();
+    for (const id of refs) {
+      if (seen.has(id)) repeated.add(id);
+      seen.add(id);
+    }
+    unavailable[kind] = [...seen].filter(id => !available.has(id));
+    duplicates[kind] = [...repeated];
   }
-  return !returnsToSource(item.activities ?? [], replace(item.effects ?? [], entry), key('effects', entry.id));
+  return { invalidKind: !!riders && entry.configuration?.kind !== 'enchantment', unavailable, duplicates,
+    cycle: !!riders && returnsToSource(item.activities ?? [], replace(item.effects ?? [], entry), key('effects', entry.id)) };
+}
+export function validEffectRiders(item: TidyItemSheetData, entry: TidyItemEffect): boolean {
+  const issues = effectRiderIssues(item, entry);
+  return !issues.invalidKind && !issues.cycle &&
+    (['activities', 'effects'] as const).every(kind => !issues.unavailable[kind].length && !issues.duplicates[kind].length);
 }
 export function activityCreatesCycle(activities: readonly TidyItemActivity[], effects: readonly TidyItemEffect[], entry: TidyItemActivity): boolean {
   return returnsToSource(replace(activities, entry), effects, key('activities', entry.id));

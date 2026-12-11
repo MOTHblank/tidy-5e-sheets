@@ -211,3 +211,14 @@ it('presents effect status restrictions and opaque filter feedback without execu
   expect(editor).toContain('removesFields && !window.confirm');
   expect(editor).toContain('<FilterField label="Condições (objeto JSON)"');
 });
+
+
+it('presents rider checkbox groups and local dependency diagnostics', () => {
+  const editor = source('./sheets/item/ItemEffectEditor.tsx');
+  expect(editor).toContain('effectRiderIssues(item, draft)');
+  expect(editor).toContain('values.filter(id => id !== option.id)');
+  expect(editor).toContain('riderIssues?.unavailable[kind]');
+  expect(editor).toContain('riderIssues?.duplicates[kind]');
+  expect(editor).toContain('riderIssues?.cycle');
+  expect(editor).toContain('Limpar todas as dependências deste encantamento?');
+});
