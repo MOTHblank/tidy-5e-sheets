@@ -54,12 +54,13 @@ export declare function ItemsActionBar({ controls, sectionKeys, configSections, 
     disableCollapse?: boolean;
     configTab?: string;
 }): import("react").JSX.Element;
-export declare function TidyItemTable<T>({ sectionKey, title, rows, columns, actionWidthRems, controls, renderRow, className, empty, headerEnd, forceOpen }: {
+export declare function TidyItemTable<T>({ sectionKey, title, rows, columns, actionWidthRems, minPrimaryRems, controls, renderRow, className, empty, headerEnd, forceOpen }: {
     sectionKey: string;
     title: ReactNode;
     rows: readonly T[];
     columns?: readonly ItemColumn[];
     actionWidthRems?: number;
+    minPrimaryRems?: number;
     controls: ItemTableControls;
     renderRow: (row: T, columns: readonly ItemColumn[], index: number) => ReactNode;
     className?: string;

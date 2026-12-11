@@ -20,7 +20,5 @@ export declare const INVENTORY_ROW_ACTIONS: readonly RowActionDefinition<Invento
 export declare const ATTACK_ROW_ACTIONS: readonly RowActionDefinition<boolean>[];
 export declare const FEATURE_ROW_ACTIONS: readonly RowActionDefinition<undefined>[];
 export declare const SPELL_ROW_ACTIONS: readonly RowActionDefinition<{
-    cast: boolean;
-    prepare: boolean;
     menu?: boolean;
 }>[];
