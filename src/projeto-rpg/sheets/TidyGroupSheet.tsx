@@ -2,6 +2,7 @@ import { type CSSProperties, type ReactNode, useRef, useState } from 'react';
 import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
 import { TidyContextMenuProvider, useTidyContextMenu } from '../context-menu/FloatingContextMenu';
 import { buildGroupMemberContextMenu } from '../context-menu/builders';
+import { currentMenuRow, rowMenuKeyboard } from '../context-menu/secondary-row-menu';
 import type { TidyGroupMember, TidyGroupSheetData } from '../host-api';
 import { useResizeWidth } from '../components/QuadronePrimitives';
 import { visibleItemColumns, type ItemColumn } from '../components/TidyItemTable';
@@ -229,6 +230,8 @@ function GroupMemberTables({ members, theme, isGm, onOpenMember, onRemoveMember,
   const { useContextMenu: menuEnabled } = useTidySettings();
   const actionOptions = { isGm, canRemove: !!onRemoveMember, canOpen: !!onOpenMember, menuEnabled };
   const sections = groupMemberSections(members, search);
+  const latestMenu=useRef({members,isGm,onOpenMember,onRemoveMember,menuEnabled,sections});
+  latestMenu.current={members,isGm,onOpenMember,onRemoveMember,menuEnabled,sections};
   const ref = useRef<HTMLDivElement>(null);
   const width = useResizeWidth(ref);
   const rootFont = typeof document === 'undefined' ? 16 : parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
@@ -281,14 +284,16 @@ function GroupMemberTables({ members, theme, isGm, onOpenMember, onRemoveMember,
           </header>
           {open && <div className="item-table-body">
             {section.members.map(m => {
+              const current=()=>{const now=latestMenu.current;return now.menuEnabled&&currentMenuRow(now.members,m)&&now.sections.some(section=>section.members.some(row=>row.id===m.id))?now:undefined;};
               const menu = buildGroupMemberContextMenu({
                 canEdit: isGm && m.canObserve !== false,
-                onOpenSheet: onOpenMember ? () => onOpenMember(m.id) : undefined,
-                onRemoveMember: onRemoveMember ? () => { if (window.confirm(`Remover ${m.name} do grupo?`)) onRemoveMember(m.id); } : undefined,
+                onOpenSheet: onOpenMember && m.canObserve!==false ? () => {current()?.onOpenMember?.(m.id);} : undefined,
+                onRemoveMember: onRemoveMember ? () => {if(!current()?.isGm||m.canObserve===false||!window.confirm(`Remover ${m.name} do grupo?`))return;const now=current();if(now?.isGm)now.onRemoveMember?.(m.id);} : undefined,
               });
+              const invoke=(event:Parameters<typeof openMenu>[0])=>{if(current()&&menu.length)openMenu(event,menu,theme);};
               const actionKeys = groupMemberActionKeys(m, actionOptions);
               return <div key={m.id} className="tidy-table-row group-member" data-member-id={m.id}
-                data-context-menu="group-member" onContextMenu={menuEnabled && menu.length ? e => openMenu(e, menu, theme) : undefined}
+                data-context-menu="group-member" onContextMenu={menuEnabled && menu.length ? invoke : undefined} onKeyDown={event=>rowMenuKeyboard(event,invoke)}
                 onMouseEnter={() => onEmphasize(m.id)}
                 onMouseLeave={e => { if (!e.currentTarget.contains(document.activeElement)) onEmphasize(undefined); }}
                 onFocus={() => onEmphasize(m.id)}
@@ -318,7 +323,7 @@ function GroupMemberTables({ members, theme, isGm, onOpenMember, onRemoveMember,
                   menu: () => <button type="button" className="button button-borderless button-icon-only" aria-haspopup="menu"
                     aria-label={`Ações de ${m.name}`} title="Ações" onClick={e => {
                       const rect = e.currentTarget.getBoundingClientRect();
-                      openMenu({ clientX: rect.left, clientY: rect.bottom, preventDefault: () => e.preventDefault(), stopPropagation: () => e.stopPropagation() }, menu, theme);
+                      invoke({ clientX: rect.left, clientY: rect.bottom, preventDefault: () => e.preventDefault(), stopPropagation: () => e.stopPropagation() });
                     }}><i className="fa-solid fa-ellipsis-vertical fa-fw" aria-hidden="true" /></button>,
                 }} />
               </div>}

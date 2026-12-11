@@ -213,18 +213,14 @@ export function buildSectionContextMenu(params: {
 export function buildJournalContextMenu(params: {
   canEdit: boolean;
   onOpen: () => void;
-  onEdit?: () => void;
-  onDelete?: () => void;
+  onEdit?: (() => void) | undefined;
+  onDuplicate?: (() => void) | undefined;
+  onDelete?: (() => void) | undefined;
 }): ContextMenuItem[] {
-  const items: ContextMenuItem[] = [
-    { id: 'open', label: 'Abrir Anotação', icon: 'fas fa-book-open', group: 'action', onSelect: params.onOpen },
-  ];
-  if (params.canEdit && params.onEdit) {
-    items.push({ id: 'edit', label: 'Editar', icon: 'fas fa-pen', group: 'action', onSelect: params.onEdit });
-  }
-  if (params.canEdit && params.onDelete) {
-    items.push({ id: 'delete', label: 'Excluir', icon: 'fas fa-trash', group: 'danger', danger: true, onSelect: params.onDelete });
-  }
+  const items: ContextMenuItem[] = [{id:'open',label:'Ver anotação',icon:'fas fa-eye fa-fw',group:'common',onSelect:params.onOpen}];
+  if(params.canEdit && params.onEdit)items.push({id:'edit',label:'Editar',icon:'fa-solid fa-pencil-alt fa-fw',group:'common',onSelect:params.onEdit});
+  if(params.canEdit && params.onDuplicate)items.push({id:'duplicate',label:'Duplicar',icon:'fa-solid fa-copy fa-fw',group:'common',onSelect:params.onDuplicate});
+  if(params.canEdit && params.onDelete)items.push({id:'delete',label:'Excluir',icon:'fa-solid fa-trash',group:'be-careful',danger:true,onSelect:params.onDelete});
   return items;
 }
 
@@ -256,57 +252,45 @@ export function buildFacilityContextMenu(params: {
 
 export function buildGroupMemberContextMenu(params: {
   canEdit: boolean;
-  onOpenSheet?: () => void;
-  onRemoveMember?: () => void;
+  onOpenSheet?: (() => void) | undefined;
+  onRemoveMember?: (() => void) | undefined;
 }): ContextMenuItem[] {
-  const items: ContextMenuItem[] = [];
-  if (params.onOpenSheet) {
-    items.push({ id: 'open', label: 'Abrir Ficha', icon: 'fas fa-address-card', group: 'action', onSelect: params.onOpenSheet });
-  }
-  if (params.canEdit && params.onRemoveMember) {
-    items.push({ id: 'remove', label: 'Remover do Grupo', icon: 'fas fa-user-minus', group: 'danger', danger: true, onSelect: params.onRemoveMember });
-  }
+  const items: ContextMenuItem[]=[];
+  if(params.onOpenSheet)items.push({id:'open',label:'Abrir ficha',icon:'fa-solid fa-eye fa-fw',group:'common',onSelect:params.onOpenSheet});
+  if(params.canEdit&&params.onRemoveMember)items.push({id:'remove',label:'Remover do grupo',icon:'fa-solid fa-trash fa-fw',group:'be-careful',danger:true,onSelect:params.onRemoveMember});
   return items;
 }
-
 export function buildEncounterMemberContextMenu(params: {
-  canEdit: boolean;
-  onOpenSheet?: () => void;
-  onRollInitiative?: () => void;
-  onRemoveMember?: () => void;
+  canEdit:boolean;
+  onOpenSheet?: (()=>void)|undefined;
+  onRollInitiative?: (()=>void)|undefined;
+  onRemoveMember?: (()=>void)|undefined;
 }): ContextMenuItem[] {
-  const items: ContextMenuItem[] = [];
-  if (params.onOpenSheet) {
-    items.push({ id: 'open', label: 'Abrir Bloco', icon: 'fas fa-skull', group: 'action', onSelect: params.onOpenSheet });
-  }
-  if (params.canEdit && params.onRollInitiative) {
-    items.push({ id: 'init', label: 'Rolar Iniciativa', icon: 'fas fa-dice-d20', group: 'action', onSelect: params.onRollInitiative });
-  }
-  if (params.canEdit && params.onRemoveMember) {
-    items.push({ id: 'remove', label: 'Remover do Encontro', icon: 'fas fa-trash', group: 'danger', danger: true, onSelect: params.onRemoveMember });
-  }
+  const items:ContextMenuItem[]=[];
+  if(params.onOpenSheet)items.push({id:'open',label:'Abrir bloco',icon:'fas fa-eye fa-fw',group:'common',onSelect:params.onOpenSheet});
+  // Host exposes initiative, not Foundry's HP formula roll.
+  if(params.canEdit&&params.onRollInitiative)items.push({id:'init',label:'Rolar iniciativa',icon:'fas fa-dice-d20',group:'action',onSelect:params.onRollInitiative});
+  if(params.canEdit&&params.onRemoveMember)items.push({id:'remove',label:'Remover do encontro',icon:'fas fa-trash fa-fw',group:'be-careful',danger:true,onSelect:params.onRemoveMember});
   return items;
 }
-
 export function buildVehicleMemberContextMenu(params: {
-  canEdit: boolean;
-  role: 'crew' | 'passenger';
-  onSwitchRole?: () => void;
-  onRemove?: () => void;
+  canEdit:boolean;
+  role:'crew'|'passenger';
+  onSwitchRole?: (()=>void)|undefined;
+  onRemove?: (()=>void)|undefined;
 }): ContextMenuItem[] {
-  const items: ContextMenuItem[] = [];
-  if (params.canEdit && params.onSwitchRole) {
-    items.push({
-      id: 'switch-role',
-      label: params.role === 'crew' ? 'Mover para Passageiros' : 'Designar como Tripulação',
-      icon: 'fas fa-right-left',
-      group: 'action',
-      onSelect: params.onSwitchRole,
-    });
-  }
-  if (params.canEdit && params.onRemove) {
-    items.push({ id: 'remove', label: 'Remover do Veículo', icon: 'fas fa-user-minus', group: 'danger', danger: true, onSelect: params.onRemove });
-  }
+  const items:ContextMenuItem[]=[];
+  if(params.canEdit&&params.onSwitchRole)items.push({id:'switch-role',label:params.role==='crew'?'Mover para passageiros':'Designar como tripulação',icon:params.role==='crew'?'fa-solid fa-user-minus fa-fw':'fa-solid fa-user-plus fa-fw',group:'common',onSelect:params.onSwitchRole});
+  if(params.canEdit&&params.onRemove)items.push({id:'remove',label:'Remover do veículo',icon:'fa-solid fa-trash fa-fw',group:'be-careful',danger:true,onSelect:params.onRemove});
+  return items;
+}
+export function buildGroupBastionFacilityMenu(params:{
+  onOpen?: (()=>void)|undefined;
+  onUse?: (()=>void)|undefined;
+}):ContextMenuItem[]{
+  const items:ContextMenuItem[]=[];
+  if(params.onOpen)items.push({id:'open',label:'Ver instalação',icon:'fas fa-eye fa-fw',group:'common',onSelect:params.onOpen});
+  if(params.onUse)items.push({id:'order',label:'Emitir ordem',icon:'fa-solid fa-scroll fa-fw',group:'common',onSelect:params.onUse});
   return items;
 }
 
