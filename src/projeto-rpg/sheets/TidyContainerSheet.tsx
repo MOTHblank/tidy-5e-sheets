@@ -10,7 +10,7 @@ import { containerInventorySections, containerInventoryColumns, containerItemVal
 import { InlineContainerContents, NestedCapacityCell } from './InlineContainerContents';
 import { ContainerCapacityBar } from '../components/ContainerCapacityBar';
 import { capacityPresentation } from './container-capacity';
-import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
+import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi, useTidyExtensions } from '../ProjetoRpgTidyApi';
 import { TidyContextMenuProvider, useTidyContextMenu } from '../context-menu/FloatingContextMenu';
 import { buildItemContextMenu } from '../context-menu/builders';
 import { createDropZoneHandlers, type TidyDragPayload } from '../features/drag-and-drop';
@@ -80,6 +80,7 @@ function ContainerSheetInstance({
   onClose,
   api = tidy5eProjetoRpgApi,
 }: TidyContainerSheetProps) {
+  useTidyExtensions(api);
   const [activeTab, setActiveTab] = useState<ContainerTabId>('contents');
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
   const controls = useItemTableControls(container.id, 'contents');
@@ -150,6 +151,7 @@ function ContainerSheetInstance({
   const availableCustomTabs = customTabs.filter(tab => !builtInTabs.some(builtIn => builtIn.id === tab.id));
   const tabs = useConfiguredTabs([...builtInTabs, ...availableCustomTabs], { documentName: 'Item', type: 'container', id: container.id });
   const selectedTab = tabs.some(tab => tab.id === activeTab) ? activeTab : tabs[0]?.id ?? 'contents';
+  if (activeTab !== selectedTab) setActiveTab(selectedTab);
   const inventoryHost = useRef({ container, canEdit, onRemoveItem, onOpenItem, canOpenItem, selectedTab, onDropItem, onCreateItem, onBrowseItems });
   inventoryHost.current = { container, canEdit, onRemoveItem, onOpenItem, canOpenItem, selectedTab, onDropItem, onCreateItem, onBrowseItems };
   useEffect(() => {
@@ -201,6 +203,7 @@ function ContainerSheetInstance({
 
   return (
     <SheetWindow
+      extensionApi={api}
       floating={floating}
       itemLayout
       sheetClass="container item"

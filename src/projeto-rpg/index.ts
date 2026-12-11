@@ -73,6 +73,7 @@ export {
 export {
   ProjetoRpgTidyApi,
   tidy5eProjetoRpgApi,
+  useTidyExtensions,
   type ProjetoRpgContentDefinition,
   type ProjetoRpgHeaderControl,
   type ProjetoRpgSheetConfig,

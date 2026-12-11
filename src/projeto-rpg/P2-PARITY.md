@@ -243,3 +243,17 @@ Typecheck and build pass. Chromium verified forward/backward wrapping, skipped d
 | Actual Host floating-window stacking/resizing and real VTT visual parity | P2.7/P2.8 integration and runtime checks; do not replace the host window manager |
 
 No VTT, distribution or lockfile changes. Next: P2.6 extension contracts.
+
+## P2.6a — Live extension registration and disposal
+
+Pinned `src/api/Tidy5eSheetsApi.ts`, `src/runtime/tab/TabManager.ts`, `src/runtime/content/CustomContentManager.ts`, and `src/runtime/header-controls/HeaderControlsRuntime.ts`. Mounted React sheets and settings subscribe to the registry of their own API instance. Tab, character-content and header registrations return a disposer; duplicate IDs do not override existing entries, stale disposers cannot remove replacements, and snapshot reads remain defensive. An unloaded active tab falls back to a valid tab; open settings add/remove registrations without discarding the order and visibility draft for surviving rows. Authorization, reserved tab IDs and extension error handling retain their existing boundaries.
+
+Chromium verified dynamic registration and removal across two separately scoped API instances, a mounted sheet and open settings. Build and typecheck passed; the full suite retains the same seven baseline failures. No VTT, distribution or lockfile changes. The Host baseline is `MOTHblank/projeto_rpg@cfba0db816b1e84a56cacc2c270bc4dc734cc902` on `feat/tidy-host-integration`; its pinned package must be refreshed separately to exercise this code in the live VTT.
+
+| Next P2.6 increments | Scope |
+| --- | --- |
+| b | Typed registration for section header commands on known React surfaces |
+| c | Context-menu and row-action contributions with live visibility/identity checks |
+| d | Extension lifecycle, drag-and-drop boundaries, documentation and audit |
+
+Foundry Hooks, automatic overriding of built-ins, Svelte/Handlebars registration and direct Host rule mutations are not simulated.

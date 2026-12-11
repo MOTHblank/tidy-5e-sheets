@@ -1,5 +1,5 @@
 import { useState, useId, type CSSProperties } from 'react';
-import { tidy5eProjetoRpgApi, type ProjetoRpgTidyApi } from '../ProjetoRpgTidyApi';
+import { tidy5eProjetoRpgApi, useTidyExtensions, type ProjetoRpgTidyApi } from '../ProjetoRpgTidyApi';
 import { configuredTabRows, configurationSnapshot, tabDraftSignature, headerDraftSignature, withoutDocumentConfiguration, withoutTypeConfiguration, documentConfigurationKey, effectiveHeaderConfiguration, effectiveTabConfiguration, setHeaderControlLocation, toHeaderControlConfiguration, toTabConfiguration, type ConfigurableTab, type ConfigurableControl, type SheetConfigurationTarget } from '../settings/sheet-configuration';
 import { useTidySettingsStore } from '../settings/store';
 import { SortableConfigurationList } from '../components/SortableConfigurationList';
@@ -36,6 +36,18 @@ export function settingsTabsFor(target: SheetConfigurationTarget, api: ProjetoRp
 }
 
 type TabRow = ConfigurableTab & { show: boolean };
+/** Preserve the draft for surviving tabs as extensions mount or dispose. */
+export function reconcileRegisteredTabRows(previous: readonly TabRow[], current: readonly TabRow[]): TabRow[] {
+  const byId = new Map(current.map(row => [row.id, row]));
+  const retained = previous.flatMap(row => {
+    const next = byId.get(row.id);
+    if (!next) return [];
+    byId.delete(row.id);
+    return [{ ...next, show: row.show }];
+  });
+  return [...retained, ...byId.values()];
+}
+
 /** SortableListbox.svelte and TabConfigurationSortableListbox.svelte: preserve
  * native list hierarchy and keyboard reorder, without Foundry's ownership levels. */
 export function TabConfigurationEditor({ target, tabs, onSaved }: {
@@ -48,6 +60,12 @@ export function TabConfigurationEditor({ target, tabs, onSaved }: {
   const read = () => effectiveTabConfiguration(store.getSnapshot(), target);
   const defaults=()=>target.id===undefined?undefined:effectiveTabConfiguration(store.getSnapshot(),{documentName:target.documentName,type:target.type});
   const [rows,setRows] = useState<TabRow[]>(() => configuredTabRows(tabs,read()));
+  const registrationKey = JSON.stringify(tabs.map(tab => [tab.id, tab.title, tab.iconClass]));
+  const [knownRegistrationKey, setKnownRegistrationKey] = useState(registrationKey);
+  if (knownRegistrationKey !== registrationKey) {
+    setKnownRegistrationKey(registrationKey);
+    setRows(reconcileRegisteredTabRows(rows, configuredTabRows(tabs, read())));
+  }
   const [baseline,setBaseline]=useState(()=>configurationSnapshot(store.getSnapshot(),target,'tabs'));
   const [resetPending,setResetPending]=useState(false);
   const [message,setMessage] = useState('');
@@ -191,6 +209,7 @@ export function SidebarPreferencesEditor({ characterId }: { characterId: string 
   </div>;
 }
 export function WorldSheetConfiguration({ api=tidy5eProjetoRpgApi }: {api?:ProjetoRpgTidyApi}) {
+  useTidyExtensions(api);
   const [index,setIndex]=useState(0);
   const [pane,setPane]=useState<'tabs'|'header'>('tabs');
   const target=SETTINGS_TARGETS[index] ?? SETTINGS_TARGETS[0]!;

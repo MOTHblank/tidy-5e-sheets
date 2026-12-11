@@ -1,7 +1,7 @@
 import {useDragCancellation} from '../features/use-drag-cancellation';
 import {staysInDropTarget} from '../features/drag-lifecycle';
 import { type CSSProperties, type ReactNode, type DragEvent, useEffect, useRef, useState } from 'react';
-import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
+import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi, useTidyExtensions } from '../ProjetoRpgTidyApi';
 import { SecondaryAbilityScore } from '../components/SecondaryAbilityScore';
 import { TidyContextMenuProvider, useTidyContextMenu } from '../context-menu/FloatingContextMenu';
 import { buildVehicleMemberContextMenu } from '../context-menu/builders';
@@ -67,6 +67,7 @@ function VehicleSheetInstance({
   onClose,
   api = tidy5eProjetoRpgApi,
 }: TidyVehicleSheetProps) {
+  useTidyExtensions(api);
   const headerRef = useRef<HTMLElement>(null);
   const abilityLayout = useCharacterAbilityLayout(headerRef, ABILITIES.length, vehicle.abilities !== undefined || vehicle.saves !== undefined);
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
@@ -164,6 +165,7 @@ function VehicleSheetInstance({
 
   return (
     <SheetWindow
+      extensionApi={api}
       floating={floating}
       sheetClass="actor vehicle"
       sheetId={vehicle.id}

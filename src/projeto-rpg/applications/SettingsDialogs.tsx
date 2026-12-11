@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { ChooseMultipleDialog, ChooseOneDialog } from './ChoiceDialogs';
 import { SpecialTraitsEditor, SpellSourceAssignmentsEditor, HomebrewSettingsEditor } from './ActorSettingsEditors';
 import type { TidyCharacterContext } from '../types';
-import { tidy5eProjetoRpgApi, type ProjetoRpgTidyApi } from '../ProjetoRpgTidyApi';
+import { tidy5eProjetoRpgApi, useTidyExtensions, type ProjetoRpgTidyApi } from '../ProjetoRpgTidyApi';
 import { TabConfigurationEditor, HeaderControlConfigurationEditor, SidebarPreferencesEditor, WorldSheetConfiguration, settingsTabsFor } from './SettingsEditors';
 import type { ConfigurableControl, ConfigurableTab } from '../settings/sheet-configuration';
 import { ThemeSettingsEditor, WorldThemeEditor, validThemeDraft } from './ThemeSettingsEditor';
@@ -47,6 +47,7 @@ function ScopedSheetSettingsDialog(props: TidySheetSettingsDialogProps) {
 }
 
 function SheetSettingsInstance({ doc,sheetTitle,onClose,api=tidy5eProjetoRpgApi,tabs,controls,characterContext,initialPane = 'theme' }: TidySheetSettingsDialogProps) {
+  useTidyExtensions(api);
   const [draft,setDraft]=useState<Partial<ThemeSettings>>(()=>tidyThemeEngine.getRawSheetThemeSettings(doc.id,doc.scope));
   const [pane,setPane]=useState<'theme'|'tabs'|'header'|'sidebar'|'traits'|'spells'>(initialPane === 'traits' && characterContext?.character.id === doc.id && doc.type === 'character' ? 'traits' : 'theme');
   const [error,setError]=useState('');

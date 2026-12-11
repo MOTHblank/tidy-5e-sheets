@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import ApiConstants from '../api/ApiConstants';
 import { CONSTANTS } from '../constants';
 import { FoundryBridgeAdapter } from './FoundryBridgeAdapter';
@@ -100,6 +101,8 @@ export class ProjetoRpgTidyApi {
   private readonly characterContent: ProjetoRpgContentDefinition[] = [];
   private readonly headerControls: ProjetoRpgHeaderControl[] = [];
   private readonly readyListeners = new Set<ReadyListener>();
+  private readonly extensionListeners = new Set<() => void>();
+  private extensionRevision = 0;
   private initialized = false;
 
   private constructor(bridge: ProjetoRpgHostBridge = createWindowVttBridge()) {
@@ -233,100 +236,113 @@ export class ProjetoRpgTidyApi {
     );
   }
 
-  registerCharacterTab(tab: ProjetoRpgTabDefinition): void {
-    if (!this.characterTabs.some((t) => t.id === tab.id)) {
-      this.characterTabs.push({ ...tab });
+  /** Subscribe to live extension registration and disposal for this API instance. */
+  readonly subscribeExtensions = (listener: () => void): (() => void) => {
+    this.extensionListeners.add(listener);
+    return () => { this.extensionListeners.delete(listener); };
+  };
+
+  readonly getExtensionRevision = (): number => this.extensionRevision;
+
+  private notifyExtensionChange(): void {
+    this.extensionRevision++;
+    for (const listener of [...this.extensionListeners]) {
+      if (!this.extensionListeners.has(listener)) continue;
+      try {
+        listener();
+      } catch (error) {
+        console.error('Tidy extension registry listener failed:', error);
+      }
     }
+  }
+
+  private registerExtension<T extends { id: string }>(registry: T[], entry: T): () => void {
+    if (!entry.id.trim() || registry.some(current => current.id === entry.id)) return () => {};
+    registry.push(entry);
+    this.notifyExtensionChange();
+    return () => {
+      // Use the exact registration, not its ID: stale cleanup cannot remove a replacement.
+      const index = registry.indexOf(entry);
+      if (index < 0) return;
+      registry.splice(index, 1);
+      this.notifyExtensionChange();
+    };
+  }
+
+  registerCharacterTab(tab: ProjetoRpgTabDefinition): () => void {
+    return this.registerExtension(this.characterTabs, { ...tab });
   }
 
   getRegisteredCharacterTabs(): readonly ProjetoRpgTabDefinition[] {
     return this.characterTabs.map((entry) => ({ ...entry }));
   }
 
-  registerCharacterContent(content: ProjetoRpgContentDefinition): void {
-    if (!this.characterContent.some((c) => c.id === content.id)) {
-      this.characterContent.push({ ...content, injectParams: { ...content.injectParams } });
-    }
+  registerCharacterContent(content: ProjetoRpgContentDefinition): () => void {
+    return this.registerExtension(this.characterContent, { ...content, injectParams: { ...content.injectParams } });
   }
 
   getRegisteredCharacterContent(): readonly ProjetoRpgContentDefinition[] {
     return this.characterContent.map((entry) => ({ ...entry, injectParams: { ...entry.injectParams } }));
   }
 
-  registerNpcTab(tab: ProjetoRpgTabDefinition): void {
-    if (!this.npcTabs.some((t) => t.id === tab.id)) {
-      this.npcTabs.push({ ...tab });
-    }
+  registerNpcTab(tab: ProjetoRpgTabDefinition): () => void {
+    return this.registerExtension(this.npcTabs, { ...tab });
   }
 
   getRegisteredNpcTabs(): readonly ProjetoRpgTabDefinition[] {
     return this.npcTabs.map((entry) => ({ ...entry }));
   }
 
-  registerItemTab(tab: ProjetoRpgTabDefinition): void {
-    if (!this.itemTabs.some((t) => t.id === tab.id)) {
-      this.itemTabs.push({ ...tab });
-    }
+  registerItemTab(tab: ProjetoRpgTabDefinition): () => void {
+    return this.registerExtension(this.itemTabs, { ...tab });
   }
 
   getRegisteredItemTabs(): readonly ProjetoRpgTabDefinition[] {
     return this.itemTabs.map((entry) => ({ ...entry }));
   }
 
-  registerContainerTab(tab: ProjetoRpgTabDefinition): void {
-    if (!this.containerTabs.some((t) => t.id === tab.id)) {
-      this.containerTabs.push({ ...tab });
-    }
+  registerContainerTab(tab: ProjetoRpgTabDefinition): () => void {
+    return this.registerExtension(this.containerTabs, { ...tab });
   }
 
   getRegisteredContainerTabs(): readonly ProjetoRpgTabDefinition[] {
     return this.containerTabs.map((entry) => ({ ...entry }));
   }
 
-  registerGroupTab(tab: ProjetoRpgTabDefinition): void {
-    if (!this.groupTabs.some((t) => t.id === tab.id)) {
-      this.groupTabs.push({ ...tab });
-    }
+  registerGroupTab(tab: ProjetoRpgTabDefinition): () => void {
+    return this.registerExtension(this.groupTabs, { ...tab });
   }
 
   getRegisteredGroupTabs(): readonly ProjetoRpgTabDefinition[] {
     return this.groupTabs.map((entry) => ({ ...entry }));
   }
 
-  registerEncounterTab(tab: ProjetoRpgTabDefinition): void {
-    if (!this.encounterTabs.some((t) => t.id === tab.id)) {
-      this.encounterTabs.push({ ...tab });
-    }
+  registerEncounterTab(tab: ProjetoRpgTabDefinition): () => void {
+    return this.registerExtension(this.encounterTabs, { ...tab });
   }
 
   getRegisteredEncounterTabs(): readonly ProjetoRpgTabDefinition[] {
     return this.encounterTabs.map((entry) => ({ ...entry }));
   }
 
-  registerVehicleTab(tab: ProjetoRpgTabDefinition): void {
-    if (!this.vehicleTabs.some((t) => t.id === tab.id)) {
-      this.vehicleTabs.push({ ...tab });
-    }
+  registerVehicleTab(tab: ProjetoRpgTabDefinition): () => void {
+    return this.registerExtension(this.vehicleTabs, { ...tab });
   }
 
   getRegisteredVehicleTabs(): readonly ProjetoRpgTabDefinition[] {
     return this.vehicleTabs.map((entry) => ({ ...entry }));
   }
 
-  registerFactionTab(tab: ProjetoRpgTabDefinition): void {
-    if (!this.factionTabs.some((t) => t.id === tab.id)) {
-      this.factionTabs.push({ ...tab });
-    }
+  registerFactionTab(tab: ProjetoRpgTabDefinition): () => void {
+    return this.registerExtension(this.factionTabs, { ...tab });
   }
 
   getRegisteredFactionTabs(): readonly ProjetoRpgTabDefinition[] {
     return this.factionTabs.map((entry) => ({ ...entry }));
   }
 
-  registerHeaderControl(control: ProjetoRpgHeaderControl): void {
-    if (!this.headerControls.some((c) => c.id === control.id)) {
-      this.headerControls.push({ ...control });
-    }
+  registerHeaderControl(control: ProjetoRpgHeaderControl): () => void {
+    return this.registerExtension(this.headerControls, { ...control });
   }
 
   getRegisteredHeaderControls(): readonly ProjetoRpgHeaderControl[] {
@@ -383,3 +399,8 @@ export class ProjetoRpgTidyApi {
 }
 
 export const tidy5eProjetoRpgApi = ProjetoRpgTidyApi.getInstance();
+
+/** Keep mounted sheets and settings in sync with registrations on their own API. */
+export function useTidyExtensions(api: ProjetoRpgTidyApi): void {
+  useSyncExternalStore(api.subscribeExtensions, api.getExtensionRevision, api.getExtensionRevision);
+}

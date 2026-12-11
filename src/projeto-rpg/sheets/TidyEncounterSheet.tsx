@@ -1,5 +1,5 @@
 import { type ReactNode, useRef, useState } from 'react';
-import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
+import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi, useTidyExtensions } from '../ProjetoRpgTidyApi';
 import { TidyContextMenuProvider, useTidyContextMenu } from '../context-menu/FloatingContextMenu';
 import { buildEncounterMemberContextMenu } from '../context-menu/builders';
 import { currentMenuRow, rowMenuKeyboard } from '../context-menu/secondary-row-menu';
@@ -62,6 +62,7 @@ function EncounterSheetInstance({
   onClose,
   api = tidy5eProjetoRpgApi,
 }: TidyEncounterSheetProps) {
+  useTidyExtensions(api);
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
   const { openMenu } = useTidyContextMenu();
   const [menusEnabled]=useTidySetting('useContextMenu');
@@ -99,6 +100,7 @@ function EncounterSheetInstance({
 
   return (
     <SheetWindow
+      extensionApi={api}
       floating={floating}
       sheetClass="actor encounter"
       sheetId={encounter.id}

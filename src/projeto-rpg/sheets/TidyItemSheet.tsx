@@ -1,7 +1,7 @@
 import { useConfiguredTabs } from '../settings/sheet-configuration';
 import { TidyPersistentTab, tabPanelAttributes } from '../components/TidyPersistentTab';
 import { type ReactNode, useRef, useState } from 'react';
-import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
+import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi, useTidyExtensions } from '../ProjetoRpgTidyApi';
 import { DescriptionControls } from '../components/DescriptionControls';
 import { TidyContextMenuProvider } from '../context-menu/FloatingContextMenu';
 import { ItemEffectsTab } from './item/ItemEffectsTab';
@@ -136,6 +136,7 @@ function ItemSheetInstance({
   api = tidy5eProjetoRpgApi,
   definitionStatusPanel,
 }: TidyItemSheetProps & { definitionStatusPanel?: ReactNode }) {
+  useTidyExtensions(api);
   const [activeTab, setActiveTab] = useState<ItemTabId>(initialTab === 'advancement' && (SUBTYPE_META[item.subtype].hasAdvancement || !!item.advancements?.length || advancementPanel != null) ? 'advancement' : 'description');
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
   const [editMode, setUnlocked] = useState(false);
@@ -164,10 +165,12 @@ function ItemSheetInstance({
   ];
   const tabs = useConfiguredTabs([...builtInTabs, ...customTabs.filter(tab => tab.id !== 'advancement' && !builtInTabs.some(builtIn => builtIn.id === tab.id))], { documentName: 'Item', type: item.subtype, id: item.id });
   const selectedTab = tabs.some(tab => tab.id === activeTab) ? activeTab : tabs[0]?.id ?? 'description';
+  if (activeTab !== selectedTab) setActiveTab(selectedTab);
   const availableCustomTabs = tabs.filter(tab => !builtInTabs.some(builtIn => builtIn.id === tab.id));
 
   return (
     <SheetWindow
+      extensionApi={api}
       floating={floating}
       itemLayout
       sheetClass={`item ${item.subtype}`}

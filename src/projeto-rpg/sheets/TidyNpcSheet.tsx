@@ -1,6 +1,6 @@
 import { npcGearRows, type NpcGearSort } from './npc-gear';
 import { type CSSProperties, type ReactNode, type MouseEvent, useEffect, useRef, useState } from 'react';
-import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
+import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi, useTidyExtensions } from '../ProjetoRpgTidyApi';
 import { NpcTraits, npcCreatureTypeLabel, type NpcEffectiveDefenses } from '../components/NpcTraits';
 import { SecondaryAbilityScore } from '../components/SecondaryAbilityScore';
 import { useCharacterAbilityLayout } from '../components/character-ability-layout';
@@ -132,6 +132,7 @@ function NpcSheetInstance({
   onClose,
   api = tidy5eProjetoRpgApi,
 }: TidyNpcSheetProps) {
+  useTidyExtensions(api);
   const [loaded, setLoaded] = useState<{ api: ProjetoRpgTidyApi; monsterId: string; block: MonsterBlockView | null } | null>(null);
   const { scope } = useTidySettingsStore();
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
@@ -334,6 +335,7 @@ function NpcSheetInstance({
 
   return (
     <SheetWindow
+      extensionApi={api}
       sheetClass="actor npc"
       sheetId={sheetId}
       floating={floating}

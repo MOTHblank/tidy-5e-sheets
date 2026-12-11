@@ -5,7 +5,7 @@ import { useModalFocus } from '../overlays/modal-focus';
 import { ConfiguredHeaderControls } from '../components/ConfiguredHeaderControls';
 import { SheetSettingsButton } from '../applications/SheetSettingsButton';
 import type { SheetConfigurationTarget } from '../settings/sheet-configuration';
-import type { ProjetoRpgHeaderControl } from '../ProjetoRpgTidyApi';
+import type { ProjetoRpgHeaderControl, ProjetoRpgTidyApi } from '../ProjetoRpgTidyApi';
 import { TidyContextMenuBoundary } from '../context-menu/FloatingContextMenu';
 import type { TidyTheme } from '../types';
 import type { ThemeDocumentTarget } from '../theme/types';
@@ -31,6 +31,7 @@ export interface SheetWindowProps {
   unlocked?: boolean;
   onToggleUnlocked?: () => void;
   headerControls?: readonly ProjetoRpgHeaderControl[];
+  extensionApi?: ProjetoRpgTidyApi;
   controlContext?: unknown;
   extraHeaderActions?: ReactNode;
   errorBanner?: string | null;
@@ -58,6 +59,7 @@ export function SheetWindow({
   unlocked = false,
   onToggleUnlocked,
   headerControls = [],
+  extensionApi,
   controlContext,
   extraHeaderActions,
   errorBanner,
@@ -106,7 +108,7 @@ export function SheetWindow({
 
           <div className="window-controls">
             <ConfiguredHeaderControls controls={headerControls} target={target} context={controlContext}/>
-            {target&&<SheetSettingsButton doc={{...target,...themeTarget,id:sheetId!}} sheetTitle={title} controls={headerControls}/>}
+            {target&&<SheetSettingsButton doc={{...target,...themeTarget,id:sheetId!}} sheetTitle={title} controls={headerControls} api={extensionApi}/>}
 
             {extraHeaderActions}
 

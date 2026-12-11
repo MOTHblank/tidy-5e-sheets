@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from 'react';
-import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
+import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi, useTidyExtensions } from '../ProjetoRpgTidyApi';
 import { TidyContextMenuProvider, useTidyContextMenu } from '../context-menu/FloatingContextMenu';
 import { buildGroupMemberContextMenu } from '../context-menu/builders';
 import type { TidyFactionSheetData } from '../host-api';
@@ -48,6 +48,7 @@ function FactionSheetInstance({
   onClose,
   api = tidy5eProjetoRpgApi,
 }: TidyFactionSheetProps) {
+  useTidyExtensions(api);
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
   const { openMenu } = useTidyContextMenu();
   useTidyTheme({ id: faction.id, documentName: 'Actor', type: 'faction' });
@@ -67,6 +68,7 @@ function FactionSheetInstance({
 
   return (
     <SheetWindow
+      extensionApi={api}
       floating={floating}
       sheetClass="actor group faction"
       sheetId={faction.id}

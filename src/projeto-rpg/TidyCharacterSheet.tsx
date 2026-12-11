@@ -8,6 +8,7 @@ import { SheetSettingsButton } from './applications/SheetSettingsButton';
 import {
   type ProjetoRpgTidyApi,
   tidy5eProjetoRpgApi,
+  useTidyExtensions,
 } from './ProjetoRpgTidyApi';
 import { CHARACTER_TABS, TidyHeader } from './TidyHeader';
 import { TidyPersistentTab, tabPanelAttributes } from './components/TidyPersistentTab';
@@ -160,6 +161,7 @@ function CharacterSheetInstance({
   const isGm = view.info.role === 'gm';
   const canEdit = record !== undefined && (isGm || record.ownerId === view.info.playerId);
   const revision = useMemo(() => JSON.stringify(record ?? null), [record]);
+  useTidyExtensions(api);
   const load = useSheet(api, characterId, revision);
 
   const [activeTab, setActiveTab] = useState<TidyTabId>('actions');
@@ -402,6 +404,12 @@ function CharacterSheetInstance({
   const configuredTabs = useConfiguredTabs([...CHARACTER_TABS.map(tab => ({ id: tab.id, title: tab.label, iconClass: tab.icon })), ...customTabs], { documentName: 'Actor', type: 'character', id: characterId });
   const tabIds = configuredTabs.map(tab => tab.id);
   const selectedTabId = tabIds.includes(activeTab) ? activeTab : tabIds[0] ?? 'actions';
+  if (activeTab !== selectedTabId) {
+    setActiveTab(selectedTabId);
+    setExtraTabs(new Set());
+  } else if ([...extraTabs].some(id => !tabIds.includes(id))) {
+    setExtraTabs(new Set([...extraTabs].filter(id => tabIds.includes(id))));
+  }
   const { expanded: sidebarExpanded, toggle: toggleSidebar } = useActorSidebarPreference('character', selectedTabId);
   const visibleExtraTabs = new Set(truesight && selectedTabId === activeTab ? tabIds.filter(id => id !== selectedTabId && extraTabs.has(id)) : []);
   const isTabActive = (id: string) => id === selectedTabId || visibleExtraTabs.has(id);

@@ -1,5 +1,5 @@
 import { type CSSProperties, type ReactNode, useRef, useState } from 'react';
-import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
+import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi, useTidyExtensions } from '../ProjetoRpgTidyApi';
 import { TidyContextMenuProvider, useTidyContextMenu } from '../context-menu/FloatingContextMenu';
 import { buildGroupMemberContextMenu } from '../context-menu/builders';
 import { currentMenuRow, rowMenuKeyboard } from '../context-menu/secondary-row-menu';
@@ -72,6 +72,7 @@ function GroupSheetInstance({
   onClose,
   api = tidy5eProjetoRpgApi,
 }: TidyGroupSheetProps) {
+  useTidyExtensions(api);
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [restPending, setRestPending] = useState(false);
@@ -112,6 +113,7 @@ function GroupSheetInstance({
 
   return (
     <SheetWindow
+      extensionApi={api}
       floating={floating}
       sheetClass="actor group"
       sheetId={group.id}
