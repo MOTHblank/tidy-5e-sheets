@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { TidySidebarTabId } from '../types';
 import { useTidySetting, useTidySettingsStore } from '../settings/store';
+import { DEFAULT_SIDEBAR_TABS, isSidebarTabId, normalizeSidebarTabs, sidebarSnapshot, saveSidebarPreferences } from '../settings/sidebar-preferences';
+export { normalizeSidebarTabs } from '../settings/sidebar-preferences';
 
 export const SIDEBAR_TABS: ReadonlyArray<{ id: TidySidebarTabId; title: string; iconClass: string }> = [
   { id: 'favorites', title: 'Favoritos', iconClass: 'fa-solid fa-star' },
@@ -8,17 +10,6 @@ export const SIDEBAR_TABS: ReadonlyArray<{ id: TidySidebarTabId; title: string; 
   { id: 'skills', title: 'Perícias', iconClass: 'fa-solid fa-briefcase' },
   { id: 'traits', title: 'Traços', iconClass: 'fa-solid fa-user-tag' },
 ];
-
-const DEFAULT_IDS: readonly TidySidebarTabId[] = ['favorites', 'skills-and-traits'];
-
-function isTabId(id: unknown): id is TidySidebarTabId {
-  return SIDEBAR_TABS.some(tab => tab.id === id);
-}
-
-export function normalizeSidebarTabs(value: unknown): TidySidebarTabId[] {
-  const ids = Array.isArray(value) ? [...new Set(value.filter(isTabId))] : [];
-  return ids.length ? ids : [...DEFAULT_IDS];
-}
 
 /** Preserve the selected sidebar tab across sheet reopenings. Configured tabs
  * are per actor and viewer; no unsupported Foundry document flags are written. */
@@ -28,37 +19,32 @@ export function useCharacterSidebarTabs(characterId: string) {
   const [selection] = useTidySetting('characterSidebarSelection');
   const ids = normalizeSidebarTabs(Object.hasOwn(config, characterId) ? config[characterId] : undefined);
   const saved = Object.hasOwn(selection, characterId) ? selection[characterId] : undefined;
-  const selectedTabId = isTabId(saved) && ids.includes(saved) ? saved : ids[0]!;
+  const selectedTabId = isSidebarTabId(saved) && ids.includes(saved) ? saved : ids[0]!;
   const tabs = ids.flatMap(id => SIDEBAR_TABS.filter(tab => tab.id === id));
   const select = (id: string) => {
-    if (!isTabId(id) || !ids.includes(id)) return;
+    if (!isSidebarTabId(id) || !ids.includes(id)) return;
     store.set('characterSidebarSelection', { ...store.get('characterSidebarSelection'), [characterId]: id });
   };
-  const configure = (next: readonly TidySidebarTabId[]) => {
-    const normalized = normalizeSidebarTabs(next);
-    const current = store.get('characterSidebarSelection');
-    const prior = Object.hasOwn(current, characterId) ? current[characterId] : undefined;
-    store.update({
-      characterSidebarTabs: { ...store.get('characterSidebarTabs'), [characterId]: normalized },
-      characterSidebarSelection: {
-        ...current,
-        [characterId]: isTabId(prior) && normalized.includes(prior) ? prior : normalized[0]!,
-      },
-    });
-  };
-  return { tabs, ids, selectedTabId, select, configure };
+  const snapshot=sidebarSnapshot({characterSidebarTabs:config,characterSidebarSelection:selection},characterId);
+  const configure=(next:readonly TidySidebarTabId[],expected=snapshot,reset=false)=>saveSidebarPreferences(store,characterId,expected,next,reset);
+  return { tabs, ids, selectedTabId, select, configure, snapshot };
 }
 
 /** Foundry's sidebar tab settings action mapped onto the existing local
  * settings store. The dialog edits an ordered draft, not actor rules data. */
-export function CharacterSidebarConfiguration({ ids, onSave, visible = true }: {
+export function CharacterSidebarConfiguration({ ids, snapshot, onSave, visible = true }: {
   ids: readonly TidySidebarTabId[];
-  onSave: (ids: readonly TidySidebarTabId[]) => void;
+  snapshot?:string;
+  onSave: (ids: readonly TidySidebarTabId[],expected?:string,reset?:boolean) => boolean|void;
   visible?: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const [draft, setDraft] = useState<TidySidebarTabId[]>([]);
+  const [baseline,setBaseline]=useState(snapshot);
+  const [resetPending,setResetPending]=useState(false);
+  const [error,setError]=useState('');
+  const reload=()=>{setDraft([...ids]);setBaseline(snapshot);setResetPending(false);setError('');};
   useEffect(() => {
     const node = dialog.current;
     if (!visible) node?.close();
@@ -66,7 +52,7 @@ export function CharacterSidebarConfiguration({ ids, onSave, visible = true }: {
   }, [visible]);
   const open = () => {
     if (!visible) return;
-    setDraft([...ids]);
+    reload();
     if (!dialog.current?.open) dialog.current?.showModal();
   };
   const move = (index: number, delta: number) => {
@@ -111,11 +97,17 @@ export function CharacterSidebarConfiguration({ ids, onSave, visible = true }: {
           </div>
         ))}
         <div className="flexrow">
-          <button type="button" className="button button-secondary" onClick={() => setDraft([...DEFAULT_IDS])}>Restaurar padrão</button>
+          <button type="button" className="button button-secondary" onClick={() => {setDraft([...DEFAULT_SIDEBAR_TABS]);setResetPending(true);setError('');}}>Restaurar padrão</button>
+          <button type="button" className="button button-secondary" onClick={reload}>Desfazer</button>
           <button type="button" className="button button-secondary" onClick={() => dialog.current?.close()}>Cancelar</button>
           <button type="button" className="button button-primary" disabled={!draft.length}
-            onClick={() => { if (visible && draft.length) { onSave(draft); dialog.current?.close(); } }}>Salvar</button>
+            onClick={() => {
+              if(!visible||!draft.length)return;
+              if(snapshot!==baseline||onSave(draft,baseline,resetPending&&JSON.stringify(draft)===JSON.stringify(DEFAULT_SIDEBAR_TABS))===false){setError('A configuração mudou. Desfaça para carregar a versão atual.');return;}
+              dialog.current?.close();
+            }}>Salvar</button>
         </div>
+        {error&&<p role="alert">{error}</p>}
       </div>
     </dialog>
   </>;
