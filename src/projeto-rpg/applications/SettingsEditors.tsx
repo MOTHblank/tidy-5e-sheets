@@ -1,6 +1,6 @@
 import { useState, useId, type CSSProperties } from 'react';
 import { tidy5eProjetoRpgApi, type ProjetoRpgTidyApi } from '../ProjetoRpgTidyApi';
-import { configuredTabRows, documentConfigurationKey, effectiveHeaderConfiguration, effectiveTabConfiguration, setHeaderControlLocation, toHeaderControlConfiguration, toTabConfiguration, type ConfigurableTab, type ConfigurableControl, type SheetConfigurationTarget } from '../settings/sheet-configuration';
+import { configuredTabRows, configurationSnapshot, tabDraftSignature, headerDraftSignature, withoutDocumentConfiguration, withoutTypeConfiguration, documentConfigurationKey, effectiveHeaderConfiguration, effectiveTabConfiguration, setHeaderControlLocation, toHeaderControlConfiguration, toTabConfiguration, type ConfigurableTab, type ConfigurableControl, type SheetConfigurationTarget } from '../settings/sheet-configuration';
 import { useTidySettingsStore } from '../settings/store';
 import { SortableConfigurationList } from '../components/SortableConfigurationList';
 import { SIDEBAR_TABS, normalizeSidebarTabs } from '../components/CharacterSidebarTabs';
@@ -45,27 +45,32 @@ export function TabConfigurationEditor({ target, tabs, onSaved }: {
   const store = useTidySettingsStore();
   const key = documentConfigurationKey(target);
   const read = () => effectiveTabConfiguration(store.getSnapshot(), target);
+  const defaults=()=>target.id===undefined?undefined:effectiveTabConfiguration(store.getSnapshot(),{documentName:target.documentName,type:target.type});
   const [rows,setRows] = useState<TabRow[]>(() => configuredTabRows(tabs,read()));
+  const [baseline,setBaseline]=useState(()=>configurationSnapshot(store.getSnapshot(),target,'tabs'));
+  const [resetPending,setResetPending]=useState(false);
   const [message,setMessage] = useState('');
+  const reload=()=>{
+    setRows(configuredTabRows(tabs,read()));setBaseline(configurationSnapshot(store.getSnapshot(),target,'tabs'));setResetPending(false);
+  };
   const save = () => {
     if (!rows.some(row => row.show)) return;
-    const next = toTabConfiguration(rows,read());
-    if (target.id !== undefined) store.set('documentTabConfiguration', { ...store.get('documentTabConfiguration'), [key]:next });
-    else {
-      const all = store.get('tabConfiguration');
-      store.set('tabConfiguration',{ ...all,[target.documentName]:{ ...all[target.documentName],[target.type]:next } });
+    if(baseline!==configurationSnapshot(store.getSnapshot(),target,'tabs')){setMessage('A configuração mudou. Desfaça para carregar a versão atual.');return;}
+    if(resetPending&&tabDraftSignature(rows)===tabDraftSignature(configuredTabRows(tabs,defaults()))){
+      if(target.id!==undefined)store.set('documentTabConfiguration',withoutDocumentConfiguration(store.get('documentTabConfiguration'),target));
+      else store.set('tabConfiguration',withoutTypeConfiguration(store.get('tabConfiguration'),target));
+    }else if(tabDraftSignature(rows)!==tabDraftSignature(configuredTabRows(tabs,read()))){
+      const next = toTabConfiguration(rows,read());
+      if (target.id !== undefined) store.set('documentTabConfiguration', { ...store.get('documentTabConfiguration'), [key]:next });
+      else {
+        const all = store.get('tabConfiguration');
+        store.set('tabConfiguration',{ ...all,[target.documentName]:{ ...all[target.documentName],[target.type]:next } });
+      }
     }
-    setMessage('Configuração salva.'); onSaved?.();
+    reload();setMessage('Configuração salva.'); onSaved?.();
   };
   const reset = () => {
-    if (target.id !== undefined) {
-      const all = { ...store.get('documentTabConfiguration') }; delete all[key]; store.set('documentTabConfiguration',all);
-    } else {
-      const all = { ...store.get('tabConfiguration') };
-      const category = { ...all[target.documentName] }; delete category[target.type];
-      store.set('tabConfiguration',{ ...all,[target.documentName]:category });
-    }
-    setRows(configuredTabRows(tabs,read())); setMessage('Padrão restaurado.');
+    setRows(configuredTabRows(tabs,defaults()));setResetPending(true);setMessage('Padrão preparado. Salve para aplicar.');
   };
   if (!rows.length) return <p className="hint">Nenhuma aba configurável disponível.</p>;
   return <div className="dialog-content-container flexcol">
@@ -76,6 +81,7 @@ export function TabConfigurationEditor({ target, tabs, onSaved }: {
       onToggle={id => { setRows(previous => previous.map(row => row.id === id ? {...row,show:!row.show}:row)); setMessage(''); }} />
     <div className="controls-row flexrow">
       <button type="button" className="button button-secondary" onClick={reset}>{target.id !== undefined ? 'Usar padrão da mesa' : 'Restaurar padrão'}</button>
+      <button type="button" className="button button-secondary" onClick={()=>{reload();setMessage('Alterações desfeitas.');}}>Desfazer</button>
       <button type="button" className="button button-primary" disabled={!rows.some(row => row.show)} onClick={save}>Salvar abas</button>
     </div>
     {!rows.some(row => row.show) && <p role="alert">Mantenha pelo menos uma aba visível.</p>}
@@ -89,30 +95,37 @@ export function HeaderControlConfigurationEditor({ target, controls }: { target:
   const store = useTidySettingsStore();
   const key = documentConfigurationKey(target);
   const read = () => effectiveHeaderConfiguration(store.getSnapshot(),target);
+  const defaults=()=>target.id===undefined?undefined:effectiveHeaderConfiguration(store.getSnapshot(),{documentName:target.documentName,type:target.type});
   const [menu,setMenu] = useState<string[]>(() => [...(read()?.menu ?? [])]);
+  const [baseline,setBaseline]=useState(()=>configurationSnapshot(store.getSnapshot(),target,'header'));
+  const [resetPending,setResetPending]=useState(false);
   const [message,setMessage] = useState('');
   const name = useId();
   const columnWidth = { '--tidy-table-column-width': '8rem' } as CSSProperties;
+  const reload=()=>{
+    setMenu([...(read()?.menu??[])]);setBaseline(configurationSnapshot(store.getSnapshot(),target,'header'));setResetPending(false);
+  };
   const moveControls = (ids: readonly string[], location: 'menu' | 'header') => {
     setMenu(previous => setHeaderControlLocation(previous, ids, location));
     setMessage('');
   };
   const save = () => {
-    const config = toHeaderControlConfiguration(controls, menu, read());
-    if (target.id !== undefined) store.set('documentHeaderControlConfiguration',{...store.get('documentHeaderControlConfiguration'),[key]:config});
-    else {
-      const all = store.get('headerControlConfiguration');
-      store.set('headerControlConfiguration',{...all,[target.documentName]:{...all[target.documentName],[target.type]:config}});
+    if(baseline!==configurationSnapshot(store.getSnapshot(),target,'header')){setMessage('A configuração mudou. Desfaça para carregar a versão atual.');return;}
+    if(resetPending&&headerDraftSignature(controls,menu)===headerDraftSignature(controls,defaults()?.menu??[])){
+      if(target.id!==undefined)store.set('documentHeaderControlConfiguration',withoutDocumentConfiguration(store.get('documentHeaderControlConfiguration'),target));
+      else store.set('headerControlConfiguration',withoutTypeConfiguration(store.get('headerControlConfiguration'),target));
+    }else if(headerDraftSignature(controls,menu)!==headerDraftSignature(controls,read()?.menu??[])){
+      const config = toHeaderControlConfiguration(controls, menu, read());
+      if (target.id !== undefined) store.set('documentHeaderControlConfiguration',{...store.get('documentHeaderControlConfiguration'),[key]:config});
+      else {
+        const all = store.get('headerControlConfiguration');
+        store.set('headerControlConfiguration',{...all,[target.documentName]:{...all[target.documentName],[target.type]:config}});
+      }
     }
-    setMessage('Configuração salva.');
+    reload();setMessage('Configuração salva.');
   };
   const reset = () => {
-    if (target.id !== undefined) {
-      const all={...store.get('documentHeaderControlConfiguration')}; delete all[key]; store.set('documentHeaderControlConfiguration',all);
-    } else {
-      const all={...store.get('headerControlConfiguration')}; const category={...all[target.documentName]}; delete category[target.type]; store.set('headerControlConfiguration',{...all,[target.documentName]:category});
-    }
-    setMenu([...(read()?.menu ?? [])]); setMessage('Padrão restaurado.');
+    setMenu([...(defaults()?.menu??[])]);setResetPending(true);setMessage('Padrão preparado. Salve para aplicar.');
   };
   return <div className="dialog-content-container flexcol">
     <h2>Controles do cabeçalho</h2>
@@ -149,8 +162,9 @@ export function HeaderControlConfigurationEditor({ target, controls }: { target:
         </div>
       </>}
     <div className="controls-row flexrow">
-      <button type="button" className="button button-secondary" onClick={reset}>Restaurar padrão</button>
-      <button type="button" className="button button-primary" disabled={!controls.length} onClick={save}>Salvar controles</button>
+      <button type="button" className="button button-secondary" onClick={reset}>{target.id!==undefined?'Usar padrão da mesa':'Restaurar padrão'}</button>
+      <button type="button" className="button button-secondary" onClick={()=>{reload();setMessage('Alterações desfeitas.');}}>Desfazer</button>
+      <button type="button" className="button button-primary" disabled={!controls.length&&!resetPending} onClick={save}>Salvar controles</button>
     </div>{message && <p role="status">{message}</p>}
   </div>;
 }
