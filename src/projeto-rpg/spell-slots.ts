@@ -25,7 +25,7 @@ export function spellSlotPools(casting: Casting, spent: Spent | undefined): Spel
     const total = (casting.slots[level - 1] ?? 0) + created;
     if (total <= 0) continue;
     pools.push({
-      key: 'level:' + level, label: 'Espaços compartilhados — ' + level + 'º círculo', slot: { level },
+      key: 'level:' + level, label: 'Espaços de magia — ' + level + 'º círculo', slot: { level },
       level, total, created, available: Math.max(0, total - (spent.byLevel[String(level)] ?? 0)),
     });
   }
@@ -38,7 +38,7 @@ export function spellSlotPools(casting: Casting, spent: Spent | undefined): Spel
 }
 
 /** A shared pool is not owned by a class. Place it in an unambiguous level
- * header only, or a dedicated resource header when sorting/filtering or
+ * header only, or the compact resource strip when sorting/filtering or
  * multiclass grouping makes that association ambiguous. Pact is always separate. */
 export function assignSpellSlotHeaders(pools: readonly SpellSlotPool[], visibleSections: readonly SpellbookSection[], hiddenSectionKeys: readonly string[] = []): { pool: SpellSlotPool; sectionKey?: string }[] {
   return pools.map(pool => {

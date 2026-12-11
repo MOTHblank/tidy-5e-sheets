@@ -1604,3 +1604,23 @@
 .tidy5e-sheet.application.quadrone.character .inventory-workspace-details[hidden] {
   display: none;
 }
+
+/* Spell slots without a matching level header are resources, not spell tables. */
+.tidy5e-sheet.application.quadrone.character .spellbook .spell-slot-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--t5e-size-1x);
+  padding-block-end: var(--t5e-size-1x);
+  flex-shrink: 0;
+}
+
+.tidy5e-sheet.application.quadrone.character .spellbook .spell-slot-chip {
+  display: inline-flex;
+  align-items: center;
+  padding-inline: var(--t5e-size-1x);
+  border: 1px solid var(--t5e-component-field-border);
+  border-radius: var(--t5e-size-halfx);
+  background: var(--t5e-component-card-default);
+  white-space: nowrap;
+}

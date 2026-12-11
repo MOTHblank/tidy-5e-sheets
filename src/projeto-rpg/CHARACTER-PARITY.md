@@ -141,3 +141,9 @@ The Foundry lock separates editing from normal play. Pinned `CharacterSheetTab.s
 The shared tables now receive an explicit configuration capability instead of inferring it from document ownership. Relocking closes layout/dialog state and clears setup interactions; existing customized views, favorites, and biography/journal drafts are not deleted. Non-character and separately hosted sheets keep their own mode policies.
 
 Rebuilt and opened the test VTT with Aria. Checked all nine main character tabs in both modes, including inventory drawers and container management, progression, Special Traits, adjustments and Bastion creation. Verified the relevant Play controls stayed available and relocking restored the Play view. The test used a local build; the remote Host package pin was not changed.
+
+### Spellbook: slot counters and preparation labels
+
+Pinned Foundry `src/features/sections/SheetSections.ts` puts the pool on its matching level/method section, and `src/sheets/quadrone/shared/SpellTable.svelte` uses the primary header for its tracker. The React fallback previously rendered a full-width empty spell table for every unmatched pool. Grants and custom sections do not establish a unique slot-consuming class section. Keep the existing inline attachment when unambiguous; otherwise render distinct counters in one wrapping resource strip. Pact remains separately labeled, favorites retain their keys, and spend/restore still use one Host-validated delta. These are character resources, not spaces shared across the party.
+
+The class footer previously labeled a limit alone as “Preparadas”. The Host rules engine (`packages/rules-engine/src/engine/sheet.ts`) projects a prepared ID list only for classes with a modeled selection workflow (currently wizard). Show “Limite de preparo” when that list is absent; keep the actual count/limit when it is present, including zero. Do not infer prepared state or change spell rules from a screenshot.

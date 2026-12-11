@@ -134,6 +134,7 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
                 const ability = ctx.abilities.find(entry => entry.key === sc.ability);
                 const abilityName = ability?.label ?? ABILITY_LABEL[sc.ability].short.toUpperCase();
                 const prepared = sc.preparedSpellIds?.length;
+                const preparationLabel = prepared === undefined ? 'Limite de preparo' : 'Preparadas';
                 return [false, true].map(compact => (
                   <div key={`${sc.classId}:${compact}`} className={`spellcasting-class-card${compact ? ' compact' : ''} flexrow${classes.length > 1 ? ' multiclass' : ''}`} data-ability={sc.ability}>
                     <div className="header flexshrink">
@@ -156,8 +157,8 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
                         title="Ver conta da CD de magia" onClick={() => setDetail({ title: `CD de magia (${nameOf(sc.classId, names)})`, stat: sc.saveDc, signedTotal: false })}>
                         <span className="label font-label-medium color-text-lighter">CD</span><span className="value font-data-medium">{sc.saveDc.total}</span>
                       </button>
-                      <div className={`pill pill-medium hide-collapsed${compact ? ' prepared hide-tiny' : ''}`}>
-                        {compact ? <i className="fa-solid fa-book" aria-label="Preparadas" /> : <span className="label font-label-medium color-text-lighter">Preparadas</span>}
+                      <div title={preparationLabel} className={`pill pill-medium hide-collapsed${compact ? ' prepared hide-tiny' : ''}`}>
+                        {compact ? <i className="fa-solid fa-book" role="img" aria-label={preparationLabel} /> : <span className="label font-label-medium color-text-lighter">{preparationLabel}</span>}
                         <span className="value preparations">
                           {prepared !== undefined && <><span className="count font-data-medium">{prepared}</span><span className="separator font-default-medium color-text-gold">/</span></>}
                           <span className="max font-label-medium color-text-lighter">{sc.preparedSpells}</span>
@@ -280,6 +281,7 @@ export function SpellTables({ ctx, controls, sections, castingRowKey, onCastRow,
   const slotHeaders = showSlotHeaders ? assignSpellSlotHeaders(
     spellSlotPools(casting, ctx.character.spellSlotsSpent), orderedSections, controls.layout.sections.hidden,
   ) : [];
+  const standaloneSlots = slotHeaders.filter(header => header.sectionKey === undefined);
   const changeSlot = async (pool: SpellSlotPool, change: 'spend' | 'restore') => {
     const intent = spellSlotIntent(ctx.character.id, pool, change, canEdit && panelActive);
     if (!intent || pendingSlots.current.has(pool.key)) return;
@@ -303,15 +305,15 @@ export function SpellTables({ ctx, controls, sections, castingRowKey, onCastRow,
   const rowKeys = (section: SpellbookSection, spell: SpellbookSection['rows'][number]) => controls.actionKeys('spell', resolveRowActions(SPELL_ROW_ACTIONS, { cast: canCastSpellRow(spell, canEdit, Boolean(slots.castSpellForm), casting.canCast), prepare: Boolean(preparation && isWizardPreparationRow(section.key, spell)) }));
   return <>
     {slotError && <div role="alert">{slotError}</div>}
-    {slotHeaders.filter(header => header.sectionKey === undefined).map(({ pool }) =>
-      <section key={pool.key} className="tidy-table spell-section" data-tidy-sheet-part="spell-slot-pool" data-slot-pool={pool.key}>
-        <header className="tidy-table-header-row theme-dark spell-method method-spell">
-          <div className="tidy-table-header-cell header-label-cell primary">
-            <h3>{pool.label}</h3>{tracker(pool)}
-          </div>
-        </header>
-      </section>
-    )}
+    {standaloneSlots.length > 0 && <div className="spell-slot-strip" role="group" aria-label="Espaços de magia">
+      <span className="font-label-medium color-text-lighter">Espaços de magia</span>
+      {standaloneSlots.map(({ pool }) =>
+        <div key={pool.key} className="spell-slot-chip" data-tidy-sheet-part="spell-slot-pool" data-slot-pool={pool.key}>
+          <span className="font-label-medium color-text-gold">{pool.slot === 'pact' ? 'Pacto · ' : ''}{pool.level}º</span>
+          {tracker(pool)}
+        </div>
+      )}
+    </div>}
     {orderedSections.map(section => {
       const getCurrentRow = (spell: SpellbookSection['rows'][number]) => {
         const now=latestMenu.current;

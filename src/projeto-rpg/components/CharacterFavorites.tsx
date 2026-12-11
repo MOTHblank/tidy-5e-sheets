@@ -203,7 +203,7 @@ export function CharacterFavorites({ ctx, visible }: { ctx: TidyCharacterContext
   for (const pool of spellSlotPools(sheet.spellcasting, character.spellSlotsSpent)) {
     const id = 'slot:' + pool.key;
     rows.set(id, { id, type: 'slot', name: pool.slot === 'pact' ? 'Magia de Pacto' : pool.level + 'º círculo',
-      icon: 'spell', subtitle: pool.slot === 'pact' ? pool.level + 'º círculo' : 'Espaços compartilhados',
+      icon: 'spell', subtitle: pool.slot === 'pact' ? pool.level + 'º círculo' : 'Espaços de magia',
       primary: <SpellSlotTracker pool={pool} canEdit={canEdit && visible} busy={busy.has(pool.key)}
         onChange={change => { void changeSlot(pool, change); }} /> });
   }
