@@ -1146,6 +1146,21 @@ export interface TidyContainerSheetData {
 }
 export interface TidyGroupMember {
     id: string;
+    /** Explicit host classification; legacy members default to character unless isCharacter is false. */
+    actorType?: 'character' | 'npc' | 'vehicle';
+    /** False when only member identity may be displayed. */
+    canObserve?: boolean;
+    speed?: {
+        value: number;
+        units?: string;
+    };
+    hitDice?: {
+        value: number;
+        max: number;
+    };
+    xp?: number;
+    /** Host-calculated XP progress, when available. */
+    xpPercent?: number;
     name: string;
     image?: string | null;
     subtitle?: string;
