@@ -25,7 +25,7 @@ export function SectionAssignmentAction({ controls, id, name }: {controls:ItemTa
   useEffect(()=>{if(!active){cancelDrag();setOpen(false);}},[active]);
   const [initialTheme,setInitialTheme] = useState<TidyTheme>();
   const current = assignedSection(controls.customSections.assignments,id);
-  const sections = [...new Set(Object.values(controls.customSections.assignments).map(value=>value.trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  const sections = [...new Set([...Object.values(controls.customSections.assignments),...controls.globalSectionNames].map(value=>value.trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
   return <>
     <button ref={button} type="button" className="button button-borderless button-icon-only" aria-label={'Escolher seção: '+name} title="Escolher seção (arraste para uma seção personalizada)" draggable={active&&!!assignmentDomain(id)} disabled={!active}
       onDragStart={event=>{

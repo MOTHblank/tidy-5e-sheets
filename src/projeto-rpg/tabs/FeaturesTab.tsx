@@ -1,5 +1,5 @@
 import { useTabPanelAttributes, useTabPanelActive } from '../components/TidyPersistentTab';
-import { applyCustomSections } from '../features/custom-item-sections';
+import { applyCustomSections, appendGlobalSections } from '../features/custom-item-sections';
 import { SectionAssignmentAction } from '../components/SectionAssignmentAction';
 import { RowActionsColumn } from '../components/RowActionsColumn';
 import { resolveRowActions, getRowActionWidthRems, FEATURE_ROW_ACTIONS } from '../features/row-actions';
@@ -28,9 +28,9 @@ export function featureSections(ctx: TidyCharacterContext, controls: ItemTableCo
   if (ctx.sheet.backgroundId) priority.push(ctx.sheet.backgroundId);
   if (ctx.sheet.speciesId) priority.push(ctx.sheet.speciesId);
   const rank = (key: string) => { const index = priority.indexOf(key.slice('feature:'.length)); return index < 0 ? Infinity : index; };
-  return applyCustomSections([...grouped.values()].sort((a,b) => rank(a.key) - rank(b.key)), 'feature', controls.customSections.assignments, entry => 'feature:' + entry.source.id + ':' + entry.feature.id).map(section => ({
+  return appendGlobalSections(applyCustomSections([...grouped.values()].sort((a,b) => rank(a.key) - rank(b.key)), 'feature', controls.customSections.assignments, entry => 'feature:' + entry.source.id + ':' + entry.feature.id).map(section => ({
     ...section, rows: sortItems(section.rows.filter(entry => matchesItem(controls.search, entry.feature.name, entry.source.name, section.title)), controls.sort, entry => entry.feature.name),
-  })).filter(section=>section.rows.length);
+  })).filter(section=>section.rows.length),'feature',controls.emptyGlobalSections,category==='all'&&!controls.search.trim());
 }
 export function FeatureTables({ ctx, controls, sections }: { ctx: TidyCharacterContext; controls: ItemTableControls; sections: ReturnType<typeof featureSections> }) {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
@@ -60,7 +60,7 @@ export function FeaturesTab({ ctx }: { ctx: TidyCharacterContext }) {
   const panel = useTabPanelAttributes('features');
   const panelActive = useTabPanelActive();
   const { sheet, canEdit, slots } = ctx;
-  const controls = useItemTableControls(ctx.character.id, 'features');
+  const controls = useItemTableControls(ctx.character.id, 'features', 'character');
   const [category, setCategory] = useState<FeatureCategory | 'all'>('all');
   const buildPanel = useRef<HTMLDivElement>(null);
   const sections = featureSections(ctx, controls, category);

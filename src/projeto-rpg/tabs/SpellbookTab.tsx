@@ -1,5 +1,5 @@
 import { useTabPanelAttributes, useTabPanelActive } from '../components/TidyPersistentTab';
-import { applyCustomSections } from '../features/custom-item-sections';
+import { applyCustomSections, appendGlobalSections } from '../features/custom-item-sections';
 import { SectionAssignmentAction } from '../components/SectionAssignmentAction';
 import { RowActionsColumn } from '../components/RowActionsColumn';
 import { resolveRowActions, getRowActionWidthRems, SPELL_ROW_ACTIONS } from '../features/row-actions';
@@ -63,7 +63,7 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
   const panel = useTabPanelAttributes('spellbook');
   const { sheet, sheetView, canEdit, setDetail, slots } = ctx;
   const { names } = sheetView;
-  const controls = useItemTableControls(ctx.character.id, 'spellbook');
+  const controls = useItemTableControls(ctx.character.id, 'spellbook', 'character');
   const [filter, setFilter] = useState<SpellFilter>('all');
   const sort: SpellSort = controls.sort === 'name' ? 'name' : 'level';
   const [showSlotDrawer, setShowSlotDrawer] = useState(false);
@@ -200,7 +200,7 @@ export function characterSpellSections(ctx: TidyCharacterContext, controls: Item
       rows,
     }));
   }).map(section => ({ ...section, key: 'spell:' + section.key, rows: section.rows.map(row=>({...row,sourceLabel:section.title,sourceKey:'spell:'+section.key})) }));
-  return applyCustomSections(grouped,'spell',controls.customSections.assignments,row=>'spell:'+row.id).map(section=>({...section,rows:section.rows.filter(row=>matchesItem(controls.search,row.name,row.sourceLabel,section.title)).sort((a,b)=> (sort==='level'? (a.level??Infinity)-(b.level??Infinity):0)||a.name.localeCompare(b.name,'pt-BR'))})).filter(section=>section.rows.length);
+  return appendGlobalSections(applyCustomSections(grouped,'spell',controls.customSections.assignments,row=>'spell:'+row.id).map(section=>({...section,rows:section.rows.filter(row=>matchesItem(controls.search,row.name,row.sourceLabel,section.title)).sort((a,b)=> (sort==='level'? (a.level??Infinity)-(b.level??Infinity):0)||a.name.localeCompare(b.name,'pt-BR'))})).filter(section=>section.rows.length),'spell',controls.emptyGlobalSections,filter==='all'&&!controls.search.trim());
 
 }
 interface SpellTablesProps {

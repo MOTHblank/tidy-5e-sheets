@@ -1,3 +1,4 @@
+import {globalEmptySectionNames,knownGlobalSectionNames} from '../features/custom-item-sections';
 import {useDragCancellation} from '../features/use-drag-cancellation';
 import {staysInDropTarget} from '../features/drag-lifecycle';
 import { SECTION_ASSIGNMENT_MIME, liveSectionDrag, sectionAssignmentChange, type SectionAssignmentDrag } from '../features/section-assignment-drag';
@@ -37,7 +38,10 @@ export function visibleItemColumns(columns: readonly ItemColumn[], widthPx: numb
 }
 
 export type ItemSort = 'original' | 'name';
-export function useItemTableControls(documentId: string, tab: string) {
+export function useItemTableControls(documentId: string, tab: string, sheetType?:string) {
+  const [globalSections]=useTidySetting('globalCustomSections');
+  const globalSectionNames=knownGlobalSectionNames(globalSections);
+  const emptyGlobalSections=sheetType?globalEmptySectionNames(globalSections,sheetType,tab):[];
   const [layout, updateLayout] = useTableLayout(documentId, tab);
   const customSections = useCustomSections(JSON.stringify([documentId,tab]));
   const sectionDrag=useRef<SectionAssignmentDrag|null>(null);
@@ -58,7 +62,7 @@ export function useItemTableControls(documentId: string, tab: string) {
     for (const key of keys) { if (open) next.delete(key); else next.add(key); }
     return next;
   });
-  return { search, setSearch, sort, setSort, collapsed, toggle, allCollapsed, toggleAll, tab, layout, updateLayout, customSections, sectionDrag,
+  return { search, setSearch, sort, setSort, collapsed, toggle, allCollapsed, toggleAll, tab, layout, updateLayout, customSections, sectionDrag, globalSectionNames, emptyGlobalSections,
     orderSections: <T extends {key:string}>(entries: readonly T[]) => orderedEntries(entries, layout.sections),
     actionKeys: (domain: TableDomain, keys: readonly string[]) => actionPartition(keys, layout.actions[domain]),
   };
