@@ -54,6 +54,7 @@ export function TidyTooltip({
   const triggerRef = useRef<HTMLSpanElement | null>(null);
   const tooltipRef = useRef<HTMLDivElement | null>(null);
   const timerRef = useRef<number | null>(null);
+  const cancellationRef = useRef<(() => void) | null>(null);
 
   const clearTimer = useCallback(() => {
     if (timerRef.current !== null) {
@@ -62,8 +63,10 @@ export function TidyTooltip({
     }
   }, []);
 
-  const hide = useCallback(() => {
+  const hide: () => void = useCallback(() => {
     clearTimer();
+    cancellationRef.current?.();
+    cancellationRef.current = null;
     ownership.release(hide);
     hovered.current = false;
     focused.current = false;
@@ -74,6 +77,13 @@ export function TidyTooltip({
     if (!active || disabled || !isTooltipAnchorUsable(triggerRef.current)) return;
     if (ownership.owns(hide)) return;
     ownership.claim(hide);
+    const onVisibility = () => { if (document.hidden) hide(); };
+    window.addEventListener('blur', hide);
+    document.addEventListener('visibilitychange', onVisibility);
+    cancellationRef.current = () => {
+      window.removeEventListener('blur', hide);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
     timerRef.current = window.setTimeout(() => {
       timerRef.current = null;
       if (!ownership.owns(hide)) return;
@@ -129,15 +139,8 @@ export function TidyTooltip({
         hide();
       }
     };
-    const onVisibility = () => { if (document.hidden) hide(); };
     window.addEventListener('keydown', onKey, true);
-    window.addEventListener('blur', hide);
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => {
-      window.removeEventListener('keydown', onKey, true);
-      window.removeEventListener('blur', hide);
-      document.removeEventListener('visibilitychange', onVisibility);
-    };
+    return () => window.removeEventListener('keydown', onKey, true);
   }, [active, open, disabled, hide]);
 
   return (
