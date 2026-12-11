@@ -15,6 +15,8 @@ export interface SpellbookRow {
     prepared: boolean | undefined;
     sourceLabel?: string;
     sourceKey?: string;
+    /** Source-specific grant eligibility, not the host’s aggregate castability. */
+    grantUsesSlots?: boolean;
 }
 export interface SpellbookSection {
     key: string;

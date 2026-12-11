@@ -4,7 +4,7 @@ import type { TidyCharacterContext } from '../types';
 export declare function SpellbookTab({ ctx }: {
     ctx: TidyCharacterContext;
 }): import("react").JSX.Element;
-export declare function characterSpellSections(ctx: TidyCharacterContext, controls: ItemTableControls, filter?: SpellFilterQuery, sort?: SpellSort): SpellbookSection[];
+export declare function characterSpellSections(ctx: TidyCharacterContext, controls: ItemTableControls, filter?: SpellFilterQuery, sort?: SpellSort, byCircle?: boolean): SpellbookSection[];
 interface SpellTablesProps {
     ctx: TidyCharacterContext;
     controls: ItemTableControls;

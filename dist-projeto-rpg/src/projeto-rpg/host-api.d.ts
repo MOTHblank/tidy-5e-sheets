@@ -484,6 +484,9 @@ export interface ProjetoRpgDerivedSheet {
             source: {
                 name: string;
             };
+            uses?: 'slot' | 'at_will' | {
+                slots?: boolean;
+            };
         }[];
         concentration: readonly string[];
         slots: readonly number[];
