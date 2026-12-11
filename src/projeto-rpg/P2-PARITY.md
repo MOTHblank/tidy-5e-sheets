@@ -87,3 +87,7 @@ Pinned upstream context-menu inventory (18 files including FloatingContextMenu).
 | Portal stack, focus and clipping | P2.5 overlay lifecycle; runtime and visual testing still pending |
 
 P2.2 initial increment sequence is complete. Next: P2.3 document interactions and drag-and-drop. Tests added, not executed; no dist/lockfile changes.
+
+## P2.3a — Typed drag payloads and drop eligibility
+
+Pinned `src/features/drag-and-drop/drag-and-drop.ts`: preserve upstream drag-zone feedback across descendant movement; only typed Tidy MIME payloads are accepted as document drops. Optional kind marker permits early routing in protected DataTransfer mode, with marker/payload agreement checked on drop. Legacy Tidy MIME producers remain supported; arbitrary text-only drags are no longer accepted. Bound opaque IDs and reject malformed identities without normalization. Compendium drags advertise copy, existing document drags move. Root container target checks apply during hover and drop; read-only nested projections cannot advertise acceptance, and stale same-container transfers are rejected. Separate `application/x-projeto-rpg-inventory` producers are unchanged: their revision, transfer and permission semantics need a Host contract audit before integration. Kind markers and identity validation are not authorization; Host remains authoritative. Browser/runtime checks deferred.
