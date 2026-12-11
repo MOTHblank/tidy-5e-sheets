@@ -7779,7 +7779,7 @@ function qs({ checked: e, disabled: t, label: n, onChange: r }) {
 			}),
 			/* @__PURE__ */ _("input", {
 				type: "checkbox",
-				className: "toggle hidden",
+				className: "toggle",
 				checked: e,
 				disabled: t,
 				"aria-label": n,
@@ -30432,10 +30432,22 @@ function Jv({ ctx: e }) {
 //#endregion
 //#region src/projeto-rpg/tabs/EffectsTab.tsx
 function Yv({ ctx: e }) {
-	let t = fa("effects"), { character: n, view: r, canEdit: i, actions: a, slots: o, sheet: s, isGm: c } = e, l = da(), u = {
+	let t = fa("effects"), { character: n, view: r, canEdit: i, actions: a, slots: o, sheet: s, isGm: c } = e, l = da(), [u, d] = m(!0), [f] = W("useContextMenu"), { openMenu: h } = ca(), g = p({
+		ctx: e,
+		panelActive: l,
+		conditionsOpen: u,
+		menusEnabled: f
+	});
+	g.current = {
+		ctx: e,
+		panelActive: l,
+		conditionsOpen: u,
+		menusEnabled: f
+	};
+	let y = {
 		canEdit: i && l,
 		isGm: c
-	}, d = (e) => Dh(e, n.conditions, s.defenses.conditionImmunities, r.state.tokens), f = d("exhaustion"), p = Oh(f, u, "add"), m = Os(r.state);
+	}, b = (e) => Dh(e, n.conditions, s.defenses.conditionImmunities, r.state.tokens), x = b("exhaustion"), S = Oh(x, y, "add"), C = Os(r.state);
 	return /* @__PURE__ */ _("div", {
 		...t,
 		children: /* @__PURE__ */ _("div", {
@@ -30444,7 +30456,7 @@ function Yv({ ctx: e }) {
 				className: "tidy-table-container",
 				children: [
 					(o.adjustments || i && e.unlocked || n.adjustments.length > 0) && /* @__PURE__ */ _("div", {
-						className: "tidy5e-embedded-panel",
+						className: o.adjustments ? "tidy-host-effect-stack" : "tidy5e-embedded-panel",
 						children: o.adjustments ? o.adjustments({ ctx: e }) : /* @__PURE__ */ _(Jv, { ctx: e })
 					}),
 					/* @__PURE__ */ v("section", {
@@ -30452,18 +30464,104 @@ function Yv({ ctx: e }) {
 						"data-tidy-section-key": "conditions",
 						children: [/* @__PURE__ */ _("header", {
 							className: "tidy-table-header-row theme-dark",
-							children: /* @__PURE__ */ _("div", {
+							children: /* @__PURE__ */ v("div", {
 								className: "tidy-table-header-cell header-label-cell primary",
-								children: /* @__PURE__ */ _("h3", { children: "Condições" })
+								children: [/* @__PURE__ */ _("button", {
+									type: "button",
+									className: `button button-borderless expand-button ${u ? "expanded" : "collapsed"}`,
+									"aria-label": u ? "Recolher condições" : "Expandir condições",
+									"aria-expanded": u,
+									onClick: () => d((e) => !e),
+									children: /* @__PURE__ */ _("i", {
+										className: "fas fa-angle-right",
+										"aria-hidden": "true"
+									})
+								}), /* @__PURE__ */ _("h3", { children: "Condições" })]
 							})
-						}), /* @__PURE__ */ v("ul", {
-							className: "conditions-list",
-							children: [cs.map((t) => {
-								let n = d(t), r = n.active, i = Oh(n, u, r ? "remove" : "add");
+						}), u && /* @__PURE__ */ _("ul", {
+							className: "conditions-list tidy-effects-conditions",
+							children: [
+								"blinded",
+								"charmed",
+								"deafened",
+								"exhaustion",
+								...cs.slice(3)
+							].map((t) => {
+								if (t === "exhaustion") return /* @__PURE__ */ _("li", {
+									className: `condition exhaustion${e.exhaustion > 0 ? " active" : ""}`,
+									"data-condition-id": "exhaustion",
+									children: /* @__PURE__ */ v("div", {
+										className: "condition-toggle-label effect-toggle",
+										"data-tidy-sheet-part": "condition-toggle",
+										children: [
+											/* @__PURE__ */ _(Bl, { name: "exhaustion" }),
+											/* @__PURE__ */ _("span", {
+												className: "flex1 truncate",
+												children: ps.exhaustion
+											}),
+											x.immune && /* @__PURE__ */ _("i", {
+												className: "fas fa-shield-virus color-text-lighter",
+												role: "img",
+												"aria-label": "Imunidade a exaustão",
+												title: x.immunityLabel
+											}),
+											/* @__PURE__ */ v("article", {
+												className: `tidy-inline-quantity-tracker${i ? "" : " disabled"}`,
+												children: [
+													/* @__PURE__ */ _("button", {
+														type: "button",
+														className: "unbutton command decrementer",
+														disabled: !y.canEdit || e.exhaustion <= 0,
+														"aria-label": "Diminuir exaustão",
+														onClick: () => {
+															y.canEdit && e.exhaustion > 0 && a.setExhaustion(e.exhaustion - 1);
+														},
+														children: /* @__PURE__ */ _("i", { className: "fa-solid fa-minus" })
+													}),
+													/* @__PURE__ */ _("span", {
+														className: "quantity-tracker-input-wrapper",
+														children: /* @__PURE__ */ _("input", {
+															type: "text",
+															className: "uninput quantity-tracker-input",
+															"aria-label": "Exaustão",
+															value: e.exhaustion,
+															readOnly: !0,
+															disabled: !i
+														})
+													}),
+													/* @__PURE__ */ _("button", {
+														type: "button",
+														className: "unbutton command incrementer",
+														disabled: !S || e.exhaustion >= 6,
+														"aria-label": "Aumentar exaustão",
+														onClick: () => {
+															S && e.exhaustion < 6 && a.setExhaustion(e.exhaustion + 1);
+														},
+														children: /* @__PURE__ */ _("i", { className: "fa-solid fa-plus" })
+													})
+												]
+											})
+										]
+									})
+								}, "exhaustion");
+								let r = b(t), o = r.active, s = Oh(r, y, o ? "remove" : "add"), u = "condition:" + t, d = e.favorites.has(u), p = (t) => {
+									l && f && h(t, Va({
+										canEdit: !1,
+										isFavorite: d,
+										onToggleFavorite: () => {
+											let e = g.current;
+											e.panelActive && e.conditionsOpen && e.menusEnabled && e.ctx.character.id === n.id && e.ctx.favorites.has(u) === d && e.ctx.toggleFavorite(u);
+										}
+									}), e.theme);
+								};
 								return /* @__PURE__ */ _("li", {
-									className: `condition${r ? " active" : ""}`,
+									className: `condition${o ? " active" : ""}`,
 									"data-condition-id": t,
-									title: n.subtitle ? ps[t] + " · " + n.subtitle : ps[t],
+									onContextMenu: p,
+									onKeyDown: (e) => {
+										l && f && no(e, p);
+									},
+									title: r.subtitle ? ps[t] + " · " + r.subtitle : ps[t],
 									children: /* @__PURE__ */ v("div", {
 										className: "condition-toggle-label effect-toggle",
 										"data-tidy-sheet-part": "condition-toggle",
@@ -30473,93 +30571,37 @@ function Yv({ ctx: e }) {
 												className: "flex1 truncate",
 												children: ps[t]
 											}),
-											n.immune && /* @__PURE__ */ _("i", {
+											r.immune && /* @__PURE__ */ _("i", {
 												className: "fas fa-shield-virus color-text-lighter",
 												role: "img",
 												"aria-label": c ? "Imunidade (mestre pode aplicar)" : "Imunidade",
-												title: n.immunityLabel
+												title: r.immunityLabel
 											}),
-											n.duration && /* @__PURE__ */ _("i", {
+											r.duration && /* @__PURE__ */ _("i", {
 												className: "fas fa-clock color-text-lighter",
 												role: "img",
-												"aria-label": n.duration,
-												title: n.duration
+												"aria-label": r.duration,
+												title: r.duration
 											}),
 											/* @__PURE__ */ _(qs, {
-												checked: r,
-												disabled: !i,
+												checked: o,
+												disabled: !s,
 												label: ps[t],
 												onChange: () => {
-													i && a.toggleCondition(t, r);
+													s && a.toggleCondition(t, o);
 												}
 											}),
-											/* @__PURE__ */ _(ru, {
-												active: e.favorites.has("condition:" + t),
-												toggle: () => e.toggleFavorite("condition:" + t)
+											!f && /* @__PURE__ */ _(ru, {
+												active: d,
+												toggle: () => e.toggleFavorite(u)
 											})
 										]
 									})
 								}, t);
-							}), /* @__PURE__ */ _("li", {
-								className: `condition exhaustion${e.exhaustion > 0 ? " active" : ""}`,
-								"data-condition-id": "exhaustion",
-								children: /* @__PURE__ */ v("div", {
-									className: "condition-toggle-label effect-toggle",
-									"data-tidy-sheet-part": "condition-toggle",
-									children: [
-										/* @__PURE__ */ _(Bl, { name: "exhaustion" }),
-										/* @__PURE__ */ _("span", {
-											className: "flex1 truncate",
-											children: ps.exhaustion
-										}),
-										f.immune && /* @__PURE__ */ _("i", {
-											className: "fas fa-shield-virus color-text-lighter",
-											role: "img",
-											"aria-label": "Imunidade a exaustão",
-											title: f.immunityLabel
-										}),
-										/* @__PURE__ */ v("article", {
-											className: `tidy-inline-quantity-tracker${i ? "" : " disabled"}`,
-											children: [
-												/* @__PURE__ */ _("button", {
-													type: "button",
-													className: "unbutton command decrementer",
-													disabled: !u.canEdit || e.exhaustion <= 0,
-													"aria-label": "Diminuir exaustão",
-													onClick: () => {
-														u.canEdit && e.exhaustion > 0 && a.setExhaustion(e.exhaustion - 1);
-													},
-													children: /* @__PURE__ */ _("i", { className: "fa-solid fa-minus" })
-												}),
-												/* @__PURE__ */ _("span", {
-													className: "quantity-tracker-input-wrapper",
-													children: /* @__PURE__ */ _("input", {
-														type: "text",
-														className: "uninput quantity-tracker-input",
-														"aria-label": "Exaustão",
-														value: e.exhaustion,
-														readOnly: !0,
-														disabled: !i
-													})
-												}),
-												/* @__PURE__ */ _("button", {
-													type: "button",
-													className: "unbutton command incrementer",
-													disabled: !p || e.exhaustion >= 6,
-													"aria-label": "Aumentar exaustão",
-													onClick: () => {
-														p && e.exhaustion < 6 && a.setExhaustion(e.exhaustion + 1);
-													},
-													children: /* @__PURE__ */ _("i", { className: "fa-solid fa-plus" })
-												})
-											]
-										})
-									]
-								})
-							})]
+							})
 						})]
 					}),
-					i && m.length > 0 && o.conditionsControl && /* @__PURE__ */ v("div", {
+					i && C.length > 0 && o.conditionsControl && /* @__PURE__ */ v("div", {
 						className: "tidy5e-embedded-panel",
 						children: [/* @__PURE__ */ _("h4", {
 							className: "font-title-small color-text-gold",
@@ -30567,7 +30609,7 @@ function Yv({ ctx: e }) {
 							children: "Condições com duração em combate"
 						}), o.conditionsControl({
 							ctx: e,
-							combatants: m
+							combatants: C
 						})]
 					})
 				]
