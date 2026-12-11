@@ -238,3 +238,16 @@ it('offers applicable effect configuration sections and keeps editing scoped to 
   expect(tab).toContain('current.item.id !== editing.itemId');
   expect(tab).toContain('saveEffect(current.item, editing.entry, next, current.unlocked)');
 });
+
+
+it('uses shared advancement form fields with explicit type headings and recoverable imported selections', () => {
+  const editor = source('./sheets/item/AdvancementConfigurationFields.tsx');
+  expect(editor).toContain('<ActivitySplitGroup label="Limites de atributo">');
+  expect(editor).toContain('<legend>Aumentos fixos</legend>');
+  expect(editor).toContain('heading[v.kind]');
+  expect(editor).toContain('form-group stacked checkbox-grid');
+  expect(editor).toContain('values.filter(value => value !== id)');
+  expect(editor).toContain('!Object.hasOwn(ABILITIES, id)');
+  expect(editor).toContain('v.sizes.length === 0');
+  expect(editor).toContain('v.fixed && !v.suggested?.trim()');
+});

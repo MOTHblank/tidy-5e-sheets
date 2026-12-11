@@ -1,22 +1,30 @@
+import { ActivityFormField, ActivitySplitGroup } from './ActivityFormField';
 import type { TidyAdvancementConfiguration as Config, TidyAdvancementSpellConfiguration as Spell } from '../../host-api';
 import { ABILITIES, DIE_STEPS } from './activity-roll-configuration';
 import { CREATURE_SIZES, DISTANCE_UNITS } from './activity-special-configuration';
 import { defaultAdvancementConfiguration, SCALE_TYPES, TRAIT_MODES, SPELL_METHODS, USAGE_PERIODS } from './advancement-configuration';
-function Field({ label, value, change }: { label: string; value: string | undefined; change: (v: string) => void }) {
-  return <label className="flexcol">{label}<input value={value ?? ''} onChange={e => change(e.target.value)} /></label>;
+function Field({ label, value, change, top = false }: { label: string; top?: boolean; value: string | undefined; change: (v: string) => void }) {
+  return <ActivityFormField label={label} top={top}><input value={value ?? ''} onChange={e => change(e.target.value)} /></ActivityFormField>;
 }
-function Num({ label, value, change, min = 0, max }: {label: string; value: number | undefined; change: (n: number | undefined) => void; min?: number; max?: number}) {
-  return <label className="flexcol">{label}<input type="number" min={min} max={max} step={1} value={Number.isFinite(value) ? value : ''} onChange={e => change(e.target.value === '' ? undefined : Number(e.target.value))} /></label>;
+function Num({ label, value, change, min = 0, max, top = false }: {label: string; top?: boolean; value: number | undefined; change: (n: number | undefined) => void; min?: number; max?: number}) {
+  return <ActivityFormField label={label} top={top}><input type="number" min={min} max={max} step={1} value={Number.isFinite(value) ? value : ''} onChange={e => change(e.target.value === '' ? undefined : Number(e.target.value))} /></ActivityFormField>;
 }
-function Select({ label, value, options, change, required = false }: {label: string; value: string | undefined; options: Readonly<Record<string,string>>; change: (s: string) => void; required?: boolean}) {
-  return <label className="flexcol">{label}<select value={value ?? ''} onChange={e => change(e.target.value)}>
+function Select({ label, value, options, change, required = false, top = false }: {label: string; top?: boolean; value: string | undefined; options: Readonly<Record<string,string>>; change: (s: string) => void; required?: boolean}) {
+  return <ActivityFormField label={label} top={top}><select value={value ?? ''} onChange={e => change(e.target.value)}>
     {!required && <option value="">Não configurado</option>}
     {value && !Object.hasOwn(options,value) && <option value={value} disabled>{value} (importado)</option>}
     {Object.entries(options).map(([id,name]) => <option key={id} value={id}>{name}</option>)}
-  </select></label>;
+  </select></ActivityFormField>;
 }
 function Multi({label,values,options,change}: {label:string;values:readonly string[];options:Readonly<Record<string,string>>;change:(ids:string[])=>void}) {
-  return <label className="flexcol">{label}<select multiple value={[...values]} onChange={e=>change(Array.from(e.target.selectedOptions, o=>o.value))}>{Object.entries(options).map(([id,name])=><option key={id} value={id}>{name}</option>)}{values.filter(id=>!Object.hasOwn(options,id)).map(id=><option key={id} value={id}>{id} (importado)</option>)}</select></label>;
+  const choices = [...Object.entries(options), ...[...new Set(values)].filter(id => !Object.hasOwn(options, id)).map(id => [id, id + ' (importado)'] as const)];
+  return <div className="form-group stacked checkbox-grid" role="group" aria-label={label}>
+    <span className="font-label-medium">{label}</span>
+    <div className="form-fields">{choices.map(([id, name]) => <label key={id} className="checkbox">
+      <input type="checkbox" checked={values.includes(id)} onChange={event => change(event.target.checked ? [...values, id] : values.filter(value => value !== id))} />
+      {name}
+    </label>)}</div>
+  </div>;
 }
 function Flag({label,value,change}:{label:string;value:boolean|undefined;change:(b:boolean)=>void}) {return <label><input type="checkbox" checked={value??false} onChange={e=>change(e.target.checked)}/> {label}</label>;}
 function set<T extends object,K extends keyof T>(row:T,key:K,value:T[K]):T {const next={...row};if(value===undefined||value==='')delete next[key];else next[key]=value;return next;}
@@ -38,12 +46,25 @@ export function AdvancementConfigurationFields({type,value,onChange}:{type:strin
   if(!initial)return null;
   const v=value?.kind===type?value:undefined;
   if(!v)return <button type="button" className="button button-borderless" onClick={()=>onChange(initial)}>Configurar progressão</button>;
-  return <fieldset className="flexcol"><legend>Configuração declarada</legend>
+  const heading: Record<Config['kind'], string> = {
+    AbilityScoreImprovement: 'Aumento de atributos', ItemChoice: 'Escolhas de itens', ItemGrant: 'Concessão de itens',
+    ModifyItem: 'Modificação de itens', ScaleValue: 'Valor escalonado', Size: 'Tamanho',
+    Subclass: 'Subclasse', Trait: 'Traços',
+  };
+  return <fieldset className="flexcol"><legend>{heading[v.kind]}</legend>
     {v.kind==='AbilityScoreImprovement'&&<>
-      <Num label="Pontos disponíveis" value={v.points} change={n=>onChange({...v,points:n??NaN})}/>
-      <Num label="Limite por atributo" min={1} value={v.cap} change={n=>onChange({...v,cap:n??NaN})}/>
-      <Num label="Máximo de atributo" min={1} value={v.max} change={n=>onChange(set(v,'max',n))}/>
-      {Object.entries(ABILITIES).map(([id,label])=><Num key={id} label={'Aumento fixo: '+label} min={-20} value={v.fixed?.[id]} change={n=>{const fixed={...v.fixed};if(n===undefined)delete fixed[id];else fixed[id]=n;onChange({...v,fixed})}}/>)}
+      <ActivitySplitGroup label="Limites de atributo">
+        <Num label="Pontos disponíveis" top value={v.points} change={n=>onChange({...v,points:n??NaN})}/>
+        <Num label="Limite por atributo" top min={1} value={v.cap} change={n=>onChange({...v,cap:n??NaN})}/>
+        <Num label="Máximo de atributo" top min={1} value={v.max} change={n=>onChange(set(v,'max',n))}/>
+      </ActivitySplitGroup>
+      <fieldset><legend>Aumentos fixos</legend>
+        {Object.entries(ABILITIES).map(([id,label])=><Num key={id} label={'Aumento fixo: '+label} min={-20} value={v.fixed?.[id]} change={n=>{const fixed={...v.fixed};if(n===undefined)delete fixed[id];else fixed[id]=n;onChange({...v,fixed})}}/>)}
+        {Object.entries(v.fixed ?? {}).filter(([id]) => !Object.hasOwn(ABILITIES, id)).map(([id, value]) => <div key={id} className="flexrow">
+          <span>{id} (importado): {value}</span>
+          <button type="button" className="button button-borderless" onClick={() => { const fixed = {...v.fixed}; delete fixed[id]; onChange({...v,fixed}); }}>Remover {id}</button>
+        </div>)}
+      </fieldset>
       <Multi label="Atributos bloqueados" values={v.locked??[]} options={ABILITIES} change={locked=>onChange({...v,locked})}/>
       <Field label="Talento recomendado (ID)" value={v.recommendation} change={id=>onChange(set(v,'recommendation',id))}/>
     </>}
@@ -81,8 +102,15 @@ export function AdvancementConfigurationFields({type,value,onChange}:{type:strin
       <button type="button" className="button button-borderless" onClick={()=>onChange({...v,scale:v.scale.filter((_,j)=>i!==j)})}>Remover nível</button></fieldset>)}
       <button type="button" className="button button-borderless" disabled={v.scale.length>=20} onClick={()=>onChange({...v,scale:[...v.scale,{level:Array.from({length:20},(_,i)=>i+1).find(n=>!v.scale.some(row=>row.level===n))??20,value:v.valueType==='string'?'':'1',...(v.valueType==='dice'?{faces:6}:{}),...(v.valueType==='usage'?{period:'lr'}:{})}]})}>Adicionar nível</button>
     </>}
-    {v.kind==='Size'&&<Multi label="Tamanhos permitidos" values={v.sizes} options={CREATURE_SIZES} change={sizes=>onChange({...v,sizes})}/>}
-    {v.kind==='Subclass'&&<><Field label="Subclasse sugerida (ID)" value={v.suggested} change={id=>onChange(set(v,'suggested',id))}/><Flag label="Subclasse obrigatória" value={v.fixed} change={fixed=>onChange({...v,fixed})}/></>}
+    {v.kind==='Size'&&<>
+      <Multi label="Tamanhos permitidos" values={v.sizes} options={CREATURE_SIZES} change={sizes=>onChange({...v,sizes})}/>
+      {v.sizes.length === 0 && <p role="alert">Selecione pelo menos um tamanho.</p>}
+    </>}
+    {v.kind==='Subclass'&&<>
+      <Field label="Subclasse sugerida (ID do Host)" value={v.suggested} change={id=>onChange(set(v,'suggested',id))}/>
+      <Flag label="Subclasse obrigatória" value={v.fixed} change={fixed=>onChange({...v,fixed})}/>
+      {v.fixed && !v.suggested?.trim() && <p role="alert">Informe o ID da subclasse obrigatória.</p>}
+    </>}
     {v.kind==='Trait'&&<>
       <Select label="Modo" value={v.mode} options={TRAIT_MODES} required change={mode=>onChange({...v,mode})}/>
       <Flag label="Permitir substituições" value={v.allowReplacements} change={allowReplacements=>onChange({...v,allowReplacements})}/>
@@ -90,6 +118,6 @@ export function AdvancementConfigurationFields({type,value,onChange}:{type:strin
       {v.choices.map((row,i)=><fieldset className="flexcol" key={i}><Num label="Quantidade" min={1} value={row.count} change={n=>onChange({...v,choices:v.choices.map((x,j)=>i===j?{...row,count:n??NaN}:x)})}/><IDs label="Opção de traço" values={row.pool} change={pool=>onChange({...v,choices:v.choices.map((x,j)=>i===j?{...row,pool}:x)})}/><button type="button" className="button button-borderless" onClick={()=>onChange({...v,choices:v.choices.filter((_,j)=>i!==j)})}>Remover escolha</button></fieldset>)}
       <button type="button" className="button button-borderless" onClick={()=>onChange({...v,choices:[...v.choices,{count:1,pool:[]}]})}>Adicionar escolha de traço</button>
     </>}
-    <button type="button" className="button button-borderless" onClick={()=>onChange(undefined)}>Limpar configuração declarada</button>
+    <button type="button" className="button button-borderless" onClick={()=>{if(window.confirm('Limpar a configuração declarada desta progressão?'))onChange(undefined)}}>Limpar configuração declarada</button>
   </fieldset>;
 }
