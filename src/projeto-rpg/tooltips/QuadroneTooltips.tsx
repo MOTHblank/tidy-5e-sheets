@@ -171,54 +171,39 @@ export function GroupSkillTooltip({
   </div>;
 }
 
-export function GroupToolTooltip({
-  toolLabel,
-  members,
-}: {
+export function GroupToolTooltip({ toolLabel, members }: {
   toolLabel: string;
-  members: readonly { id: string; name: string; level: string }[];
+  members: readonly { id: string; name: string; image?: string | null; level?: string; modifier?: number }[];
 }) {
-  return (
-    <div className="document-list-summary-tooltip group-tooltip">
-      <h3 className="font-title-small">
-        {toolLabel}
-      </h3>
-      <hr />
-      <ul className="unlist tooltip-list">
-        {members.map((m) => (
-          <li key={m.id} className="flexrow tooltip-list-row">
-            <span className="font-default-small">{m.name}</span>
-            <span className="font-default-small color-text-gold">{m.level}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
+  const highest = highestKnown(members.map(m => m.modifier));
+  return <div className="document-list-summary-tooltip group-tooltip">
+    <h3 className="font-title-medium color-text-default">{toolLabel}</h3><hr />
+    <ul className="unlist">
+      <li className="group-tool-grid group-tooltip-header">
+        <div /><div /><div className="text-align-right font-label-small">Mod.</div><div className="text-align-right font-label-small">Prof.</div>
+      </li>
+      {members.map(m => <li key={m.id} className="group-tool-grid">
+        <GroupTooltipPortrait image={m.image} /><div className="item-name truncate">{m.name}</div>
+        <div className="text-align-right">{m.modifier !== undefined && m.modifier === highest && <i className="fa-solid fa-award highlighted" aria-label="Maior modificador conhecido" />} {formatKnownModifier(m.modifier)}</div>
+        <div className="text-align-right color-text-gold">{m.level ?? '—'}</div>
+      </li>)}
+    </ul>
+  </div>;
 }
 
-export function GroupTraitTooltip({
-  traitLabel,
-  members,
-}: {
+export function GroupTraitTooltip({ traitLabel, members }: {
   traitLabel: string;
-  members: readonly { id: string; name: string; value?: string }[];
+  members: readonly { id: string; name: string; image?: string | null; value?: string; units?: string }[];
 }) {
-  return (
-    <div className="document-list-summary-tooltip group-tooltip">
-      <h3 className="font-title-small">
-        {traitLabel}
-      </h3>
-      <hr />
-      <ul className="unlist tooltip-list">
-        {members.map((m) => (
-          <li key={m.id} className="flexrow tooltip-list-row">
-            <span className="font-default-small">{m.name}</span>
-            {m.value && <span className="font-data-small color-text-lighter">{m.value}</span>}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
+  return <div className="document-list-summary-tooltip group-tooltip">
+    <h3 className="font-title-medium color-text-default">{traitLabel}</h3><hr />
+    <ul className="unlist">
+      {members.map(m => <li key={m.id} className="group-trait-grid">
+        <GroupTooltipPortrait image={m.image} /><div className="item-name truncate">{m.name}</div>
+        {m.value !== undefined && <div className="text-align-right"><span className="value font-label-medium color-text-default">{m.value}</span>{m.units && <span className="units font-body-medium color-text-lighter">{m.units}</span>}</div>}
+      </li>)}
+    </ul>
+  </div>;
 }
 
 export function ListItemsTooltip({
