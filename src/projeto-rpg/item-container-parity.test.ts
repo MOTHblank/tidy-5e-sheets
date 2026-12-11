@@ -199,3 +199,15 @@ it('groups effect duration and changes while preserving host fields and row iden
   expect(editor).toContain('Condições (objeto JSON)');
   expect(editor).toContain('disabled={linked && !config.transfer}');
 });
+
+
+it('presents effect status restrictions and opaque filter feedback without executing filters', () => {
+  const editor = source('./sheets/item/ItemEffectEditor.tsx');
+  expect(editor).toContain('<legend>Estados e restrições</legend>');
+  expect(editor).toContain('<ActivitySplitGroup label="Condição declarada">');
+  expect(editor).toContain('!validEffectIds(values)');
+  expect(editor).toContain('!validEffectFilter(value)');
+  expect(editor).toContain('aria-invalid={invalid}');
+  expect(editor).toContain('removesFields && !window.confirm');
+  expect(editor).toContain('<FilterField label="Condições (objeto JSON)"');
+});
