@@ -1094,6 +1094,7 @@
   font: var(--t5e-font-default-medium);
   min-width: min(11.25rem, calc(100vw - 16px));
   overscroll-behavior: contain;
+  overflow-y: auto;
 }
 .tidy5e-sheet.floating-context-menu .context-group + .context-group {
   border-block-start: var(--t5e-size-1) solid var(--t5e-component-card-lighter);
