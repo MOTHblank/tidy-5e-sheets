@@ -846,6 +846,46 @@ export interface TidyGroupMember {
   isCharacter?: boolean;
 }
 
+/** Occupancy count/capacity and roster are independently optional host facts. */
+export interface TidyBastionOccupancy {
+  count: number;
+  max?: number;
+  occupants?: readonly { id: string; name: string; role?: string }[];
+}
+
+export interface TidyGroupBastionFacility {
+  id: string;
+  name: string;
+  kind: 'basic' | 'special';
+  image?: string;
+  subtitle?: string;
+  disabled?: boolean;
+  building?: boolean;
+  order?: { key: string; label: string; craftName?: string };
+  progress?: { value: number; max: number };
+  hirelings?: TidyBastionOccupancy;
+  defenders?: TidyBastionOccupancy;
+  /** Explicit permissions; the host rechecks on each action. */
+  canUse?: boolean;
+  canAdjustProgress?: boolean;
+  canAddOccupant?: boolean;
+}
+
+export interface TidyGroupBastion {
+  id: string;
+  name: string;
+  ownerName?: string;
+  ownerId?: string;
+  summary?: string;
+  canObserve?: boolean;
+  revision?: number;
+  level?: number;
+  specialCapacity?: number;
+  facilities?: readonly TidyGroupBastionFacility[];
+  hirelings?: TidyBastionOccupancy;
+  defenders?: TidyBastionOccupancy;
+}
+
 export interface TidyGroupSheetData {
   id: string;
   name: string;
@@ -855,7 +895,7 @@ export interface TidyGroupSheetData {
   members: readonly TidyGroupMember[];
   inventory: readonly TidyContainerItem[];
   currency: Currency;
-  bastions?: readonly { id: string; name: string; ownerName?: string; ownerId?: string; summary?: string }[];
+  bastions?: readonly TidyGroupBastion[];
 }
 
 // --- Encounter Sheet Types ---
