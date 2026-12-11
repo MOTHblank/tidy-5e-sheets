@@ -37,7 +37,7 @@ export function useFavoriteReorder(ctx:TidyCharacterContext,visibleIds:readonly 
   ]:[];
   const eligible=(event:DragEvent<HTMLElement>,id:string)=>{
     const now=latest.current,source=drag.current;
-    return !!source&&now.enabled&&now.scope===source.scope&&source.source.isConnected&&!source.source.closest('[hidden], [inert], [aria-hidden="true"]')&&
+    return !event.defaultPrevented&&!!source&&now.enabled&&now.scope===source.scope&&source.source.isConnected&&!source.source.closest('[hidden], [inert], [aria-hidden="true"]')&&
       event.dataTransfer.types.includes(mime)&&sameFavoriteOrder(source.visible,now.visibleIds)&&sameFavoriteOrder(source.order,[...now.ctx.favorites])&&
       canReorderFavorites(now.ctx.favorites,now.visibleIds,source.id,id);
   };

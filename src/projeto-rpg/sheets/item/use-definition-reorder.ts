@@ -46,7 +46,7 @@ export function useDefinitionReorder<T extends Row>(params:{scope:string;rows:re
   };
   const eligible=(event:DragEvent<HTMLElement>,id:string)=>{
     const now=latest.current,source=drag.current;
-    return !!source&&now.enabled&&source.scope===now.scope&&source.snapshot===JSON.stringify(now.rows)&&source.source.isConnected&&!source.source.closest('[hidden], [inert], [aria-hidden="true"]')&&event.dataTransfer.types.includes(now.mime)&&
+    return !event.defaultPrevented&&!!source&&now.enabled&&source.scope===now.scope&&source.snapshot===JSON.stringify(now.rows)&&source.source.isConnected&&!source.source.closest('[hidden], [inert], [aria-hidden="true"]')&&event.dataTransfer.types.includes(now.mime)&&
       !!reorderDefinition(now.rows,source.id,id,position(event),now.group);
   };
   const handlers=(id:string,name:string)=>({

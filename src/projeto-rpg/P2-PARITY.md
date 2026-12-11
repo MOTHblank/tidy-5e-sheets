@@ -115,3 +115,18 @@ Pinned upstream `src/sheets/quadrone/Tidy5eVehicleSheetQuadrone.svelte.ts` (`_on
 ## P2.3g — Drag feedback and cancellation lifecycle
 
 Pinned upstream `src/features/drag-and-drop/drag-and-drop.ts` dropzone attachment: share a single lazily subscribed native cancellation listener across React reorder, section assignment, vehicle and container surfaces. Capture dragend, new dragstart, Escape, window blur and hidden-document transitions; defer capture-phase drop cleanup until synchronous recipient handlers finish, even when bubbling is stopped. Scope/eligibility changes and source unmount invalidate local snapshots; descendant transitions preserve hover, while canceled/foreign drops remove it. Generic typed dragover stops propagation only after accepting the target and ignores already handled events. No transfer or rule semantics changed. Browser behavior unverified; tests cover listener ordering and teardown.
+
+## P2.3h — Closing interaction audit
+
+Pinned upstream `src/applications/settings/tab-configuration/parts/SortableListbox.svelte`, `src/sheets/quadrone/Tidy5eMultiActorSheetQuadroneBase.svelte.ts`, `src/features/drag-and-drop/drag-and-drop.ts`: close the remaining settings-list drag gap with a dedicated MIME, unique identity and unchanged-order guards, shared cancellation, descendant tracking and no-op rejection. Favorite/definition targets decline already handled events. This is a source-level completion of the eight planned increments, not a full behavioral parity claim.
+
+| Outstanding interaction | Disposition |
+| --- | --- |
+| Host inventory recipient integration, cross-document transfers, external compendium or actor intake | P2.7 explicit source/recipient and revision contract |
+| Independent tab pins, alias and resource selection, section creation/empty targets | P2.4 preferences and P2.7 capability review |
+| Drag-to-add favorites, group/encounter membership and ordering, facility occupant and station assignment | P2.7 Host validation; no synthetic mutations |
+| Cross-level advancement changes, feature origin reassignment, journal sorting | Host definition semantics and authorization review |
+| Extension drop registrations and lifecycle | P2.6 extension contracts |
+| Native drag rendering, focus and browser behavior | Runtime/visual regression phase |
+
+No VTT, dist or lockfile changes. Tests added, not executed. Next P2.4 advanced configuration and preferences.
