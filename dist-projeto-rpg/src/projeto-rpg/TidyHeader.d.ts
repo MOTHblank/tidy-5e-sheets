@@ -2,6 +2,7 @@ import type { ProjetoRpgTabDefinition } from './ProjetoRpgTidyApi';
 import type { TidyCharacterContext, TidyTabId } from './types';
 interface TidyHeaderProps {
     ctx: TidyCharacterContext;
+    basicTheme?: boolean;
     activeTab: TidyTabId;
     onSelectTab: (tab: TidyTabId) => void;
     extraTabs?: ReadonlySet<string>;
@@ -17,5 +18,5 @@ export declare const CHARACTER_TABS: readonly {
     label: string;
     icon: string;
 }[];
-export declare function TidyHeader({ ctx, activeTab, onSelectTab, extraTabs, onExtraTab, customTabs, configuredTabs, sidebarExpanded, onToggleSidebar, onOpenScoreEditor, }: TidyHeaderProps): import("react").JSX.Element;
+export declare function TidyHeader({ ctx, basicTheme, activeTab, onSelectTab, extraTabs, onExtraTab, customTabs, configuredTabs, sidebarExpanded, onToggleSidebar, onOpenScoreEditor, }: TidyHeaderProps): import("react").JSX.Element;
 export {};
