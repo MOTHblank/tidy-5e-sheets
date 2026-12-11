@@ -1523,6 +1523,16 @@
   outline-offset: -2px;
 }
 
+/* projeto_rpg also uses .death-saves for its bordered Actions panel.
+ * Isolate the small native header segment without changing that Host panel. */
+.tidy5e-sheet.application.quadrone.character .actor-vitals-row > .death-saves {
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+  padding: 0;
+}
+
 /* Opening the portrait tray is a local view action, not the Foundry edit
  * configuration cog. Keep the skull visible and give it a keyboard outline. */
 .tidy5e-sheet.application.quadrone.character .actor-vitals-row .button-death-saves[aria-expanded="true"]:not(.dead) {

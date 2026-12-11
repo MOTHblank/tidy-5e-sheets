@@ -22,6 +22,13 @@ describe('Quadrone vitals and table structure', () => {
     expect(hp).toContain('meter progress hit-points');
   });
 
+  it('isolates the header death-save segment from the host panel box model', () => {
+    const bridge = source('../css/foundry-bridge.css');
+    expect(bridge).toMatch(/\.actor-vitals-row > \.death-saves \{[^}]*border: 0;[^}]*margin: 0;[^}]*padding: 0;/);
+    expect(bridge).toContain('.button-death-saves:focus-visible');
+    expect(bridge).toContain('outline-offset: -2px;');
+  });
+
   it('shares column sizing classes across inventory headers and rows', () => {
     const inventory = source('./tabs/InventoryTab.tsx');
     expect(inventory).toContain("const panel = useTabPanelAttributes('inventory')");
