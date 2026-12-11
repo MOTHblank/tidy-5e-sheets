@@ -64,6 +64,7 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
   const { names } = sheetView;
   const controls = useItemTableControls(ctx.character.id, 'spellbook', 'character', ctx.canEdit && ctx.unlocked);
   const [filters, setFilters] = useState<SpellFilterChoices>({});
+  const [onlyCastable, setOnlyCastable] = useState(false);
   const sort: SpellSort = controls.sort === 'name' ? 'name' : 'level';
   const [showSlotDrawer, setShowSlotDrawer] = useState(false);
   const [compactCastingCards, setCompactCastingCards] = useState(true);
@@ -79,7 +80,7 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
     if (selectedSpellId !== undefined) setSelectedSpellId(undefined);
   }
   const allSections = characterSpellSections(ctx, {...controls, search:''}, 'all', sort, true);
-  const sections = characterSpellSections(ctx, controls, filters, sort, true);
+  const sections = characterSpellSections(ctx, controls, filters, sort, true, onlyCastable);
   const hasRitual = allSections.some(section => section.rows.some(row => row.ritual !== undefined));
   const rowCasting = useInlineSpellCasting(ctx, controls, sections);
   const onCastRow = (key: string) => {
@@ -93,6 +94,8 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
     <div {...panel}>
       <ItemsActionBar controls={controls} sectionKeys={sections.map(section => section.key)} configSections={allSections.map(section => ({key:section.key,label:section.title}))} placeholder="Filtrar magias…">
         <SpellbookFilters filters={filters} onChange={setFilters} hasRitual={hasRitual} hasPreparation={hasPreparation} />
+        {slots.spellRowAvailable && <button type="button" className={`button button-secondary button-toggle${onlyCastable ? ' active' : ''}`}
+          aria-pressed={onlyCastable} onClick={() => setOnlyCastable(value => !value)}>Pode conjurar</button>}
         {hasSlotControls && (
           <button type="button" className={`button button-secondary button-toggle spellbook-casting-toggle${showSlotDrawer ? ' active' : ''}`}
             aria-expanded={showSlotDrawer}
@@ -186,7 +189,7 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
   );
 }
 
-export function characterSpellSections(ctx: TidyCharacterContext, controls: ItemTableControls, filter: SpellFilterQuery = 'all', sort: SpellSort = controls.sort === 'name' ? 'name' : 'level', byCircle = false): SpellbookSection[] {
+export function characterSpellSections(ctx: TidyCharacterContext, controls: ItemTableControls, filter: SpellFilterQuery = 'all', sort: SpellSort = controls.sort === 'name' ? 'name' : 'level', byCircle = false, onlyCastable = false): SpellbookSection[] {
   const grouped = spellbookSections(ctx.sheet.spellcasting, ctx.sheetView.names, '', filter, sort, ctx.sheetView.spellDetails).flatMap(section => {
     if (byCircle || !section.key.startsWith('class:') || sort !== 'level') return [section];
     const groups = new Map<number | undefined, typeof section.rows>();
@@ -207,10 +210,11 @@ export function characterSpellSections(ctx: TidyCharacterContext, controls: Item
   const sections = byCircle ? groupSpellbookByCircle(assigned, pools) : assigned;
   const visible = sections.map(section => ({
     ...section,
-    rows: section.rows.filter(row => matchesItem(controls.search, row.name, row.sourceLabel ?? "", section.title))
+    rows: section.rows.filter(row => matchesItem(controls.search, row.name, row.sourceLabel ?? "", section.title) &&
+      (!onlyCastable || (ctx.slots.spellRowAvailable?.(ctx, row) ?? true)))
       .sort((a, b) => (sort === 'level' ? (a.level ?? Infinity) - (b.level ?? Infinity) : 0) || a.name.localeCompare(b.name, 'pt-BR')),
   })).filter(section => section.rows.length || slotSections.has(section.key));
-  return appendGlobalSections(visible, 'spell', controls.emptyGlobalSections, !hasSpellFilters(filter) && !controls.search.trim());
+  return appendGlobalSections(visible, 'spell', controls.emptyGlobalSections, !onlyCastable && !hasSpellFilters(filter) && !controls.search.trim());
 
 }
 interface SpellTablesProps {

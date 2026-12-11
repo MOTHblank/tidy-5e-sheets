@@ -178,6 +178,10 @@ export interface TidyHostSlots {
   /** Open only the explicitly selected Host activities, or native Wild Shape. */
   featureActivityOptions?: (props: { ctx: TidyCharacterContext; activityIds: readonly string[]; wildShape: boolean }) => ReactNode;
   canOpenWildShape?: (ctx: TidyCharacterContext) => boolean;
+  /** Live, read-only Host previews; actions always revalidate on dispatch. */
+  featureActivityAvailable?: (ctx: TidyCharacterContext, activityId: string) => boolean;
+  wildShapeAvailable?: (ctx: TidyCharacterContext) => boolean;
+  spellRowAvailable?: (ctx: TidyCharacterContext, row: { id: string; sourceKey?: string; sourceLabel?: string }) => boolean;
   saveEffectForm?: (props: {
     ctx: TidyCharacterContext;
     targets: readonly { id: string; name: string }[];

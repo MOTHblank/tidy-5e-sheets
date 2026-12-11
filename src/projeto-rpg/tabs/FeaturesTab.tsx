@@ -26,11 +26,28 @@ const ACTIVITY_COLUMNS: readonly ItemColumn[] = [
   { key: 'uses', label: 'Usos', widthRems: 4, priority: 3 },
   { key: 'cost', label: 'Custo', widthRems: 5, priority: 1 },
 ];
-export function featureSections(ctx: TidyCharacterContext, controls: ItemTableControls, category: FeatureCategory | 'all' = 'all') {
-  const activities = controls.tab === 'features' && controls.search.trim() ? featureActivityRows(ctx.sheet.featureUses, ctx.sheet.resources, ctx.character.resourcesSpent) : [];
+type FeatureTiming = 'action' | 'bonus' | 'reaction';
+type FeatureFilters = { timing: FeatureTiming | null; onlyUsable: boolean };
+function featureTiming(action?: string): FeatureTiming | undefined {
+  switch (action?.trim().toLowerCase()) {
+    case 'ação': case 'ação de magia': case 'action': case 'magic action': return 'action';
+    case 'ação bônus': case 'bonus action': return 'bonus';
+    case 'reação': case 'reaction': return 'reaction';
+    default: return undefined;
+  }
+}
+export function featureSections(ctx: TidyCharacterContext, controls: ItemTableControls, category: FeatureCategory | 'all' = 'all', filters?: FeatureFilters) {
+  const activities = controls.tab === 'features' && (controls.search.trim() || filters?.timing || filters?.onlyUsable) ? featureActivityRows(ctx.sheet.featureUses, ctx.sheet.resources, ctx.character.resourcesSpent) : [];
+  const include = (entry: Feature) => {
+    if (!filters?.timing && !filters?.onlyUsable) return true;
+    const linked = activitiesForFeature(activities, entry.source, entry.feature.id);
+    return linked.some(row => matchesFeatureActivity(ctx, row, filters)) ||
+      (!filters.timing && filters.onlyUsable && isWildShapeFeature(entry.source, entry.feature.id) &&
+        (ctx.slots.wildShapeAvailable?.(ctx) ?? false));
+  };
   const grouped = new Map<string, { key: string; title: string; rows: Feature[] }>();
   for (const entry of ctx.sheet.features) {
-    if (category !== 'all' && featureCategory(entry.source, ctx.sheet) !== category) continue;
+    if ((category !== 'all' && featureCategory(entry.source, ctx.sheet) !== category) || !include(entry)) continue;
     const key = 'feature:' + entry.source.id;
     const section = grouped.get(key) ?? { key, title: entry.source.name, rows: [] };
     section.rows.push(entry);
@@ -42,11 +59,16 @@ export function featureSections(ctx: TidyCharacterContext, controls: ItemTableCo
   const rank = (key: string) => { const index = priority.indexOf(key.slice('feature:'.length)); return index < 0 ? Infinity : index; };
   return appendGlobalSections(applyCustomSections([...grouped.values()].sort((a,b) => rank(a.key) - rank(b.key)), 'feature', controls.customSections.assignments, entry => 'feature:' + entry.source.id + ':' + entry.feature.id).map(section => ({
     ...section, rows: sortItems(section.rows.filter(entry => matchesItem(controls.search, entry.feature.name, entry.source.name, section.title, ...activitiesForFeature(activities, entry.source, entry.feature.id).flatMap(activity => [activity.name, activity.activation ?? '', activity.resource ?? '']))), controls.sort, entry => entry.feature.name),
-  })).filter(section=>section.rows.length),'feature',controls.emptyGlobalSections,category==='all'&&!controls.search.trim());
+  })).filter(section=>section.rows.length),'feature',controls.emptyGlobalSections,category==='all'&&!controls.search.trim()&&!filters?.timing&&!filters?.onlyUsable);
 }
 function isFeatureShortRest(ctx: TidyCharacterContext): boolean {
   const rest = ctx.view.state.rest;
   return rest?.kind === 'short' && rest.characterIds.includes(ctx.character.id);
+}
+
+function matchesFeatureActivity(ctx: TidyCharacterContext, row: ReturnType<typeof featureActivityRows>[number], filters: FeatureFilters): boolean {
+  return (!filters.timing || featureTiming(row.activation) === filters.timing) &&
+    (!filters.onlyUsable || (ctx.slots.featureActivityAvailable?.(ctx, row.id) ?? false));
 }
 
 function InlineFeatureOptions({ ctx, title, activityIds, wildShape = false, onClose }: {
@@ -204,12 +226,15 @@ export function FeaturesTab({ ctx }: { ctx: TidyCharacterContext }) {
   const { sheet, canEdit, slots } = ctx;
   const controls = useItemTableControls(ctx.character.id, 'features', 'character', ctx.canEdit && ctx.unlocked);
   const [category, setCategory] = useState<FeatureCategory | 'all'>('all');
+  const [timing, setTiming] = useState<FeatureTiming | null>(null);
+  const [onlyUsable, setOnlyUsable] = useState(false);
+  const filters = { timing, onlyUsable: onlyUsable && !!slots.featureActivityAvailable };
   const buildPanel = useRef<HTMLDivElement>(null);
-  const sections = featureSections(ctx, controls, category);
+  const sections = featureSections(ctx, controls, category, filters);
   const extraActivities = featureActivityRows(sheet.featureUses, sheet.resources, ctx.character.resourcesSpent)
     .filter(row => !hasUniqueActivityOwner(row, sheet.features));
   const activities = extraActivities.filter(row =>
-    (category === 'all' || featureCategory(row.source, sheet) === category) && matchesItem(controls.search, row.name, row.source.name, row.activation ?? '', row.resource ?? ''));
+    (category === 'all' || featureCategory(row.source, sheet) === category) && matchesFeatureActivity(ctx, row, filters) && matchesItem(controls.search, row.name, row.source.name, row.activation ?? '', row.resource ?? ''));
   const activityKey = 'feature:host-activities';
   const [selectedActivity, setSelectedActivity] = useState<string | null>(null);
   const [expandedActivity, setExpandedActivity] = useState<string | null>(null);
@@ -225,6 +250,13 @@ export function FeaturesTab({ ctx }: { ctx: TidyCharacterContext }) {
   const issues = sheet.issues ?? [];
   return <div {...panel}>
     <ItemsActionBar controls={controls} sectionKeys={[...sections.map(section => section.key), ...(activities.length ? [activityKey] : [])]} configSections={[...featureSections(ctx, {...controls, search:''}).map(section => ({key:section.key,label:section.title})), ...(extraActivities.length ? [{ key: activityKey, label: 'Atividades de características' }] : [])]} placeholder="Filtrar características e talentos…">
+      <div className="button-group flexrow" role="group" aria-label="Filtrar ativação">
+        {([['action','Ação'], ['bonus','Ação bônus'], ['reaction','Reação']] as const).map(([key, label]) =>
+          <button key={key} type="button" className={`button button-secondary button-toggle${timing === key ? ' active' : ''}`}
+            aria-pressed={timing === key} onClick={() => setTiming(value => value === key ? null : key)}>{label}</button>)}
+        {slots.featureActivityAvailable && <button type="button" className={`button button-secondary button-toggle${onlyUsable ? ' active' : ''}`}
+          title="Disponibilidade antes de escolher alvos e opções" aria-pressed={onlyUsable} onClick={() => setOnlyUsable(value => !value)}>Pode usar</button>}
+      </div>
       <select className="flexshrink" aria-label="Origem das características" value={category} onChange={event => { const next = FEATURE_CATEGORIES.find(entry => entry.key === event.target.value); setCategory(next?.key ?? 'all'); }}>
         <option value="all">Todas as origens</option>
         {FEATURE_CATEGORIES.filter(entry => availableCategories.has(entry.key) || category === entry.key).map(entry => <option key={entry.key} value={entry.key}>{entry.label}</option>)}
