@@ -1,3 +1,4 @@
+import { TooltipButton } from '../tooltips/TooltipButton';
 import type { ReactNode } from 'react';
 
 /** Standalone host equivalent of upstream row use: Foundry's activity use
@@ -9,7 +10,7 @@ export function InlineSpellCasting({ spellName, onClose, children }: {
   children: ReactNode;
 }) {
   return <div className="tidy5e-embedded-panel" data-tidy-sheet-part="spell-casting-row" role="group" aria-label={'Opções de conjuração: ' + spellName}>
-    <button type="button" className="button button-borderless button-icon-only" aria-label={'Fechar conjuração: ' + spellName} onClick={onClose}><i className="fas fa-times" aria-hidden="true" /></button>
+    <TooltipButton type="button" className="button button-borderless button-icon-only" aria-label={'Fechar conjuração: ' + spellName} onClick={onClose}><i className="fas fa-times" aria-hidden="true" /></TooltipButton>
     {children}
   </div>;
 }

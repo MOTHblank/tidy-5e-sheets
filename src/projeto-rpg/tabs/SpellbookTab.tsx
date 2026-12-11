@@ -100,14 +100,14 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
         {slots.spellRowAvailable && <button type="button" className={`button button-secondary button-toggle${onlyCastable ? ' active' : ''}`}
           aria-pressed={onlyCastable} onClick={() => setOnlyCastable(value => !value)}>Pode conjurar</button>}
         {hasSlotControls && (
-          <button type="button" className={`button button-secondary button-toggle spellbook-casting-toggle${showSlotDrawer ? ' active' : ''}`}
+          <TooltipButton type="button" className={`button button-secondary button-toggle spellbook-casting-toggle${showSlotDrawer ? ' active' : ''}`}
             aria-expanded={showSlotDrawer}
             aria-label={showSlotDrawer ? 'Fechar espaços' : 'Espaços & Conjurar'}
             title={showSlotDrawer ? 'Fechar espaços' : 'Espaços & Conjurar'}
             onClick={() => { rowCasting.clear(); setShowSlotDrawer(v => !v); setSelectedSpellId(undefined); }}>
             <i className={`fas fa-${showSlotDrawer ? 'times' : 'wand-sparkles'}`} aria-hidden="true" />
             <span>{showSlotDrawer ? 'Fechar espaços' : 'Espaços & Conjurar'}</span>
-          </button>
+          </TooltipButton>
         )}
       </ItemsActionBar>
       <div className="tab-content">
@@ -151,35 +151,35 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
                 return [false, true].map(compact => (
                   <div key={`${sc.classId}:${compact}`} className={`spellcasting-class-card${compact ? ' compact' : ''} flexrow${classes.length > 1 ? ' multiclass' : ''}${primary ? ' primary' : ''}`} data-ability={sc.ability}>
                     <div className="header flexshrink">
-                      <button type="button" className="unbutton name font-title-small" aria-expanded={!compactCastingCards}
+                      <TooltipButton type="button" className="unbutton name font-title-small" aria-expanded={!compactCastingCards}
                         title={compactCastingCards ? 'Expandir resumo de conjuração' : 'Recolher resumo de conjuração'}
-                        onClick={() => setCompactCastingCards(value => !value)}>{className}</button>
+                        onClick={() => setCompactCastingCards(value => !value)}>{className}</TooltipButton>
                       {primary && <i className="fa-solid fa-chess-queen primary-icon color-text-gold-emphasis"
                         role="img" aria-label="Classe inicial" title="Classe inicial" />}
                     </div>
                     <div className="info pills flex1">
                       {!compact && <div className="spellcasting-ability pill pill-medium hide-collapsed">{abilityName}</div>}
-                      <div className={compact ? '' : 'pill pill-medium'} title={abilityName}>
+                      <TidyTooltip content={abilityName} renderTrigger={trigger => <div {...trigger} className={compact ? '' : 'pill pill-medium'} tabIndex={0}>
                         <span className={`label font-label-medium ${compact ? 'color-text-gold-emphasis' : 'color-text-lighter'}`}>{compact ? ABILITY_LABEL[sc.ability].short.toUpperCase() : 'Atributo'}</span>
                         {ability && <span className="value"><span className="sign font-label-medium color-text-lightest">{ability.mod.sign}</span><span className="font-data-medium">{ability.mod.value}</span></span>}
-                      </div>
+                      </div>} />
                       {compact && <div className="divider-dot hide-tiny" />}
-                      <button type="button" className={compact ? 'unbutton hide-tiny' : 'pill pill-medium interactive'}
+                      <TooltipButton type="button" className={compact ? 'unbutton hide-tiny' : 'pill pill-medium interactive'}
                         title="Ver conta do ataque mágico" onClick={() => setDetail({ title: `Ataque mágico (${nameOf(sc.classId, names)})`, stat: sc.attack, signedTotal: true })}>
                         <span className="label font-label-medium color-text-lighter">Ataque</span><span className="value font-data-medium">{signed(sc.attack.total)}</span>
-                      </button>
+                      </TooltipButton>
                       {compact && <div className="divider-dot" />}
-                      <button type="button" className={compact ? 'unbutton' : 'pill pill-medium interactive'}
+                      <TooltipButton type="button" className={compact ? 'unbutton' : 'pill pill-medium interactive'}
                         title="Ver conta da CD de magia" onClick={() => setDetail({ title: `CD de magia (${nameOf(sc.classId, names)})`, stat: sc.saveDc, signedTotal: false })}>
                         <span className="label font-label-medium color-text-lighter">CD</span><span className="value font-data-medium">{sc.saveDc.total}</span>
-                      </button>
-                      <div title={preparationLabel} className={`pill pill-medium hide-collapsed${compact ? ' spellbook-prep-count hide-tiny' : ''}`}>
+                      </TooltipButton>
+                      <TidyTooltip content={preparationLabel} renderTrigger={trigger => <div {...trigger} tabIndex={0} className={`pill pill-medium hide-collapsed${compact ? ' spellbook-prep-count hide-tiny' : ''}`}>
                         {compact ? <i className="fa-solid fa-book" role="img" aria-label={preparationLabel} /> : <span className="label font-label-medium color-text-lighter">{preparationLabel}</span>}
                         <span className="value preparations">
                           {prepared !== undefined && <><span className="count font-data-medium">{prepared}</span><span className="separator font-default-medium color-text-gold">/</span></>}
                           <span className="max font-label-medium color-text-lighter">{sc.preparedSpells}</span>
                         </span>
-                      </div>
+                      </div>} />
                     </div>
                   </div>
                 ));
@@ -504,7 +504,7 @@ export function SpellTables({ ctx, controls, sections, castingRowKey, onCastRow,
             title={preparation.selected.has(spell.id) ? 'Preparada (seleção)' : 'Não preparada (seleção)'}
             disabled={!panelActive || preparation.disabled(spell.id)} onClick={() => { if (panelActive) preparation.toggle(spell.id); }}>
             <i aria-hidden="true" className={`spell-row-icon method-spell can-prepare fa-solid ${preparation.selected.has(spell.id) ? 'fa-book prepared' : 'fa-book-open unprepared'}`} />
-          </TooltipButton> : <TidyTooltip content={presentation.label} renderTrigger={trigger => <span {...trigger} className="spellbook-preparation-marker" role="img" aria-label={presentation.label}>
+          </TooltipButton> : <TidyTooltip content={presentation.label} renderTrigger={trigger => <span {...trigger} className="spellbook-preparation-marker" role="img" tabIndex={0} aria-label={presentation.label}>
             <i className={'spell-row-icon fa-solid ' + presentation.icon} aria-hidden="true" />
           </span>} />,
           section: () => <SectionAssignmentAction controls={controls} id={'spell:'+spell.id} name={spell.name} />,

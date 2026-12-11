@@ -91,20 +91,20 @@ export function TidyHitDice({ ctx }: { ctx: TidyCharacterContext }) {
 
   return (
     <div className="hd-row-container aux-config">
-      <button type="button" className="unbutton hd-row aux-config-target"
-        aria-label={configTitle} title={configTitle}
+      <TooltipButton type="button" className="unbutton hd-row aux-config-target"
+        aria-label={configTitle} title={`Dados de Vida disponíveis: ${hd.current} / ${hd.max}`}
         aria-haspopup="dialog" aria-expanded={open}
         data-action="showConfiguration" data-config="hitDice" onClick={openConfig}>
         <div className="meter progress hit-die view-only"
           style={{ '--bar-percentage': `${hd.pct}%` } as CSSProperties}>
           <span className="label">
-            <div className="value" title="Dados de Vida disponíveis">{hd.current}</div>
+            <div className="value">{hd.current}</div>
             <div className="separator color-text-gold">/</div>
-            <div className="max" title="Dados de Vida máximos">{hd.max}</div>
-            <div className="hd-label" title={configTitle}>DV</div>
+            <div className="max">{hd.max}</div>
+            <div className="hd-label">DV</div>
           </span>
         </div>
-      </button>
+      </TooltipButton>
       {unlocked && canEdit && (
         <TooltipButton type="button" className="button button-borderless button-icon-only button-config"
           aria-label={configTitle} title={configTitle}

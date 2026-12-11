@@ -233,10 +233,10 @@ export function TidyItemRow({ id, kind, name, icon, image, subtitle, equipped, e
         <span className="roll-prompt"><i className={onUse ? (useIcon ?? 'fa-solid fa-dice-d20') : 'fa-solid fa-book-open'} aria-hidden="true" /></span>
       </TooltipButton>}
       <div className="tidy-table-cell primary item-label text-cell">
-        {onExpand ? <button type="button" className="unbutton item-name" title={name} aria-expanded={expanded} draggable={!!onDragStart} onDragStart={onDragStart} onClick={onExpand}>
+        {onExpand ? <TooltipButton type="button" className="unbutton item-name" title={name} aria-expanded={expanded} draggable={!!onDragStart} onDragStart={onDragStart} onClick={onExpand}>
           <span className="cell-text"><span className="cell-name">{name}</span>{subtitle && <span className="cell-context">{subtitle}</span>}</span>
           <span className={`row-detail-expand-indicator ${expanded ? 'expanded' : 'collapsed'}`}><i className="fa-solid fa-angle-right expand-indicator" /></span>
-        </button> : <span className="item-name"><span className="cell-text"><span className="cell-name">{name}</span>{subtitle && <span className="cell-context">{subtitle}</span>}</span></span>}
+        </TooltipButton> : <span className="item-name"><span className="cell-text"><span className="cell-name">{name}</span>{subtitle && <span className="cell-context">{subtitle}</span>}</span></span>}
       </div>
       {state}
       {columns.map(column => <div key={column.key} className="tidy-table-cell" data-tidy-column-key={column.key} style={widthStyle(column.widthRems)}>{cell?.(column.key)}</div>)}

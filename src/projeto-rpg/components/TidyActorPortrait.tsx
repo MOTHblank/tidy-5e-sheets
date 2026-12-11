@@ -1,5 +1,6 @@
+import { TidyTooltip } from '../tooltips/TooltipPortal';
 import { TooltipButton } from '../tooltips/TooltipButton';
-import { useEffect, useId, useRef, useState, type ReactNode, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type KeyboardEvent } from 'react';
 import type { PortraitShape } from '../types';
 import { TidyThemeEngine } from '../theme/engine';
 
@@ -38,6 +39,9 @@ export function TidyActorPortrait({
 }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const video = useRef<HTMLVideoElement>(null);
+  const onMediaAnchor = useCallback((element: HTMLElement | null) => {
+    video.current = element?.tagName === 'VIDEO' ? element as HTMLVideoElement : null;
+  }, []);
   const titleId = useId();
   const [viewing, setViewing] = useState(false);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
@@ -84,7 +88,7 @@ export function TidyActorPortrait({
   const mediaClass = `pointer${dead ? ' dead' : ''}`;
   const interaction = interactive ? {
     role: 'button' as const, tabIndex: 0, 'aria-label': actionLabel,
-    title: actionLabel, 'data-action': action, onClick: activate, onKeyDown,
+    'data-action': action, onClick: activate, onKeyDown,
   } : {};
 
   return (
@@ -92,20 +96,20 @@ export function TidyActorPortrait({
       <div className={['actor-image', shape, showDeathSaves && 'death-saves-open', dead && 'dead',
         isVideo && shape !== 'transparent' && 'transparent'].filter(Boolean).join(' ')}
         style={{ position: 'relative' }}>
-        {hasMedia && src !== null ? isVideo ? (
-          <video ref={video} src={src} autoPlay={!dead} loop muted playsInline disablePictureInPicture
+        <TidyTooltip disabled={!interactive} content={actionLabel} onAnchorChange={onMediaAnchor} renderTrigger={trigger => hasMedia && src !== null ? isVideo ? (
+          <video {...trigger} src={src} autoPlay={!dead} loop muted playsInline disablePictureInPicture
             className={mediaClass} {...interaction} onError={() => setFailedSrc(src)}
             onLoadedData={(e) => { if (dead) e.currentTarget.pause(); }}>
             {name}
           </video>
         ) : (
-          <img src={src} alt={name} className={mediaClass} {...interaction}
+          <img {...trigger} src={src} alt={name} className={mediaClass} {...interaction}
             onError={() => setFailedSrc(src)} />
         ) : (
-          <div className={`portrait-placeholder${interactive ? ' pointer' : ''}`} {...interaction}>
+          <div {...trigger} className={`portrait-placeholder${interactive ? ' pointer' : ''}`} {...interaction}>
             <i className={placeholderIcon} aria-hidden="true" />
           </div>
-        )}
+        )} />
         {dead && <div className="dead-overlay" />}
       </div>
 

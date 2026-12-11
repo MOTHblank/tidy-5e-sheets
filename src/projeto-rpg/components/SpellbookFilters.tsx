@@ -1,3 +1,4 @@
+import { TooltipButton } from '../tooltips/TooltipButton';
 import { SPELL_TIMING_KEYS, hasSpellFilters, toggleSpellFilter, type SpellFilterChoices, type SpellFilterKey } from '../spellbook';
 import { CASTING_TIMES } from './CombatRowPresentation';
 
@@ -15,7 +16,7 @@ export function SpellbookFilters({ filters, onChange, hasRitual, hasPreparation 
   const facet = (key: Exclude<SpellFilterKey, 'prepared'>, label: string, short: string, compact = false) => {
     const state = filters[key];
     const description = state === true ? 'Incluindo' : state === false ? 'Excluindo' : 'Sem filtro';
-    return <button key={key} type="button"
+    return <TooltipButton key={key} type="button"
       className={FILTER_BUTTON + (state === true ? ' include active' : state === false ? ' exclude' : '')}
       data-filter-text={compact ? short : label} data-filter-abbr={short}
       aria-label={label} aria-pressed={state === true ? true : state === false ? 'mixed' : false}
@@ -26,7 +27,7 @@ export function SpellbookFilters({ filters, onChange, hasRitual, hasPreparation 
       onKeyDown={event => {
         if (event.key !== 'ContextMenu' && !(event.key === 'F10' && event.shiftKey)) return;
         event.preventDefault(); event.stopPropagation(); choose(key, false);
-      }}>{compact ? short : label}</button>;
+      }}>{compact ? short : label}</TooltipButton>;
   };
 
   const all = !hasSpellFilters(filters);
