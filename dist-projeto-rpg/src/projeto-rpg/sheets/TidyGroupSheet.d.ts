@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react';
 import { type ProjetoRpgTidyApi } from '../ProjetoRpgTidyApi';
 import type { TidyGroupSheetData } from '../host-api';
+import { type GroupBastionActions } from './GroupBastionsTab';
 export interface TidyGroupSheetProps {
     group: TidyGroupSheetData;
     isGm?: boolean;
@@ -9,6 +10,7 @@ export interface TidyGroupSheetProps {
     onGroupRest?: (kind: 'short' | 'long') => Promise<string | null>;
     restDisabled?: boolean;
     supportsBastions?: boolean;
+    bastionActions?: GroupBastionActions;
     memberPanel?: ReactNode;
     inventoryPanel?: ReactNode;
     floating?: boolean;
