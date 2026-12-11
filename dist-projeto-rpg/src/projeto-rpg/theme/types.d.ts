@@ -66,10 +66,14 @@ export interface ThemeDocumentTarget {
     type?: string;
     /** Optional parent document ID for embedded document theme inheritance. */
     parentId?: string;
+    /** Explicit same-scope parent metadata; never infer ownership from a definition ID. */
+    parent?: EmbeddedThemeParent;
     /** Optional DOM element ID of the rendered sheet container. */
     sheetElementId?: string;
 }
+export type EmbeddedThemeParent = Pick<ThemeDocumentTarget, 'id' | 'documentName' | 'type'>;
 export type ThemeSettingsConfigurationOptions = {
+    inheritEmbedded?: boolean;
     doc?: ThemeDocumentTarget;
     scope?: PersistenceScope;
     settingsOverride?: Partial<ThemeSettings>;

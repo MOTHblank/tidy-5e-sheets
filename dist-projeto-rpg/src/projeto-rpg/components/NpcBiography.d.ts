@@ -4,6 +4,8 @@ import type { TidyTheme } from '../types';
 /** A small, safe plain-text enrichment: paragraph breaks and Markdown-style
  * emphasis. React escapes all input; Foundry document links and inline rolls
  * remain literal, not executable. */
+/** Strip only the emphasis syntax that the visible NPC renderer recognizes. */
+export declare function plainNpcDescription(value: string): string;
 export declare function EnrichedNpcDescription({ value }: {
     value: string;
 }): import("react").JSX.Element;

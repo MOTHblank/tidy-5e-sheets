@@ -3,6 +3,7 @@ import { type PersistenceScope } from '../persistence-scope';
 import type { TidySettingKey, TidySettingsState, TidySettingsStorage } from './types';
 export declare const DEFAULT_TIDY_SETTINGS: TidySettingsState;
 type Listener = () => void;
+export declare function validatedSettings(value: unknown): Partial<TidySettingsState>;
 /**
  * Reactive, Foundry-free 1-to-1 port of Tidy 5e's SettingsProvider (`settings.svelte.ts`).
  * Uses `useSyncExternalStore` for zero-overhead React subscriptions and supports

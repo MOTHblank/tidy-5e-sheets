@@ -1,7 +1,8 @@
 import { type ReactNode } from 'react';
 import '../../css/foundry-bridge.css';
-import type { ProjetoRpgHeaderControl } from '../ProjetoRpgTidyApi';
+import type { ProjetoRpgHeaderControl, ProjetoRpgTidyApi } from '../ProjetoRpgTidyApi';
 import type { TidyTheme } from '../types';
+import type { ThemeDocumentTarget } from '../theme/types';
 export interface SheetWindowProps {
     /** Extra Quadrone sheet classes, e.g. `"actor npc"` or `"item weapon"`. */
     sheetClass: string;
@@ -9,6 +10,7 @@ export interface SheetWindowProps {
     itemLayout?: boolean;
     /** Optional document ID for per-sheet Theme 3.0 CSS custom properties. */
     sheetId?: string;
+    themeTarget?: ThemeDocumentTarget;
     /** When true, omits the full-screen modal backdrop so the sheet fits inside a floating window manager. */
     floating?: boolean;
     title: string;
@@ -20,6 +22,7 @@ export interface SheetWindowProps {
     unlocked?: boolean;
     onToggleUnlocked?: () => void;
     headerControls?: readonly ProjetoRpgHeaderControl[];
+    extensionApi?: ProjetoRpgTidyApi;
     controlContext?: unknown;
     extraHeaderActions?: ReactNode;
     errorBanner?: string | null;
@@ -32,4 +35,4 @@ export interface SheetWindowProps {
  * (`TidyNpcSheet`, `TidyItemSheet`, `TidyContainerSheet`, `TidyGroupSheet`,
  * `TidyEncounterSheet`, `TidyVehicleSheet`, `TidyFactionSheet`, `TidyActorLimitedSheet`).
  */
-export declare function SheetWindow({ sheetClass, itemLayout, sheetId, floating, title, subtitle, iconClass, theme, onToggleTheme, canEdit, unlocked, onToggleUnlocked, headerControls, controlContext, extraHeaderActions, errorBanner, onDismissError, onClose, children, }: SheetWindowProps): import("react").JSX.Element;
+export declare function SheetWindow({ sheetClass, itemLayout, sheetId, themeTarget, floating, title, subtitle, iconClass, theme, onToggleTheme, canEdit, unlocked, onToggleUnlocked, headerControls, extensionApi, controlContext, extraHeaderActions, errorBanner, onDismissError, onClose, children, }: SheetWindowProps): import("react").JSX.Element;

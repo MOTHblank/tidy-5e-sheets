@@ -1,0 +1,11 @@
+import type { TidySidebarTabId } from '../types';
+import type { TidySettingsState } from './types';
+import type { TidySettingsStore } from './store';
+export declare const DEFAULT_SIDEBAR_TABS: readonly TidySidebarTabId[];
+export declare function isSidebarTabId(id: unknown): id is TidySidebarTabId;
+export declare function normalizeSidebarTabs(value: unknown): TidySidebarTabId[];
+type SidebarState = Pick<TidySettingsState, 'characterSidebarTabs' | 'characterSidebarSelection'>;
+export declare function sidebarSnapshot(state: SidebarState, id: string): string;
+export declare function sidebarPreferencePatch(state: SidebarState, id: string, expected: string, next: readonly TidySidebarTabId[], reset?: boolean): Partial<SidebarState> | undefined;
+export declare function saveSidebarPreferences(store: TidySettingsStore, id: string, expected: string, next: readonly TidySidebarTabId[], reset?: boolean): boolean;
+export {};

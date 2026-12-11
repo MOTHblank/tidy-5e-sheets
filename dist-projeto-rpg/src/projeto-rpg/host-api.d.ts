@@ -1290,12 +1290,36 @@ export interface TidyGroupBastion {
     hirelings?: TidyBastionOccupancy;
     defenders?: TidyBastionOccupancy;
 }
+export interface TidyGroupTravel {
+    /** Host-defined ordered pace options, slowest first. */
+    options: readonly {
+        key: string;
+        label: string;
+    }[];
+    currentKey: string;
+    speeds?: Partial<Record<'land' | 'air' | 'water', {
+        value: number;
+        units?: string;
+    }>>;
+}
 export interface TidyGroupSheetData {
     id: string;
     name: string;
+    revision?: number;
     image?: string | null;
+    imageIsVideo?: boolean;
+    summary?: string;
     description?: string;
+    /** Legacy read-only pace label. */
     travelPace?: string;
+    travel?: TidyGroupTravel;
+    averageLevel?: number;
+    wealth?: {
+        value: number;
+        denomination: string;
+    };
+    /** Omit when XP pool is unavailable or disabled. */
+    xpPool?: number;
     members: readonly TidyGroupMember[];
     inventory: readonly TidyContainerItem[];
     currency: Currency;

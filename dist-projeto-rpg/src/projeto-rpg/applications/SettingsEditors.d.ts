@@ -3,6 +3,11 @@ import { type ConfigurableTab, type ConfigurableControl, type SheetConfiguration
 export declare const SETTINGS_TARGETS: readonly SheetConfigurationTarget[];
 export declare const sheetTypeLabel: (type: string) => string;
 export declare function settingsTabsFor(target: SheetConfigurationTarget, api: ProjetoRpgTidyApi): ConfigurableTab[];
+type TabRow = ConfigurableTab & {
+    show: boolean;
+};
+/** Preserve the draft for surviving tabs as extensions mount or dispose. */
+export declare function reconcileRegisteredTabRows(previous: readonly TabRow[], current: readonly TabRow[]): TabRow[];
 /** SortableListbox.svelte and TabConfigurationSortableListbox.svelte: preserve
  * native list hierarchy and keyboard reorder, without Foundry's ownership levels. */
 export declare function TabConfigurationEditor({ target, tabs, onSaved }: {
@@ -22,3 +27,4 @@ export declare function SidebarPreferencesEditor({ characterId }: {
 export declare function WorldSheetConfiguration({ api }: {
     api?: ProjetoRpgTidyApi;
 }): import("react").JSX.Element;
+export {};

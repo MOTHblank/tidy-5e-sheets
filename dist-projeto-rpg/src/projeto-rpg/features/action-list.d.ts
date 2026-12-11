@@ -6,12 +6,15 @@ type Activation = typeof ACTIVATIONS[number][0];
  * objects. Recognize only the explicit canonical English labels and their
  * conditional suffixes. Mixed or unknown casting times remain unclassified. */
 export declare function spellActivation(time?: string): Activation;
-export declare function actionInventory(lines: readonly InventoryLine[], details: CharacterSheetView['inventoryDetails'], includeConsumables: boolean): InventoryLine[];
+export declare function actionInventory(lines: readonly InventoryLine[], details: CharacterSheetView['inventoryDetails'], includeConsumables: boolean, includeUsable?: boolean): InventoryLine[];
+/** Only recognize unambiguous canonical casting-time labels from the Host. */
+export declare function longSpellCastingTime(time?: string): boolean;
 /** Preserve source identity for duplicated class/grant rows and custom
  * sections. Do not infer damage, duration or effect flags from descriptions. */
 export declare function actionSpellSections(sections: readonly SpellbookSection[], presentation: Readonly<Record<string, TidySpellPresentation>> | undefined, options: {
     limitToCantrips: boolean;
     hasCastableList: boolean;
     search: string;
+    includeLongCasting?: boolean;
 }): SpellbookSection[];
 export {};

@@ -1,8 +1,11 @@
 import { type ReactNode } from 'react';
 import { type ProjetoRpgTidyApi } from '../ProjetoRpgTidyApi';
 import type { TidyItemActivity, TidyItemSheetData } from '../host-api';
+import type { EmbeddedThemeParent } from '../theme/types';
 import { type TidyItemDefinitionCommit } from './item-definition-save';
 export interface TidyItemSheetProps {
+    /** Explicit Host-confirmed parent for embedded appearance. */
+    themeParent?: EmbeddedThemeParent;
     item: TidyItemSheetData;
     canEdit?: boolean;
     onChange?: (patch: Partial<TidyItemSheetData>) => void;

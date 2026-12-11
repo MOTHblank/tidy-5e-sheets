@@ -3,35 +3,56 @@ import type { ContextMenuItem } from './FloatingContextMenu';
  * 1-to-1 React/TS context menu builders replacing all 12 Foundry context menus
  * in `src/context-menu/tidy5e-*-context-menu.ts`.
  */
+/** Upstream common/action/customize/be-careful groups, restricted to supplied capabilities. */
 export declare function buildItemContextMenu(params: {
     canEdit: boolean;
     equipped?: boolean;
     attuned?: boolean;
     requiresAttunement?: boolean;
+    prepared?: boolean | undefined;
     isFavorite?: boolean;
     isPinned?: boolean;
-    onUse?: () => void;
-    onInspect?: () => void;
-    onToggleEquip?: () => void;
-    onToggleAttune?: () => void;
-    onToggleFavorite?: () => void;
-    onTogglePin?: () => void;
-    onChooseSection?: () => void;
-    onDelete?: () => void;
+    onUse?: (() => void) | undefined;
+    onInspect?: (() => void) | undefined;
+    onEdit?: (() => void) | undefined;
+    onToggleEquip?: (() => void) | undefined;
+    onToggleAttune?: (() => void) | undefined;
+    onTogglePrepare?: (() => void) | undefined;
+    onToggleFavorite?: (() => void) | undefined;
+    onTogglePin?: (() => void) | undefined;
+    onChooseSection?: (() => void) | undefined;
+    onDelete?: (() => void) | undefined;
 }): ContextMenuItem[];
+/** Native effect commands. Definition and live effect capabilities are supplied independently. */
 export declare function buildEffectContextMenu(params: {
     canEdit: boolean;
-    disabled?: boolean;
-    onToggle?: () => void;
-    onInspect?: () => void;
-    onDelete?: () => void;
+    disabled?: boolean | undefined;
+    concentration?: boolean;
+    inFavorites?: boolean;
+    isFavorite?: boolean;
+    onViewSource?: (() => void) | undefined;
+    onToggle?: (() => void) | undefined;
+    onBreakConcentration?: (() => void) | undefined;
+    onInspect?: (() => void) | undefined;
+    onEdit?: (() => void) | undefined;
+    onToggleFavorite?: (() => void) | undefined;
+    onDuplicate?: (() => void) | undefined;
+    onDelete?: (() => void) | undefined;
 }): ContextMenuItem[];
+/** Upstream activity menu: definition configuration is distinct from instance execution. */
 export declare function buildActivityContextMenu(params: {
     canEdit: boolean;
-    onUse?: () => void;
-    onEdit?: () => void;
-    onDuplicate?: () => void;
-    onDelete?: () => void;
+    configurable?: boolean;
+    inFavorites?: boolean;
+    isFavorite?: boolean;
+    isPinned?: boolean;
+    onUse?: (() => void) | undefined;
+    onInspect?: (() => void) | undefined;
+    onEdit?: (() => void) | undefined;
+    onDuplicate?: (() => void) | undefined;
+    onDelete?: (() => void) | undefined;
+    onToggleFavorite?: (() => void) | undefined;
+    onTogglePin?: (() => void) | undefined;
 }): ContextMenuItem[];
 export declare function buildSkillRollContextMenu(params: {
     label: string;
@@ -44,13 +65,16 @@ export declare function buildSkillRollContextMenu(params: {
     onToggleFavorite?: () => void;
 }): ContextMenuItem[];
 export declare function buildFavoriteContextMenu(params: {
-    onUse?: () => void;
+    onUse?: (() => void) | undefined;
+    onInspect?: (() => void) | undefined;
     onRemoveFavorite: () => void;
+    pin?: boolean;
 }): ContextMenuItem[];
 export declare function buildSectionContextMenu(params: {
     canEdit: boolean;
     collapsed: boolean;
-    onToggleCollapse: () => void;
+    onToggleCollapse?: (() => void) | undefined;
+    onRename?: (() => void) | undefined;
     onMoveUp?: () => void;
     onMoveDown?: () => void;
     onResetSort?: () => void;
@@ -58,8 +82,9 @@ export declare function buildSectionContextMenu(params: {
 export declare function buildJournalContextMenu(params: {
     canEdit: boolean;
     onOpen: () => void;
-    onEdit?: () => void;
-    onDelete?: () => void;
+    onEdit?: (() => void) | undefined;
+    onDuplicate?: (() => void) | undefined;
+    onDelete?: (() => void) | undefined;
 }): ContextMenuItem[];
 export declare function buildFacilityContextMenu(params: {
     canEdit: boolean;
@@ -70,20 +95,24 @@ export declare function buildFacilityContextMenu(params: {
 }): ContextMenuItem[];
 export declare function buildGroupMemberContextMenu(params: {
     canEdit: boolean;
-    onOpenSheet?: () => void;
-    onRemoveMember?: () => void;
+    onOpenSheet?: (() => void) | undefined;
+    onRemoveMember?: (() => void) | undefined;
 }): ContextMenuItem[];
 export declare function buildEncounterMemberContextMenu(params: {
     canEdit: boolean;
-    onOpenSheet?: () => void;
-    onRollInitiative?: () => void;
-    onRemoveMember?: () => void;
+    onOpenSheet?: (() => void) | undefined;
+    onRollInitiative?: (() => void) | undefined;
+    onRemoveMember?: (() => void) | undefined;
 }): ContextMenuItem[];
 export declare function buildVehicleMemberContextMenu(params: {
     canEdit: boolean;
     role: 'crew' | 'passenger';
-    onSwitchRole?: () => void;
-    onRemove?: () => void;
+    onSwitchRole?: (() => void) | undefined;
+    onRemove?: (() => void) | undefined;
+}): ContextMenuItem[];
+export declare function buildGroupBastionFacilityMenu(params: {
+    onOpen?: (() => void) | undefined;
+    onUse?: (() => void) | undefined;
 }): ContextMenuItem[];
 export declare function buildWorldThemeContextMenu(params: {
     isWorldDefault: boolean;
@@ -92,4 +121,11 @@ export declare function buildWorldThemeContextMenu(params: {
     onSetDefault?: () => void;
     onDuplicate?: () => void;
     onDelete?: () => void;
+}): ContextMenuItem[];
+/** Upstream description command order; publication needs an explicit authorized host callback. */
+export declare function buildDescriptionContextMenu(params: {
+    onEdit?: (() => void) | undefined;
+    onCopy?: (() => void) | undefined;
+    onCopyPlain?: (() => void) | undefined;
+    onDisplayCard?: (() => void) | undefined;
 }): ContextMenuItem[];

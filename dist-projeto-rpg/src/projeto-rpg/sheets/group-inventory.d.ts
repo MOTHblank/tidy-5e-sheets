@@ -21,3 +21,5 @@ export declare function groupInventoryMemberSummary(member: TidyGroupMember): {
     };
     dead?: boolean;
 } | undefined;
+/** Use stable stock identity across sorting/filtering; duplicates are never expandable. */
+export declare function groupInventoryExpansionKey(item: TidyContainerItem, groupId: string, items: readonly TidyContainerItem[]): string | undefined;

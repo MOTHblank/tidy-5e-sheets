@@ -1,3 +1,4 @@
+import { type SectionAssignmentDrag } from '../features/section-assignment-drag';
 import { type LayoutEntry, type TableDomain } from '../features/table-layout';
 import { type ReactNode, type DragEventHandler, type MouseEventHandler } from 'react';
 /** Port of TidyItemTable, TidyTable, TidyItemTableRow, TidyTableRow and
@@ -11,7 +12,7 @@ export interface ItemColumn {
 }
 export declare function visibleItemColumns(columns: readonly ItemColumn[], widthPx: number, rootFontPx: number, actionsWidthRems: number, minPrimaryRems?: number): ItemColumn[];
 export type ItemSort = 'original' | 'name';
-export declare function useItemTableControls(documentId: string, tab: string): {
+export declare function useItemTableControls(documentId: string, tab: string, sheetType?: string): {
     search: string;
     setSearch: import("react").Dispatch<import("react").SetStateAction<string>>;
     sort: ItemSort;
@@ -24,11 +25,17 @@ export declare function useItemTableControls(documentId: string, tab: string): {
     layout: import("../features/table-layout").TableLayout;
     updateLayout: (transform: (value: import("../features/table-layout").TableLayout) => import("../features/table-layout").TableLayout) => void;
     customSections: {
+        scopeKey: string;
         assignments: Record<string, string>;
         sectionOrder: string[];
         assignSection: (entryId: string, sectionName: string | null) => void;
+        assignIfCurrent: (entryId: string, previous: string | undefined, sectionName: string | null) => void;
         setSectionOrder: (order: string[]) => void;
+        renameSection: (key: string, name: string | null) => void;
     };
+    sectionDrag: import("react").RefObject<SectionAssignmentDrag | null>;
+    globalSectionNames: string[];
+    emptyGlobalSections: string[];
     orderSections: <T extends {
         key: string;
     }>(entries: readonly T[]) => T[];
@@ -37,14 +44,16 @@ export declare function useItemTableControls(documentId: string, tab: string): {
 export type ItemTableControls = ReturnType<typeof useItemTableControls>;
 export declare function sortItems<T>(items: readonly T[], sort: ItemSort, name: (item: T) => string): T[];
 export declare function matchesItem(search: string, ...values: string[]): boolean;
-export declare function ItemsActionBar({ controls, sectionKeys, configSections, children, placeholder }: {
+export declare function ItemsActionBar({ controls, sectionKeys, configSections, children, placeholder, disableCollapse, configTab }: {
     controls: ItemTableControls;
     sectionKeys: readonly string[];
     configSections?: readonly LayoutEntry[];
     children?: ReactNode;
     placeholder?: string;
+    disableCollapse?: boolean;
+    configTab?: string;
 }): import("react").JSX.Element;
-export declare function TidyItemTable<T>({ sectionKey, title, rows, columns, actionWidthRems, controls, renderRow, className, empty, headerEnd }: {
+export declare function TidyItemTable<T>({ sectionKey, title, rows, columns, actionWidthRems, controls, renderRow, className, empty, headerEnd, forceOpen }: {
     sectionKey: string;
     title: ReactNode;
     rows: readonly T[];
@@ -55,6 +64,7 @@ export declare function TidyItemTable<T>({ sectionKey, title, rows, columns, act
     className?: string;
     empty?: ReactNode;
     headerEnd?: ReactNode;
+    forceOpen?: boolean;
 }): import("react").JSX.Element | null;
 export declare function TidyItemRow({ id, kind, name, icon, image, subtitle, equipped, expanded, onExpand, onUse, onOpen, onDragStart, onContextMenu, state, columns, cell, actions, actionWidthRems, summary, afterRow, className }: {
     id: string;

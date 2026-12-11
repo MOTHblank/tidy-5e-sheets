@@ -13,3 +13,4 @@ export declare function bankedSource(config: BankedInspiration | undefined, char
     max: number;
 } | undefined;
 export declare function canManageBanked(config: BankedInspiration | undefined, canEdit: boolean, isGm: boolean): boolean;
+export declare function validBankedSourceChange(current: string, requested: string, resources: readonly unknown[] | undefined): boolean;

@@ -22,10 +22,13 @@ export interface CustomSectionMap {
 export declare function loadCustomSections(docId: string, scope?: PersistenceScope): CustomSectionMap;
 export declare function saveCustomSections(docId: string, data: CustomSectionMap, scope?: PersistenceScope): void;
 export declare function useCustomSections(docId: string): {
+    scopeKey: string;
     assignments: Record<string, string>;
     sectionOrder: string[];
     assignSection: (entryId: string, sectionName: string | null) => void;
+    assignIfCurrent: (entryId: string, previous: string | undefined, sectionName: string | null) => void;
     setSectionOrder: (order: string[]) => void;
+    renameSection: (key: string, name: string | null) => void;
 };
 export interface SheetPin {
     id: string;

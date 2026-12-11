@@ -30,11 +30,12 @@ export declare class TidyThemeEngine {
     removeWorldTheme(themeId: string, scope?: PersistenceScope): void;
     getWorldTheme(doc?: ThemeDocumentTarget, scope?: PersistenceScope | undefined): ThemeSettings;
     getRawSheetThemeSettings(docId: string, scope?: PersistenceScope): Partial<ThemeSettings>;
-    saveSheetThemeSettings(doc: ThemeDocumentTarget, settings: Partial<ThemeSettings>): void;
+    saveSheetThemeSettings(doc: ThemeDocumentTarget, settings: Partial<ThemeSettings>, inheritEmbedded?: boolean): void;
     clearSheetThemeSettings(doc: ThemeDocumentTarget): void;
     getSheetThemeSettings(options?: ThemeSettingsConfigurationOptions): ThemeSettings;
     applyWorldTheme(scope?: PersistenceScope): void;
     applySheetTheme(options: ThemeSettingsConfigurationOptions): void;
+    releaseSheetElement(doc: ThemeDocumentTarget): void;
     buildCssText(): string;
     private flushStylesheet;
     subscribeStylesheet(stylesheet: CSSStyleSheet): void;

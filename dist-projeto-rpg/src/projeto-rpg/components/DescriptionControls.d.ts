@@ -1,10 +1,13 @@
 import type { TidyTheme } from '../types';
-/** DescriptionControls.svelte: plain text, without Foundry UUID or roll enrichment. */
-export declare function DescriptionControls({ label, value, theme, active, onError, onEdit }: {
+interface DescriptionControlsProps {
     label: string;
     value: string;
+    plainText?: string | undefined;
     theme: TidyTheme;
     active: boolean;
     onError: (error: string | null) => void;
     onEdit?: (() => void) | undefined;
-}): import("react").JSX.Element;
+}
+/** DescriptionControls.svelte: no Foundry enrichment or implicit chat publication. */
+export declare function DescriptionControls(props: DescriptionControlsProps): import("react").JSX.Element;
+export {};

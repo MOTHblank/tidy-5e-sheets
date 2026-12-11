@@ -1,6 +1,15 @@
+import type { ProjetoRpgOnExtensionVisible } from './extensions/extension-lifetime';
+import type { ProjetoRpgSectionCommand, RegisteredSectionCommand } from './extensions/section-commands';
+import type { ProjetoRpgRowCommand, RegisteredRowCommand } from './extensions/row-commands';
 import { FoundryBridgeAdapter } from './FoundryBridgeAdapter';
 import { type CharacterSheetView, type IpcResult, type MonsterBlockView, type ProjetoRpgHostBridge, type ProjetoRpgIntent } from './host-api';
-export interface ProjetoRpgTabDefinition {
+interface ExtensionViewLifetime {
+    /** Start a visibility-scoped effect. Return a cleanup or use the abort signal. */
+    onVisible?: ProjetoRpgOnExtensionVisible;
+    /** Assigned by the API to each registration. */
+    readonly lifetimeKey?: number;
+}
+export interface ProjetoRpgTabDefinition extends ExtensionViewLifetime {
     id: string;
     title: string;
     iconClass?: string;
@@ -10,7 +19,7 @@ export interface ProjetoRpgTabDefinition {
     /** Optional custom render callback (React node or HTML string) for host extensions. */
     render?: (context: unknown) => unknown;
 }
-export interface ProjetoRpgContentDefinition {
+export interface ProjetoRpgContentDefinition extends ExtensionViewLifetime {
     id: string;
     injectParams: {
         selector: string;
@@ -158,7 +167,11 @@ export declare class ProjetoRpgTidyApi {
     private readonly factionTabs;
     private readonly characterContent;
     private readonly headerControls;
+    private readonly sectionCommands;
+    private readonly rowCommands;
     private readonly readyListeners;
+    private readonly extensionListeners;
+    private extensionRevision;
     private initialized;
     private constructor();
     /** Returns the singleton `ProjetoRpgTidyApi` instance (analogous to `Tidy5eSheetsApi._getApi()`). */
@@ -181,26 +194,37 @@ export declare class ProjetoRpgTidyApi {
     isTidy5eEncounterSheet(app: unknown): boolean;
     isTidy5eVehicleSheet(app: unknown): boolean;
     isTidy5eFactionSheet(app: unknown): boolean;
-    registerCharacterTab(tab: ProjetoRpgTabDefinition): void;
+    /** Subscribe to live extension registration and disposal for this API instance. */
+    readonly subscribeExtensions: (listener: () => void) => (() => void);
+    readonly getExtensionRevision: () => number;
+    private notifyExtensionChange;
+    private registerExtension;
+    registerCharacterTab(tab: ProjetoRpgTabDefinition): () => void;
     getRegisteredCharacterTabs(): readonly ProjetoRpgTabDefinition[];
-    registerCharacterContent(content: ProjetoRpgContentDefinition): void;
+    registerCharacterContent(content: ProjetoRpgContentDefinition): () => void;
     getRegisteredCharacterContent(): readonly ProjetoRpgContentDefinition[];
-    registerNpcTab(tab: ProjetoRpgTabDefinition): void;
+    registerNpcTab(tab: ProjetoRpgTabDefinition): () => void;
     getRegisteredNpcTabs(): readonly ProjetoRpgTabDefinition[];
-    registerItemTab(tab: ProjetoRpgTabDefinition): void;
+    registerItemTab(tab: ProjetoRpgTabDefinition): () => void;
     getRegisteredItemTabs(): readonly ProjetoRpgTabDefinition[];
-    registerContainerTab(tab: ProjetoRpgTabDefinition): void;
+    registerContainerTab(tab: ProjetoRpgTabDefinition): () => void;
     getRegisteredContainerTabs(): readonly ProjetoRpgTabDefinition[];
-    registerGroupTab(tab: ProjetoRpgTabDefinition): void;
+    registerGroupTab(tab: ProjetoRpgTabDefinition): () => void;
     getRegisteredGroupTabs(): readonly ProjetoRpgTabDefinition[];
-    registerEncounterTab(tab: ProjetoRpgTabDefinition): void;
+    registerEncounterTab(tab: ProjetoRpgTabDefinition): () => void;
     getRegisteredEncounterTabs(): readonly ProjetoRpgTabDefinition[];
-    registerVehicleTab(tab: ProjetoRpgTabDefinition): void;
+    registerVehicleTab(tab: ProjetoRpgTabDefinition): () => void;
     getRegisteredVehicleTabs(): readonly ProjetoRpgTabDefinition[];
-    registerFactionTab(tab: ProjetoRpgTabDefinition): void;
+    registerFactionTab(tab: ProjetoRpgTabDefinition): () => void;
     getRegisteredFactionTabs(): readonly ProjetoRpgTabDefinition[];
-    registerHeaderControl(control: ProjetoRpgHeaderControl): void;
+    registerHeaderControl(control: ProjetoRpgHeaderControl): () => void;
     getRegisteredHeaderControls(): readonly ProjetoRpgHeaderControl[];
+    /** Append a trusted section menu command without replacing native labels or actions. */
+    registerSectionCommand(command: ProjetoRpgSectionCommand): () => void;
+    getRegisteredSectionCommands(): readonly RegisteredSectionCommand[];
+    /** Append a trusted inventory/spell command to the menu or action column. */
+    registerRowCommand(command: ProjetoRpgRowCommand): () => void;
+    getRegisteredRowCommands(): readonly RegisteredRowCommand[];
     /**
      * Toggles whether a sheet type uses the Tidy 5e Quadrone sheet by default.
      * Replaces Foundry's `DocumentSheetConfig.updateDefaultSheets`.
@@ -219,4 +243,6 @@ export declare class ProjetoRpgTidyApi {
     registerGroupTabStub(tab: ProjetoRpgTabDefinition): void;
 }
 export declare const tidy5eProjetoRpgApi: ProjetoRpgTidyApi;
+/** Keep mounted sheets and settings in sync with registrations on their own API. */
+export declare function useTidyExtensions(api: ProjetoRpgTidyApi): void;
 export {};

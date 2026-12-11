@@ -24,3 +24,5 @@ export declare function sectionDomain(key: string): TableDomain;
 export declare const DOMAIN_LABELS: Record<TableDomain, string>;
 export declare const COLUMN_OPTIONS: Record<TableDomain, LayoutEntry[]>;
 export declare const ACTION_LABELS: Record<string, string>;
+/** Keep unavailable layout preferences when reordering the currently supplied rows. */
+export declare function mergeLayoutOrder(visibleOrder: readonly string[], previousOrder: readonly string[]): string[];

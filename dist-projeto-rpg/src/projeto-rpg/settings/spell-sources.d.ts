@@ -19,4 +19,13 @@ export declare function editableSpellSourceChoices(row: SpellSourceRow, choices:
     name: string;
     stale?: boolean;
 }[];
+export interface SpellSourceDraft {
+    spellId: string;
+    expectedClassId: string | null;
+    classId: string | null;
+}
+/** A staged choice can only update a currently exposed row and explicit allowed source. */
+export declare function spellSourceDraftIntent(characterId: string, draft: SpellSourceDraft, rows: readonly SpellSourceRow[], choices: import('../host-api').CharacterSheetView['spellClassChoices'], current: Readonly<Record<string, string>> | undefined, canEdit: boolean): Extract<import('../host-api').ProjetoRpgIntent, {
+    kind: 'spell.class_source';
+}> | undefined;
 export {};

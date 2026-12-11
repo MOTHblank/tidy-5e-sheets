@@ -1,5 +1,5 @@
 import { type RefObject } from 'react';
-/** Focused/targeted sheets win; otherwise only a modal may consume Escape. */
+/** A visible modal covers other Tidy windows. Unrelated Host controls keep Escape. */
 export declare function selectEscapeWindow<T extends {
     floating: boolean;
 }>(entries: readonly T[], targeted: T | undefined, outsideHostControl: boolean): T | undefined;
