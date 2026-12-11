@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validAdvancementConfiguration as valid, defaultAdvancementConfiguration, advancementConfigurationLabels, hitDieLabels } from './advancement-configuration';
+import { validAdvancementConfiguration as valid, defaultAdvancementConfiguration, advancementConfigurationLabels, hitDieLabels, uniqueLevels, nextAdvancementLevel, validAdvancementReferences } from './advancement-configuration';
 
 describe('advancement definition declarations',()=>{
   it('validates ASI budgets and canonical ability references',()=>{
@@ -42,4 +42,16 @@ describe('advancement definition declarations',()=>{
     expect(valid({kind:'Size',sizes:['med']},'Trait')).toBe(false);
     expect(valid(undefined,'HitPoints')).toBe(true);
   });
+});
+
+
+it('finds unoccupied levels even with duplicate or invalid imported rows and detects bad references', () => {
+  expect(nextAdvancementLevel([{level:0},{level:0},{level:21}])).toBe(1);
+  expect(nextAdvancementLevel(Array.from({length:21},(_,level)=>({level})))).toBeUndefined();
+  expect(nextAdvancementLevel([],1)).toBe(1);
+  expect(uniqueLevels([{level:0},{level:0}])).toBe(false);
+  expect(uniqueLevels([{level:0},{level:20}])).toBe(true);
+  expect(validAdvancementReferences(['custom:a','custom:b'])).toBe(true);
+  expect(validAdvancementReferences(['custom:a','custom:a'])).toBe(false);
+  expect(validAdvancementReferences([' '])).toBe(false);
 });

@@ -251,3 +251,13 @@ it('uses shared advancement form fields with explicit type headings and recovera
   expect(editor).toContain('v.sizes.length === 0');
   expect(editor).toContain('v.fixed && !v.suggested?.trim()');
 });
+
+
+it('groups advancement grants, level choices and spell usage settings', () => {
+  const editor = source('./sheets/item/AdvancementConfigurationFields.tsx');
+  for (const label of ['Nível e quantidade','Nível e subtipo','Conjuração e preparação','Limite e recuperação']) expect(editor).toContain('<ActivitySplitGroup label="' + label + '"');
+  expect(editor).toContain('nextAdvancementLevel(v.choices)');
+  expect(editor).toContain('!uniqueLevels(v.choices)');
+  expect(editor).toContain('!validAdvancementReferences(v.items.map');
+  expect(editor).toContain('v.items.length === 0');
+});
