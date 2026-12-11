@@ -18,7 +18,7 @@ export function NestedCapacityCell({ item, column }: { item: TidyContainerItem; 
  * target nested documents, so no nested mutation or navigation is invented. */
 export function InlineContainerContents({ item, ancestors, siblings, search = '', sort = 'original' }: { item: TidyContainerItem; ancestors: readonly string[]; siblings: readonly TidyContainerItem[]; search?: string; sort?: 'original' | 'name' }) {
   const status = inlineContainerStatus(item, ancestors, siblings);
-  if (status !== 'available') return <div className="empty-container color-text-lighter">{status === 'invalid' ? 'Referência de recipiente inválida ou limite de profundidade atingido.' : 'Conteúdo não informado pelo Host.'}</div>;
+  if (status !== 'available') return <div className="empty-container color-text-lighter" data-tidy-container-id={item.id}>{status === 'invalid' ? 'Referência de recipiente inválida ou limite de profundidade atingido.' : 'Conteúdo não informado pelo Host.'}</div>;
   return <InlineInventory key={JSON.stringify([...ancestors,item.id])} items={item.containerContents?.items ?? []} path={[...ancestors,item.id]} search={search} sort={sort}/>;
 }
 function InlineInventory({ items, path, search, sort }: { items: readonly TidyContainerItem[]; path: readonly string[]; search: string; sort: 'original' | 'name' }) {
