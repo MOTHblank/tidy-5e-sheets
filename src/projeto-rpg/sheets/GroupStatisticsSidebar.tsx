@@ -4,6 +4,7 @@ import type { TidyTheme } from '../types';
 import { ABILITIES, ABILITY_LABEL, SKILLS, SKILL_LABEL, signed } from '../labels';
 import { TidyTooltip } from '../tooltips/TooltipPortal';
 import { GroupAbilityTooltip, GroupSkillTooltip } from '../tooltips/QuadroneTooltips';
+import { GroupTraitSections } from './GroupTraitSections';
 import { groupExtremes, groupProficiencyClass, groupSkillValue, groupSkillVisible, groupStatisticMembers, knownNumber } from './group-statistics';
 
 const skillOrder = [...SKILLS].sort((a, b) => SKILL_LABEL[a].localeCompare(SKILL_LABEL[b], 'pt-BR'));
@@ -36,6 +37,9 @@ export function GroupStatisticsSidebar({ members, emphasizedId, theme }: {
   const specific = members.some(m => m.id === emphasizedId);
   const saves = abilityView === 'saves';
   return <aside className="sidebar expanded" aria-label="Estatísticas do grupo">
+    <div className="list traits">
+      <GroupTraitSections members={members} emphasizedId={specific ? emphasizedId : undefined} theme={theme} kinds={['languages', 'speeds', 'senses']} />
+    </div>
     <div className="skills card">
       <div className="use-ability-header flexrow">
         <button type="button" className="button button-borderless skill-expand-button" aria-expanded={expanded} onClick={() => setExpanded(v => !v)}>
@@ -87,6 +91,9 @@ export function GroupStatisticsSidebar({ members, emphasizedId, theme }: {
           </li>;
         })}
       </ul>
+    </div>
+    <div className="list traits">
+      <GroupTraitSections members={members} emphasizedId={specific ? emphasizedId : undefined} theme={theme} kinds={['specials', 'tools', 'masteries']} />
     </div>
   </aside>;
 }
