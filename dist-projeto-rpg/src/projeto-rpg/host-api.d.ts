@@ -1115,6 +1115,17 @@ export interface TidyItemSheetData {
 export interface TidyContainerItem {
     id: string;
     name: string;
+    image?: string;
+    /** Optional host-calculated inventory display values. */
+    uses?: {
+        value: number;
+        max: number;
+    };
+    activationTime?: string;
+    price?: {
+        value: number;
+        denomination: string;
+    };
     kind?: string;
     quantity: number;
     weight?: number;
@@ -1202,6 +1213,19 @@ export interface TidyGroupMember {
     crew?: {
         value: number;
         max: number;
+    };
+    /** Host-calculated inventory sidebar values; no currency conversion inferred. */
+    inventorySummary?: {
+        wealth?: {
+            value: number;
+            denomination: string;
+        };
+        load?: {
+            value: number;
+            max: number;
+            units?: string;
+        };
+        dead?: boolean;
     };
     name: string;
     image?: string | null;
