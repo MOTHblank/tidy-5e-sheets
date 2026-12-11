@@ -1,3 +1,4 @@
+import { TooltipButton } from '../tooltips/TooltipButton';
 import { type CSSProperties, type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import type { TidyCharacterContext } from '../types';
 import { decideHpDraft, type HpField } from '../features/hp-draft';
@@ -107,39 +108,39 @@ export function CharacterHitPoints({ ctx }: { ctx: HitPointsContext }) {
   return <div className="hp-row flexrow aux-config tidy-hp-row">
     <div className={`meter progress hit-points${hp.pct === 0 ? ' empty' : ''}`}
       style={{ '--bar-percentage': `${hp.pct}%` } as CSSProperties}>
-      {openedField === 'value' ? input('value') : <button ref={valueButton} type="button" className="label pointer"
+      {openedField === 'value' ? input('value') : <TooltipButton ref={valueButton} type="button" className="label pointer"
         disabled={!canEdit || saving} title={FIELD_HINTS.value} aria-label={`PV atuais: ${hp.value} de ${hp.max}`}
         onClick={() => open('value')} onContextMenu={event => { if (canEdit) { event.preventDefault(); open(isGm && unlocked ? 'max' : 'temp'); } }}>
         <span className="value">{hp.value}</span><span className="separator">/</span><span className="max">{hp.max}</span>
-      </button>}
+      </TooltipButton>}
     </div>
-    {hp.temp > 0 ? <button ref={tempButton} type="button" className="temp-hp label pointer" title={FIELD_HINTS.temp}
+    {hp.temp > 0 ? <TooltipButton ref={tempButton} type="button" className="temp-hp label pointer" title={FIELD_HINTS.temp}
       aria-label={`PV temporários: ${hp.temp}`} disabled={!canEdit || saving}
       onClick={() => open('temp')} onContextMenu={event => { if (canEdit && isGm && unlocked) { event.preventDefault(); open('max'); } }}>
       <span className="modifier font-label-large color-text-lighter">+</span>
       <span className="value font-data-large color-text-default">{hp.temp}</span>
-    </button> : canEdit && <button ref={tempButton} type="button" className="button button-borderless button-icon-only temp-hp"
+    </TooltipButton> : canEdit && <TooltipButton ref={tempButton} type="button" className="button button-borderless button-icon-only temp-hp"
       aria-label="PV temporários" title="Definir PV temporários" disabled={saving}
       onClick={() => open('temp')} onContextMenu={event => { if (isGm && unlocked) { event.preventDefault(); open('max'); } }}>
       <i className="fas fa-hand-holding-heart" aria-hidden="true" />
-    </button>}
-    {unlocked && canEdit && isGm && <button ref={maxButton} type="button" disabled={saving}
+    </TooltipButton>}
+    {unlocked && canEdit && isGm && <TooltipButton ref={maxButton} type="button" disabled={saving}
       className="button button-borderless button-icon-only button-config aux-config-target editMode"
       aria-label="Configurar pontos de vida" title="Ajustar PV máximos" onClick={() => open('max')}>
       <i className="fas fa-cog" aria-hidden="true" />
-    </button>}
+    </TooltipButton>}
     {(openedField === 'max' || openedField === 'temp') && <div className="hp-overlay-bar flexrow" role="group"
       aria-label={FIELD_LABELS[openedField]} aria-busy={saving}>
       <span className="font-label-medium color-text-gold">{openedField === 'max' ? 'Máx.' : 'Temp.'}</span>
       {input(openedField)}
-      <button type="button" className="button-borderless button-icon-only" disabled={saving}
+      <TooltipButton type="button" className="button-borderless button-icon-only" disabled={saving}
         aria-label={`Aplicar ${FIELD_LABELS[openedField]}`} title="Aplicar" onClick={() => void commit(true)}>
         <i className="fas fa-check" aria-hidden="true" />
-      </button>
-      <button type="button" className="button-borderless button-icon-only" disabled={saving}
+      </TooltipButton>
+      <TooltipButton type="button" className="button-borderless button-icon-only" disabled={saving}
         aria-label="Fechar ajuste de PV" onClick={() => close(true)}>
         <i className="fas fa-times" aria-hidden="true" />
-      </button>
+      </TooltipButton>
     </div>}
   </div>;
 }

@@ -1,3 +1,4 @@
+import { TooltipButton } from '../tooltips/TooltipButton';
 import { useEffect, useId, useRef, useState, type ReactNode, type KeyboardEvent } from 'react';
 import type { PortraitShape } from '../types';
 import { TidyThemeEngine } from '../theme/engine';
@@ -112,25 +113,25 @@ export function TidyActorPortrait({
 
       {onShapeChange && (
         <div className="portrait-shape-config">
-          <button type="button" className="button button-borderless button-icon-only button-config"
+          <TooltipButton type="button" className="button button-borderless button-icon-only button-config"
             title={`Formato do retrato: ${shapeOptions[shape].label}`}
             aria-label={`Formato do retrato: ${shapeOptions[shape].label}`}>
             <i className="fas fa-gear" />
-          </button>
+          </TooltipButton>
           <div className="portrait-shape-options" role="group" aria-label="Formato do retrato">
             {TidyThemeEngine.getActorPortraitShapes().map((option) => (
-              <button key={option} type="button"
+              <TooltipButton key={option} type="button"
                 className={`button button-borderless button-icon-only button-config${option === shape ? ' active' : ''}`}
                 aria-pressed={option === shape} aria-label={shapeOptions[option].label}
                 title={shapeOptions[option].label} onClick={() => onShapeChange(option)}>
                 <i className={`fas ${shapeOptions[option].icon}`} />
-              </button>
+              </TooltipButton>
             ))}
             {onRemove && src && (
-              <button type="button" className="button button-borderless button-icon-only button-config"
+              <TooltipButton type="button" className="button button-borderless button-icon-only button-config"
                 aria-label="Remover retrato" title="Remover retrato" onClick={onRemove}>
                 <i className="fas fa-trash" />
-              </button>
+              </TooltipButton>
             )}
           </div>
         </div>
@@ -148,10 +149,10 @@ export function TidyActorPortrait({
         }}>
         <div className="flexrow">
           <h2 id={titleId} className="flex1">{name}</h2>
-          <button type="button" className="button button-borderless button-icon-only"
+          <TooltipButton type="button" className="button button-borderless button-icon-only"
             aria-label="Fechar arte" title="Fechar arte" onClick={closeViewer}>
             <i className="fas fa-times" />
-          </button>
+          </TooltipButton>
         </div>
         {viewing && src && (viewerFailed ? (
           <p role="alert">Não foi possível carregar a arte.</p>

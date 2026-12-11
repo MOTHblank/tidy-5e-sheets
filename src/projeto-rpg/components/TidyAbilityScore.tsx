@@ -1,3 +1,4 @@
+import { TooltipButton } from '../tooltips/TooltipButton';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { Ability } from '../host-api';
 import type { TidyAbilityEntry, TidyCharacterContext } from '../types';
@@ -71,13 +72,13 @@ export function TidyAbilityScore({
               {scoreBadge}
             </label>
           ) : (
-            <button type="button" className="button-borderless ability-roll-button modifier-swapped"
+            <TooltipButton type="button" className="button-borderless ability-roll-button modifier-swapped"
               data-tidy-sheet-part="ability-score" title={scoreTitle} onClick={openScoreDetail}>
               {scoreBadge}
-            </button>
+            </TooltipButton>
           )
         ) : (
-          <button type="button" className="button-borderless ability-roll-button"
+          <TooltipButton type="button" className="button-borderless ability-roll-button"
             data-tidy-sheet-part="ability-roller" title={rollTitle} disabled={!canEdit} onClick={roll}
             onContextMenu={(e) => {
               e.preventDefault();
@@ -88,7 +89,7 @@ export function TidyAbilityScore({
               <span className="modifier font-label-xlarge color-text-lightest" data-tidy-sheet-part="ability-mod">{ability.mod.sign}</span>
               <span className="value bonus font-data-xlarge color-text-default" data-tidy-sheet-part="ability-value">{ability.mod.value}</span>
             </span>
-          </button>
+          </TooltipButton>
         )}
         {inlineEditable && (
           <input id={inputId} type="text" inputMode="numeric"
@@ -131,7 +132,7 @@ export function TidyAbilityScore({
       </div>
       <div className={`ability-score-container${swap ? ' modifier-swapped' : ''}`}>
         {swap ? (
-          <button type="button" className={`button-borderless ability-score modifier-swapped${invisible}`}
+          <TooltipButton type="button" className={`button-borderless ability-score modifier-swapped${invisible}`}
             data-tidy-sheet-part="ability-roller" title={rollTitle} disabled={!canEdit || editingScore}
             onClick={roll} onContextMenu={(e) => {
               e.preventDefault();
@@ -142,30 +143,30 @@ export function TidyAbilityScore({
             {ability.saveProficient && (
               <span className={`ability-proficiency-indicator${unlocked && canEdit ? ' config-button-visible' : ''}`} />
             )}
-          </button>
+          </TooltipButton>
         ) : inlineEditable ? (
           <label className={`ability-score${invisible}`} htmlFor={inputId}
             title={scoreTitle} data-tidy-sheet-part="ability-score">
             {scoreMiddle}
           </label>
         ) : (
-          <button type="button" className="ability-score unbutton" title={scoreTitle}
+          <TooltipButton type="button" className="ability-score unbutton" title={scoreTitle}
             data-tidy-sheet-part="ability-score" onClick={openScoreDetail}>
             {scoreMiddle}
-          </button>
+          </TooltipButton>
         )}
         {editorAvailable && (
-          <button type="button" aria-label={`Editar atributos (${ability.label})`}
+          <TooltipButton type="button" aria-label={`Editar atributos (${ability.label})`}
             title="Abrir editor de atributos base"
             className={`button button-borderless button-icon-only button-config aux-config-target${invisible}${unlocked ? '' : ' hidden'}`}
             data-tidy-sheet-part="ability-configuration-control"
             disabled={pending || editingScore} onClick={onOpenScoreEditor}>
             <i className="fas fa-cog" />
-          </button>
+          </TooltipButton>
         )}
       </div>
       <div className="ability-save-container">
-        <button type="button" aria-label={`Rolar salvaguarda de ${ability.label}`}
+        <TooltipButton type="button" aria-label={`Rolar salvaguarda de ${ability.label}`}
           title={`Rolar salvaguarda de ${ability.label} (clique direito para ver a conta)`}
           className={`button-borderless ability-save flexrow saving-throw${invisible}`}
           data-tidy-sheet-part="ability-save-roller" disabled={!canEdit || editingScore}
@@ -177,7 +178,7 @@ export function TidyAbilityScore({
           <span className="modifier font-label-medium color-text-lightest">{ability.save.sign}</span>
           <span className="value save font-data-medium color-text-default">{ability.save.value}</span>
           <span className="icon"><i className="fas fa-shield-heart" /></span>
-        </button>
+        </TooltipButton>
       </div>
     </div>
   );

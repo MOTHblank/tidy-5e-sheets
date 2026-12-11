@@ -1,3 +1,4 @@
+import { TooltipButton } from '../tooltips/TooltipButton';
 import { Fragment, type ReactNode } from 'react';
 import type { Stat } from '../host-api';
 import type { TidyClassSubtitleEntry, TidySpeedSenseEntry } from '../types';
@@ -38,8 +39,8 @@ export function CharacterSubtitle({
     const { stat } = speed;
     segments.push({ key: 'speed:' + speed.key, className: 'speed main-speed',
       content: inspectSpeed && stat ? (
-        <button type="button" className="unbutton" title="Ver origem do deslocamento"
-          onClick={() => inspectSpeed(speed.label, stat)}>{measureLabel(speed)}</button>
+        <TooltipButton type="button" className="unbutton" title="Ver origem do deslocamento"
+          onClick={() => inspectSpeed(speed.label, stat)}>{measureLabel(speed)}</TooltipButton>
       ) : measureLabel(speed) });
   }
 
