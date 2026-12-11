@@ -1462,3 +1462,14 @@
  * disappears on focus without showing the native action glyph. */
 .tidy5e-sheet .tidy-table-row-use-button:not(:disabled):focus-visible > img { opacity: 0; }
 .tidy5e-sheet .tidy-table-row-use-button:not(:disabled):focus-visible > .roll-prompt > i { opacity: 1; }
+
+/* Quadrone positions these controls on the same edge because it only shows
+ * one of them at a time. Keep both in flow when the GM has edit mode open. */
+.tidy5e-sheet.application.quadrone.character .actor-vitals .tidy-hp-row > .button.button-icon-only:is(.temp-hp, .button-config) {
+  position: static;
+  flex: 0 0 auto;
+}
+.tidy5e-sheet.application.quadrone.character .actor-vitals .tidy-hp-row :is(.hit-points .label, .temp-hp.label):focus-visible {
+  outline: 1px solid var(--t5e-color-gold);
+  outline-offset: -2px;
+}

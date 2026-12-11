@@ -7,7 +7,7 @@ const source = (path: string) => readFileSync(new URL(path, import.meta.url), 'u
 describe('Quadrone vitals and table structure', () => {
   it('preserves upstream meter, portrait and death-save selectors', () => {
     const header = source('./TidyHeader.tsx');
-    for (const part of ['actor-vitals-container', 'hp-overlay-bar', 'death-save-roller', 'meter progress hit-points']) {
+    for (const part of ['actor-vitals-container', 'death-save-roller']) {
       expect(header).toContain(part);
     }
     expect(header).toContain('<TidyHitDice ctx={ctx} />');
@@ -16,7 +16,10 @@ describe('Quadrone vitals and table structure', () => {
     expect(hitDice).toContain('data-config="hitDice"');
     expect(hitDice).toContain('slots.hitDiceControl');
     expect(header).toContain('aria-pressed={filled}');
-    expect(header).toContain("openHpOverlay('max')");
+    expect(header).toContain('<CharacterHitPoints key={character.id} ctx={ctx} />');
+    const hp = source('./components/CharacterHitPoints.tsx');
+    expect(hp).toContain('hp-overlay-bar');
+    expect(hp).toContain('meter progress hit-points');
   });
 
   it('shares column sizing classes across inventory headers and rows', () => {

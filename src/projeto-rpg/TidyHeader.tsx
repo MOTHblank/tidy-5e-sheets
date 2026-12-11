@@ -1,7 +1,8 @@
 import { ActorSidebarToggle } from './components/ActorSidebarToggle';
 import { BankedInspirationBadge } from './components/BankedInspiration';
 import { CharacterSubtitle } from './components/CharacterSubtitle';
-import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { CharacterHitPoints } from './components/CharacterHitPoints';
+import { useEffect, useRef, useState } from 'react';
 import type { ProjetoRpgTabDefinition } from './ProjetoRpgTidyApi';
 import { MAX_EXHAUSTION_LEVEL } from './labels';
 import { useTidySetting } from './settings/store';
@@ -116,62 +117,8 @@ export function TidyHeader({
     setNameDraft(character.name);
   }
 
-  // HP direct/delta input
-  const [hpInputFocused, setHpInputFocused] = useState(false);
-  const [hpDraft, setHpDraft] = useState(String(ctx.hp.value));
-  const hpInputRef = useRef<HTMLInputElement | null>(null);
-
-  // Temp HP / Temp Max overlay bar
-  const [hpOverlayOpen, setHpOverlayOpen] = useState(false);
-  const [tempDraft, setTempDraft] = useState(String(ctx.hp.temp));
-  const [tempMaxDraft, setTempMaxDraft] = useState(String(ctx.hp.max));
-  const tempInputRef = useRef<HTMLInputElement | null>(null);
-  const maxInputRef = useRef<HTMLInputElement | null>(null);
-  const [hpOverlayTarget, setHpOverlayTarget] = useState<'temp' | 'max'>('temp');
-
   // Exhaustion bar toggle
   const [exhaustionBarFocused, setExhaustionBarFocused] = useState(false);
-
-  const openHpInput = (): void => {
-    setHpDraft(String(ctx.hp.value));
-    setHpInputFocused(true);
-  };
-
-  const openHpOverlay = (target: 'temp' | 'max' = 'temp'): void => {
-    setHpOverlayTarget(target === 'max' && ctx.isGm ? 'max' : 'temp');
-    setTempDraft(String(ctx.hp.temp));
-    setTempMaxDraft(String(ctx.hp.max));
-    setHpOverlayOpen(true);
-  };
-
-  useEffect(() => {
-    if (hpInputFocused) {
-      hpInputRef.current?.focus();
-      hpInputRef.current?.select();
-    }
-  }, [hpInputFocused]);
-
-  useEffect(() => {
-    if (hpOverlayOpen) {
-      const input = hpOverlayTarget === 'max' ? maxInputRef.current : tempInputRef.current;
-      input?.focus();
-      input?.select();
-    }
-  }, [hpOverlayOpen, hpOverlayTarget]);
-
-  const commitHp = (): void => {
-    setHpInputFocused(false);
-    if (hpDraft.trim() !== String(ctx.hp.value)) {
-      void actions.applyHpValue(hpDraft);
-    }
-  };
-
-  const commitTempHp = (): void => {
-    if (tempDraft.trim() !== String(ctx.hp.temp)) {
-      void actions.applyTempHp(tempDraft);
-    }
-    setHpOverlayOpen(false);
-  };
 
   const actorIsDead =
     character.deathSaves.dead ||
@@ -502,169 +449,7 @@ export function TidyHeader({
           </TidyActorPortrait>
 
           <div className="actor-vitals theme-dark">
-            {/* HP Bar Row */}
-            <div className="hp-row flexrow aux-config">
-              <div
-                className={`meter progress hit-points${ctx.hp.pct === 0 ? ' empty' : ''}`}
-                style={{ '--bar-percentage': `${ctx.hp.pct}%` } as CSSProperties}
-              >
-                {!hpInputFocused ? (
-                  <button
-                    type="button"
-                    className="label pointer"
-                    disabled={!canEdit}
-                    title="Clique para alterar PV (ex.: -5, +10 ou valor exato). Clique direito para PV temporários."
-                    onClick={openHpInput}
-                    onContextMenu={(e) => {
-                      e.preventDefault();
-                      if (canEdit) openHpOverlay('max');
-                    }}
-                  >
-                    <div className="value" aria-label="PV atuais">
-                      {ctx.hp.value}
-                    </div>
-                    <div className="separator">/</div>
-                    <div className="max" aria-label="PV máximos">
-                      {ctx.hp.max}
-                    </div>
-                  </button>
-                ) : (
-                  <input
-                    ref={hpInputRef}
-                    type="text"
-                    className="hp-input"
-                    aria-label="Alterar pontos de vida (aceita +N, -N ou valor)"
-                    value={hpDraft}
-                    onChange={(e) => {
-                      setHpDraft(e.target.value);
-                    }}
-                    onBlur={commitHp}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        commitHp();
-                      } else if (e.key === 'Escape') {
-                        e.preventDefault();
-                        setHpDraft(String(ctx.hp.value));
-                        setHpInputFocused(false);
-                      }
-                    }}
-                  />
-                )}
-              </div>
-
-              {!unlocked && (
-                ctx.hp.temp > 0 ? (
-                  <button
-                    type="button"
-                    className="temp-hp label pointer"
-                    title="PV temporários — clique para editar"
-                    disabled={!canEdit}
-                    onClick={() => openHpOverlay()}
-                    onContextMenu={(event) => { event.preventDefault(); if (canEdit) openHpOverlay('max'); }}
-                  >
-                    <span className="modifier font-label-large color-text-lighter">+</span>
-                    <span className="value font-data-large color-text-default">{ctx.hp.temp}</span>
-                  </button>
-                ) : canEdit ? (
-                  <button
-                    type="button"
-                    aria-label="PV temporários"
-                    title="Definir PV temporários"
-                    className="button button-borderless button-icon-only temp-hp"
-                    onClick={() => openHpOverlay()}
-                    onContextMenu={(event) => { event.preventDefault(); openHpOverlay('max'); }}
-                  >
-                    <i className="fas fa-hand-holding-heart" />
-                  </button>
-                ) : null
-              )}
-
-              {unlocked && canEdit && (
-                <button
-                  type="button"
-                  className="button button-borderless button-icon-only button-config aux-config-target editMode"
-                  aria-label="Configurar pontos de vida"
-                  title="Configurar pontos de vida"
-                  onClick={() => openHpOverlay('max')}
-                >
-                  <i className="fas fa-cog" />
-                </button>
-              )}
-              {hpOverlayOpen && canEdit && (
-                <div className="hp-overlay-bar flexrow" role="group" aria-label="Configurar pontos de vida">
-                  {ctx.isGm && canEdit && (
-                    <>
-                      <span className="font-label-medium color-text-gold">Max</span>
-                      <input
-                        type="text"
-                        ref={maxInputRef}
-                        inputMode="numeric"
-                        className="hp-temp-input"
-                        aria-label="PV máximos"
-                        title="Cria um ajuste removível na aba Efeitos; não altera a ficha base."
-                        value={tempMaxDraft}
-                        onChange={(e) => { setTempMaxDraft(e.target.value); }}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            e.preventDefault();
-                            void actions.applyMaxHp(tempMaxDraft).then((error) => { if (!error) setHpOverlayOpen(false); });
-                          } else if (e.key === 'Escape') {
-                            e.preventDefault();
-                            setHpOverlayOpen(false);
-                          }
-                        }}
-                      />
-                      <button
-                        type="button"
-                        className="button-borderless button-icon-only"
-                        aria-label="Aplicar ajuste de PV máximos"
-                        title="Aplicar ajuste de PV máximos"
-                        onClick={() => { void actions.applyMaxHp(tempMaxDraft).then((error) => { if (!error) setHpOverlayOpen(false); }); }}
-                      ><i className="fas fa-check" /></button>
-                    </>
-                  )}
-                  <span className="font-label-medium color-text-gold">Temp</span>
-                  <input
-                    ref={tempInputRef}
-                    type="text"
-                    className="hp-temp-input"
-                    aria-label="PV temporários"
-                    value={tempDraft}
-                    onChange={(e) => {
-                      setTempDraft(e.target.value);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        commitTempHp();
-                      } else if (e.key === 'Escape') {
-                        setHpOverlayOpen(false);
-                      }
-                    }}
-                  />
-                  <button
-                    type="button"
-                    aria-label="Aplicar PV temporários"
-                    title="Aplicar"
-                    className="button-borderless button-icon-only"
-                    onClick={commitTempHp}
-                  >
-                    <i className="fas fa-check" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Fechar"
-                    className="button-borderless button-icon-only"
-                    onClick={() => {
-                      setHpOverlayOpen(false);
-                    }}
-                  >
-                    <i className="fas fa-times" />
-                  </button>
-                </div>
-              )}
-            </div>
+            <CharacterHitPoints key={character.id} ctx={ctx} />
 
             {/* Bottom Vitals Row: Hit Dice + Exhaustion + Death Saves Toggle */}
             <div className="actor-vitals-row">
