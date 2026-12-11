@@ -14,6 +14,7 @@ import { inventoryActivityRoute, visibleInventoryRow } from '../features/invento
 import { EncumbranceBar, formatWeight } from '../components/EncumbranceBar';
 import { CompendiumBrowser } from '../components/CompendiumBrowser';
 import { InlineContainerTables, containerForest, filterContainerForest, containerSectionKeys, containerSectionOptions } from '../components/InlineContainerTables';
+import { rootInventoryDrag, writeHostInventoryDrag } from '../features/host-inventory-drag';
 import type { InventoryLine } from '../host-api';
 import { canEquip, favoriteCharges } from '../features/favorite-item-context';
 import type { TidyCharacterContext } from '../types';
@@ -96,7 +97,6 @@ export function inventorySections(ctx: TidyCharacterContext, controls: ItemTable
 
 export function InventoryTables({ ctx, controls, sections, showActivityUses = false }: { ctx: TidyCharacterContext; controls: ItemTableControls; sections: ReturnType<typeof inventorySections>; showActivityUses?: boolean }) {
   const { character, sheet, canEdit, actions, slots } = ctx;
-  const canDrag = canEdit && slots.inventoryContainers !== undefined && ctx.view.state.combat === null && !character.form;
   const panelActive = useTabPanelActive();
   const { openMenu } = useTidyContextMenu();
   const [menusEnabled] = useTidySetting('useContextMenu');
@@ -108,6 +108,9 @@ export function InventoryTables({ ctx, controls, sections, showActivityUses = fa
     const matches=now.ctx.sheet.inventory.filter(item=>item.instanceId===line.instanceId);
     return matches.length===1 && JSON.stringify(matches[0])===JSON.stringify(line) ? now.ctx : undefined;
   };
+  const dragPayload = (line:InventoryLine, current:TidyCharacterContext) => rootInventoryDrag(current.character.id,line,current.sheet.inventory,{
+    editable:current.canEdit,inCombat:current.view.state.combat!==null,transformed:!!current.character.form,hasManager:current.slots.inventoryContainers!==undefined,pactInstanceId:current.sheet.pactWeapon?.instanceId,
+  });
   const remove = (line: InventoryLine) => {
     if(!currentLine(line)?.canEdit || !window.confirm('Remover '+line.name+'?'))return;
     const now=currentLine(line);
@@ -135,7 +138,7 @@ export function InventoryTables({ ctx, controls, sections, showActivityUses = fa
       return <TidyItemTable key={section.key} sectionKey={section.key} title={section.title} rows={section.rows} columns={columns} actionWidthRems={actionWidth} controls={controls}
         renderRow={(line, visible) => {
           const favKey = 'item:' + line.instanceId;
-          const draggable = canDrag && !line.equipped && !line.attuned && sheet.pactWeapon?.instanceId !== line.instanceId;
+          const draggable = dragPayload(line,ctx)!==null;
           const inspect = slots.inventoryItemSheet ? () => setInspectingId(line.instanceId) : undefined;
           const activity = route(line);
           const use = activity === 'scroll' ? () => { void actions.readItem(line.instanceId); } :
@@ -192,8 +195,9 @@ export function InventoryTables({ ctx, controls, sections, showActivityUses = fa
             }), ctx.theme) : undefined}
             summary={<div className="flexrow"><span>Quantidade:</span>{quantity}{inspect && <button type="button" className="button button-borderless button-icon-only" aria-label="Abrir ficha do item" onClick={inspect}><i className="fas fa-edit" /></button>}{line.totalWeight !== undefined && <span>Peso: {formatWeight(line.totalWeight)} lb</span>}</div>}
             onDragStart={draggable && panelActive ? event => {
-              event.dataTransfer.effectAllowed = 'move';
-              event.dataTransfer.setData('application/x-projeto-rpg-inventory', JSON.stringify({ characterId: character.id, instanceId: line.instanceId, sourceId: null, quantity: line.quantity, kind: 'item' }));
+              const now=currentLine(line);
+              const payload=now?dragPayload(line,now):null;
+              if(!payload||!writeHostInventoryDrag(event.dataTransfer,payload)){event.preventDefault();return;}
             } : undefined}
             state={<>
               {line.equipped && <i className="fa-solid fa-hand-fist equip-icon color-text-lightest item-state-indicator" title="Equipado" role="img" aria-label="Equipado" />}

@@ -1,3 +1,4 @@
+import { validContainerTransfer } from './features/host-inventory-drag';
 import ptBr from '../../public/lang/pt-BR.json';
 import {
   type Ability,
@@ -181,6 +182,7 @@ export class FoundryBridgeAdapter {
   }
 
   transferContainerItem(data: Extract<ProjetoRpgIntent, { kind: 'container.transfer' }>['data']): Promise<string | null> {
+    if(!validContainerTransfer(data))return Promise.resolve('Transferência inválida. Verifique a origem, o destino e a quantidade.');
     return this.dispatch({ kind: 'container.transfer', data });
   }
 
