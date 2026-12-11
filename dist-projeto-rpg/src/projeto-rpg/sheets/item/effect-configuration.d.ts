@@ -4,6 +4,7 @@ export declare const EFFECT_KINDS: {
     readonly enchantment: "Encantamento";
     readonly condition: "Condição";
 };
+export declare const validEffectIds: (values: readonly string[] | undefined) => boolean;
 /** Filter documents are stored as opaque JSON objects. Never evaluate or merge them. */
 export declare function validEffectFilter(value: string | undefined): boolean;
 export declare function validEffectConfiguration(config: Config | undefined): boolean;
