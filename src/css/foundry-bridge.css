@@ -1400,10 +1400,49 @@
   text-align: start;
 }
 
-/* Attributes CSS expects the Foundry tab-content container. The React
- * wrapper is an extra level; provide the same named inline-size container. */
-.tidy5e-sheet.application.quadrone.character .tidy-tab-contents > .tidy-tab.attributes > .tab-content {
+/* Quadrone queries the tab itself, not its padded scroll content. Match the
+ * native 40rem and 30rem transitions against the space left by the sidebar. */
+.tidy5e-sheet.application.quadrone.character .tidy-tab-contents > .tidy-tab.attributes {
   container: tab-content / inline-size;
+}
+
+.tidy5e-sheet.application.quadrone.character .sheet-body:has(> .main-content > .tidy-tab-contents.attributes) {
+  container: tidy-attributes-body / inline-size;
+}
+
+/* Standalone windows may be narrower than the Foundry sheet. Move an open
+ * Attributes sidebar above the cards only at that size; never reset it. */
+@container tidy-attributes-body (width < 36rem) {
+  .tidy5e-sheet.application.quadrone.character .main-content:has(> .tidy-tab-contents.attributes) {
+    flex-direction: column;
+  }
+
+  .tidy5e-sheet.application.quadrone.character .main-content > .sidebar.expanded:has(+ .tidy-tab-contents.attributes) {
+    flex: 0 1 auto;
+    max-width: none;
+    max-height: min(12rem, 35%);
+    margin-inline: 0;
+  }
+
+  .tidy5e-sheet.application.quadrone.character .main-content > .sidebar:not(.expanded):has(+ .tidy-tab-contents.attributes) {
+    display: none;
+  }
+}
+
+@container tab-content (width < 40rem) {
+  .tidy5e-sheet.application.quadrone.character .tidy-tab.attributes :is(.skills, .tools, .saving-throws) .use-ability-roll-button {
+    min-inline-size: 0;
+    block-size: auto;
+    justify-content: flex-start;
+    text-align: start;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .tidy5e-sheet.application.quadrone.character .tidy-tab.attributes .use-ability-header .skill-expand-button {
+    flex-wrap: wrap;
+    block-size: auto;
+  }
 }
 
 /* GameIcon implements the standalone Dnd5eIcon boundary. Reuse the native

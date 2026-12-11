@@ -233,9 +233,8 @@ describe('native identity progression rows', () => {
 describe('native saving throw card', () => {
   it('preserves native column ordering, roll metadata and active concentration', () => {
     const card = source('./components/SavingThrowsCard.tsx');
-    expect(card).toContain('order={2 * index + 1}');
-    expect(card).toContain('order={2 * index + 2}');
-    expect(card).toContain('style={{ order: 50 }}');
+    expect(card).toContain('savingThrowReadingOrder(ctx.abilities).map');
+    expect(card).toContain('{showConcentration && <ConcentrationRow ctx={ctx} />}');
     expect(card).toContain('active-concentration-icon');
     expect(card).toContain('data-tidy-sheet-part="ability-save-roller"');
     expect(card).toContain('ctx.roller?.rollWithMode');
