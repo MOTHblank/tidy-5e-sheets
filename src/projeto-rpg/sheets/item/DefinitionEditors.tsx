@@ -3,6 +3,7 @@ import { activityCreatesCycle } from './effect-dependencies';
 import { AdvancementConfigurationFields } from './AdvancementConfigurationFields';
 import { validAdvancementConfiguration, hitDieLabels } from './advancement-configuration';
 import { ActivityConfigurationFields } from './ActivityConfigurationFields';
+import { ActivityFormField } from './ActivityFormField';
 import { validActivityConfiguration } from './activity-configuration';
 import { forwardCandidates, resolveForwardTarget, withForwardTarget } from './activity-forward-links';
 import type { TidyItemActivity, TidyItemAdvancement, TidyItemSubtype, TidyItemEffect } from '../../host-api';
@@ -25,7 +26,7 @@ export function ActivityEditor({ entries, entry, effects = [], onSave, onCancel 
   const [configurationChanged, setConfigurationChanged] = useState(false);
   const [error, setError] = useState('');
   const field = (key: keyof ActivityDraft, label: string) => (
-    <label className="flexcol">{label}<input value={draft[key]} onChange={e => setDraft(d => ({ ...d, [key]: e.target.value }))} /></label>
+    <ActivityFormField label={label}><input value={draft[key]} onChange={e => setDraft(d => ({ ...d, [key]: e.target.value }))} /></ActivityFormField>
   );
   const fields = activityFieldVisibility(draft);
   const save = () => {
@@ -48,23 +49,27 @@ export function ActivityEditor({ entries, entry, effects = [], onSave, onCancel 
   return (
     <div className="inline-content-view flexcol" style={{ gap: '0.5rem', padding: '0.5rem' }}>
       <strong>{before ? 'Editar atividade' : 'Nova atividade'}</strong>
+      <fieldset><legend>Identificação</legend>
       {field('name', 'Nome')}
-      <label className="flexcol">Tipo{before ? <span className="font-label-medium">{activityTypeLabel(before.type)}</span> :
-        <select value={draft.type} onChange={e => { setDraft(d => ({ ...d, type: e.target.value })); setConfiguration(undefined); setConfigurationChanged(false); setError(''); }}>
+      {before ? <div className="form-group"><span>Tipo</span><div className="form-fields"><span className="font-label-medium">{activityTypeLabel(before.type)}</span></div></div> :
+        <ActivityFormField label="Tipo"><select value={draft.type} onChange={e => { setDraft(d => ({ ...d, type: e.target.value })); setConfiguration(undefined); setConfigurationChanged(false); setError(''); }}>
           <option value="">Selecionar tipo…</option>
           {ACTIVITY_TYPE_CHOICES.map(choice => <option key={choice.value} value={choice.value}>{choice.label}</option>)}
-        </select>}</label>
-      {draft.type === 'forward' && <label className="flexcol">Atividade vinculada<select value={targetId} onChange={e => { setTargetId(e.target.value); setError(''); }}>
+        </select></ActivityFormField>}
+      {draft.type === 'forward' && <ActivityFormField label="Atividade vinculada"><select value={targetId} onChange={e => { setTargetId(e.target.value); setError(''); }}>
         <option value="">Sem vínculo</option>
         {invalidTarget && <option value={targetId} disabled>Vínculo indisponível</option>}
         {targets.map(target => <option key={target.id} value={target.id}>{target.name}</option>)}
-      </select></label>}
+      </select></ActivityFormField>}
       {draft.type === 'forward' && <p className="color-text-lighter font-default-small">O vínculo abre a atividade deste item. Consumo alternativo e execução do encaminhamento dependem do Host.</p>}
+      </fieldset>
+      <fieldset><legend>Descrição e resumo</legend>
       {field('activation', 'Rótulo de ativação (texto)')}
-      {draft.type && ACTIVITY_TYPE_CHOICES.some(choice => choice.value === draft.type) && <ActivityConfigurationFields type={draft.type} value={configuration} effects={effects} onChange={next => { setConfigurationChanged(true); setConfiguration(next); setError(''); }} />}
       {(fields.damage || !!before?.damage) && field('damage', fields.damageLabel)}{(fields.save || !!before?.save) && field('save', 'Salvaguarda')}
       <p className="color-text-lighter font-default-small">Dados descritivos. Fórmulas, alvos, consumo e execução dependem da configuração do Host.</p>
-      <label className="flexcol">Descrição<textarea value={draft.description} onChange={e => setDraft(d => ({ ...d, description: e.target.value }))} /></label>
+      <ActivityFormField label="Descrição"><textarea value={draft.description} onChange={e => setDraft(d => ({ ...d, description: e.target.value }))} /></ActivityFormField>
+      </fieldset>
+      {draft.type && ACTIVITY_TYPE_CHOICES.some(choice => choice.value === draft.type) && <ActivityConfigurationFields key={draft.type} type={draft.type} value={configuration} effects={effects} onChange={next => { setConfigurationChanged(true); setConfiguration(next); setError(''); }} />}
       {error && <p role="alert">{error}</p>}
       <div className="flexrow">
         <button type="button" className="button button-primary" disabled={!draft.name.trim() || !draft.type || before?.type === 'order' || (draft.type === 'forward' && invalidTarget)} onClick={save}>Salvar atividade</button>
