@@ -2,6 +2,7 @@ import { useConfiguredTabs } from '../settings/sheet-configuration';
 import { TidyPersistentTab, tabPanelAttributes } from '../components/TidyPersistentTab';
 import { type ReactNode, useRef, useState } from 'react';
 import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
+import { DescriptionControls } from '../components/DescriptionControls';
 import { TidyContextMenuProvider } from '../context-menu/FloatingContextMenu';
 import { ItemEffectsTab } from './item/ItemEffectsTab';
 import type { TidyItemActivity, TidyItemSheetData, TidyItemSubtype } from '../host-api';
@@ -134,6 +135,7 @@ function ItemSheetInstance({
   const [activeTab, setActiveTab] = useState<ItemTabId>(initialTab === 'advancement' && (SUBTYPE_META[item.subtype].hasAdvancement || !!item.advancements?.length || advancementPanel != null) ? 'advancement' : 'description');
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
   const [editMode, setUnlocked] = useState(false);
+  const [descriptionCopyError,setDescriptionCopyError] = useState<string | null>(null);
   const unlocked = canEdit && onChange !== undefined && editMode;
   useTidyTheme({ id: item.id, documentName: 'Item', type: item.subtype });
 
@@ -243,10 +245,13 @@ function ItemSheetInstance({
               <div {...tabPanelAttributes('description', selectedTab === 'description', 'tidy-tab description')}>
                 <div className="tab-content item-descriptions">
                   {instancePanel != null && <div className="tidy5e-embedded-panel">{instancePanel}</div>}
+                  {descriptionCopyError && <p role="alert">{descriptionCopyError}</p>}
                   <div>
-                    <h4 className="font-title-small color-text-gold" style={{ marginBottom: '0.3rem' }}>
-                      Descrição
-                    </h4>
+                    <h4 className="font-title-small color-text-gold flexrow" style={{ marginBottom: '0.3rem' }}>
+                        <span className="flex1">Descrição</span>
+                        <DescriptionControls label="Descrição" value={item.description ?? ''} theme={theme} active={selectedTab === 'description'} onError={setDescriptionCopyError}
+                          onEdit={canEdit && onChange && !unlocked ? () => setUnlocked(true) : undefined} />
+                      </h4>
                     {unlocked && onChange ? (
                       <textarea
                         rows={8}
@@ -267,8 +272,10 @@ function ItemSheetInstance({
 
                   {(unlocked || (item.unidentifiedDescription && item.unidentifiedDescription.trim() !== '')) && (
                     <div>
-                      <h4 className="font-title-small color-text-gold" style={{ marginBottom: '0.3rem' }}>
-                        Descrição Não-Identificada
+                      <h4 className="font-title-small color-text-gold flexrow" style={{ marginBottom: '0.3rem' }}>
+                        <span className="flex1">Descrição Não-Identificada</span>
+                        <DescriptionControls label="Descrição Não-Identificada" value={item.unidentifiedDescription ?? ''} theme={theme} active={selectedTab === 'description'} onError={setDescriptionCopyError}
+                          onEdit={canEdit && onChange && !unlocked ? () => setUnlocked(true) : undefined} />
                       </h4>
                       {unlocked && onChange ? (
                         <textarea
@@ -289,8 +296,10 @@ function ItemSheetInstance({
 
                   {(unlocked || (item.chatDescription && item.chatDescription.trim() !== '')) && (
                     <div>
-                      <h4 className="font-title-small color-text-gold" style={{ marginBottom: '0.3rem' }}>
-                        Descrição de Chat
+                      <h4 className="font-title-small color-text-gold flexrow" style={{ marginBottom: '0.3rem' }}>
+                        <span className="flex1">Descrição de Chat</span>
+                        <DescriptionControls label="Descrição de Chat" value={item.chatDescription ?? ''} theme={theme} active={selectedTab === 'description'} onError={setDescriptionCopyError}
+                          onEdit={canEdit && onChange && !unlocked ? () => setUnlocked(true) : undefined} />
                       </h4>
                       {unlocked && onChange ? (
                         <textarea
