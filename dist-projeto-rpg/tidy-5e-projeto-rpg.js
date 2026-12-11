@@ -8979,7 +8979,7 @@ function rc(e) {
 	}), e.canEdit && e.onChooseSection && t.push({
 		id: "section",
 		label: "Escolher seção…",
-		icon: "fas fa-diagram-cells",
+		icon: "fas fa-layer-group",
 		group: "customize",
 		onSelect: e.onChooseSection
 	}), e.onTogglePin && t.push({
@@ -9167,7 +9167,7 @@ function cc(e) {
 	return e.canEdit && e.onRename && t.push({
 		id: "rename-section",
 		label: "Escolher seção…",
-		icon: "fa-solid fa-diagram-cells",
+		icon: "fa-solid fa-layer-group",
 		group: "customize",
 		onSelect: e.onRename
 	}), e.canEdit && e.onMoveUp && t.push({
