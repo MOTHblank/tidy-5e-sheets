@@ -24761,9 +24761,10 @@ function Zm({ label: e, children: t }) {
 }
 //#endregion
 //#region src/projeto-rpg/sheets/item/ActivityRollFields.tsx
-function Qm({ label: e, choices: t, value: n, change: r }) {
+function Qm({ label: e, choices: t, value: n, change: r, top: i = !1 }) {
 	return /* @__PURE__ */ g(Xm, {
 		label: e,
+		top: i,
 		children: /* @__PURE__ */ _("select", {
 			value: n ?? "",
 			onChange: (e) => r(e.target.value),
@@ -24785,9 +24786,10 @@ function Qm({ label: e, choices: t, value: n, change: r }) {
 		})
 	});
 }
-function $m({ label: e, value: t, change: n }) {
+function $m({ label: e, value: t, change: n, top: r = !1 }) {
 	return /* @__PURE__ */ g(Xm, {
 		label: e,
+		top: r,
 		children: /* @__PURE__ */ g("input", {
 			value: t ?? "",
 			onChange: (e) => n(e.target.value)
@@ -24817,9 +24819,10 @@ function eh({ label: e, value: t, change: n }) {
 		})
 	});
 }
-function th({ label: e, value: t, min: n, max: r, change: i }) {
+function th({ label: e, value: t, min: n, max: r, change: i, top: a = !1 }) {
 	return /* @__PURE__ */ g(Xm, {
 		label: e,
+		top: a,
 		children: /* @__PURE__ */ g("input", {
 			type: "number",
 			min: n,
@@ -24835,69 +24838,83 @@ function nh(e, t, n) {
 	return n === void 0 || n === "" ? delete r[t] : r[t] = n, r;
 }
 function rh({ label: e, choices: t, values: n, change: r }) {
-	return /* @__PURE__ */ g(Xm, {
-		label: e,
-		children: /* @__PURE__ */ _("select", {
-			multiple: !0,
-			value: [...n],
-			onChange: (e) => r(Array.from(e.target.selectedOptions, (e) => e.value)),
-			children: [Object.entries(t).map(([e, t]) => /* @__PURE__ */ g("option", {
-				value: e,
-				children: t
-			}, e)), n.filter((e) => !Object.hasOwn(t, e)).map((e) => /* @__PURE__ */ _("option", {
-				value: e,
-				children: [e, " (importado)"]
-			}, e))]
-		})
+	let i = [...Object.entries(t), ...n.filter((e) => !Object.hasOwn(t, e)).map((e) => [e, e + " (importado)"])];
+	return /* @__PURE__ */ _("div", {
+		className: "form-group stacked checkbox-grid",
+		role: "group",
+		"aria-label": e,
+		children: [/* @__PURE__ */ g("span", {
+			className: "font-label-medium",
+			children: e
+		}), /* @__PURE__ */ g("div", {
+			className: "form-fields",
+			children: i.map(([e, t]) => /* @__PURE__ */ _("label", {
+				className: "checkbox",
+				children: [/* @__PURE__ */ g("input", {
+					type: "checkbox",
+					checked: n.includes(e),
+					onChange: (t) => r(t.target.checked ? [...n, e] : n.filter((t) => t !== e))
+				}), t]
+			}, e))
+		})]
 	});
 }
 function ih({ value: e, change: t }) {
-	return /* @__PURE__ */ _(h, { children: [/* @__PURE__ */ g(Qm, {
-		label: "Cálculo da CD",
-		value: e?.calculation,
-		choices: bp,
-		change: (n) => t(n ? {
-			calculation: n,
-			...n === "custom" ? { formula: e?.formula ?? "10" } : {}
-		} : void 0)
-	}), e?.calculation === "custom" && /* @__PURE__ */ g($m, {
-		label: "Fórmula da CD",
-		value: e.formula,
-		change: (n) => t({
-			...e,
-			formula: n
-		})
-	})] });
+	return /* @__PURE__ */ _(Zm, {
+		label: "Classe de dificuldade",
+		children: [/* @__PURE__ */ g(Qm, {
+			label: "Cálculo da CD",
+			top: !0,
+			value: e?.calculation,
+			choices: bp,
+			change: (n) => t(n ? {
+				calculation: n,
+				...n === "custom" ? { formula: e?.formula ?? "10" } : {}
+			} : void 0)
+		}), e?.calculation === "custom" && /* @__PURE__ */ g($m, {
+			label: "Fórmula da CD",
+			top: !0,
+			value: e.formula,
+			change: (n) => t({
+				...e,
+				formula: n
+			})
+		})]
+	});
 }
 function ah({ part: e, healing: t, change: n, remove: r }) {
 	return /* @__PURE__ */ _("div", {
-		className: "flexcol",
+		className: "card flexcol",
 		children: [
-			/* @__PURE__ */ g($m, {
-				label: t ? "Fórmula de cura" : "Fórmula de dano",
-				value: e.formula,
-				change: (t) => n({
-					...e,
-					formula: t
-				})
-			}),
-			/* @__PURE__ */ _("label", {
-				className: "flexcol",
-				children: ["Dados de referência", /* @__PURE__ */ _("select", {
-					value: "",
-					onChange: (t) => {
-						t.target.value && n({
-							...e,
-							formula: "1d" + t.target.value
-						});
-					},
-					children: [/* @__PURE__ */ g("option", {
+			/* @__PURE__ */ _(Zm, {
+				label: t ? "Cura" : "Dano",
+				children: [/* @__PURE__ */ g($m, {
+					label: t ? "Fórmula de cura" : "Fórmula de dano",
+					top: !0,
+					value: e.formula,
+					change: (t) => n({
+						...e,
+						formula: t
+					})
+				}), /* @__PURE__ */ g(Xm, {
+					label: "Substituir fórmula por dado",
+					top: !0,
+					children: /* @__PURE__ */ _("select", {
 						value: "",
-						children: "Escolher dado para iniciar fórmula"
-					}), Cp.map((e) => /* @__PURE__ */ _("option", {
-						value: e,
-						children: ["d", e]
-					}, e))]
+						onChange: (t) => {
+							t.target.value && n({
+								...e,
+								formula: "1d" + t.target.value
+							});
+						},
+						children: [/* @__PURE__ */ g("option", {
+							value: "",
+							children: "Escolher dado"
+						}), Cp.map((e) => /* @__PURE__ */ _("option", {
+							value: e,
+							children: ["d", e]
+						}, e))]
+					})
 				})]
 			}),
 			t ? /* @__PURE__ */ g(Qm, {
@@ -24935,26 +24952,31 @@ function ah({ part: e, healing: t, change: n, remove: r }) {
 					}
 				}
 			}),
-			e.scaling && /* @__PURE__ */ _(h, { children: [/* @__PURE__ */ g(th, {
-				label: "Dados adicionais por etapa",
-				min: 0,
-				value: e.scaling.dice,
-				change: (t) => {
-					e.scaling && n({
-						...e,
-						scaling: nh(e.scaling, "dice", t)
-					});
-				}
-			}), /* @__PURE__ */ g($m, {
-				label: "Fórmula adicional de escala",
-				value: e.scaling.formula,
-				change: (t) => {
-					e.scaling && n({
-						...e,
-						scaling: nh(e.scaling, "formula", t)
-					});
-				}
-			})] }),
+			e.scaling && /* @__PURE__ */ _(Zm, {
+				label: "Escalonamento da parte",
+				children: [/* @__PURE__ */ g(th, {
+					label: "Dados adicionais por etapa",
+					top: !0,
+					min: 0,
+					value: e.scaling.dice,
+					change: (t) => {
+						e.scaling && n({
+							...e,
+							scaling: nh(e.scaling, "dice", t)
+						});
+					}
+				}), /* @__PURE__ */ g($m, {
+					label: "Fórmula adicional de escala",
+					top: !0,
+					value: e.scaling.formula,
+					change: (t) => {
+						e.scaling && n({
+							...e,
+							scaling: nh(e.scaling, "formula", t)
+						});
+					}
+				})]
+			}),
 			/* @__PURE__ */ g("button", {
 				type: "button",
 				className: "button button-borderless",
@@ -24966,11 +24988,17 @@ function ah({ part: e, healing: t, change: n, remove: r }) {
 }
 function oh({ type: e, value: t, onChange: n }) {
 	if (!wp(e)) return null;
-	let r = t?.kind === e ? t : void 0;
+	let r = t?.kind === e ? t : void 0, i = {
+		attack: "Ataque",
+		save: "Salvaguarda",
+		damage: "Dano",
+		heal: "Cura",
+		check: "Teste de atributo"
+	}[e];
 	return r ? /* @__PURE__ */ _("fieldset", {
 		className: "flexcol",
 		children: [
-			/* @__PURE__ */ g("legend", { children: "Rolagem declarada" }),
+			/* @__PURE__ */ g("legend", { children: i }),
 			/* @__PURE__ */ g("p", {
 				className: "color-text-lighter font-default-small",
 				children: "Fórmulas e tipos são declarações. Não substituem as rolagens, bônus ou regras do Host."
@@ -24985,29 +25013,26 @@ function oh({ type: e, value: t, onChange: n }) {
 					},
 					change: (e) => n(nh(r, "ability", e))
 				}),
-				/* @__PURE__ */ g(Qm, {
-					label: "Tipo de ataque",
-					value: r.attackType,
-					choices: hp,
-					change: (e) => n(nh(r, "attackType", e))
-				}),
-				/* @__PURE__ */ g(Qm, {
-					label: "Classificação do ataque",
-					value: r.classification,
-					choices: gp,
-					change: (e) => n(nh(r, "classification", e))
+				/* @__PURE__ */ _(Zm, {
+					label: "Classificação",
+					children: [/* @__PURE__ */ g(Qm, {
+						label: "Tipo de ataque",
+						top: !0,
+						value: r.attackType,
+						choices: hp,
+						change: (e) => n(nh(r, "attackType", e))
+					}), /* @__PURE__ */ g(Qm, {
+						label: "Classificação do ataque",
+						top: !0,
+						value: r.classification,
+						choices: gp,
+						change: (e) => n(nh(r, "classification", e))
+					})]
 				}),
 				/* @__PURE__ */ g(eh, {
 					label: "Ataque fixo",
 					value: r.flat,
 					change: (e) => n(nh(r, "flat", e))
-				}),
-				/* @__PURE__ */ g(th, {
-					label: "Limiar crítico",
-					min: 1,
-					max: 20,
-					value: r.criticalThreshold,
-					change: (e) => n(nh(r, "criticalThreshold", e))
 				}),
 				/* @__PURE__ */ g(eh, {
 					label: "Incluir dano base",
@@ -25064,34 +25089,58 @@ function oh({ type: e, value: t, onChange: n }) {
 				value: r.critical,
 				change: (e) => n(nh(r, "critical", e))
 			}),
-			(r.kind === "attack" || r.kind === "damage") && /* @__PURE__ */ g($m, {
-				label: "Fórmula de bônus crítico",
-				value: r.criticalBonus,
-				change: (e) => n(nh(r, "criticalBonus", e))
+			(r.kind === "attack" || r.kind === "damage") && /* @__PURE__ */ _(Zm, {
+				label: "Crítico",
+				children: [r.kind === "attack" && /* @__PURE__ */ g(th, {
+					label: "Limiar crítico",
+					top: !0,
+					min: 1,
+					max: 20,
+					value: r.criticalThreshold,
+					change: (e) => n(nh(r, "criticalThreshold", e))
+				}), /* @__PURE__ */ g($m, {
+					label: "Fórmula de bônus crítico",
+					top: !0,
+					value: r.criticalBonus,
+					change: (e) => n(nh(r, "criticalBonus", e))
+				})]
 			}),
-			(r.kind === "attack" || r.kind === "save" || r.kind === "damage") && /* @__PURE__ */ _(h, { children: [r.parts.map((e, t) => /* @__PURE__ */ g(ah, {
-				part: e,
-				healing: !1,
-				change: (e) => n({
-					...r,
-					parts: r.parts.map((n, r) => r === t ? e : n)
+			(r.kind === "attack" || r.kind === "save" || r.kind === "damage") && /* @__PURE__ */ _("fieldset", { children: [
+				/* @__PURE__ */ g("legend", { children: /* @__PURE__ */ _("div", {
+					className: "legend-with-button",
+					children: [/* @__PURE__ */ g("span", { children: "Partes de dano" }), /* @__PURE__ */ _("button", {
+						type: "button",
+						className: "button button-borderless",
+						onClick: () => n({
+							...r,
+							parts: [...r.parts, {
+								formula: "1d6",
+								types: []
+							}]
+						}),
+						children: [/* @__PURE__ */ g("i", {
+							className: "fas fa-plus",
+							"aria-hidden": "true"
+						}), " Adicionar parte de dano"]
+					})]
+				}) }),
+				r.parts.length === 0 && /* @__PURE__ */ g("div", {
+					className: "empty",
+					children: "Nenhuma parte de dano declarada."
 				}),
-				remove: () => n({
-					...r,
-					parts: r.parts.filter((e, n) => t !== n)
-				})
-			}, t)), /* @__PURE__ */ g("button", {
-				type: "button",
-				className: "button button-borderless",
-				onClick: () => n({
-					...r,
-					parts: [...r.parts, {
-						formula: "1d6",
-						types: []
-					}]
-				}),
-				children: "Adicionar parte de dano"
-			})] }),
+				r.parts.map((e, t) => /* @__PURE__ */ g(ah, {
+					part: e,
+					healing: !1,
+					change: (e) => n({
+						...r,
+						parts: r.parts.map((n, r) => r === t ? e : n)
+					}),
+					remove: () => n({
+						...r,
+						parts: r.parts.filter((e, n) => t !== n)
+					})
+				}, t))
+			] }),
 			r.kind === "heal" && (r.part ? /* @__PURE__ */ g(ah, {
 				part: r.part,
 				healing: !0,
@@ -25121,7 +25170,7 @@ function oh({ type: e, value: t, onChange: n }) {
 		]
 	}) : /* @__PURE__ */ _("fieldset", {
 		className: "flexcol",
-		children: [/* @__PURE__ */ g("legend", { children: "Rolagem declarada" }), /* @__PURE__ */ g("button", {
+		children: [/* @__PURE__ */ g("legend", { children: i }), /* @__PURE__ */ g("button", {
 			type: "button",
 			className: "button button-borderless",
 			onClick: () => n(Np(e)),
