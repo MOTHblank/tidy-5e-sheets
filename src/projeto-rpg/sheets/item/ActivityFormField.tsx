@@ -11,7 +11,7 @@ export function ActivityFormField({ label, children, top = false }: { label: str
 
 export function ActivitySplitGroup({ label, children }: { label: string; children: ReactNode }) {
   return <div className="form-group split-group" role="group" aria-label={label}>
-    <div className="font-label-medium">{label}</div>
+    <div className="font-label-medium" style={{ flex: 1 }}>{label}</div>
     <div className="form-fields">{children}</div>
   </div>;
 }
