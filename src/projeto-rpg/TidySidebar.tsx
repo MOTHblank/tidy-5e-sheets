@@ -1,3 +1,6 @@
+import { TooltipButton } from './tooltips/TooltipButton';
+import { TidyTooltip } from './tooltips/TooltipPortal';
+import { skillReference, toolReference, statReference } from './tooltips/character-reference';
 import { bankedSource } from './settings/banked-inspiration';
 import { CharacterIdentityRows } from './components/CharacterIdentityRows';
 import { useTidySetting, useTidySettingsStore } from './settings/store';
@@ -31,6 +34,8 @@ interface TidySidebarProps {
 /** SkillsCard and ToolsCard use filigree on Attributes, but not in sidebar tabs. */
 export function CharacterSkillsCards({ ctx, showFiligree = false, visible = true }: { ctx: TidyCharacterContext; showFiligree?: boolean; visible?: boolean }) {
   const [skillsExpanded] = useTidySetting('characterSkillsExpanded');
+  const [skillReferences] = useTidySetting('referenceTooltipSkill');
+  const [toolReferences] = useTidySetting('referenceTooltipTool');
   const [menusEnabled] = useTidySetting('useContextMenu');
   const store = useTidySettingsStore();
   const characterId = ctx.character.id;
@@ -58,7 +63,7 @@ export function CharacterSkillsCards({ ctx, showFiligree = false, visible = true
   };
   const skillsContent = <>
     <div className="use-ability-header flexrow">
-                <button
+                <TooltipButton
                   type="button"
                   className="button button-borderless skill-expand-button"
                   aria-expanded={!onlyProficient}
@@ -71,7 +76,7 @@ export function CharacterSkillsCards({ ctx, showFiligree = false, visible = true
                     <i className={`fa-solid fa-angle-right${onlyProficient ? '' : ' expanded'}`} />
                   </h3>
                   <span className="modifier-label color-text-lightest font-default-medium">Mod / Pass.</span>
-                </button>
+                </TooltipButton>
               </div>
 
               {visibleSkills.length > 0 && <ul className="skill-list unlist use-ability-list" data-tidy-sheet-part="skills-list">
@@ -80,7 +85,7 @@ export function CharacterSkillsCards({ ctx, showFiligree = false, visible = true
                     <li key={skill.key} className="skill-list-item aux-config" data-key={skill.key}
                       data-tidy-sheet-part="skill-container" data-tooltip-direction="RIGHT">
                       <ProficiencyIndicator value={proficiencyValue(skill.proficiency)} name={skill.label} />
-                      <button
+                      <TooltipButton
                         type="button"
                         className="button button-borderless skill-ability font-label-medium color-text-gold-emphasis"
                         aria-label={`Opções de ${skill.label}`}
@@ -89,20 +94,21 @@ export function CharacterSkillsCards({ ctx, showFiligree = false, visible = true
                         onContextMenu={(e) => skillMenu(e, skill)}
                       >
                         {skill.abilityAbbr}
-                      </button>
-                      <button
+                      </TooltipButton>
+                      <TooltipButton
                         type="button"
                         className="button button-borderless use-ability-roll-button"
                         data-tidy-sheet-part="skill-roller" data-action="roll" data-type="skill" data-key={skill.key} data-has-roll-modes=""
                         disabled={!canEdit}
                         aria-label={`Rolar ${skill.label}`}
+                        referenceName={skill.label} referenceText={visible && skillReferences ? skillReference(skill, sheet.skills[skill.key]?.passive) : undefined}
                         title={`Rolar ${skill.label} (clique direito para ver a conta)`}
                         onClick={() => { if (canEdit) actions.rollSkill(skill.key); }}
                         onContextMenu={(e) => skillMenu(e, skill)}
                       >
                         {skill.label}
-                      </button>
-                      <button
+                      </TooltipButton>
+                      <TooltipButton
                         type="button"
                         className="modifier button button-borderless"
                         title="Ver a conta"
@@ -111,9 +117,9 @@ export function CharacterSkillsCards({ ctx, showFiligree = false, visible = true
                       >
                         <span className="color-text-lightest font-label-medium">{skill.modifier.sign}</span>
                         <span className="font-data-medium">{skill.modifier.value}</span>
-                      </button>
+                      </TooltipButton>
                       {configurable ? <SkillConfiguration ctx={ctx} skill={skill} visible={visible} /> : (
-                        <span className="passive color-text-lighter" title={`Passiva: ${skill.passive}`}>{skill.passive}</span>
+                        <TidyTooltip content={`Passiva: ${skill.passive}${sheet.skills[skill.key]?.passive ? "\n" + statReference(sheet.skills[skill.key].passive) : ""}`} renderTrigger={trigger => <span {...trigger} className="passive color-text-lighter">{skill.passive}</span>} />
                       )}
                       {!menusEnabled && <FavoriteAction active={ctx.favorites.has('skill:' + skill.key)} toggle={() => ctx.toggleFavorite('skill:' + skill.key)} />}
                     </li>
@@ -124,16 +130,18 @@ export function CharacterSkillsCards({ ctx, showFiligree = false, visible = true
   const toolsContent = <>
     <SkillConfiguration ctx={ctx} visible={visible} toolHeader={{ showFiligree }} />
                 {proficiencies.tools.length > 0 ? <ul className="tool-list unlist use-ability-list">
-                  {proficiencies.tools.map((tool) => (
-                    <li key={tool.id} className="aux-config" data-key={tool.id} data-tooltip-direction="RIGHT">
+                  {proficiencies.tools.map((tool) => {
+                    const reference = toolReference(tool, sheetView.inventoryDetails);
+                    return <TidyTooltip key={tool.id} disabled={!visible || !toolReferences} content={<section><h3>{nameOf(tool.id, names)}</h3><p style={{ whiteSpace: 'pre-line' }}>{reference}</p></section>}
+                      accessibleDescription={reference} renderTrigger={trigger => <li {...trigger} className="aux-config" data-key={tool.id} data-tooltip-direction="RIGHT" tabIndex={visible && toolReferences ? 0 : undefined}>
                       <ProficiencyIndicator value={proficiencyValue(tool.level)} name={nameOf(tool.id, names)} />
                       <span className="skill-ability font-label-medium color-text-gold-emphasis" title="Atributo de ferramenta não disponibilizado pelo Host" aria-label="Atributo desconhecido">—</span>
                       <button type="button" disabled className="button button-borderless use-ability-roll-button" data-tidy-sheet-part="tool-roller"
-                        title="O Host não disponibiliza rolagem de ferramenta">{nameOf(tool.id, names)}</button>
+                        title={visible && toolReferences ? undefined : "O Host não disponibiliza rolagem de ferramenta"}>{nameOf(tool.id, names)}</button>
                       <span className="modifier color-text-lighter" title="Modificador de ferramenta não disponibilizado pelo host" aria-label="Modificador desconhecido">—</span>
                       <FavoriteAction active={ctx.favorites.has('tool:' + tool.id)} toggle={() => ctx.toggleFavorite('tool:' + tool.id)} />
-                    </li>
-                  ))}
+                    </li>} />;
+                  })}
                 </ul> : <div className="tools-empty">Nenhuma ferramenta proficiente.</div>}
   </>;
   return <>

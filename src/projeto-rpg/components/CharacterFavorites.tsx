@@ -1,3 +1,5 @@
+import { TidyTooltip } from '../tooltips/TooltipPortal';
+import { skillReference, toolReference } from '../tooltips/character-reference';
 import { TooltipButton } from '../tooltips/TooltipButton';
 import { featureItemReference, pinnedSpellReference } from '../features/character-item-reference';
 import { rowMenuKeyboard } from '../context-menu/secondary-row-menu';
@@ -58,7 +60,12 @@ function FavoriteRollButton({ row, showReference, theme }: { row: FavoriteRow; s
     </span>
   </>;
   const title = [row.name, row.subtitle].filter(Boolean).join(' · ');
-  if (!action) return <div className={classes + ' view-only'} title={title}>{contents}</div>;
+  if (!action) {
+    const reference = showReference ? row.referenceText?.trim() : undefined;
+    return <TidyTooltip disabled={!reference} theme={theme} accessibleDescription={reference}
+      content={<section><h3>{row.name}</h3><p style={{ whiteSpace: 'pre-line' }}>{reference}</p></section>}
+      renderTrigger={trigger => <div {...trigger} className={classes + ' view-only'} title={reference ? undefined : title} tabIndex={reference ? 0 : undefined}>{contents}</div>} />;
+  }
   return <FavoriteReference enabled={showReference} theme={theme} name={row.name} text={row.referenceText}
     buttonProps={{
       type: 'button', className: classes, onClick: action,
@@ -171,6 +178,7 @@ export function CharacterFavorites({ ctx, visible }: { ctx: TidyCharacterContext
     const id = 'skill:' + skill.key;
     const inspect = () => ctx.setDetail({ title: skill.label, stat: skill.stat, signedTotal: true });
     rows.set(id, { id, type: 'skill', name: skill.label, icon: 'feature', subtitle: skill.abilityAbbr,
+      referenceText: skillReference(skill, sheet.skills[skill.key]?.passive),
       use: canEdit ? () => actions.rollSkill(skill.key) : undefined,
       inspect,
       menu: characterSkillMenu({ skill: skill.key, label: skill.label, canRoll: canEdit && visible,
@@ -181,7 +189,8 @@ export function CharacterFavorites({ ctx, visible }: { ctx: TidyCharacterContext
   for (const tool of sheet.proficiencies.tools) {
     const id = 'tool:' + tool.id;
     rows.set(id, { id, type: 'tool', name: nameOf(tool.id, sheetView.names), icon: 'tool',
-      subtitle: tool.level === 'expertise' ? 'Especialização' : 'Proficiente' });
+      subtitle: tool.level === 'expertise' ? 'Especialização' : 'Proficiente',
+      referenceText: toolReference(tool, sheetView.inventoryDetails) });
   }
   for (const condition of TABLE_CONDITIONS) {
     const id = 'condition:' + condition;
