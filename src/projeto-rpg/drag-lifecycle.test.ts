@@ -6,7 +6,7 @@ describe('drag cancellation lifecycle',()=>{
     const detach=attachDragCancellation(win,doc,()=>false,cancel);
     win.dispatchEvent(new Event('drop'));
     expect(cancel).not.toHaveBeenCalled();
-    await Promise.resolve();
+    await new Promise<void>(resolve=>setTimeout(resolve,0));
     expect(cancel).toHaveBeenCalledTimes(1);
     detach();
   });
@@ -15,7 +15,7 @@ describe('drag cancellation lifecycle',()=>{
     const detach=attachDragCancellation(win,doc,()=>false,cancel);
     win.dispatchEvent(new Event('drop'));
     win.dispatchEvent(new Event('dragstart'));
-    await Promise.resolve();
+    await new Promise<void>(resolve=>setTimeout(resolve,0));
     expect(cancel).toHaveBeenCalledTimes(1);
     detach();
   });
@@ -31,7 +31,7 @@ describe('drag cancellation lifecycle',()=>{
     const escape=new Event('keydown');Object.defineProperty(escape,'key',{value:'Escape'});win.dispatchEvent(escape);
     expect(cancel).toHaveBeenCalledTimes(4);
     win.dispatchEvent(new Event('drop'));detach();
-    win.dispatchEvent(new Event('dragend'));await Promise.resolve();
+    win.dispatchEvent(new Event('dragend'));await new Promise<void>(resolve=>setTimeout(resolve,0));
     expect(cancel).toHaveBeenCalledTimes(4);
   });
 });

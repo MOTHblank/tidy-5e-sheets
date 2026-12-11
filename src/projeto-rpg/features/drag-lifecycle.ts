@@ -3,10 +3,13 @@
 export function attachDragCancellation(win:EventTarget,doc:EventTarget,hidden:()=>boolean,cancel:()=>void):()=>void {
   let listening=true;
   let generation=0;
-  const reset=()=>{generation++;cancel();};
+  let pending:ReturnType<typeof setTimeout>|undefined;
+  const reset=()=>{generation++;if(pending!==undefined){clearTimeout(pending);pending=undefined;}cancel();};
   const drop=()=>{
     const expected=generation;
-    queueMicrotask(()=>{if(listening&&generation===expected)reset();});
+    if(pending!==undefined)clearTimeout(pending);
+    // Native event dispatch can run microtasks between individual listeners.
+    pending=setTimeout(()=>{pending=undefined;if(listening&&generation===expected)reset();},0);
   };
   const key=(event:Event)=>{if((event as KeyboardEvent).key==='Escape')reset();};
   const visibility=()=>{if(hidden())reset();};
@@ -18,6 +21,7 @@ export function attachDragCancellation(win:EventTarget,doc:EventTarget,hidden:()
   doc.addEventListener('visibilitychange',visibility);
   return ()=>{
     listening=false;
+    if(pending!==undefined)clearTimeout(pending);
     win.removeEventListener('dragstart',reset,true);
     win.removeEventListener('dragend',reset,true);
     win.removeEventListener('drop',drop,true);
