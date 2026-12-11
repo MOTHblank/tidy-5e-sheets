@@ -18,7 +18,8 @@ import { InlineSpellCasting } from './InlineSpellCasting';
 import { useTidySetting } from '../settings/store';
 import { FavoriteAction } from './TidyItemTable';
 import { spellDescription } from '../spellbook';
-import { FAVORITE_SORT_MIME, favoriteDropPosition } from '../features/favorite-order';
+import { FAVORITE_SORT_MIME } from '../features/favorite-order';
+import { useFavoriteReorder } from '../features/use-favorite-reorder';
 
 interface FavoriteRow {
   id: string;
@@ -75,8 +76,6 @@ export function CharacterFavorites({ ctx, visible }: { ctx: TidyCharacterContext
   const [inspecting, setInspecting] = useState<string | null>(null);
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
   const pending = useRef(new Set<string>());
-  const dragging = useRef<string | null>(null);
-  useEffect(() => { if (!visible) dragging.current = null; return () => { dragging.current = null; }; }, [visible]);
   // Close host forms and portals when the sidebar or its tab is hidden.
   if (!visible && (opened !== null || inspecting !== null)) {
     setOpened(null);
@@ -197,7 +196,8 @@ export function CharacterFavorites({ ctx, visible }: { ctx: TidyCharacterContext
         onChange={change => { void changeSlot(pool, change); }} /> });
   }
   const favorites = [...ctx.favorites].flatMap(id => { const row = rows.get(id); return row ? [row] : []; });
-  const canSort = visible && !!ctx.moveFavorite && favorites.length > 1;
+  const reorder=useFavoriteReorder(ctx,favorites.map(row=>row.id),visible,FAVORITE_SORT_MIME,'sidebar');
+  const canSort=reorder.enabled;
   const latestMenu=useRef({ctx,visible,menusEnabled,rows,favorites});
   latestMenu.current={ctx,visible,menusEnabled,rows,favorites};
   const commands=(row:FavoriteRow,context:TidyCharacterContext)=>row.menu ?? buildFavoriteContextMenu({onUse:row.use,onInspect:row.inspect,onRemoveFavorite:()=>context.toggleFavorite(row.id)});
@@ -208,23 +208,13 @@ export function CharacterFavorites({ ctx, visible }: { ctx: TidyCharacterContext
     const action=commands(row,now.ctx).find(command=>command.id===expected.id && command.label===expected.label && command.visible!==false && !command.disabled);
     action?.onSelect();
   };
-  const move = (id: string, targetId: string, position: 'before' | 'after') => {
-    const now=latestMenu.current;
-    if (!now.visible || now.ctx.character.id!==ctx.character.id || !now.rows.has(id) || !now.rows.has(targetId) || !now.ctx.favorites.has(id) || !now.ctx.favorites.has(targetId)) return;
-    now.ctx.moveFavorite?.(id, targetId, position);
-  };
   const inspectLine = visible && inspecting !== null && ctx.favorites.has('item:' + inspecting)
     ? sheet.inventory.find(line => line.instanceId === inspecting) : undefined;
   return <>
     <div className="favorites list">
       {favorites.length === 0 && <div className="empty-state-container empty-state-description">Fixe itens, ataques, magias, perícias, ferramentas, condições, efeitos ou espaços de magia nos favoritos.</div>}
-      {favorites.map((row, index) => {
-        const previous = favorites[index - 1];
-        const next = favorites[index + 1];
-        const orderMenu: ContextMenuItem[] = canSort ? [
-          ...(previous ? [{ id: 'favorite-up', label: 'Mover para cima', icon: 'fas fa-arrow-up', group: 'organize', onSelect: () => move(row.id, previous.id, 'before') }] : []),
-          ...(next ? [{ id: 'favorite-down', label: 'Mover para baixo', icon: 'fas fa-arrow-down', group: 'organize', onSelect: () => move(row.id, next.id, 'after') }] : []),
-        ] : [];
+      {favorites.map(row => {
+        const orderMenu=reorder.menu(row.id);
         const menu = (event: Parameters<typeof openMenu>[0]) => {
           if (!visible || !menusEnabled) return;
           openMenu(event,[...commands(row,ctx).map(action=>({...action,onSelect:()=>invoke(row.id,action)})),...orderMenu],ctx.theme);
@@ -232,34 +222,10 @@ export function CharacterFavorites({ ctx, visible }: { ctx: TidyCharacterContext
         return <Fragment key={row.id}>
           <div className={`list-entry favorite${row.disabledEffect ? ' effect-disabled' : ''}`}
             data-favorite-id={row.id} data-favorite-type={row.type} data-tidy-sheet-part="favorite-entry"
-            draggable={canSort} data-tidy-draggable={canSort ? '' : undefined}
-            tabIndex={canSort ? 0 : undefined} aria-label={canSort ? row.name + ' — Alt+seta para reordenar' : undefined}
-            aria-keyshortcuts={canSort ? 'Alt+ArrowUp Alt+ArrowDown' : undefined}
-            onKeyDown={event => {
-              if (menusEnabled && (event.key==='ContextMenu'||(event.shiftKey&&event.key==='F10'))) {rowMenuKeyboard(event,menu);return;}
-              if (!canSort || event.target !== event.currentTarget || !event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-              if (event.key === 'ArrowUp' && previous) { event.preventDefault(); event.stopPropagation(); move(row.id, previous.id, 'before'); }
-              if (event.key === 'ArrowDown' && next) { event.preventDefault(); event.stopPropagation(); move(row.id, next.id, 'after'); }
-            }}
-            onDragStart={event => {
-              if (!canSort) { event.preventDefault(); return; }
-              dragging.current = row.id;
-              event.stopPropagation();
-              event.dataTransfer.effectAllowed = 'move';
-              event.dataTransfer.setData(FAVORITE_SORT_MIME, row.id);
-            }}
-            onDragEnd={() => { dragging.current = null; }}
-            onDragOver={event => {
-              if (!canSort || !dragging.current || dragging.current === row.id || !Array.from(event.dataTransfer.types).includes(FAVORITE_SORT_MIME)) return;
-              event.preventDefault(); event.stopPropagation(); event.dataTransfer.dropEffect = 'move';
-            }}
-            onDrop={event => {
-              if (!canSort || !dragging.current || !Array.from(event.dataTransfer.types).includes(FAVORITE_SORT_MIME)) return;
-              const source = event.dataTransfer.getData(FAVORITE_SORT_MIME);
-              if (source !== dragging.current) return;
-              event.preventDefault(); event.stopPropagation(); dragging.current = null;
-              const rect = event.currentTarget.getBoundingClientRect();
-              move(source, row.id, favoriteDropPosition(event.clientY, rect.top, rect.height));
+            {...reorder.handlers(row.id,row.name)}
+            onKeyDown={event=>{
+              if(menusEnabled&&(event.key==='ContextMenu'||(event.shiftKey&&event.key==='F10'))){rowMenuKeyboard(event,menu);return;}
+              reorder.keyboard(event,row.id);
             }}
             onContextMenu={menu}>
             <FavoriteRollButton row={row} />
