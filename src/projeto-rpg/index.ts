@@ -344,6 +344,14 @@ export {
   type TidyEncounterSheetData,
   type TidyFactionMember,
   type TidyFactionSheetData,
+  type TidyGroupAbility,
+  type TidyGroupSkill,
+  type TidyGroupTrait,
+  type TidyGroupTraitKind,
+  type TidyGroupTravel,
+  type TidyGroupBastion,
+  type TidyGroupBastionFacility,
+  type TidyBastionOccupancy,
   type TidyGroupMember,
   type TidyGroupSheetData,
   type TidyItemActivity,
@@ -374,3 +382,7 @@ export { scopedStorageKey, type PersistenceScope } from './persistence-scope';
 export { CompendiumBrowser } from './components/CompendiumBrowser';
 export { AdjustmentPanel } from './components/AdjustmentPanel';
 export type { CompendiumItem, CompendiumSelection, CompendiumOption } from './compendium';
+
+export type { GroupBastionActions } from './sheets/GroupBastionsTab';
+export type { GroupPresentationActions } from './sheets/GroupPresentation';
+export type { GroupPresentationField, GroupPresentationUpdate } from './sheets/group-presentation';

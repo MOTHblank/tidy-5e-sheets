@@ -24,6 +24,7 @@ describe('group trait aggregation', () => {
       member('b', { speed: { value: 30, units: 'ft' } }),
       member('ship', { actorType: 'vehicle', speed: { value: 40, units: 'ft' } }),
     ], 'speeds')[0]!;
+    expect(group.key).toBe('legacy-speed');
     expect(group.value).toBe(40);
     expect(groupTraitPresentation(group, 'a')).toMatchObject({ value: 0, emphasized: true, diminished: false });
     expect(groupTraitPresentation(group, 'absent')).toMatchObject({ value: 40, emphasized: false, diminished: true });
@@ -38,6 +39,13 @@ describe('group trait aggregation', () => {
       member('b', { traits: { senses: [{ key: 'darkvision', label: 'Visão no Escuro', value: 20, units: 'm', comparableValue: 20 }] } }),
     ];
     expect(groupTraits(normalized, 'senses')[0]).toMatchObject({ value: 20, units: 'm' });
+  });
+  it('does not merge unspecified legacy movement with explicit walking speed', () => {
+    const groups = groupTraits([
+      member('ship', { actorType: 'vehicle', speed: { value: 40, units: 'ft' } }),
+      member('a', { traits: { speeds: [{ key: 'walk', label: 'Caminhada', value: 30, units: 'ft' }] } }),
+    ], 'speeds');
+    expect(groups.map(g => [g.key,g.value])).toEqual([['walk',30],['legacy-speed',40]]);
   });
   it('does not overwrite explicitly empty trait snapshots with legacy speed', () => {
     expect(groupTraits([member('a', { speed: { value: 30 }, traits: { speeds: [] } })], 'speeds')).toEqual([]);

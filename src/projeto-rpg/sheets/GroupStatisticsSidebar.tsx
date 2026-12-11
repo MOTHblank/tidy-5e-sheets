@@ -34,12 +34,12 @@ export function GroupStatisticsSidebar({ members, emphasizedId, theme }: {
   const [expanded, setExpanded] = useState(false);
   const visible = groupStatisticMembers(members);
   const emphasized = visible.find(m => m.id === emphasizedId);
-  const specific = members.some(m => m.id === emphasizedId);
+  const specific = emphasized !== undefined;
+  const traitEmphasis = members.some(m => m.id === emphasizedId && m.canObserve !== false) ? emphasizedId : undefined;
   const saves = abilityView === 'saves';
   return <aside className="sidebar expanded" aria-label="Estatísticas do grupo">
     <div className="list traits">
-      <GroupTraitSections members={members} emphasizedId={specific ? emphasizedId : undefined} theme={theme} kinds={['languages', 'speeds', 'senses']} />
-    </div>
+      <GroupTraitSections members={members} emphasizedId={traitEmphasis} theme={theme} kinds={['languages', 'speeds', 'senses']} />
     <div className="skills card">
       <div className="use-ability-header flexrow">
         <button type="button" className="button button-borderless skill-expand-button" aria-expanded={expanded} onClick={() => setExpanded(v => !v)}>
@@ -82,7 +82,7 @@ export function GroupStatisticsSidebar({ members, emphasizedId, theme }: {
           const entries = visible.map(member => ({ id: member.id, name: member.name, image: member.image, ...member.abilities?.[key] }));
           const individual = emphasized?.abilities?.[key];
           const range = groupExtremes(entries.map(entry => saves ? entry.save : entry.mod));
-          return <li key={key} className={'ability-list-item' + groupProficiencyClass(individual?.proficient)} data-key={key} data-tidy-sheet-part="ability-container" data-tooltip-direction="RIGHT">
+          return <li key={key} className={'ability-list-item' + groupProficiencyClass(saves ? individual?.proficient : undefined)} data-key={key} data-tidy-sheet-part="ability-container" data-tooltip-direction="RIGHT">
             <TidyTooltip theme={theme} content={<GroupAbilityTooltip abilityLabel={ABILITY_LABEL[key].long} members={entries} />}>
               <span tabIndex={0} className={`button button-borderless use-ability-roll-button ability${saves ? ' saving-throw' : ''}`} title={completeness(range.known, range.total)}>{ABILITY_LABEL[key].long}</span>
             </TidyTooltip>
@@ -92,8 +92,7 @@ export function GroupStatisticsSidebar({ members, emphasizedId, theme }: {
         })}
       </ul>
     </div>
-    <div className="list traits">
-      <GroupTraitSections members={members} emphasizedId={specific ? emphasizedId : undefined} theme={theme} kinds={['specials', 'tools', 'masteries']} />
+      <GroupTraitSections members={members} emphasizedId={traitEmphasis} theme={theme} kinds={['specials', 'tools', 'masteries']} />
     </div>
   </aside>;
 }
