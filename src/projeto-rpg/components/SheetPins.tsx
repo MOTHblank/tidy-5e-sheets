@@ -1,3 +1,4 @@
+import { rowMenuKeyboard } from '../context-menu/secondary-row-menu';
 import { spellDescription } from '../spellbook';
 import { inventoryActivityRoute } from '../features/inventory-activity';
 import { favoriteCharges } from '../features/favorite-item-context';
@@ -114,10 +115,7 @@ export function SheetPins({ ctx, tab, search, onCast }: {
           const run=(kind:'use'|'inspect')=>{const live=resolve();if(live?.now.menusEnabled)live.now.command(live.current)[kind]?.();};
           openMenu(event,buildFavoriteContextMenu({onUse:use?()=>run('use'):undefined,onInspect:inspect?()=>run('inspect'):undefined,onRemoveFavorite:()=>{if(latest.current.menusEnabled)unpin();},pin:true}),ctx.theme);
         };
-        return <div key={pin.id} className={`sheet-pin${pin.kind === 'attack' ? ' attribute-pin' : ''}`} data-pin-id={pin.id} onContextMenu={menu} onKeyDown={event=>{
-          if(!menusEnabled||(event.key!=='ContextMenu'&&!(event.shiftKey&&event.key==='F10'))||!(event.target instanceof HTMLElement))return;
-          const rect=event.target.getBoundingClientRect();menu({clientX:rect.left,clientY:rect.bottom,preventDefault:()=>event.preventDefault(),stopPropagation:()=>event.stopPropagation()});
-        }}>
+        return <div key={pin.id} className={`sheet-pin${pin.kind === 'attack' ? ' attribute-pin' : ''}`} data-pin-id={pin.id} onContextMenu={menu} onKeyDown={event=>{if(menusEnabled)rowMenuKeyboard(event,menu);}}>
           <div className="pin-document-image">
             <button type="button" className="tidy-table-row-use-button" disabled={!primary} aria-label={use ? 'Usar ' + pin.name : 'Ver ' + pin.name} onClick={primary}>
               {pin.image ? <img className="item-image" src={pin.image} alt="" /> : <GameIcon name={pin.icon} className="item-image" />}

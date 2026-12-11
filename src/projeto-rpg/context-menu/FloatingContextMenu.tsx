@@ -24,13 +24,14 @@ export interface ContextMenuItem {
 }
 
 interface OpenMenuState {
+  invocation: number;
   x: number;
   y: number;
   items: readonly ContextMenuItem[];
   theme: 'theme-dark' | 'theme-light';
 }
 
-type MenuEvent = Pick<MouseEvent, 'clientX' | 'clientY' | 'preventDefault' | 'stopPropagation'> & Partial<Pick<MouseEvent, 'detail' | 'target' | 'currentTarget'>>;
+export type MenuEvent = Pick<MouseEvent, 'clientX' | 'clientY' | 'preventDefault' | 'stopPropagation'> & Partial<Pick<MouseEvent, 'detail' | 'target' | 'currentTarget'>>;
 
 interface ContextMenuController {
   openMenu: (
@@ -60,6 +61,7 @@ function usableAnchor(element: HTMLElement | null): element is HTMLElement {
 }
 
 const ContextMenuContext = createContext<ContextMenuController | null>(null);
+const inactiveController: ContextMenuController = {openMenu:()=>{},closeMenu:()=>{}};
 let activeMenuCloser: (() => void) | undefined;
 
 /**
@@ -69,6 +71,8 @@ export function TidyContextMenuProvider({ children }: { children: ReactNode }) {
   const { useContextMenu: enabled } = useTidySettings();
   const previousFocus = useRef<HTMLElement | null>(null);
   const owner = useRef<HTMLElement | null>(null);
+  const invocation = useRef(0);
+  const liveInvocation = useRef<number | null>(null);
   const restoreFocus = useCallback(() => { if (usableAnchor(previousFocus.current)) previousFocus.current.focus(); }, []);
   const [menu, setMenu] = useState<OpenMenuState | null>(null);
   const [pos, setPos] = useState<{ left: number; top: number }>({ left: 0, top: 0 });
@@ -76,6 +80,7 @@ export function TidyContextMenuProvider({ children }: { children: ReactNode }) {
 
   const closeMenu: () => void = useCallback(() => {
     if (activeMenuCloser === closeMenu) activeMenuCloser = undefined;
+    liveInvocation.current = null;
     setMenu(null);
   }, []);
 
@@ -91,12 +96,14 @@ export function TidyContextMenuProvider({ children }: { children: ReactNode }) {
       const focused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       const anchor = target ?? invoking ?? focused;
       owner.current = invoking ?? anchor;
-      previousFocus.current = target ?? (invoking?.contains(focused) ? focused : invoking?.matches('button, a[href], input, [tabindex]') ? invoking : null);
+      previousFocus.current = target ?? (invoking && invoking.contains(focused) ? focused : invoking?.matches('button, a[href], input, [tabindex]') ? invoking : null) ?? (invoking ? null : focused);
       const point = getContextMenuAnchor(event, anchor?.getBoundingClientRect());
       event.preventDefault();
       event.stopPropagation();
       setPos({ left: point.x, top: point.y });
-      setMenu({ ...point, items: visibleItems, theme });
+      const id = ++invocation.current;
+      liveInvocation.current = id;
+      setMenu({ ...point, invocation:id, items: visibleItems, theme });
     },
     [enabled, closeMenu],
   );
@@ -121,7 +128,7 @@ export function TidyContextMenuProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!enabled) closeMenu();
-    return () => { if (activeMenuCloser === closeMenu) activeMenuCloser = undefined; };
+    return () => { if (activeMenuCloser === closeMenu) activeMenuCloser = undefined; liveInvocation.current=null; };
   }, [enabled, closeMenu]);
 
   useEffect(() => {
@@ -132,7 +139,7 @@ export function TidyContextMenuProvider({ children }: { children: ReactNode }) {
       }
     };
     const onKeyDown = (e: KeyboardEvent): void => {
-      if (activeMenuCloser !== closeMenu || e.defaultPrevented || e.isComposing) return;
+      if (activeMenuCloser !== closeMenu || liveInvocation.current !== menu.invocation || e.defaultPrevented || e.isComposing) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopImmediatePropagation();
@@ -220,7 +227,7 @@ export function TidyContextMenuProvider({ children }: { children: ReactNode }) {
                           className={`context-item${item.danger ? ' danger' : ''}`}
                           tabIndex={-1}
                           onClick={() => {
-                            if (activeMenuCloser !== closeMenu || item.disabled) return;
+                            if (activeMenuCloser !== closeMenu || liveInvocation.current !== menu.invocation || item.disabled) return;
                             if (owner.current && !usableAnchor(owner.current)) { closeMenu(); return; }
                             closeMenu();
                             restoreFocus();
@@ -251,10 +258,7 @@ export function TidyContextMenuProvider({ children }: { children: ReactNode }) {
 export function useTidyContextMenu(): ContextMenuController {
   const ctx = useContext(ContextMenuContext);
   if (!ctx) {
-    return {
-      openMenu: () => {},
-      closeMenu: () => {},
-    };
+    return inactiveController;
   }
   return ctx;
 }

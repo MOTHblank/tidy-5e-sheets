@@ -323,7 +323,7 @@ function GroupMemberTables({ members, theme, isGm, onOpenMember, onRemoveMember,
                   menu: () => <button type="button" className="button button-borderless button-icon-only" aria-haspopup="menu"
                     aria-label={`Ações de ${m.name}`} title="Ações" onClick={e => {
                       const rect = e.currentTarget.getBoundingClientRect();
-                      invoke({ clientX: rect.left, clientY: rect.bottom, preventDefault: () => e.preventDefault(), stopPropagation: () => e.stopPropagation() });
+                      invoke({ clientX: rect.left, clientY: rect.bottom, target:e.target, currentTarget:e.currentTarget, preventDefault: () => e.preventDefault(), stopPropagation: () => e.stopPropagation() });
                     }}><i className="fa-solid fa-ellipsis-vertical fa-fw" aria-hidden="true" /></button>,
                 }} />
               </div>}

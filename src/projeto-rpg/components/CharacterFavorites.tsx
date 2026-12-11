@@ -1,3 +1,4 @@
+import { rowMenuKeyboard } from '../context-menu/secondary-row-menu';
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { TidyCharacterContext } from '../types';
 import { liveSheetPins } from './SheetPins';
@@ -203,13 +204,13 @@ export function CharacterFavorites({ ctx, visible }: { ctx: TidyCharacterContext
   const invoke=(id:string,expected:ContextMenuItem)=>{
     const now=latestMenu.current;
     const row=now.rows.get(id);
-    if(!now.visible||!now.menusEnabled||!row||!now.ctx.favorites.has(id))return;
+    if(!now.visible||!now.menusEnabled||now.ctx.character.id!==ctx.character.id||!row||!now.ctx.favorites.has(id))return;
     const action=commands(row,now.ctx).find(command=>command.id===expected.id && command.label===expected.label && command.visible!==false && !command.disabled);
     action?.onSelect();
   };
   const move = (id: string, targetId: string, position: 'before' | 'after') => {
     const now=latestMenu.current;
-    if (!now.visible || !now.rows.has(id) || !now.rows.has(targetId) || !now.ctx.favorites.has(id) || !now.ctx.favorites.has(targetId)) return;
+    if (!now.visible || now.ctx.character.id!==ctx.character.id || !now.rows.has(id) || !now.rows.has(targetId) || !now.ctx.favorites.has(id) || !now.ctx.favorites.has(targetId)) return;
     now.ctx.moveFavorite?.(id, targetId, position);
   };
   const inspectLine = visible && inspecting !== null && ctx.favorites.has('item:' + inspecting)
@@ -235,9 +236,7 @@ export function CharacterFavorites({ ctx, visible }: { ctx: TidyCharacterContext
             tabIndex={canSort ? 0 : undefined} aria-label={canSort ? row.name + ' — Alt+seta para reordenar' : undefined}
             aria-keyshortcuts={canSort ? 'Alt+ArrowUp Alt+ArrowDown' : undefined}
             onKeyDown={event => {
-              if (menusEnabled && (event.key==='ContextMenu'||(event.shiftKey&&event.key==='F10')) && event.target instanceof HTMLElement) {
-                const rect=event.target.getBoundingClientRect();menu({clientX:rect.left,clientY:rect.bottom,preventDefault:()=>event.preventDefault(),stopPropagation:()=>event.stopPropagation()});return;
-              }
+              if (menusEnabled && (event.key==='ContextMenu'||(event.shiftKey&&event.key==='F10'))) {rowMenuKeyboard(event,menu);return;}
               if (!canSort || event.target !== event.currentTarget || !event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
               if (event.key === 'ArrowUp' && previous) { event.preventDefault(); event.stopPropagation(); move(row.id, previous.id, 'before'); }
               if (event.key === 'ArrowDown' && next) { event.preventDefault(); event.stopPropagation(); move(row.id, next.id, 'after'); }
