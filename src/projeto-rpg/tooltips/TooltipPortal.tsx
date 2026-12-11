@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useTabPanelActive } from '../components/TidyPersistentTab';
+import { registerEscapeLayer } from '../overlays/escape-router';
 import { createTooltipOwnership, isTooltipAnchorUsable } from './tooltip-lifecycle';
 
 const ownership = createTooltipOwnership();
@@ -149,15 +150,14 @@ export function TidyTooltip({
 
   useEffect(() => {
     if (!active || !open || disabled) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (!ownership.owns(hide) || event.isComposing || event.key !== 'Escape' || event.defaultPrevented || document.querySelector('.floating-context-menu[role="menu"]')) return;
-      if (triggerRef.current?.contains(document.activeElement)) {
-        event.preventDefault();
-        hide();
-      }
-    };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
+    const anchor = triggerRef.current;
+    const view = anchor?.ownerDocument.defaultView;
+    if (!anchor || !view) return;
+    return registerEscapeLayer(view, 'tooltip', () =>
+      ownership.owns(hide) && isTooltipAnchorUsable(anchor) && anchor.contains(anchor.ownerDocument.activeElement)
+        ? hide
+        : undefined,
+    );
   }, [active, open, disabled, hide]);
 
   const triggerProps: TooltipTriggerProps = {

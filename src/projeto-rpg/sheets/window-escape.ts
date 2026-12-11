@@ -1,4 +1,5 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { registerEscapeLayer } from '../overlays/escape-router';
 
 interface SheetRegistration {
   root: HTMLElement;
@@ -6,37 +7,34 @@ interface SheetRegistration {
   close: () => void;
 }
 
-const windows: SheetRegistration[] = [];
+const windows = new Set<SheetRegistration>();
+const registeredViews = new WeakMap<Window, { count: number; release: () => void }>();
 
-function activate(entry: SheetRegistration): void {
-  const index = windows.indexOf(entry);
-  if (index >= 0) windows.splice(index, 1);
-  windows.push(entry);
-}
-
-/** Focused/targeted sheets win; otherwise only a modal may consume Escape. */
+/** A visible modal covers other Tidy windows. Unrelated Host controls keep Escape. */
 export function selectEscapeWindow<T extends { floating: boolean }>(
   entries: readonly T[],
   targeted: T | undefined,
   outsideHostControl: boolean,
 ): T | undefined {
-  if (targeted) return targeted;
-  if (!outsideHostControl) return undefined;
-  return [...entries].reverse().find((entry) => !entry.floating);
+  if (!targeted && !outsideHostControl) return undefined;
+  return [...entries].reverse().find(entry => !entry.floating) ?? targeted;
 }
 
-function onEscape(event: KeyboardEvent): void {
-  if (event.key !== 'Escape' || event.defaultPrevented || event.repeat || event.isComposing) return;
-  const connected = windows.filter((entry) => entry.root.isConnected);
-  const target = event.target;
-  const element = target instanceof Element ? target : null;
+function getSheetDismissal(view: Window, event: KeyboardEvent): (() => void) | undefined {
+  const connected = [...windows].filter(({ root }) =>
+    root.ownerDocument === view.document && root.isConnected &&
+    !root.closest('[hidden], [inert], [aria-hidden="true"]') && root.getClientRects().length > 0,
+  );
+  // Equal-z-index backdrops paint in document order, not keyboard focus order.
+  connected.sort((a, b) => {
+    const relation = a.root.compareDocumentPosition(b.root);
+    return relation & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : relation & Node.DOCUMENT_POSITION_PRECEDING ? 1 : 0;
+  });
+  const element = event.target instanceof Element ? event.target : null;
   const nearest = element?.closest('[data-tidy-window]');
-  const targeted = connected.find((entry) => entry.root === nearest);
-  const outsideHostControl = !element || element === document.body || element === document.documentElement;
-  const chosen = selectEscapeWindow(connected, targeted, outsideHostControl);
-  if (!chosen) return;
-  event.preventDefault();
-  chosen.close();
+  const targeted = connected.find(entry => entry.root === nearest);
+  const outsideHostControl = !element || element === view.document.body || element === view.document.documentElement;
+  return selectEscapeWindow(connected, targeted, outsideHostControl)?.close;
 }
 
 export function useSheetEscape(
@@ -45,24 +43,25 @@ export function useSheetEscape(
   onClose: () => void,
 ): void {
   const callback = useRef(onClose);
-  useEffect(() => { callback.current = onClose; }, [onClose]);
-  useEffect(() => {
+  useLayoutEffect(() => { callback.current = onClose; }, [onClose]);
+  useLayoutEffect(() => {
     const element = root.current;
-    if (!element) return;
+    const view = element?.ownerDocument.defaultView;
+    if (!element || !view) return;
     const entry: SheetRegistration = { root: element, floating, close: () => callback.current() };
-    const onActivate = (event: Event) => {
-      if (event.target instanceof Element && event.target.closest('[data-tidy-window]') === element) activate(entry);
+    windows.add(entry);
+    const registration = registeredViews.get(view) ?? {
+      count: 0,
+      release: registerEscapeLayer(view, 'sheet', event => getSheetDismissal(view, event)),
     };
-    if (windows.length === 0) window.addEventListener('keydown', onEscape);
-    windows.push(entry);
-    element.addEventListener('pointerdown', onActivate);
-    element.addEventListener('focusin', onActivate);
+    registeredViews.set(view, registration);
+    registration.count++;
     return () => {
-      element.removeEventListener('pointerdown', onActivate);
-      element.removeEventListener('focusin', onActivate);
-      const index = windows.indexOf(entry);
-      if (index >= 0) windows.splice(index, 1);
-      if (windows.length === 0) window.removeEventListener('keydown', onEscape);
+      windows.delete(entry);
+      if (--registration.count === 0) {
+        registration.release();
+        registeredViews.delete(view);
+      }
     };
   }, [root, floating]);
 }

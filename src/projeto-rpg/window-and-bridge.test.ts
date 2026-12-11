@@ -10,9 +10,10 @@ describe('sheet Escape routing', () => {
   const otherModal = { floating: false, id: 'other-modal' };
   const floating = { floating: true, id: 'floating' };
 
-  it('selects only the targeted sheet', () => {
-    expect(selectEscapeWindow([modal, otherModal, floating], floating, false)).toBe(floating);
-    expect(selectEscapeWindow([modal, otherModal, floating], modal, false)).toBe(modal);
+  it('selects the top modal even when focus lingers on another sheet', () => {
+    expect(selectEscapeWindow([modal, otherModal, floating], floating, false)).toBe(otherModal);
+    expect(selectEscapeWindow([modal, otherModal, floating], modal, false)).toBe(otherModal);
+    expect(selectEscapeWindow([floating], floating, false)).toBe(floating);
   });
 
   it('falls back to the latest modal only when focus is outside host controls', () => {
