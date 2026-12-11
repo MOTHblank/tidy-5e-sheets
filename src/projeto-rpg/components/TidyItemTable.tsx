@@ -13,7 +13,7 @@ import { useCustomSections } from '../features/sections-and-columns';
 import { createPortal } from 'react-dom';
 import { useTableLayout, orderedEntries, sectionDomain, actionPartition, type LayoutEntry, type TableDomain } from '../features/table-layout';
 import { TableOptions } from './TableOptions';
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type DragEventHandler, type MouseEventHandler } from 'react';
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode, type DragEventHandler, type MouseEventHandler } from 'react';
 import { useResizeWidth } from './QuadronePrimitives';
 import { GameIcon } from './GameIcon';
 
@@ -199,6 +199,7 @@ export function TidyItemRow({ id, kind, name, icon, image, subtitle, equipped, e
   columns?: readonly ItemColumn[]; cell?: (key: string) => ReactNode; actions?: ReactNode; actionWidthRems?: number;
   summary?: ReactNode; afterRow?: ReactNode; className?: string;
 }) {
+  const [inlineActivitiesPosition]=useTidySetting('inlineActivitiesPosition');
   return <div className="tidy-table-row-container" data-item-id={id}>
     <div className={`tidy-table-row tidy-table-row-v2${expanded ? ' expanded' : ''}${equipped ? ' equipped' : ''} ${className}`}
       data-tidy-table-row="" data-tidy-sheet-part="item-table-row" data-tidy-item-type={kind} onContextMenu={onContextMenu}
@@ -225,8 +226,7 @@ export function TidyItemRow({ id, kind, name, icon, image, subtitle, equipped, e
       {columns.map(column => <div key={column.key} className="tidy-table-cell" data-tidy-column-key={column.key} style={widthStyle(column.widthRems)}>{cell?.(column.key)}</div>)}
       {actionWidthRems > 0 && <div className="tidy-table-cell tidy-table-actions" data-tidy-column-key="row-actions" style={widthStyle(actionWidthRems)}>{actions}</div>}
     </div>
-    {expanded && summary != null && <div className="editor-rendered-content" data-tidy-sheet-part="item-summary"><div className="user-select-text" style={{ whiteSpace: 'pre-wrap' }}>{summary}</div></div>}
-    {afterRow}
+    {[...(inlineActivitiesPosition==='top'?['activities','summary']:['summary','activities'])].map(part=>part==='activities'?<Fragment key="activities">{afterRow}</Fragment>:expanded&&summary!=null?<div key="summary" className="editor-rendered-content" data-tidy-sheet-part="item-summary"><div className="user-select-text" style={{ whiteSpace: 'pre-wrap' }}>{summary}</div></div>:null)}
   </div>;
 }
 export function FavoriteAction({ active, toggle }: { active: boolean; toggle: () => void }) {

@@ -71,10 +71,12 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
   const controls = useItemTableControls(ctx.character.id, 'actions');
   const [includeConsumables] = useTidySetting('actionListIncludeConsumables');
   const [limitToCantrips] = useTidySetting('actionListLimitActionsToCantrips');
-  const items = actionInventory(sheet.inventory, ctx.sheetView.inventoryDetails, includeConsumables);
+  const [includeLongCasting]=useTidySetting('actionListIncludeMinuteLongSpellsAsActions');
+  const [includeUsable]=useTidySetting('characterSheetTabAutomaticallyIncludeUsableItems');
+  const items = actionInventory(sheet.inventory, ctx.sheetView.inventoryDetails, includeConsumables,includeUsable);
   const spellSections = (search: string) => actionSpellSections(
     characterSpellSections(ctx, {...controls, search: ''}), ctx.sheetView.spellDetails,
-    { limitToCantrips, hasCastableList: sheet.spellcasting.castable !== undefined, search },
+    { limitToCantrips, hasCastableList: sheet.spellcasting.castable !== undefined, search,includeLongCasting },
   );
   const [filter, setFilter] = useState<'all' | 'attacks' | 'inventory' | 'spells' | 'features'>('all');
   const [selectedSpellId, setSelectedSpellId] = useState<string | undefined>();

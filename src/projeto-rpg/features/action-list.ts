@@ -21,7 +21,9 @@ export function spellActivation(time?: string): Activation {
   return 'other';
 }
 
-export function actionInventory(lines: readonly InventoryLine[], details: CharacterSheetView['inventoryDetails'], includeConsumables: boolean): InventoryLine[] {
+export function actionInventory(lines: readonly InventoryLine[], details: CharacterSheetView['inventoryDetails'], includeConsumables: boolean, includeUsable=true): InventoryLine[] {
+  // The host exposes usable items but not an explicit action-inclusion flag.
+  if(!includeUsable)return [];
   return lines.filter(line => {
     if (line.use == null && line.scroll?.spell == null && line.charges == null && line.spells == null && line.summon == null) return false;
     const definition = details?.[line.instanceId]?.definition;
@@ -31,16 +33,25 @@ export function actionInventory(lines: readonly InventoryLine[], details: Charac
   });
 }
 
+/** Only recognize unambiguous canonical casting-time labels from the Host. */
+export function longSpellCastingTime(time?:string):boolean {
+  const value=time?.trim().toLowerCase();
+  if(!value)return false;
+  const match=/^([1-9]\d*)\s+(minute|hour|day)s?(?:\s*$)/.exec(value);
+  return !!match;
+}
+
 /** Preserve source identity for duplicated class/grant rows and custom
  * sections. Do not infer damage, duration or effect flags from descriptions. */
 export function actionSpellSections(sections: readonly SpellbookSection[], presentation: Readonly<Record<string, TidySpellPresentation>> | undefined,
-  options: { limitToCantrips: boolean; hasCastableList: boolean; search: string }): SpellbookSection[] {
+  options: { limitToCantrips: boolean; hasCastableList: boolean; search: string; includeLongCasting?:boolean }): SpellbookSection[] {
   const grouped = new Map<Activation, SpellbookRow[]>();
   const custom: SpellbookSection[] = [];
   const query = options.search.trim().toLocaleLowerCase('pt-BR');
   const matches = (row: SpellbookRow, title: string) => [row.name, row.sourceLabel ?? '', title].some(value => value.toLocaleLowerCase('pt-BR').includes(query));
   const eligible = (row: SpellbookRow) => !(row.level !== undefined && row.level > 0 &&
-    (options.limitToCantrips || (options.hasCastableList && !row.castable)));
+    (options.limitToCantrips || (options.hasCastableList && !row.castable))) &&
+    (options.includeLongCasting!==false || !longSpellCastingTime(presentation?.[row.id]?.castingTime));
   for (const section of sections) {
     const rows = section.rows.filter(eligible);
     if (section.key.startsWith('custom:')) {

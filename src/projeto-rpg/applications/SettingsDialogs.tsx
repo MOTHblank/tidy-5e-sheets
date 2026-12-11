@@ -14,7 +14,7 @@ import type { SyncedSheetPreferences, SyncedSheetPreferenceRecord } from '../hos
 import { TidyToggle } from '../components/QuadronePrimitives';
 import { TidyContextMenuProvider, useTidyContextMenu } from '../context-menu/FloatingContextMenu';
 import { buildWorldThemeContextMenu } from '../context-menu/builders';
-import { TidySettingsScope, useTidySettings, useTidySettingsStore } from '../settings/store';
+import { DEFAULT_TIDY_SETTINGS, TidySettingsScope, useTidySettings, useTidySettingsStore } from '../settings/store';
 import { type PersistenceScope } from '../persistence-scope';
 import { TidyThemeEngine, tidyThemeEngine } from '../theme/engine';
 import { ThemeImportService } from '../theme/import-service';
@@ -298,15 +298,33 @@ function WorldSettingsInstance({ onClose, preferenceSync, homebrewPanel, bankedI
                 store.set('actionListIncludeConsumables', v);
               }}
             />
+            <TidyToggle checked={settings.actionListIncludeMinuteLongSpellsAsActions}
+              label="Incluir magias com tempo de conjuração de um minuto ou mais"
+              onChange={v=>store.set('actionListIncludeMinuteLongSpellsAsActions',v)} />
+            <TidyToggle checked={settings.characterSheetTabAutomaticallyIncludeUsableItems}
+              label="Incluir automaticamente itens utilizáveis na aba de Ações"
+              onChange={v=>store.set('characterSheetTabAutomaticallyIncludeUsableItems',v)} />
+            <p className="hint">O Host não informa uma seleção explícita de itens para Ações. Desativar a inclusão automática oculta os itens utilizáveis dessa aba, sem alterar o inventário.</p>
+            <label className="form-group"><span>Posição dos controles de atividade</span><select value={settings.inlineActivitiesPosition} onChange={e=>{const value=e.target.value;if(value==='top'||value==='bottom')store.set('inlineActivitiesPosition',value);}}><option value="top">Antes da descrição</option><option value="bottom">Depois da descrição</option></select></label>
             <div style={{ marginTop: '0.5rem' }}>
               <button
                 type="button"
                 className="button button-secondary button-small"
                 onClick={() => {
-                  store.reset();
+                  if(!window.confirm('Restaurar somente as preferências gerais exibidas?'))return;
+                  const defaults=DEFAULT_TIDY_SETTINGS;
+                  store.update({
+                    useContextMenu:defaults.useContextMenu,swapAbilityScoreAndBonus:defaults.swapAbilityScoreAndBonus,
+                    applyThemeToEmbeddedDocuments:defaults.applyThemeToEmbeddedDocuments,referenceTooltipCondition:defaults.referenceTooltipCondition,
+                    actionListLimitActionsToCantrips:defaults.actionListLimitActionsToCantrips,
+                    actionListIncludeConsumables:defaults.actionListIncludeConsumables,
+                    actionListIncludeMinuteLongSpellsAsActions:defaults.actionListIncludeMinuteLongSpellsAsActions,
+                    characterSheetTabAutomaticallyIncludeUsableItems:defaults.characterSheetTabAutomaticallyIncludeUsableItems,
+                    inlineActivitiesPosition:defaults.inlineActivitiesPosition,
+                  });
                 }}
               >
-                <i className="fas fa-rotate-left" /> Restaurar Padrões
+                <i className="fas fa-rotate-left" /> Restaurar padrões gerais
               </button>
             </div>
           </div>
