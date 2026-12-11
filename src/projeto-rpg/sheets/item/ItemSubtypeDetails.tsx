@@ -1,3 +1,4 @@
+import { useId, type ReactNode } from 'react';
 import type { TidyItemSubtype } from '../../host-api';
 
 export interface ItemDetailFieldSpec {
@@ -9,7 +10,7 @@ export interface ItemDetailFieldSpec {
 }
 
 /**
- * 1-to-1 field definitions for all 13 Quadrone item subtype detail tabs
+ * Host-projected fields for the 13 Quadrone item subtype detail tabs
  * (`src/sheets/quadrone/item/tabs/Item*DetailsTab.svelte`).
  */
 export const ITEM_SUBTYPE_FIELDS: Record<TidyItemSubtype, readonly ItemDetailFieldSpec[]> = {
@@ -252,6 +253,27 @@ export const ITEM_SUBTYPE_FIELDS: Record<TidyItemSubtype, readonly ItemDetailFie
   ],
 };
 
+type DetailGroup = { label: string; keys: readonly string[]; split?: { label: string; keys: readonly string[] } };
+
+// Port the upstream weapon, equipment and spell fieldset order using only
+// fields already supported by the host. No Foundry-only defaults or rules.
+export const ITEM_DETAIL_GROUPS: Partial<Record<TidyItemSubtype, readonly DetailGroup[]>> = {
+  weapon: [
+    { label: 'Detalhes da arma', keys: ['weaponType', 'proficient', 'mastery', 'magicalBonus'] },
+    { label: 'Alcance', keys: ['rangeNormal', 'rangeLong'], split: { label: 'Distância', keys: ['rangeNormal', 'rangeLong'] } },
+    { label: 'Dano', keys: ['damage', 'damageType'] },
+    { label: 'Versátil', keys: ['versatile'] },
+  ],
+  equipment: [
+    { label: 'Detalhes do equipamento', keys: ['armorType', 'baseAc', 'maxDex', 'strengthReq', 'stealthDisadvantage', 'magicalBonus'],
+      split: { label: 'Armadura', keys: ['baseAc', 'maxDex', 'strengthReq'] } },
+  ],
+  spell: [
+    { label: 'Detalhes da magia', keys: ['level', 'school', 'components', 'materials', 'ritual', 'preparationMethod'] },
+    { label: 'Conjuração', keys: ['castingTime', 'range', 'duration', 'concentration'] },
+  ],
+};
+
 export interface ItemSubtypeDetailsProps {
   subtype: TidyItemSubtype;
   details: Readonly<Record<string, string | number | boolean | undefined>>;
@@ -259,123 +281,73 @@ export interface ItemSubtypeDetailsProps {
   onChangeDetail?: (key: string, value: string | number | boolean) => void;
 }
 
-/**
- * Renders the dedicated Quadrone Details form for any of the 13 item subtypes,
- * plus any additional custom keys present in `details`.
- */
-export function ItemSubtypeDetails({
-  subtype,
-  details,
-  editable,
-  onChangeDetail,
-}: ItemSubtypeDetailsProps) {
+export function ItemSubtypeDetails({ subtype, details, editable, onChangeDetail }: ItemSubtypeDetailsProps) {
+  const id = useId();
   const fields = ITEM_SUBTYPE_FIELDS[subtype];
-  const knownKeys = new Set(fields.map((f) => f.key));
-  const extraEntries = Object.entries(details).filter(
-    ([k, v]) => !knownKeys.has(k) && v !== undefined && v !== '',
-  );
+  const groups = ITEM_DETAIL_GROUPS[subtype];
+  const canEdit = editable && onChangeDetail !== undefined;
+  const knownKeys = new Set(fields.map(field => field.key));
+  const extraEntries = Object.entries(details).filter(([key, value]) => !knownKeys.has(key) && value !== undefined && value !== '');
 
-  const inputStyle = {
-    background: 'rgba(0, 0, 0, 0.22)',
-    color: 'var(--t5e-color-text-default)',
-    border: '1px solid rgba(159, 146, 117, 0.35)',
-    borderRadius: '4px',
-    padding: '0.2rem 0.45rem',
-    minWidth: '10rem',
-  };
+  function renderField(field: ItemDetailFieldSpec, split = false) {
+    const raw = details[field.key];
+    const inputId = id + '-' + field.key;
+    const change = (value: string | number | boolean) => { if (canEdit) onChangeDetail?.(field.key, value); };
+    let control: ReactNode;
+    if (!canEdit) {
+      const label = raw === undefined || raw === '' ? '—' : field.kind === 'boolean' && typeof raw === 'boolean'
+        ? (raw ? 'Sim' : 'Não') : field.options?.find(option => option.value === raw)?.label ?? String(raw);
+      control = <span className="font-data-medium color-text-default">{label}</span>;
+    } else if (field.kind === 'boolean') {
+      control = <input id={inputId} type="checkbox" checked={raw === true} onChange={event => change(event.target.checked)} />;
+    } else if (field.kind === 'select' && field.options) {
+      const value = typeof raw === 'string' ? raw : '';
+      control = <select id={inputId} value={value} onChange={event => change(event.target.value)}>
+        <option value="">—</option>
+        {value && !field.options.some(option => option.value === value) && <option value={value} disabled>{value} (importado)</option>}
+        {field.options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+      </select>;
+    } else if (field.kind === 'number') {
+      control = <input id={inputId} type="number" value={typeof raw === 'number' || typeof raw === 'string' ? raw : ''}
+        onChange={event => { const num = Number(event.target.value); if (Number.isFinite(num)) change(num); }} />;
+    } else {
+      control = <input id={inputId} type="text" placeholder={field.placeholder} value={raw === undefined ? '' : String(raw)}
+        onChange={event => change(event.target.value)} />;
+    }
+    return <div key={field.key} className={'form-group' + (split ? ' label-top' : '')} data-field-path={field.key}>
+      <label htmlFor={canEdit ? inputId : undefined}>{field.label}</label>
+      <div className="form-fields">{control}</div>
+    </div>;
+  }
+  const byKey = (key: string) => fields.find(field => field.key === key);
+  const renderKeys = (keys: readonly string[]) => keys.map(key => { const field = byKey(key); return field ? renderField(field) : null; });
+  const extras = extraEntries.map(([key, val]) => <div key={key} className="form-group">
+    <label className="color-text-lighter">{key}</label>
+    <div className="form-fields"><span className="font-data-medium color-text-default">{typeof val === 'boolean' ? (val ? 'Sim' : 'Não') : String(val)}</span></div>
+  </div>);
 
-  return (
-    <div className="item-table-body">
-      {fields.map((field) => {
-        const raw = details[field.key];
-        return (
-          <div
-            key={field.key}
-            className="tidy-table-row flexrow"
-            style={{ padding: '0.4rem 0.65rem', justifyContent: 'space-between', gap: '0.75rem' }}
-          >
-            <label className="font-label-medium color-text-gold" htmlFor={`item-detail-${field.key}`}>
-              {field.label}
-            </label>
-
-            {editable && onChangeDetail ? (
-              field.kind === 'boolean' ? (
-                <input
-                  id={`item-detail-${field.key}`}
-                  type="checkbox"
-                  checked={Boolean(raw)}
-                  onChange={(e) => {
-                    onChangeDetail(field.key, e.target.checked);
-                  }}
-                />
-              ) : field.kind === 'select' && field.options ? (
-                <select
-                  id={`item-detail-${field.key}`}
-                  style={inputStyle}
-                  value={typeof raw === 'string' ? raw : ''}
-                  onChange={(e) => {
-                    onChangeDetail(field.key, e.target.value);
-                  }}
-                >
-                  <option value="">—</option>
-                  {field.options.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              ) : field.kind === 'number' ? (
-                <input
-                  id={`item-detail-${field.key}`}
-                  type="number"
-                  style={inputStyle}
-                  value={typeof raw === 'number' || typeof raw === 'string' ? raw : ''}
-                  onChange={(e) => {
-                    const num = Number(e.target.value);
-                    onChangeDetail(field.key, Number.isFinite(num) ? num : 0);
-                  }}
-                />
-              ) : (
-                <input
-                  id={`item-detail-${field.key}`}
-                  type="text"
-                  style={inputStyle}
-                  placeholder={field.placeholder}
-                  value={raw === undefined ? '' : String(raw)}
-                  onChange={(e) => {
-                    onChangeDetail(field.key, e.target.value);
-                  }}
-                />
-              )
-            ) : (
-              <span className="font-data-medium color-text-default">
-                {field.kind === 'boolean'
-                  ? raw
-                    ? 'Sim'
-                    : 'Não'
-                  : field.kind === 'select' && field.options
-                    ? (field.options.find((o) => o.value === raw)?.label ?? (raw ? String(raw) : '—'))
-                    : raw !== undefined && raw !== ''
-                      ? String(raw)
-                      : '—'}
-              </span>
-            )}
-          </div>
-        );
-      })}
-
-      {extraEntries.map(([key, val]) => (
-        <div
-          key={key}
-          className="tidy-table-row flexrow"
-          style={{ padding: '0.4rem 0.65rem', justifyContent: 'space-between' }}
-        >
-          <span className="font-label-medium color-text-lighter">{key}</span>
-          <span className="font-data-medium color-text-default">
-            {typeof val === 'boolean' ? (val ? 'Sim' : 'Não') : String(val)}
-          </span>
-        </div>
-      ))}
-    </div>
-  );
+  return <div className="flexcol" data-tidy-sheet-part="item-subtype-details" data-item-subtype={subtype}>
+    {groups ? <>
+      {groups.map(group => <fieldset key={group.label} disabled={!canEdit}>
+        <legend>{group.label}</legend>
+        {group.keys.map(key => {
+          if (group.split?.keys.includes(key)) {
+            if (key !== group.split.keys[0]) return null;
+            const splitGroup = group.split;
+            return <div key={key} className="form-group split-group">
+              <label>{splitGroup.label}</label>
+              <div className="form-fields">{splitGroup.keys.map(splitKey => {
+                const field = byKey(splitKey);
+                return field ? renderField(field, true) : null;
+              })}</div>
+            </div>;
+          }
+          const field = byKey(key);
+          return field ? renderField(field) : null;
+        })}
+      </fieldset>)}
+      {renderKeys(fields.filter(field => !groups.some(group => group.keys.includes(field.key))).map(field => field.key))}
+    </> : <fieldset disabled={!canEdit}>{fields.map(field => renderField(field))}</fieldset>}
+    {extras.length > 0 && <fieldset><legend>Dados adicionais</legend>{extras}</fieldset>}
+  </div>;
 }

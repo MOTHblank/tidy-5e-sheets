@@ -315,25 +315,18 @@ function ItemSheetInstance({
             <TidyPersistentTab active={selectedTab === 'details'} available={tabs.some(tab => tab.id === 'details')}>
               <div {...tabPanelAttributes('details', selectedTab === 'details', 'tidy-tab details')}>
                 <div className="tab-content">
-                  <section className="tidy-table">
-                    <header className="tidy-table-header-row theme-dark">
-                      <div className="tidy-table-header-cell header-label-cell primary">
-                        <h3>Detalhes — {meta.label}</h3>
-                      </div>
-                    </header>
-                    <ItemSubtypeDetails
-                      subtype={item.subtype}
-                      details={item.details ?? {}}
-                      editable={unlocked && canEdit && onChange !== undefined}
-                      onChangeDetail={
-                        canEdit && onChange
-                          ? (key, val) => {
-                              onChange({ details: { ...(item.details ?? {}), [key]: val } });
-                            }
-                          : undefined
-                      }
-                    />
-                  </section>
+                  <ItemSubtypeDetails
+                    subtype={item.subtype}
+                    details={item.details ?? {}}
+                    editable={unlocked && canEdit && onChange !== undefined}
+                    onChangeDetail={
+                      canEdit && onChange
+                        ? (key, val) => {
+                            onChange({ details: { ...(item.details ?? {}), [key]: val } });
+                          }
+                        : undefined
+                    }
+                  />
                 </div>
               </div>
             </TidyPersistentTab>
