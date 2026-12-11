@@ -39,6 +39,8 @@ export interface TidyItemSheetProps {
   onUseActivity?: (activityId: string) => void;
   /** Optional row-level host controls (targets, resource costs, rolls). Independent of definition editing. */
   renderActivityControls?: (activity: TidyItemActivity) => ReactNode;
+  /** Edit local organization without granting permission to mutate a compendium definition. */
+  referenceEditor?: { controls: ReactNode; onExit: () => void } | undefined;
   floating?: boolean;
   onClose: () => void;
   api?: ProjetoRpgTidyApi;
@@ -131,6 +133,7 @@ function ItemSheetInstance({
   initialTab = 'description',
   onUseActivity,
   renderActivityControls,
+  referenceEditor,
   floating = false,
   onClose,
   api = tidy5eProjetoRpgApi,
@@ -142,11 +145,13 @@ function ItemSheetInstance({
   const [editMode, setUnlocked] = useState(false);
   const [descriptionCopyError,setDescriptionCopyError] = useState<string | null>(null);
   const unlocked = canEdit && onChange !== undefined && editMode;
+  const referenceUnlocked = !!referenceEditor && editMode;
   const sheetElementId=useId();
   const themeTarget={id:item.id,documentName:'Item',type:item.subtype,parent:themeParent,sheetElementId};
   useTidyTheme(themeTarget);
 
   const meta = SUBTYPE_META[item.subtype];
+  const headerType = item.reference && item.subtype === 'feat' ? 'Característica' : meta.label;
   const showAdvancement = !item.reference && Boolean(meta.hasAdvancement || (item.advancements && item.advancements.length > 0) || advancementPanel != null);
 
   const sheetCtx = { sheetKind: 'item' as const, item, canEdit, unlocked };
@@ -177,15 +182,17 @@ function ItemSheetInstance({
       sheetId={item.id}
       themeTarget={themeTarget}
       title={item.name}
-      subtitle={meta.label}
+      subtitle={headerType}
       iconClass={meta.icon}
       theme={theme}
       onToggleTheme={() => {
         setTheme((t) => (t === 'theme-dark' ? 'theme-light' : 'theme-dark'));
       }}
-      canEdit={canEdit && onChange !== undefined}
-      unlocked={unlocked}
+      canEdit={canEdit && onChange !== undefined || !!referenceEditor}
+      unlocked={item.reference ? referenceUnlocked : unlocked}
+      editInSidebar={!!item.reference}
       onToggleUnlocked={() => {
+        if (editMode) referenceEditor?.onExit();
         setUnlocked((u) => !u);
       }}
       headerControls={headerControls}
@@ -211,6 +218,7 @@ function ItemSheetInstance({
               {label && <dt>{label}: </dt>}<dd>{value}</dd>
             </div>)}</dl>
           </section>)}
+          {referenceUnlocked && <div className="tidy-item-reference-editor" role="group" aria-label="Edição da referência">{referenceEditor?.controls}</div>}
         </div>}
         {item.properties && item.properties.length > 0 && (
           <div>
@@ -257,7 +265,7 @@ function ItemSheetInstance({
           )}
         </div>
           <TidyTabs tabs={tabs} selectedTabId={selectedTab} onTabSelected={setActiveTab}
-            cssClass="item-tabs" label="Seções do item" tabContext={sheetCtx} />
+            cssClass="item-tabs" label="Seções do item" tabContext={sheetCtx} showIcons={!item.reference} />
         <hr className="golden-fade" />
         {definitionStatusPanel}
         <div className="tidy-tab-contents">
@@ -283,8 +291,8 @@ function ItemSheetInstance({
                       />
                     ) : (
                       <div className="font-default-longform color-text-default" style={{ whiteSpace: 'pre-wrap' }}>
-                        {item.description && item.description.trim() !== ''
-                          ? item.description
+                        {item.description?.trim()
+                          ? item.reference ? item.description.trim().split(/\n+/).map((paragraph, index) => <p key={index}>{paragraph.trim()}</p>) : item.description
                           : 'Sem descrição cadastrada.'}
                       </div>
                     )}

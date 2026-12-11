@@ -751,6 +751,9 @@ export interface TidyItemSheetData {
   /** Snapshot for a read-only character rule reference, not a mutable inventory item. */
   reference?: {
     preparation?: string;
+    preparationClass?: 'druid' | 'wizard' | undefined;
+    assignmentId?: string;
+    defaultSection?: string | undefined;
     source?: string;
     sidebar: readonly { title: string; rows: readonly { label?: string; value: string }[] }[];
   };

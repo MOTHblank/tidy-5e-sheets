@@ -1726,3 +1726,53 @@
   background: var(--t5e-component-card-default);
   text-align: center;
 }
+
+/* SpellSheet / FeatSheet: the compact item identity and tab strip occupy
+ * the content column; the lock and editable section stay with the artwork. */
+.tidy5e-sheet.application.quadrone.item.reference-item {
+  width: min(580px, 95vw);
+  height: min(620px, 92vh);
+}
+.tidy5e-sheet.application.quadrone.item.reference-item .header-over-sidebar {
+  gap: 0.25rem;
+}
+.tidy5e-sheet.application.quadrone.item.reference-item .header-over-sidebar:has(.item-reference-lock) > i {
+  display: none;
+}
+.tidy5e-sheet.application.quadrone.item.reference-item .header-over-sidebar .item-reference-lock {
+  margin: 0;
+  padding: 0.15rem 0.3rem;
+  min-width: 1.7rem;
+  min-height: 1.2rem;
+}
+.tidy5e-sheet.application.quadrone.item.reference-item .item-content {
+  padding-block-start: 0.45rem;
+  padding-inline: clamp(0.75rem, 4vw, 1.4rem);
+}
+.tidy5e-sheet.application.quadrone.item.reference-item .item-header-summary:empty {
+  display: none;
+}
+.tidy5e-sheet.application.quadrone.item.reference-item .tidy-tabs.item-tabs {
+  margin-block-start: 0.55rem;
+}
+.tidy5e-sheet.application.quadrone.item.reference-item .document-name,
+.tidy5e-sheet.application.quadrone.item.reference-item .tidy-item-reference-description h4,
+.tidy5e-sheet.application.quadrone.item.reference-item .tidy-tabs.item-tabs [aria-selected="true"] {
+  color: var(--t5e-color-link-default);
+}
+.tidy5e-sheet .tidy-item-reference-description p {
+  margin: 0.6rem 0 0;
+  line-height: 1.38;
+}
+.tidy5e-sheet .tidy-item-reference-editor {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.3rem;
+}
+.tidy5e-sheet .tidy-item-reference-editor button {
+  white-space: normal;
+  min-height: 1.55rem;
+  line-height: 1.15;
+}
+.tidy5e-sheet .tidy-item-reference-editor .hint { margin: 0; }

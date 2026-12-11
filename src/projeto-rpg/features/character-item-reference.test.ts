@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { TidyCharacterContext } from '../types';
-import { spellItemReference, featureItemReference } from './character-item-reference';
+import { spellItemReference, featureItemReference, canConfigureItemReference } from './character-item-reference';
 import type { SpellbookRow } from '../spellbook';
 
 const row: SpellbookRow = { id: 'entangle', name:'Entangle', level:1, concentration:true, ritual:false, castable:false, prepared:false,
@@ -31,4 +31,14 @@ describe('standalone character references',()=>{
     expect(featureItemReference(ctx,entry).reference?.sidebar[0]?.rows.find(r=>r.label==='Usos')?.value).toBe('1/2');
     expect(featureItemReference(ctx,{...entry,source:{...source,kind:'class'}}).activities).toEqual([]);
   });
+});
+
+it('offers edit controls only for a current character-owned reference',()=>{
+  const feature = {source,feature:{id:'lands_aid',name:"Land’s Aid",description:'Existing definition'}};
+  const owned = {...ctx, canEdit:true, sheet:{...ctx.sheet, features:[feature]}};
+  const reference = featureItemReference(owned,feature);
+  expect(canConfigureItemReference(owned,reference)).toBe(true);
+  expect(canConfigureItemReference({...owned,canEdit:false},reference)).toBe(false);
+  expect(canConfigureItemReference({...owned,sheet:{...owned.sheet,features:[]}},reference)).toBe(false);
+  expect(canConfigureItemReference({...owned,sheet:{...owned.sheet,features:[feature,feature]}},reference)).toBe(false);
 });

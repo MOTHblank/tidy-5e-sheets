@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom';
-import { TidyItemSheet } from './sheets/TidyItemSheet';
+import { CharacterItemReferenceWindow } from './components/CharacterItemReferenceWindow';
 import type { TidyItemSheetData } from './host-api';
 import { useConfiguredTabs } from './settings/sheet-configuration';
 import { SectionCommandScope } from './extensions/section-command-scope';
@@ -726,9 +726,13 @@ function CharacterSheetInstance({
           {sheetElement}
         </div>
       )}
-      {itemReference?.scope === itemReferenceScope && typeof document !== 'undefined' && createPortal(
-        <TidyItemSheet item={itemReference.item} themeParent={{ id: characterId, documentName: 'Actor', type: 'character' }}
-          api={api} canEdit={false} onClose={() => setItemReference(null)} />,
+      {ctx && itemReference?.scope === itemReferenceScope && typeof document !== 'undefined' && createPortal(
+        <CharacterItemReferenceWindow key={itemReference.item.id} ctx={ctx} item={itemReference.item}
+          onClose={() => setItemReference(null)} onOpenPreparation={() => {
+            if (!ctx.canEdit) return;
+            setItemReference(null);
+            selectTab('spellbook');
+          }} />,
         document.body,
       )}
     </TidyContextMenuProvider>

@@ -1,5 +1,5 @@
 import { assignedSection, renameCustomSection } from './custom-item-sections';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { useTidySetting, useTidySettingsStore } from '../settings/store';
 import { scopedStorageKey, type PersistenceScope } from '../persistence-scope';
 
@@ -106,18 +106,53 @@ function readSections(key: string): CustomSectionMap {
   };
 }
 
+// The table and the standalone item sheet can be open at the same time.
+const customSectionSnapshots = new Map<string, CustomSectionMap>();
+const customSectionEvents = new EventTarget();
+function sectionSnapshot(key: string): CustomSectionMap {
+  const previous = customSectionSnapshots.get(key);
+  if (previous) return previous;
+  const loaded = readSections(key);
+  customSectionSnapshots.set(key, loaded);
+  return loaded;
+}
+function publishSections(key: string, next: CustomSectionMap): void {
+  if (customSectionSnapshots.get(key) === next) return;
+  writeJson(key, next);
+  customSectionSnapshots.set(key, next);
+  customSectionEvents.dispatchEvent(new Event(key));
+}
+
 export function loadCustomSections(docId: string, scope?: PersistenceScope): CustomSectionMap {
   return readSections(documentKey(CUSTOM_SECTION_PREFIX, docId, scope));
 }
 
 export function saveCustomSections(docId: string, data: CustomSectionMap, scope?: PersistenceScope): void {
-  writeJson(documentKey(CUSTOM_SECTION_PREFIX, docId, scope), data);
+  publishSections(documentKey(CUSTOM_SECTION_PREFIX, docId, scope), data);
 }
 
 export function useCustomSections(docId: string) {
   const { scope } = useTidySettingsStore();
   const scopeKey=documentKey(CUSTOM_SECTION_PREFIX, docId, scope);
-  const [data, update] = useDocumentState(scopeKey, readSections);
+  const subscribe = useCallback((changed: () => void) => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== null && event.key !== scopeKey) return;
+      const next = readSections(scopeKey);
+      if (JSON.stringify(next) !== JSON.stringify(sectionSnapshot(scopeKey))) customSectionSnapshots.set(scopeKey, next);
+      changed();
+    };
+    customSectionEvents.addEventListener(scopeKey, changed);
+    globalThis.addEventListener?.('storage', onStorage);
+    return () => {
+      customSectionEvents.removeEventListener(scopeKey, changed);
+      globalThis.removeEventListener?.('storage', onStorage);
+    };
+  }, [scopeKey]);
+  const snapshot = useCallback(() => sectionSnapshot(scopeKey), [scopeKey]);
+  const data = useSyncExternalStore(subscribe, snapshot, snapshot);
+  const update = useCallback((transform: (value: CustomSectionMap) => CustomSectionMap) => {
+    publishSections(scopeKey, transform(sectionSnapshot(scopeKey)));
+  }, [scopeKey]);
   const assignSection = useCallback((entryId: string, sectionName: string | null) => {
     update((prev) => {
       const assignments = { ...prev.assignments };

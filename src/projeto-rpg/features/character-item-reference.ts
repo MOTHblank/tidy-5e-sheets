@@ -1,6 +1,6 @@
 import type { Ability, TidyItemSheetData } from '../host-api';
 import { ABILITY_LABEL, humanizeId } from '../labels';
-import { spellDescription, spellbookSections, spellPreparationPresentation, type SpellbookRow } from '../spellbook';
+import { spellDescription, spellbookSections, spellPreparationPresentation, spellPreparationClass, type SpellbookRow } from '../spellbook';
 import type { TidyCharacterContext } from '../types';
 import { activitiesForFeature, featureActivityRows, featureColumnCells, isWildShapeFeature } from './feature-presentation';
 
@@ -36,7 +36,8 @@ export function spellItemReference(ctx: TidyCharacterContext, row: SpellbookRow,
       id: `${row.id}:resolution:${index}`, name: part.label ?? (part.kind === 'save' ? 'Salvaguarda' : humanizeId(part.kind)),
       type: part.kind, activation: meta.castingTime, ...(part.saveAbility ? { save: (klass ? `CD ${klass.saveDc.total} · ` : '') + abilityLabel(part.saveAbility) } : {}),
     })),
-    reference: { preparation: preparations, source: row.sourceLabel, sidebar: [
+    reference: { preparation: preparations, preparationClass: spellPreparationClass(row.sourceKey ?? '', row),
+      assignmentId: 'spell:' + row.id, defaultSection: levelLabel, source: row.sourceLabel, sidebar: [
       ...(fields.length ? [{ title: 'Magia', rows: fields }] : []),
       ...(offense.length ? [{ title: 'Ataque / Dano', rows: offense }] : []),
       ...(section ? [{ title: 'Seções', rows: [{ label: 'Magias', value: section }] }] : []),
@@ -64,7 +65,19 @@ export function featureItemReference(ctx: TidyCharacterContext, entry: Feature, 
     name: feature.name, subtype: 'feat', subtitle: source.name, description: feature.description,
     activities: activities.map(activity => ({ id: activity.id, name: activity.name, type: 'utility',
       activation: activity.activation, description: activity.costLabel ? `Custo: ${activity.costLabel}` : undefined })),
-    reference: { sidebar: [{ title: 'Característica', rows: fields },
+    reference: { assignmentId: 'feature:' + source.id + ':' + feature.id, defaultSection: source.name, sidebar: [{ title: 'Característica', rows: fields },
       ...(section ? [{ title: 'Seções', rows: [{ label: 'Características', value: section }] }] : [])] },
   };
+}
+
+/** Only provide Edit when the character still owns this reference. */
+export function canConfigureItemReference(ctx: TidyCharacterContext, item: TidyItemSheetData): boolean {
+  if (!ctx.canEdit || !item.reference?.assignmentId) return false;
+  const id = item.reference.assignmentId;
+  if (item.subtype === 'feat') return ctx.sheet.features.filter(entry => id === 'feature:' + entry.source.id + ':' + entry.feature.id).length === 1;
+  if (item.subtype !== 'spell' || !id.startsWith('spell:')) return false;
+  const spell = id.slice('spell:'.length);
+  const casting = ctx.sheet.spellcasting;
+  return casting.classes.some(entry => entry.spells.includes(spell) || entry.cantrips.includes(spell)) ||
+    casting.granted.some(entry => entry.spellId === spell) || (casting.castable?.some(entry => entry.spellId === spell) ?? false);
 }

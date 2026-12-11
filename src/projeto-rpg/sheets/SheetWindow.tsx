@@ -30,6 +30,7 @@ export interface SheetWindowProps {
   canEdit?: boolean;
   unlocked?: boolean;
   onToggleUnlocked?: () => void;
+  editInSidebar?: boolean;
   headerControls?: readonly ProjetoRpgHeaderControl[];
   extensionApi?: ProjetoRpgTidyApi;
   controlContext?: unknown;
@@ -58,6 +59,7 @@ export function SheetWindow({
   canEdit = false,
   unlocked = false,
   onToggleUnlocked,
+  editInSidebar = false,
   headerControls = [],
   extensionApi,
   controlContext,
@@ -74,6 +76,15 @@ export function SheetWindow({
   const target: SheetConfigurationTarget | undefined=sheetId&&type&&type!=='limited'&&(classNames.includes('actor')||classNames.includes('item'))?{id:sheetId,documentName:classNames.includes('item')?'Item':'Actor',type}:undefined;
   useSheetEscape(root, floating, onClose);
   useModalFocus(root, !floating);
+
+  const modeLabel = unlocked ? 'Alternar para Modo Jogo' : 'Alternar para Modo Edição';
+  const modeToggle = canEdit && onToggleUnlocked && (
+    <button type="button" className={`header-control${unlocked ? ' active' : ''}${editInSidebar ? ' item-reference-lock' : ''}`}
+      title={modeLabel} aria-label={editInSidebar ? modeLabel : undefined} aria-pressed={unlocked} onClick={onToggleUnlocked}>
+      <i className={`fas fa-${unlocked ? 'lock-open' : 'lock'}`} aria-hidden="true" />
+      {!editInSidebar && <span>{unlocked ? 'Edição' : 'Jogo'}</span>}
+    </button>
+  );
 
   const windowElement = (
     <div
@@ -92,6 +103,7 @@ export function SheetWindow({
           <div className="window-header-left">
             {itemLayout ? (
               <div className="header-over-sidebar theme-dark">
+                {editInSidebar && modeToggle}
                 <i className={`${iconClass} color-text-gold`} aria-hidden="true" />
                 <span className="header-item-type-label truncate" title={subtitle}>{subtitle}</span>
               </div>
@@ -112,17 +124,7 @@ export function SheetWindow({
 
             {extraHeaderActions}
 
-            {canEdit && onToggleUnlocked && (
-              <button
-                type="button"
-                className={`header-control${unlocked ? ' active' : ''}`}
-                title={unlocked ? 'Alternar para Modo Jogo' : 'Alternar para Modo Edição'}
-                onClick={onToggleUnlocked}
-              >
-                <i className={`fas fa-${unlocked ? 'lock-open' : 'lock'}`} />
-                <span>{unlocked ? 'Edição' : 'Jogo'}</span>
-              </button>
-            )}
+            {!editInSidebar && modeToggle}
 
             <button
               type="button"
