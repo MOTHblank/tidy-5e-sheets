@@ -20,6 +20,7 @@ export interface SpellbookRow {
     sourceKey?: string;
     /** Source-specific grant eligibility, not the host’s aggregate castability. */
     grantUsesSlots?: boolean;
+    alwaysPrepared?: true;
 }
 export interface SpellbookSection {
     key: string;
@@ -36,12 +37,14 @@ export declare function spellbookSections(casting: Spellcasting, names: Record<s
 export declare function wizardPreparationLimit(known: readonly string[], limit: number): number;
 export declare function wizardPreparationSelection(known: readonly string[], limit: number, selected: ReadonlySet<string>): string[] | undefined;
 export declare function toggleWizardPreparation(known: readonly string[], limit: number, selected: ReadonlySet<string>, id: string): ReadonlySet<string>;
+export type PreparationClass = 'wizard' | 'druid';
+export declare function spellPreparationClass(sectionKey: string, row: SpellbookRow): PreparationClass | undefined;
 export declare function isWizardPreparationRow(sectionKey: string, row: SpellbookRow): boolean;
 /** Native Host descriptions are namespaced; retain legacy unqualified keys. */
 export declare function spellDescription(details: Readonly<Record<string, string>> | undefined, spellId: string): string | undefined;
 /** Do not conflate a preparation draft, availability, or granted spells
  * with the authoritative preparation status. */
-export declare function spellPreparationPresentation(row: Pick<SpellbookRow, 'level' | 'prepared'>): {
+export declare function spellPreparationPresentation(row: Pick<SpellbookRow, 'level' | 'prepared' | 'alwaysPrepared'>): {
     className: string;
     label: string;
     icon: string;

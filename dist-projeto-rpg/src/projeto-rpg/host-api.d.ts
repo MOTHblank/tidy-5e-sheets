@@ -122,6 +122,11 @@ export interface SessionCharacter {
         revision: number;
         canChange: boolean;
     };
+    druidPreparation?: {
+        spellIds: readonly string[];
+        revision: number;
+        canChange: boolean;
+    };
     spellClassSources?: Readonly<Record<string, string>>;
     resourcesSpent: Readonly<Partial<Record<string, number>>>;
     inspiration: HeldInspirationState | null;
@@ -484,6 +489,7 @@ export interface ProjetoRpgDerivedSheet {
             source: {
                 name: string;
             };
+            alwaysPrepared?: true;
             uses?: 'slot' | 'at_will' | {
                 slots?: boolean;
             };
@@ -1983,6 +1989,13 @@ export type ProjetoRpgIntent = {
     };
 } | {
     kind: 'spell.prepare_wizard';
+    data: {
+        characterId: string;
+        expectedRevision: number;
+        spellIds: readonly string[];
+    };
+} | {
+    kind: 'spell.prepare_druid';
     data: {
         characterId: string;
         expectedRevision: number;
