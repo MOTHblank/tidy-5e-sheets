@@ -867,6 +867,7 @@ export interface TidyGroupBastionFacility {
   defenders?: TidyBastionOccupancy;
   /** Explicit permissions; the host rechecks on each action. */
   canUse?: boolean;
+  canCancelOrder?: boolean;
   canAdjustProgress?: boolean;
   canAddOccupant?: boolean;
 }

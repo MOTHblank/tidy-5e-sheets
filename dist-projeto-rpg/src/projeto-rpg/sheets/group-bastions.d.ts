@@ -1,4 +1,4 @@
-import type { TidyGroupBastion, TidyGroupBastionFacility, TidyGroupMember } from '../host-api';
+import type { TidyGroupBastion, TidyGroupBastionFacility, TidyGroupMember, TidyGroupSheetData } from '../host-api';
 import type { ItemColumn } from '../components/TidyItemTable';
 export declare const bastionFacilityColumns: readonly ItemColumn[];
 export declare const bastionOrderColumns: readonly ItemColumn[];
@@ -16,3 +16,13 @@ export declare function groupBastionOrders(sections: readonly BastionSection[]):
 }[];
 export type BastionFacilityAction = 'use' | 'increment' | 'decrement' | 'add-hireling' | 'add-defender';
 export declare function canGroupBastionAction(bastion: TidyGroupBastion, facility: TidyGroupBastionFacility, action: BastionFacilityAction, isGm: boolean): boolean;
+export interface GroupBastionCancelRequest {
+    groupId: string;
+    bastionId: string;
+    ownerId: string;
+    facilityId: string;
+    expectedRevision: number;
+    expectedOrder: string;
+}
+/** A visible, unique order explicitly approved for cancellation by the Host. */
+export declare function groupBastionCancelRequest(group: TidyGroupSheetData, bastionId: string, facilityId: string): GroupBastionCancelRequest | undefined;

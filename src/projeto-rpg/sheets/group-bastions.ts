@@ -1,4 +1,4 @@
-import type { TidyGroupBastion, TidyGroupBastionFacility, TidyGroupMember } from '../host-api';
+import type { TidyGroupBastion, TidyGroupBastionFacility, TidyGroupMember, TidyGroupSheetData } from '../host-api';
 import type { ItemColumn } from '../components/TidyItemTable';
 
 export const bastionFacilityColumns: readonly ItemColumn[] = [
@@ -61,4 +61,32 @@ export function canGroupBastionAction(bastion: TidyGroupBastion, facility: TidyG
   const occupancy = action === 'add-hireling' ? facility.hirelings : facility.defenders;
   return facility.canAddOccupant === true && !!occupancy && Number.isSafeInteger(occupancy.count) &&
     occupancy.count >= 0 && occupancy.max !== undefined && Number.isSafeInteger(occupancy.max) && occupancy.count < occupancy.max;
+}
+
+export interface GroupBastionCancelRequest {
+  groupId: string;
+  bastionId: string;
+  ownerId: string;
+  facilityId: string;
+  expectedRevision: number;
+  expectedOrder: string;
+}
+
+/** A visible, unique order explicitly approved for cancellation by the Host. */
+export function groupBastionCancelRequest(
+  group: TidyGroupSheetData, bastionId: string, facilityId: string,
+): GroupBastionCancelRequest | undefined {
+  const bastions = group.bastions?.filter(row => row.id === bastionId) ?? [];
+  const bastion = bastions[0];
+  if (!group.id || !bastionId || !facilityId || bastions.length !== 1 || !bastion ||
+      bastion.canObserve === false || !bastion.ownerId || bastion.revision === undefined ||
+      !Number.isSafeInteger(bastion.revision) || bastion.revision < 1) return undefined;
+  const members = group.members.filter(member => member.id === bastion.ownerId);
+  if (members.length !== 1 || members[0]?.canObserve === false) return undefined;
+  const facilities = bastion.facilities?.filter(row => row.id === facilityId) ?? [];
+  const facility = facilities[0];
+  if (facilities.length !== 1 || facility?.kind !== 'special' ||
+      facility.canCancelOrder !== true || !facility.order?.key.trim()) return undefined;
+  return { groupId: group.id, bastionId, ownerId: bastion.ownerId, facilityId,
+    expectedRevision: bastion.revision, expectedOrder: facility.order.key };
 }

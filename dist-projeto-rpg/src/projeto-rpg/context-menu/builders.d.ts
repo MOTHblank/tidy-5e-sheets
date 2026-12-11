@@ -113,6 +113,7 @@ export declare function buildVehicleMemberContextMenu(params: {
 export declare function buildGroupBastionFacilityMenu(params: {
     onOpen?: (() => void) | undefined;
     onUse?: (() => void) | undefined;
+    onCancelOrder?: (() => void) | undefined;
 }): ContextMenuItem[];
 export declare function buildWorldThemeContextMenu(params: {
     isWorldDefault: boolean;

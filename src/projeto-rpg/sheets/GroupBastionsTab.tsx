@@ -12,13 +12,15 @@ import { GameIcon } from '../components/GameIcon';
 import { SecondaryActorPortrait } from './SecondaryActorPortrait';
 import { TidyTooltip } from '../tooltips/TooltipPortal';
 import { OccupantSummaryTooltip } from '../tooltips/QuadroneTooltips';
-import { bastionFacilityColumns, bastionOrderColumns, bastionProgress, groupBastionSections, groupBastionOrders, canGroupBastionAction, type BastionSection, type BastionFacilityAction } from './group-bastions';
+import { bastionFacilityColumns, bastionOrderColumns, bastionProgress, groupBastionSections, groupBastionOrders, canGroupBastionAction, groupBastionCancelRequest, type GroupBastionCancelRequest, type BastionSection, type BastionFacilityAction } from './group-bastions';
 
 export interface GroupBastionActions {
   /** Host opens the specific authorized facility. */
   onOpenFacility?: (bastionId: string, facilityId: string) => void;
   /** Host owns permission, revision checks, confirmations and transaction semantics. */
   onFacilityAction?: (request: { groupId: string; bastionId: string; ownerId: string; facilityId: string; expectedRevision: number; action: BastionFacilityAction }) => Promise<string | null>;
+  /** Cancel a queued order without resolving or advancing a turn. */
+  onCancelOrder?: (request: GroupBastionCancelRequest) => Promise<string | null>;
   /** Host prompts for group-scoped turn results and validates membership. */
   onAdvanceTurn?: (groupId: string) => Promise<string | null>;
 }
@@ -113,9 +115,17 @@ export function GroupBastionsTab({ group, isGm, theme, onOpenMember, actions }: 
       return {now,live};
     };
     if(!current())return;
+    const canCancel = !busy && actions?.onCancelOrder && groupBastionCancelRequest(group, section.bastion.id, facility.id);
     openMenu(event,buildGroupBastionFacilityMenu({
       onOpen:openFacility(section,facility)?()=>{const hit=current();if(hit&&hit.now.group.bastions?.filter(b=>b.id===section.bastion.id).length===1)hit.now.actions?.onOpenFacility?.(section.bastion.id,facility.id);}:undefined,
       onUse:action(section,facility,'use')?()=>{const hit=current();if(hit&&hit.live.member&&!pending.current&&hit.now.actions?.onFacilityAction&&canGroupBastionAction(hit.live.bastion,facility,'use',hit.now.isGm))void run(()=>hit.now.actions!.onFacilityAction!({groupId:hit.now.group.id,bastionId:hit.live.bastion.id,ownerId:hit.live.bastion.ownerId!,facilityId:facility.id,expectedRevision:hit.live.bastion.revision!,action:'use'}));}:undefined,
+      onCancelOrder:canCancel ? () => {
+        const hit = current();
+        const cancel = hit?.now.actions?.onCancelOrder;
+        if (!hit || !cancel || pending.current) return;
+        const request = groupBastionCancelRequest(hit.now.group, hit.live.bastion.id, facility.id);
+        if (request) void run(() => cancel(request));
+      } : undefined,
     }),theme);
   };
   const renderProgress = (section: BastionSection,facility: TidyGroupBastionFacility) => <Progress facility={facility} decrease={action(section,facility,'decrement')} increase={action(section,facility,'increment')} />;

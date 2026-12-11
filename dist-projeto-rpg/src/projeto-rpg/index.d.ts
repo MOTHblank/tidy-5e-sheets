@@ -73,6 +73,7 @@ export { CompendiumBrowser } from './components/CompendiumBrowser';
 export { AdjustmentPanel } from './components/AdjustmentPanel';
 export type { CompendiumItem, CompendiumSelection, CompendiumOption } from './compendium';
 export type { GroupBastionActions } from './sheets/GroupBastionsTab';
+export type { GroupBastionCancelRequest } from './sheets/group-bastions';
 export type { GroupPresentationActions } from './sheets/GroupPresentation';
 export type { GroupPresentationField, GroupPresentationUpdate } from './sheets/group-presentation';
 export type { GroupRollTarget, GroupRollRequest } from './sheets/group-rolls';

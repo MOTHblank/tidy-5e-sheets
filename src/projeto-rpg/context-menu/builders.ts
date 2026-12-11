@@ -287,10 +287,12 @@ export function buildVehicleMemberContextMenu(params: {
 export function buildGroupBastionFacilityMenu(params:{
   onOpen?: (()=>void)|undefined;
   onUse?: (()=>void)|undefined;
+  onCancelOrder?: (()=>void)|undefined;
 }):ContextMenuItem[]{
   const items:ContextMenuItem[]=[];
   if(params.onOpen)items.push({id:'open',label:'Ver instalação',icon:'fas fa-eye fa-fw',group:'common',onSelect:params.onOpen});
   if(params.onUse)items.push({id:'order',label:'Emitir ordem',icon:'fa-solid fa-scroll fa-fw',group:'common',onSelect:params.onUse});
+  if(params.onCancelOrder)items.push({id:'cancel-order',label:'Cancelar ordem',icon:'fa-solid fa-xmark fa-fw',group:'common',onSelect:params.onCancelOrder});
   return items;
 }
 
