@@ -203,9 +203,9 @@ export function TidyItemTable<T>({ sectionKey, title, rows, columns = [], action
     {panelActive && renameTheme && customTitle && typeof document!=='undefined' && createPortal(<SectionSelectorDialog itemName={customTitle} currentSection={customTitle} availableSections={[...new Set(Object.values(controls.customSections.assignments))]} initialTheme={renameTheme} onSelectSection={name=>{if(current())latest.current.controls.customSections.renameSection(sectionKey,name);}} onClose={()=>setRenameTheme(null)}/>,document.body)}
   </section>;
 }
-export function TidyItemRow({ id, kind, name, icon, image, subtitle, equipped, expanded, onExpand, onUse, onOpen, onDragStart, onContextMenu, state, columns = [], cell, actions, actionWidthRems = 0, summary, afterRow, className = '' }: {
+export function TidyItemRow({ id, kind, name, icon, image, subtitle, equipped, expanded, onExpand, onUse, useLabel, useIcon, useExpanded, onOpen, onDragStart, onContextMenu, state, columns = [], cell, actions, actionWidthRems = 0, summary, afterRow, className = '' }: {
   id: string; kind: string; name: string; icon: string; image?: string; subtitle?: ReactNode; equipped?: boolean;
-  expanded?: boolean; onExpand?: () => void; onUse?: () => void; onOpen?: () => void; onDragStart?: DragEventHandler<HTMLButtonElement>; onContextMenu?: MouseEventHandler<HTMLDivElement>; state?: ReactNode;
+  expanded?: boolean; onExpand?: () => void; onUse?: () => void; useLabel?: string; useIcon?: string; useExpanded?: boolean; onOpen?: () => void; onDragStart?: DragEventHandler<HTMLButtonElement>; onContextMenu?: MouseEventHandler<HTMLDivElement>; state?: ReactNode;
   columns?: readonly ItemColumn[]; cell?: (key: string) => ReactNode; actions?: ReactNode; actionWidthRems?: number;
   summary?: ReactNode; afterRow?: ReactNode; className?: string;
 }) {
@@ -221,10 +221,11 @@ export function TidyItemRow({ id, kind, name, icon, image, subtitle, equipped, e
         if(handled){event.preventDefault();event.stopPropagation();}
       } : undefined}>
       <div className="highlight" />
-      <button type="button" className="tidy-table-row-use-button" aria-label={onUse ? `Usar ${name}` : onOpen ? `Abrir ficha: ${name}` : `Ver ${name}`}
+      <button type="button" className="tidy-table-row-use-button" aria-label={onUse ? (useLabel ?? `Usar ${name}`) : onOpen ? `Abrir ficha: ${name}` : `Ver ${name}`}
+        aria-expanded={onUse ? useExpanded : undefined} title={onUse ? useLabel : undefined}
         disabled={!onUse && !onOpen && !onExpand} onClick={onUse ?? onOpen ?? onExpand}>
         {image ? <img className="item-image" src={image} alt="" /> : <GameIcon name={icon} className="item-image" />}
-        <span className="roll-prompt"><i className={onUse ? 'fa-solid fa-dice-d20' : 'fa-solid fa-book-open'} aria-hidden="true" /></span>
+        <span className="roll-prompt"><i className={onUse ? (useIcon ?? 'fa-solid fa-dice-d20') : 'fa-solid fa-book-open'} aria-hidden="true" /></span>
       </button>
       <div className="tidy-table-cell primary item-label text-cell">
         {onExpand ? <button type="button" className="unbutton item-name" title={name} aria-expanded={expanded} draggable={!!onDragStart} onDragStart={onDragStart} onClick={onExpand}>

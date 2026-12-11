@@ -3,11 +3,12 @@ import { applyCustomSections } from '../features/custom-item-sections';
 import { SectionAssignmentAction } from '../components/SectionAssignmentAction';
 import { RowActionsColumn } from '../components/RowActionsColumn';
 import { resolveRowActions, getRowActionWidthRems, ATTACK_ROW_ACTIONS } from '../features/row-actions';
+import { AttackDamageCell, attackDamageParts } from '../components/CombatRowPresentation';
 import { SheetPins } from '../components/SheetPins';
 import { Fragment, useRef, useState } from 'react';
 import { ActionSpellOrganization, useActionSpellGrouping } from '../components/ActionSpellOrganization';
 import { useInlineSpellCasting } from '../features/use-inline-spell-casting';
-import { currentHitPoints, damageLabel, humanizeId, signed } from '../labels';
+import { currentHitPoints, humanizeId, signed } from '../labels';
 import { FavoriteAction, ItemsActionBar, TidyItemRow, TidyItemTable, matchesItem, sortItems, useItemTableControls, type ItemColumn, type ItemTableControls } from '../components/TidyItemTable';
 import { FeatureTables, featureSections } from './FeaturesTab';
 import { InventoryTables, inventorySections } from './InventoryTab';
@@ -35,28 +36,38 @@ function AttackTable({ ctx, controls, section }: { ctx: TidyCharacterContext; co
   const attackAction = sheet.attackAction;
   return <TidyItemTable sectionKey={section.key} title={<>{section.title}{section.key === 'attacks' && attackAction && attackAction.attacks > 1 ? ' · ' + attackAction.attacks + ' por ação' : ''}</>}
     rows={rows} columns={ATTACK_COLUMNS} controls={controls} actionWidthRems={actionWidth} renderRow={(a, visible) => {
-      const bonus = a.damage.bonus.total;
-      const damageText = `${a.damage.dice}${bonus !== 0 ? signed(bonus) : ''} ${damageLabel(a.damage.type).toLowerCase()}`;
-      const extra = a.extraDamage.map(x => `+${x.dice} ${damageLabel(x.type).toLowerCase()}`).join(' ');
+      const damage = attackDamageParts(a);
       const reach = a.range ? `${a.range.normal}/${a.range.long} ft` : `${a.reach} ft`;
       const favKey = 'attack:' + a.instanceId;
-      const context = [!a.proficient ? 'Sem proficiência' : '', a.pact ? 'Arma do pacto' : '', a.mastery?.available ? 'Maestria: ' + humanizeId(a.mastery.property) : '', a.versatileDice ? 'Versátil (' + a.versatileDice + ')' : ''].filter(Boolean).join(' · ');
+      const mastery = a.mastery?.available ? 'Maestria: ' + humanizeId(a.mastery.property) : undefined;
+      const context = [!a.proficient ? 'Sem proficiência' : '', a.pact ? 'Arma do pacto' : '', a.versatileDice ? 'Versátil (' + a.versatileDice + ')' : ''].filter(Boolean).join(' · ');
       const open = expanded.has(a.instanceId);
+      const toggle = (forceOpen = false) => setExpanded(previous => {
+        const next = new Set(previous);
+        if (!forceOpen && next.has(a.instanceId)) next.delete(a.instanceId);
+        else next.add(a.instanceId);
+        return next;
+      });
+      const inspectAttack = () => setDetail({ title: 'Ataque: ' + a.name, stat: a.attack, signedTotal: true });
+      const inspectDamage = () => setDetail({ title: 'Dano: ' + a.name, stat: a.damage.bonus, signedTotal: true });
+      const rollAttack = canRoll ? () => roller?.attack(a) : undefined;
       return <TidyItemRow key={a.instanceId} id={a.instanceId} kind="weapon" name={a.name} icon="weapon" subtitle={context}
-        onUse={canRoll ? () => roller?.attack(a) : undefined} expanded={open}
-        onExpand={() => setExpanded(previous => { const next = new Set(previous); if (next.has(a.instanceId)) next.delete(a.instanceId); else next.add(a.instanceId); return next; })}
+        onUse={rollAttack} useLabel={'Rolar ataque: ' + a.name} expanded={open} onExpand={() => toggle()}
+        state={mastery && <i className="fa-solid fa-circle-star color-icon-theme-highlight highlighted mastery item-state-indicator"
+          title={mastery} aria-label={mastery} role="img" />}
         summary={<>
-          <button type="button" className="button button-borderless" onClick={() => setDetail({ title: 'Ataque: ' + a.name, stat: a.attack, signedTotal: true })}>Acerto {signed(a.attack.total)}</button>
-          <button type="button" className="button button-borderless" onClick={() => setDetail({ title: 'Dano: ' + a.name, stat: a.damage.bonus, signedTotal: true })}>Dano {damageText} {extra}</button>
+          <button type="button" className="button button-borderless" onClick={inspectAttack}>Acerto {signed(a.attack.total)}</button>
+          <button type="button" className="button button-borderless" onClick={inspectDamage}>Bônus de dano</button>
           <span> · Alcance {reach}</span>
+          <ul>{damage.map(({ formula, type }, index) => <li key={index}>{formula} {type}</li>)}</ul>
         </>}
         columns={visible} actionWidthRems={actionWidth}
-        cell={key => key === 'roll' ? <button type="button" className="button button-borderless" onClick={() => setDetail({ title: 'Ataque: ' + a.name, stat: a.attack, signedTotal: true })}>{signed(a.attack.total)}</button> :
-          key === 'formula' ? <button type="button" className="button button-borderless" onClick={() => setDetail({ title: 'Dano: ' + a.name, stat: a.damage.bonus, signedTotal: true })}>{damageText} {extra}</button> : reach}
+        cell={key => key === 'roll' ? <button type="button" className="button button-borderless" onClick={inspectAttack}>{signed(a.attack.total)}</button> :
+          key === 'formula' ? <AttackDamageCell parts={damage} onInspect={inspectDamage} onExpand={() => toggle(true)} /> : reach}
         actions={<RowActionsColumn keys={rowKeys} renderers={{
           section: () => <SectionAssignmentAction controls={controls} id={favKey} name={a.name} />,
           favorite: () => <FavoriteAction active={ctx.favorites.has(favKey)} toggle={() => ctx.toggleFavorite(favKey)} />,
-          attack: () => <button type="button" className="button button-borderless button-icon-only" aria-label="atacar" title="Rolar ataque" onClick={() => roller?.attack(a)}><i className="fas fa-dice-d20" /></button>,
+          attack: () => <button type="button" className="button button-borderless button-icon-only" aria-label={'Rolar ataque: ' + a.name} title="Rolar ataque" onClick={rollAttack}><i className="fas fa-dice-d20" /></button>,
           damage: () => <button type="button" className="button button-borderless button-icon-only" aria-label="Rolar dano" onClick={() => roller?.damage(a.instanceId, false)}><i className="fas fa-dice" /></button>,
           critical: () => <button type="button" className="button button-borderless button-icon-only" aria-label="Rolar dano crítico" onClick={() => { if (roller) roller.damage(a.instanceId, true); }}><i className="fas fa-burst" /></button>,
         }} />} />;

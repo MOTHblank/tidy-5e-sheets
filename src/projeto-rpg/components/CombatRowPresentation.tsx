@@ -1,0 +1,66 @@
+import { damageLabel, signed } from '../labels';
+import { spellActivation } from '../features/action-list';
+import type { WeaponAttack } from '../host-api';
+
+const CASTING_TIME_LABELS = { action: 'Ação', bonus: 'Ação bônus', reaction: 'Reação' } as const;
+
+/** Like native ItemTimeColumn, show the type in the column without losing the trigger. */
+export function SpellCastingTimeCell({ time }: { time?: string }) {
+  const text = time?.trim();
+  if (!text || text === '—') return <span className="color-text-disabled">—</span>;
+  const type = spellActivation(text);
+  if (type === 'other') return <span>{text}</span>;
+  const label = CASTING_TIME_LABELS[type];
+  const comma = text.indexOf(',');
+  const full = comma === -1 ? label : label + text.slice(comma);
+  return <span title={full} aria-label={full}>{label}</span>;
+}
+
+const COMPONENT_NAMES = { V: 'Verbal', S: 'Somático', M: 'Material' } as const;
+type ComponentCode = keyof typeof COMPONENT_NAMES;
+export function SpellComponentsCell({ value, concentration, ritual }: {
+  value: string; concentration?: boolean; ritual?: boolean;
+}) {
+  const text = value.trim();
+  const canonical = /^(?:[VSM]+|[VSM](?:\s*,\s*[VSM])+)$/i.test(text);
+  const tokens = canonical ? [...new Set(text.toUpperCase().replace(/[\s,]/g, '').split('').filter(
+    (token): token is ComponentCode => Object.hasOwn(COMPONENT_NAMES, token),
+  ))] : [];
+  if (!text && !concentration && !ritual) return <span className="color-text-disabled">—</span>;
+  return <ul className="unlist spell-components">
+    {tokens.map(token => <li key={token} className="spell-component" title={COMPONENT_NAMES[token]} aria-label={COMPONENT_NAMES[token]}>{token}</li>)}
+    {!canonical && text && <li>{text}</li>}
+    {concentration && <li className="spell-component spell-component-special" title="Concentração" aria-label="Concentração">C</li>}
+    {ritual && <li className="spell-component spell-component-special" title="Ritual" aria-label="Ritual">R</li>}
+  </ul>;
+}
+
+export function attackDamageParts(attack: WeaponAttack) {
+  const bonus = attack.damage.bonus.total;
+  return [
+    { formula: attack.damage.dice + (bonus ? signed(bonus) : ''), type: damageLabel(attack.damage.type).toLocaleLowerCase('pt-BR') },
+    ...attack.extraDamage.map(part => ({ formula: part.dice, type: damageLabel(part.type).toLocaleLowerCase('pt-BR') })),
+  ];
+}
+
+/** Keep damage rows short as native ItemDamageFormulasColumn does. The separate
+ * expand control reveals the entire profile without triggering a roll. */
+export function AttackDamageCell({ parts, onInspect, onExpand }: {
+  parts: ReturnType<typeof attackDamageParts>;
+  onInspect: () => void;
+  onExpand: () => void;
+}) {
+  const hidden = parts.length - 2;
+  return <div className="flexcol">
+    {parts.slice(0, 2).map(({ formula, type }, index) => {
+      const label = (index ? '+' : '') + formula + ' ' + type;
+      return <div className="flexrow damage-formula-container" key={index}>
+        {index === 0
+          ? <button type="button" className="unbutton flexshrink damage-formula truncate" title={label} onClick={onInspect}>{label}</button>
+          : <span className="flexshrink damage-formula truncate" title={label}>{label}</span>}
+        {index === 1 && hidden > 0 && <button type="button" className="button remaining-damages-count"
+          title="Ver todos os danos" aria-label={`Ver todos os danos: +${hidden}`} onClick={onExpand}>+{hidden}</button>}
+      </div>;
+    })}
+  </div>;
+}

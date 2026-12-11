@@ -7,7 +7,7 @@ describe('Quadrone spell cell and skill presentation', () => {
     const spellbook = source('./tabs/SpellbookTab.tsx');
     expect(spellbook).toContain('const icon = schoolIcon(value)');
     expect(spellbook).toContain('<GameIcon name={icon} />');
-    expect(spellbook).toContain('spell-component-special');
+    expect(spellbook).toContain('<SpellComponentsCell');
     expect(spellbook).toContain("metadata?.[key] ?? '—'");
     expect(spellbook).toContain('concentration={spell.concentration}');
     expect(spellbook).toContain('ritual={spell.ritual}');

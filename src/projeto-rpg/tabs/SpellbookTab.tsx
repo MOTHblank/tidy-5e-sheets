@@ -6,6 +6,7 @@ import { RowExtensionActions } from '../components/RowExtensionActions';
 import { buildRowExtensionItems, characterRowCommandContext, emptyRowExtensionItems, type RowExtensionItems } from '../extensions/row-commands';
 import { resolveRowActions, getRowActionWidthRems, SPELL_ROW_ACTIONS } from '../features/row-actions';
 import { SheetPins } from '../components/SheetPins';
+import { SpellCastingTimeCell, SpellComponentsCell } from '../components/CombatRowPresentation';
 import { GameIcon } from '../components/GameIcon';
 import { FavoriteAction, ItemsActionBar, TidyItemRow, TidyItemTable, matchesItem, useItemTableControls, type ItemTableControls, type ItemColumn } from '../components/TidyItemTable';
 import { useRef, useState } from 'react';
@@ -48,17 +49,8 @@ function SpellCellValue({ column, value, concentration, ritual }: {
     const icon = schoolIcon(value);
     return icon ? <span className="spell-school-icon" role="img" aria-label={value}><GameIcon name={icon} /></span> : value;
   }
-  if (column === 'components') {
-    // Preserve unknown or free-form host strings. Only split canonical V/S/M.
-    const canonical = /^[VSM]+$/i.test(value);
-    return (
-      <span className="spell-components" aria-label={[value, concentration ? 'Concentração' : '', ritual ? 'Ritual' : ''].filter(Boolean).join(' · ')}>
-        {canonical ? value.toUpperCase().split('').map((component, index) => <span key={index} className="spell-component">{component}</span>) : <span>{value}</span>}
-        {concentration && <span className="spell-component spell-component-special" title="Concentração">C</span>}
-        {ritual && <span className="spell-component spell-component-special" title="Ritual">R</span>}
-      </span>
-    );
-  }
+  if (column === 'components') return <SpellComponentsCell value={value === '—' ? '' : value} concentration={concentration} ritual={ritual} />;
+  if (column === 'castingTime') return <SpellCastingTimeCell time={value} />;
   return value;
 }
 
@@ -367,7 +359,8 @@ export function SpellTables({ ctx, controls, sections, castingRowKey, onCastRow,
       };
       const inspect = () => ctx.setDetail({ title: spell.name, text: description ?? 'Descrição não disponibilizada pelo Host.' });
       return <TidyItemRow key={key} id={spell.id} kind="spell" className={"spellbook-entry " + presentation.className} name={spell.name} icon="spell" image={metadata?.image ?? undefined}
-        subtitle={context} expanded={open} onExpand={toggle} onUse={cast} columns={visible} actionWidthRems={actionWidth}
+        subtitle={context} expanded={open} onExpand={toggle} onUse={cast} useLabel={`Opções de conjuração: ${spell.name}`}
+        useIcon="fa-solid fa-wand-sparkles" useExpanded={castOpen} columns={visible} actionWidthRems={actionWidth}
         state={!canPrepare && <i className={'item-state-indicator spell-row-icon fa-solid ' + presentation.icon} role="img" title={presentation.label} aria-label={presentation.label} />}
         onContextMenu={menusEnabled && panelActive ? event => openMenu(event, [...buildItemContextMenu({ canEdit: canEdit && panelActive,
           onUse: cast ? () => { const now=currentRow(); if(now && canCastSpellRow(spell,now.ctx.canEdit,!!now.ctx.slots.castSpellForm,now.ctx.sheet.spellcasting.canCast))cast(); } : undefined,
@@ -381,7 +374,10 @@ export function SpellTables({ ctx, controls, sections, castingRowKey, onCastRow,
           if (!key) return null;
           return <SpellCellValue column={key} value={metadata?.[key] ?? '—'} concentration={spell.concentration} ritual={spell.ritual} />;
         }}
-        summary={description ?? 'Descrição não disponibilizada pelo Host.'}
+        summary={<>
+          {metadata?.castingTime && !description?.includes(metadata.castingTime) && <div className="font-label-medium">Tempo: {metadata.castingTime}</div>}
+          {description ?? 'Descrição não disponibilizada pelo Host.'}
+        </>}
         afterRow={castOpen && castForm ? <InlineSpellCasting key={key} spellName={spell.name} onClose={() => onCastRow(key)}>
           {castForm({ ctx, spellId: spell.id })}
         </InlineSpellCasting> : undefined}

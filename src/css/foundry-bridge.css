@@ -1457,3 +1457,8 @@
     padding-inline: var(--t5e-size-1x);
   }
 }
+
+/* Match the artwork swap for keyboard focus; otherwise the React SVG
+ * disappears on focus without showing the native action glyph. */
+.tidy5e-sheet .tidy-table-row-use-button:not(:disabled):focus-visible > img { opacity: 0; }
+.tidy5e-sheet .tidy-table-row-use-button:not(:disabled):focus-visible > .roll-prompt > i { opacity: 1; }
