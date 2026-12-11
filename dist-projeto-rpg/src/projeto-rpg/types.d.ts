@@ -170,6 +170,14 @@ export interface TidyHostSlots {
         wildShape: boolean;
     }) => ReactNode;
     canOpenWildShape?: (ctx: TidyCharacterContext) => boolean;
+    /** Live, read-only Host previews; actions always revalidate on dispatch. */
+    featureActivityAvailable?: (ctx: TidyCharacterContext, activityId: string) => boolean;
+    wildShapeAvailable?: (ctx: TidyCharacterContext) => boolean;
+    spellRowAvailable?: (ctx: TidyCharacterContext, row: {
+        id: string;
+        sourceKey?: string;
+        sourceLabel?: string;
+    }) => boolean;
     saveEffectForm?: (props: {
         ctx: TidyCharacterContext;
         targets: readonly {

@@ -1,7 +1,12 @@
 import { type FeatureCategory } from '../features/feature-presentation';
 import { type ItemTableControls } from '../components/TidyItemTable';
 import type { TidyCharacterContext } from '../types';
-export declare function featureSections(ctx: TidyCharacterContext, controls: ItemTableControls, category?: FeatureCategory | 'all'): import("../features/custom-item-sections").ItemSection<{
+type FeatureTiming = 'action' | 'bonus' | 'reaction';
+type FeatureFilters = {
+    timing: FeatureTiming | null;
+    onlyUsable: boolean;
+};
+export declare function featureSections(ctx: TidyCharacterContext, controls: ItemTableControls, category?: FeatureCategory | 'all', filters?: FeatureFilters): import("../features/custom-item-sections").ItemSection<{
     source: {
         id: string;
         name: string;
@@ -21,3 +26,4 @@ export declare function FeatureTables({ ctx, controls, sections }: {
 export declare function FeaturesTab({ ctx }: {
     ctx: TidyCharacterContext;
 }): import("react").JSX.Element;
+export {};
