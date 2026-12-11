@@ -1,0 +1,34 @@
+import type { TidyContainerItem } from '../host-api';
+import { humanizeId } from '../labels';
+
+const kinds = [
+  ['weapon','Armas','weapon'], ['equipment','Equipamentos','armor'],
+  ['consumable','Consumíveis','gear'], ['tool','Ferramentas','tool'],
+  ['loot','Tesouro','coin'], ['container','Recipientes','gear'],
+  ['spell','Magias','spell'], ['feat','Características','feature'],
+] as const;
+const other = ['other','Outros itens','other'] as const;
+export function containerInventorySections(items: readonly TidyContainerItem[], search = '', sort: 'original' | 'name' = 'original') {
+  const query = search.trim().toLocaleLowerCase('pt-BR');
+  const sections = [...kinds, other].map(([kind,label,icon]) => ({ key:'container-items:' + kind, kind, label, icon, rows:[] as TidyContainerItem[] }));
+  for (const item of items) {
+    const kind = item.kind?.toLocaleLowerCase('pt-BR');
+    const section = sections.find(row => row.kind === kind) ?? sections[sections.length-1];
+    if (!section || (query && ![item.name,item.kind ?? '',humanizeId(item.kind ?? ''),section.label,item.rarity ?? ''].some(value=>value.toLocaleLowerCase('pt-BR').includes(query)))) continue;
+    section.rows.push(item);
+  }
+  return sections.filter(section=>section.rows.length>0).map(section=>({
+    ...section, rows:sort==='name' ? [...section.rows].sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')) : section.rows,
+  }));
+}
+export function containerInventoryColumns(kind: string) {
+  return [
+    {key:'quantity', label:'Qtd', widthRems:5, priority:kind==='consumable'?400:300},
+    {key:'weight', label:'Peso', widthRems:5, priority:kind==='loot'||kind==='consumable'?100:200},
+  ];
+}
+export function containerItemValue(item: TidyContainerItem, key: string): string {
+  const value = key==='quantity' ? item.quantity : key==='weight' ? item.weight : undefined;
+  if (value===undefined || !Number.isFinite(value) || value<0) return '—';
+  return value.toLocaleString('pt-BR', {maximumFractionDigits:2}) + (key==='weight' ? ' lb' : '');
+}

@@ -2,14 +2,17 @@ import { useConfiguredTabs } from '../settings/sheet-configuration';
 import { TidyTabs } from '../components/TidyTabs';
 import { TidyPersistentTab, tabPanelAttributes } from '../components/TidyPersistentTab';
 import { GameIcon } from '../components/GameIcon';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { ItemsActionBar, TidyItemTable, TidyItemRow, useItemTableControls } from '../components/TidyItemTable';
+import { calculateRowActionWidthRems } from '../features/row-actions';
+import { containerInventorySections, containerInventoryColumns, containerItemValue } from './container-inventory';
 import { ContainerCapacityBar } from '../components/ContainerCapacityBar';
 import { capacityPresentation } from './container-capacity';
 import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
 import { TidyContextMenuProvider, useTidyContextMenu } from '../context-menu/FloatingContextMenu';
 import { buildItemContextMenu } from '../context-menu/builders';
 import { createDropZoneHandlers, type TidyDragPayload } from '../features/drag-and-drop';
-import type { Currency, TidyContainerSheetData } from '../host-api';
+import type { Currency, TidyContainerItem, TidyContainerSheetData } from '../host-api';
 import { humanizeId } from '../labels';
 import { useTidyTheme } from '../theme/engine';
 import { ContainerCapacityTooltip } from '../tooltips/QuadroneTooltips';
@@ -18,7 +21,7 @@ import type { TidyTheme } from '../types';
 import { SheetWindow } from './SheetWindow';
 import { ItemArtwork } from './item/ItemArtwork';
 import { extensionEnabled, SafeExtension } from '../components/ExtensionBoundary';
-import { useTidySettingsStore } from '../settings/store';
+import { useTidySettings, useTidySettingsStore } from '../settings/store';
 import { containerCurrencyEditResult, type ContainerCurrencyDraft } from './container-currency';
 
 export interface TidyContainerSheetProps {
@@ -69,7 +72,9 @@ function ContainerSheetInstance({
 }: TidyContainerSheetProps) {
   const [activeTab, setActiveTab] = useState<ContainerTabId>('contents');
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
-  const [search, setSearch] = useState('');
+  const controls = useItemTableControls(container.id, 'contents');
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
+  const { useContextMenu } = useTidySettings();
   const [currencyDraft, setCurrencyDraft] = useState<ContainerCurrencyDraft | null>(null);
   const currencyDraftRef = useRef<ContainerCurrencyDraft | null>(null);
   const [currencyError, setCurrencyError] = useState('');
@@ -117,10 +122,10 @@ function ContainerSheetInstance({
         })
       : {};
 
-  const query = search.trim().toLowerCase();
-  const filteredItems = container.items.filter(
-    (item) => query === '' || item.name.toLowerCase().includes(query),
-  );
+  const allSections = containerInventorySections(container.items);
+  const sections = controls.orderSections(containerInventorySections(container.items, controls.search, controls.sort));
+  const sectionKeys = sections.map(section => section.key);
+  const actionWidth = calculateRowActionWidthRems(Number(!!(canEdit && onRemoveItem || onOpenItem)) * (useContextMenu ? 1 : Number(!!(canEdit && onRemoveItem)) + Number(!!onOpenItem)));
 
   const cap = container.capacity;
   const capDisplay = cap ? capacityPresentation(cap) : undefined;
@@ -140,6 +145,28 @@ function ContainerSheetInstance({
   const availableCustomTabs = customTabs.filter(tab => !builtInTabs.some(builtIn => builtIn.id === tab.id));
   const tabs = useConfiguredTabs([...builtInTabs, ...availableCustomTabs], { documentName: 'Item', type: 'container', id: container.id });
   const selectedTab = tabs.some(tab => tab.id === activeTab) ? activeTab : tabs[0]?.id ?? 'contents';
+  const inventoryHost = useRef({ container, canEdit, onRemoveItem, onOpenItem, canOpenItem, selectedTab });
+  inventoryHost.current = { container, canEdit, onRemoveItem, onOpenItem, canOpenItem, selectedTab };
+  const currentRow = (item: TidyContainerItem) => {
+    const current = inventoryHost.current;
+    if (!mounted.current || current.selectedTab !== 'contents' || current.container.id !== container.id) return undefined;
+    const rows = current.container.items.filter(row => row.id === item.id);
+    return rows.length === 1 ? rows[0] : undefined;
+  };
+  const openItem = (item: TidyContainerItem) => {
+    const current = inventoryHost.current;
+    if (currentRow(item) && (current.canOpenItem?.(item.id) ?? true)) current.onOpenItem?.(item.id);
+  };
+  const removeItem = (item: TidyContainerItem) => {
+    const current = inventoryHost.current;
+    const row = currentRow(item);
+    if (row && current.canEdit && JSON.stringify(row) === JSON.stringify(item)) current.onRemoveItem?.(item.id);
+  };
+  const toggleItem = (id: string) => setExpanded(previous => {
+    const next = new Set(previous);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
 
   return (
     <SheetWindow
@@ -239,108 +266,37 @@ function ContainerSheetInstance({
         <div className="tidy-tab-contents">
             <TidyPersistentTab active={selectedTab === 'contents'} available={tabs.some(tab => tab.id === 'contents')}>
               <div {...tabPanelAttributes('contents', selectedTab === 'contents', 'tidy-tab contents')}>
-                <div className="action-bar">
-                  <div className="search-container flex1">
-                    <i className="fas fa-search" />
-                    <input
-                      type="search"
-                      className="search uninput"
-                      placeholder="Filtrar conteúdo…"
-                      value={search}
-                      onChange={(e) => {
-                        setSearch(e.target.value);
-                      }}
-                    />
-                  </div>
-                </div>
-                <div
-                  className="tab-content"
-                  {...dropHandlers}
-                  style={
-                    dragOver
-                      ? { outline: '2px dashed var(--t5e-color-gold, #9f9275)', outlineOffset: '-4px' }
-                      : undefined
-                  }
-                >
-                  <section className="tidy-table">
-                    <header className="tidy-table-header-row theme-dark">
-                      <div className="tidy-table-header-cell header-label-cell primary">
-                        <h3>Itens</h3>
-                        <span className="table-header-count">{filteredItems.length}</span>
-                      </div>
-                      <div className="tidy-table-header-cell container-quantity-column">
-                        Qtd
-                      </div>
-                      <div className="tidy-table-header-cell container-weight-column">
-                        Peso
-                      </div>
-                      {canEdit && onRemoveItem && <div className="tidy-table-header-cell header-cell-actions container-actions-column" />}
-                    </header>
-                    <div className="item-table-body">
-                      {filteredItems.length === 0 ? (
-                        <div className="empty-state-container" style={{ padding: '1rem' }}>
-                          <span className="color-text-lighter font-default-medium">
-                            {container.items.length === 0 ? 'O recipiente está vazio.' : 'Nenhum item corresponde à busca.'}
-                          </span>
-                        </div>
-                      ) : (
-                        filteredItems.map((item) => (
-                          <div
-                            key={item.id}
-                            className={`tidy-table-row container-item-row${item.equipped ? ' equipped' : ''}`}
-                            onContextMenu={(e) => {
-                              openMenu(
-                                e,
-                                buildItemContextMenu({
-                                  canEdit,
-                                  onInspect: itemOpen(item.id) ? () => onOpenItem?.(item.id) : undefined,
-                                  onDelete: onRemoveItem ? () => onRemoveItem(item.id) : undefined,
-                                }),
-                                theme,
-                              );
-                            }}
-                          >
-                            <div className="tidy-table-cell primary item-label container-name-cell">
-                              {itemOpen(item.id) ? (
-                                <button
-                                  type="button"
-                                  className="button-borderless cell-name font-label-medium color-text-default"
-                                  onClick={() => {
-                                    onOpenItem?.(item.id);
-                                  }}
-                                >
-                                  {item.name}
-                                </button>
-                              ) : (
-                                <span className="cell-name font-label-medium color-text-default">{item.name}</span>
-                              )}
-                              {item.kind && <span className="pill pill-small">{humanizeId(item.kind)}</span>}
-                            </div>
-                            <span className="tidy-table-cell container-quantity-column font-data-medium">
-                              {item.quantity}
-                            </span>
-                            <span className="tidy-table-cell container-weight-column font-default-small color-text-lighter">
-                              {item.weight !== undefined ? `${item.weight.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} lb` : '—'}
-                            </span>
-                            {canEdit && onRemoveItem && (
-                              <div className="tidy-table-cell tidy-table-actions container-actions-column">
-                              <button
-                                type="button"
-                                className="button button-borderless button-icon-only"
-                                aria-label="Remover item"
-                                onClick={() => {
-                                  onRemoveItem(item.id);
-                                }}
-                              >
-                                <i className="fas fa-trash color-text-lighter" />
-                              </button>
-                              </div>
-                            )}
-                          </div>
-                        ))
-                      )}
-                    </div>
-                  </section>
+                <ItemsActionBar controls={controls} sectionKeys={sectionKeys} configSections={allSections.map(({key,label})=>({key,label}))} placeholder="Filtrar conteúdo…" />
+                <div className="tab-content tidy-table-container" {...(selectedTab === 'contents' ? dropHandlers : {})}
+                  style={dragOver ? {outline:'2px dashed var(--t5e-color-gold, #9f9275)',outlineOffset:'-4px'} : undefined}>
+                  {sections.length === 0 && <div className="inventory-empty empty-state-container">
+                    <span className="color-text-lighter font-default-medium">{container.items.length === 0 ? 'O recipiente está vazio.' : controls.search.trim() ? 'Nenhum item corresponde à busca.' : 'Nenhuma seção visível.'}</span>
+                  </div>}
+                  {sections.map(section => <TidyItemTable key={section.key} sectionKey={section.key} title={section.label}
+                    rows={section.rows} columns={containerInventoryColumns(section.kind)} controls={controls} actionWidthRems={actionWidth}
+                    renderRow={(item, columns, index) => {
+                      const unique = !!item.id && container.items.filter(row=>row.id===item.id).length===1;
+                      const canOpen = unique && itemOpen(item.id);
+                      const canRemove = unique && canEdit && !!onRemoveItem;
+                      const menu = buildItemContextMenu({canEdit:canRemove, onInspect:canOpen ? ()=>openItem(item) : undefined, onDelete:canRemove ? ()=>removeItem(item) : undefined});
+                      const open = expanded.has(item.id);
+                      return <TidyItemRow key={item.id+':'+index} id={item.id} kind={item.kind ?? 'other'} name={item.name} icon={section.icon}
+                        subtitle={[item.kind ? humanizeId(item.kind) : undefined,item.rarity].filter(Boolean).join(' · ')}
+                        {...(item.equipped === undefined ? {} : {equipped:item.equipped})}
+                        expanded={open} onExpand={()=>toggleItem(item.id)} {...(canOpen ? {onOpen:()=>openItem(item)} : {})}
+                        onContextMenu={event=>{if (selectedTab==='contents' && menu.length) openMenu(event,menu,theme);}}
+                        columns={columns} actionWidthRems={actionWidth}
+                        cell={key=><span className="font-data-medium" title={containerItemValue(item,key)}>{containerItemValue(item,key)}</span>}
+                        actions={useContextMenu ? menu.length>0 && <button type="button" className="button button-borderless button-icon-only" aria-label={'Opções de '+item.name} onClick={event=>openMenu(event,menu,theme)}><i className="fas fa-ellipsis-vertical" aria-hidden="true"/></button> : <>
+                          {canOpen && <button type="button" className="button button-borderless button-icon-only" aria-label={'Abrir '+item.name} onClick={()=>openItem(item)}><i className="fas fa-circle-info" aria-hidden="true"/></button>}
+                          {canRemove && <button type="button" className="button button-borderless button-icon-only" aria-label={'Remover '+item.name} onClick={()=>removeItem(item)}><i className="fas fa-trash" aria-hidden="true"/></button>}
+                        </>}
+                        summary={<div className="flexcol">
+                          <span>Quantidade: {containerItemValue(item,'quantity')} · Peso: {containerItemValue(item,'weight')}</span>
+                          {!unique && <span role="alert">Identificador indisponível ou duplicado.</span>}
+                          {canOpen && <button type="button" className="button button-borderless" onClick={()=>openItem(item)}>Abrir ficha</button>}
+                        </div>}/>;
+                    }}/>)}
                 </div>
                 {cap && <footer className="contents-footer"><ContainerCapacityBar capacity={cap} /></footer>}
               </div>
