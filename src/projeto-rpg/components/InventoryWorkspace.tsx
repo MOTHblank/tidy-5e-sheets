@@ -1,3 +1,7 @@
+import { TidyTooltip } from '../tooltips/TooltipPortal';
+import { TooltipButton } from '../tooltips/TooltipButton';
+import { WeightDistributionTooltip } from '../tooltips/QuadroneTooltips';
+import { inventoryWeightSummary } from '../tooltips/inventory-reference';
 import { useId, useState, type CSSProperties, type ReactNode } from 'react';
 import type { InventoryLoad } from '../host-api';
 import { EncumbranceBar, formatWeight } from './EncumbranceBar';
@@ -20,18 +24,18 @@ export function CompactInventoryLoad({ load, strength, size }: {
   return <div className="inventory-load-summary">
     {strength !== undefined && <span className="pill"><span>Força</span> <strong>{strength}</strong></span>}
     {size && <span className="pill"><span>Tamanho</span> <strong>{size}</strong></span>}
-    <div className={`meter progress encumbrance theme-dark${weight === 0 ? ' empty' : ''}${status === 'overloaded' ? ' exceeded' : ''}`}
+    <TidyTooltip content={<WeightDistributionTooltip {...inventoryWeightSummary(load)} />} renderTrigger={trigger => <div {...trigger} className={`meter progress encumbrance theme-dark${weight === 0 ? ' empty' : ''}${status === 'overloaded' ? ' exceeded' : ''}`}
       role={knownCapacity ? 'meter' : undefined} aria-label="Carga transportada"
       aria-valuemin={knownCapacity ? 0 : undefined} aria-valuemax={knownCapacity ? 100 : undefined}
       aria-valuenow={knownCapacity ? percentage : undefined}
       aria-valuetext={knownCapacity ? total + (notices.length ? ' · ' + notices.join(' · ') : '') : undefined}
-      title={capacity === undefined ? 'Capacidade não informada pelo Host' : undefined}
+      data-tooltip-direction="UP" tabIndex={0}
       style={{ '--bar-percentage': `${percentage}%` } as CSSProperties}>
       <div className="label">
         <i className="fas fa-weight-hanging text-label-icon" aria-hidden="true" />
         <span>{total}</span>
       </div>
-    </div>
+    </div>} />
     {notices.length > 0 && <span className="inventory-load-notices">{notices.join(' · ')}</span>}
   </div>;
 }
@@ -55,12 +59,12 @@ export function InventoryWorkspace({ load, strength, size, pinControl, managemen
       {load && <CompactInventoryLoad load={load} strength={strength} size={size} />}
       <div className="inventory-workspace-actions">
         {pinControl}
-        {hasDetails && <button type="button" className="button button-secondary button-small" disabled={suppressManagement}
+        {hasDetails && <TooltipButton type="button" className="button button-secondary button-small" disabled={suppressManagement}
           aria-expanded={open} aria-controls={id} aria-label="Carga e recipientes" title="Ver detalhes de carga e gerenciar recipientes"
           onClick={() => setExpanded(value => !value)}>
           <i className="fas fa-box-archive" aria-hidden="true" />
           <span>Gerenciar</span>
-        </button>}
+        </TooltipButton>}
       </div>
     </div>
     {hasDetails && <div className="inventory-workspace-details" id={id} hidden={!open}>

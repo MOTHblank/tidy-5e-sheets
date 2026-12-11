@@ -338,7 +338,7 @@ function ContainerSheetInstance({
                     }}/>)}
                 </div>
                 {(cap || (canEdit && (onCreateItem || onBrowseItems))) && <footer className="contents-footer">
-                  {cap && <ContainerCapacityBar capacity={cap} />}
+                  {cap && <ContainerCapacityBar capacity={cap} itemCount={container.items.length} />}
                   {canEdit && onBrowseItems && <button type="button" className="button button-primary button-icon-only" title="Consultar compêndio" aria-label="Consultar compêndio" onClick={()=>inventoryAction('browse')}><i className="fas fa-book" aria-hidden="true"/></button>}
                   {canEdit && onCreateItem && <button type="button" className="button button-icon-only button-primary item-create" title="Criar item" aria-label="Criar item" onClick={()=>inventoryAction('create')}><i className="fas fa-plus" aria-hidden="true"/></button>}
                 </footer>}

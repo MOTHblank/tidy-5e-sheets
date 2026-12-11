@@ -1,3 +1,7 @@
+import { TidyTooltip } from '../tooltips/TooltipPortal';
+import { TooltipButton } from '../tooltips/TooltipButton';
+import { AttunementSummaryTooltip } from '../tooltips/QuadroneTooltips';
+import { attunedInventoryItems } from '../tooltips/inventory-reference';
 import { useId, type Dispatch, type SetStateAction } from 'react';
 import { GameIcon } from './GameIcon';
 import type { TidyCharacterContext } from '../types';
@@ -26,17 +30,17 @@ export function ActorInventoryFooter({ ctx, variant, draft, setDraft, onBrowse }
   const savedCurrency = character.inventory.currency;
   const attunedCount = sheet.attunement.used;
   const attunementMax = sheet.attunement.limit;
-  const attunedNames = sheet.inventory.filter(line => line.attuned).map(line => line.name).sort((a,b) => a.localeCompare(b, 'pt-BR'));
+  const attunedItems = attunedInventoryItems(sheet.inventory);
   return <div className={`sheet-footer flexrow inventory-footer footer-${variant}`}>
     {variant === 'pinned' && <div className="footer-content-left flexrow flexshrink">
-      <div className={`attunement-tracker flexshrink${unlocked ? ' flexrow' : ' pill pill-medium interactive'}${attunedCount > 0 ? ' attuned' : ''}${attunedCount > attunementMax ? ' overattuned' : ''}`}
-        role="region" aria-label="Itens sintonizados" title={attunedNames.join(', ') || 'Nenhum item sintonizado'} tabIndex={0}>
+      <TidyTooltip content={<AttunementSummaryTooltip attunedItems={attunedItems} used={attunedCount} max={attunementMax} />} renderTrigger={trigger => <div {...trigger} className={`attunement-tracker flexshrink${unlocked ? ' flexrow' : ' pill pill-medium interactive'}${attunedCount > 0 ? ' attuned' : ''}${attunedCount > attunementMax ? ' overattuned' : ''}`}
+        role="region" aria-label={`Itens sintonizados: ${attunedCount}/${attunementMax}${attunedItems.length ? ". " + attunedItems.map(item => item.name).join(", ") : ""}`} data-tooltip-direction="UP" tabIndex={0}>
         <i className={`fa-sun ${attunedCount > 0 ? 'fas highlighted color-icon-theme-highlight' : 'far color-text-lighter'}`} />
         <span className="value font-data-medium">{attunedCount}</span>
         <span className="separator">/</span>
         <span className="max font-label-medium">{attunementMax}</span>
         <span className="font-label-medium color-text-lighter">Sinton.</span>
-      </div>
+      </div>} />
     </div>}
     <div className="currency-container flexrow flex1">
       {CURRENCIES.map(({ key, abbr, label }) => <label key={key} className="input-group" title={label}>
@@ -63,10 +67,10 @@ export function ActorInventoryFooter({ ctx, variant, draft, setDraft, onBrowse }
       </label>)}
     </div>
     {variant === 'pinned' && canEdit && onBrowse && <div className="footer-content-right flexrow flexshrink">
-      <button type="button" aria-label="Adicionar item" title="Adicionar item do compêndio"
+      <TooltipButton type="button" aria-label="Adicionar item" title="Adicionar item do compêndio"
         className="button button-icon-only button-primary item-create flexshrink" onClick={onBrowse}>
         <i className="fas fa-plus" />
-      </button>
+      </TooltipButton>
     </div>}
   </div>;
 }

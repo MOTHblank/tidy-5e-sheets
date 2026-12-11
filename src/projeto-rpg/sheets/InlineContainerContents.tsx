@@ -1,3 +1,5 @@
+import { TidyTooltip } from '../tooltips/TooltipPortal';
+import { ContainerCapacityTooltip } from '../tooltips/QuadroneTooltips';
 import { useState } from 'react';
 import type { TidyContainerItem } from '../host-api';
 import { TidyItemRow, TidyItemTable, useItemTableControls } from '../components/TidyItemTable';
@@ -9,8 +11,8 @@ import { humanizeId } from '../labels';
 export function NestedCapacityCell({ item, column }: { item: TidyContainerItem; column: string }) {
   const capacity = item.containerContents?.capacity;
   const display = capacity ? capacityPresentation(capacity) : undefined;
-  if (column === 'capacityTracker') return <div className="inline-container-capacity-tracker"><span className="label" title={display?.label}>{display?.label ?? '—'}</span></div>;
-  if (column === 'capacityBar') return <div className="inline-container-capacity-bar flexrow">{capacity && display ? <ContainerCapacityBar capacity={capacity} showTracker={false}/> : <span className="color-text-lighter">—</span>}</div>;
+  if (column === 'capacityTracker') return <div className="inline-container-capacity-tracker">{capacity && display ? <TidyTooltip content={<ContainerCapacityTooltip value={capacity.value} max={capacity.max} units={display.units} capacityType={capacity.type} unknownItems={capacity.unknownItems} coinWeight={capacity.coinWeight} itemCount={item.containerContents?.items?.length} />} renderTrigger={trigger => <span {...trigger} className="label" tabIndex={0}>{display.label}</span>} /> : <span className="label">—</span>}</div>;
+  if (column === 'capacityBar') return <div className="inline-container-capacity-bar flexrow">{capacity && display ? <ContainerCapacityBar capacity={capacity} showTracker={false} itemCount={item.containerContents?.items?.length}/> : <span className="color-text-lighter">—</span>}</div>;
   return <span className="font-data-medium">{containerItemValue(item,column)}</span>;
 }
 
