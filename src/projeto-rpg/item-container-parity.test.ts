@@ -273,3 +273,14 @@ it('groups scale, trait and item modification configurations and exposes invalid
   expect(editor).toContain('row.identifiers.length === 0');
   expect(editor).toContain('key={row.id}');
 });
+
+
+it('renders responsive authoritative advancement values and level-local creation', () => {
+  const tab = source('./sheets/item/ItemAdvancementTab.tsx');
+  expect(tab).toContain("key: 'value', label: 'Valor', widthRems: 4");
+  expect(tab).toContain('visibleItemColumns(COLUMNS, width, rootFont, actionWidth)');
+  expect(tab).toContain('advancementValueLabel(entry)');
+  expect(tab).toContain('aria-expanded={open}');
+  expect(tab).toContain('Valor informado pelo Host: {value}');
+  expect(tab).toContain('section.level === editing.level && editor');
+});
