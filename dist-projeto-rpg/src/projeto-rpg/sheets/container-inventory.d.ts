@@ -5,7 +5,7 @@ export declare function containerInventorySections(items: readonly TidyContainer
     rows: TidyContainerItem[];
     key: string;
     kind: "weapon" | "tool" | "consumable" | "equipment" | "feat" | "loot" | "spell" | "container" | "other";
-    label: "Características" | "Ferramentas" | "Magias" | "Armas" | "Tesouro" | "Recipientes" | "Equipamentos" | "Consumíveis" | "Outros itens";
+    label: "Características" | "Ferramentas" | "Magias" | "Recipientes" | "Armas" | "Tesouro" | "Equipamentos" | "Consumíveis" | "Outros itens";
     icon: "weapon" | "armor" | "tool" | "gear" | "spell" | "coin" | "feature" | "other";
 }[];
 export declare function containerInventoryColumns(kind: string): {

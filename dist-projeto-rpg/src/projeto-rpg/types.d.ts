@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { BiographyEditor } from './biography';
 import type { FoundryBridgeAdapter } from './FoundryBridgeAdapter';
 import type { ProjetoRpgTidyApi } from './ProjetoRpgTidyApi';
-import type { Ability, CharacterSheetView, InventoryLine, ProjetoRpgDerivedSheet, RollState, ProgressionSourceKind, Roller, SessionCharacter, Skill, Stat, TableView } from './host-api';
+import type { Ability, CharacterSheetView, InventoryLine, ProjetoRpgDerivedSheet, RollState, ProgressionSourceKind, Roller, SessionCharacter, Skill, Stat, TableView, TidyItemSheetData } from './host-api';
 export type TidyBuiltInTabId = 'actions' | 'attributes' | 'inventory' | 'spellbook' | 'features' | 'effects' | 'biography' | 'journal' | 'bastion';
 export type TidyTabId = TidyBuiltInTabId | (string & {});
 export type TidySidebarTabId = 'skills' | 'traits' | 'skills-and-traits' | 'favorites';
@@ -288,6 +288,7 @@ export interface TidyCharacterContext {
     actions: TidySheetActions;
     detail: SheetDetail | null;
     setDetail: (detail: SheetDetail | null) => void;
+    openItemReference?: (item: TidyItemSheetData) => void;
     errorBanner: string | null;
     setErrorBanner: (msg: string | null) => void;
     favorites: ReadonlySet<string>;

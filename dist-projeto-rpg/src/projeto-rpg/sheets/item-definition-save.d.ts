@@ -22,6 +22,6 @@ export interface DefinitionDraft {
     patch: Partial<TidyItemSheetData>;
     acknowledged?: boolean;
 }
-export declare function definitionDraftStatus(draft: DefinitionDraft | null, revision: TidyItemDefinitionRevision): "conflict" | "clean" | "awaiting-refresh" | "dirty";
+export declare function definitionDraftStatus(draft: DefinitionDraft | null, revision: TidyItemDefinitionRevision): "clean" | "awaiting-refresh" | "dirty" | "conflict";
 export declare function stageDefinitionPatch(draft: DefinitionDraft | null, revision: TidyItemDefinitionRevision, patch: Partial<TidyItemSheetData>): DefinitionDraft | null;
 export declare function definitionSaveRequest(itemId: string, draft: DefinitionDraft | null, revision: TidyItemDefinitionRevision): TidyItemDefinitionSaveRequest | null;
