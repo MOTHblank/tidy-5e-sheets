@@ -1,6 +1,7 @@
 import { ActorSidebarToggle } from './components/ActorSidebarToggle';
 import { BankedInspirationBadge } from './components/BankedInspiration';
-import { Fragment, type CSSProperties, useEffect, useRef, useState } from 'react';
+import { CharacterSubtitle } from './components/CharacterSubtitle';
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import type { ProjetoRpgTabDefinition } from './ProjetoRpgTidyApi';
 import { MAX_EXHAUSTION_LEVEL } from './labels';
 import { useTidySetting } from './settings/store';
@@ -14,6 +15,7 @@ import type { TidyCharacterContext, TidyTabId } from './types';
 
 interface TidyHeaderProps {
   ctx: TidyCharacterContext;
+  basicTheme?: boolean;
   activeTab: TidyTabId;
   onSelectTab: (tab: TidyTabId) => void;
   extraTabs?: ReadonlySet<string>;
@@ -39,6 +41,7 @@ export const CHARACTER_TABS: readonly { id: TidyTabId; label: string; icon: stri
 
 export function TidyHeader({
   ctx,
+  basicTheme = false,
   activeTab,
   onSelectTab,
   extraTabs,
@@ -263,86 +266,16 @@ export function TidyHeader({
                 )}
               </div>
 
-              {/* Character Subtitle Row */}
-              <div className="actor-details-subtitle-row" data-tidy-sheet-part="actor-details-row">
-                <div className="actor-subtitle flexrow" data-tidy-sheet-part="subtitle-row">
-                  {ctx.speeds.map((sp) => (
-                    <Fragment key={sp.key}>
-                      <span className="speed main-speed">
-                        <button
-                          type="button"
-                          className="unbutton"
-                          title="Ver origem do deslocamento"
-                          onClick={() => {
-                            if (sp.stat) setDetail({ title: sp.label, stat: sp.stat, signedTotal: false });
-                          }}
-                        >
-                          <span className="color-text-gold font-label-medium">{sp.label}</span>{' '}
-                          <span className="color-text-default font-data-medium">{sp.value}</span>{' '}
-                          <span className="color-text-lighter font-label-medium">{sp.units}</span>
-                        </button>
-                      </span>
-                      <div className="divider-dot" />
-                    </Fragment>
-                  ))}
-
-                  {ctx.senses.map((sense) => (
-                    <Fragment key={sense.key}>
-                      <span className="sense main-sense hide-under-600">
-                        <span className="color-text-gold font-label-medium">{sense.label}</span>{' '}
-                        <span className="color-text-default font-data-medium">{sense.value}</span>{' '}
-                        <span className="color-text-lighter font-label-medium">{sense.units}</span>
-                      </span>
-                      <div className="divider-dot hide-under-600" />
-                    </Fragment>
-                  ))}
-
-                  {ctx.sizeLabel && (
-                    <>
-                      <span className="size">
-                        <span className="font-label-medium color-text-gold">{ctx.sizeLabel}</span>
-                      </span>
-                      <div className="divider-dot" />
-                    </>
-                  )}
-
-                  {ctx.speciesName && (
-                    <>
-                      <span className="species hide-under-600">
-                        <span className="font-label-medium color-text-gold">{ctx.speciesName}</span>
-                      </span>
-                      <div className="divider-dot hide-under-600" />
-                    </>
-                  )}
-
-                  {ctx.bioStub.alignment && (
-                    <>
-                      <span className="alignment hide-under-700">
-                        <span className="font-label-medium color-text-gold">{ctx.bioStub.alignment}</span>
-                      </span>
-                      <div className="divider-dot hide-under-700" />
-                    </>
-                  )}
-
-                  {ctx.classes.map((entry, i) => (
-                    <Fragment key={entry.classId}>
-                      <span className="class">
-                        <span className="color-text-gold font-label-medium">{entry.name}</span>{' '}
-                        <span className="color-text-default font-data-medium">{entry.levels}</span>
-                        {entry.spellcasting && (
-                          <>
-                            <span className="color-text-lighter font-label-medium dc">
-                              {entry.spellcasting.ability} CD
-                            </span>{' '}
-                            <span className="color-text-default font-data-medium">{entry.spellcasting.dc}</span>
-                          </>
-                        )}
-                      </span>
-                      {i < ctx.classes.length - 1 && <div className="divider-dot" />}
-                    </Fragment>
-                  ))}
-                </div>
-              </div>
+              <CharacterSubtitle
+                speeds={ctx.speeds}
+                senses={ctx.senses}
+                size={ctx.sizeLabel}
+                species={ctx.speciesName}
+                alignment={ctx.bioStub.alignment}
+                classes={ctx.classes}
+                basicTheme={basicTheme}
+                inspectSpeed={(label, stat) => setDetail({ title: label, stat, signedTotal: false })}
+              />
             </div>
 
             {/* Inspiration + Level / Proficiency Bonus */}

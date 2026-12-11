@@ -563,6 +563,7 @@ function CharacterSheetInstance({
             <>
               <TidyHeader
                 ctx={ctx}
+                basicTheme={themeSettings.useBasicTheme}
                 activeTab={selectedTabId}
                 configuredTabs={configuredTabs}
                 onSelectTab={selectTab}

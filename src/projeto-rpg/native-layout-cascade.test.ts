@@ -32,10 +32,10 @@ describe('upstream character header structure', () => {
     expect(header).toContain('className="cursor highlight-on-hover"');
     expect(header).toContain('navigator.clipboard.writeText(character.name)');
   });
-  it('keeps responsive subtitle dividers as siblings of their entries', () => {
-    expect(header).toMatch(/className="sense main-sense hide-under-600">[\s\S]*?<\/span>\s*<div className="divider-dot hide-under-600" \/>/);
-    expect(header).toMatch(/className="class">[\s\S]*?<\/span>\s*\{i < ctx.classes.length - 1 && <div className="divider-dot" \/>\}/);
-    expect(header).toContain('className="alignment hide-under-700"');
+  it('wires the native subtitle to the resolved Basic Theme setting', () => {
+    expect(header).toContain('<CharacterSubtitle');
+    expect(header).toContain('basicTheme={basicTheme}');
+    expect(source('./TidyCharacterSheet.tsx')).toContain('basicTheme={themeSettings.useBasicTheme}');
     expect(header).not.toContain('ctx.backgroundName');
   });
   it('selects stacked inspiration styling when a held die is present', () => {
