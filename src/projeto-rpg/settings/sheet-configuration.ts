@@ -49,3 +49,21 @@ export function effectiveHeaderConfiguration(settings: TidySettingsState, target
   const personal = target.id === undefined ? undefined : settings.documentHeaderControlConfiguration[documentConfigurationKey(target)];
   return personal ?? settings.headerControlConfiguration[target.documentName]?.[target.type];
 }
+
+/** Change only the supplied optional controls; unavailable registrations keep their preferences. */
+export function setHeaderControlLocation(menu: readonly string[], ids: readonly string[], location: 'menu' | 'header'): string[] {
+  const changed = new Set(ids);
+  return [...new Set([...menu.filter(id => !changed.has(id)), ...(location === 'menu' ? ids : [])])];
+}
+
+/** Merge the current registered draft into the latest scoped configuration. */
+export function toHeaderControlConfiguration(controls: readonly ConfigurableControl[], menu: readonly string[], previous?: SheetHeaderControlConfiguration): SheetHeaderControlConfiguration {
+  const known = new Set(controls.map(control => control.id));
+  const selected = new Set(menu);
+  const unknownMenu = [...new Set(previous?.menu ?? [])].filter(id => !known.has(id));
+  const unknownMenuIds = new Set(unknownMenu);
+  return {
+    header: [...new Set([...(previous?.header ?? []).filter(id => !known.has(id) && !unknownMenuIds.has(id)), ...controls.filter(control => !selected.has(control.id)).map(control => control.id)])],
+    menu: [...new Set([...unknownMenu, ...controls.filter(control => selected.has(control.id)).map(control => control.id)])],
+  };
+}
