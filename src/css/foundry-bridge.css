@@ -1022,6 +1022,10 @@
   min-height: 0;
   max-height: min(90vh, calc(100vh - 2rem));
 }
+/* MaxPreparedSpellsConfigFormApplication.DEFAULT_OPTIONS: 500px × auto. */
+.tidy5e-sheet.application.quadrone.dialog.tidy-max-prepared-spells-application {
+  width: min(500px, calc(100vw - 2rem));
+}
 /* SectionSelectorApplication.DEFAULT_OPTIONS: 360 × 560, bounded by the host viewport. */
 .tidy5e-sheet.application.quadrone.dialog.tidy-section-selector-application {
   width: min(360px, calc(100vw - 2rem));
