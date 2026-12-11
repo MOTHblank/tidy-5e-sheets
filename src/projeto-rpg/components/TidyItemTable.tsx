@@ -125,7 +125,14 @@ export function TidyItemRow({ id, kind, name, icon, image, subtitle, equipped, e
 }) {
   return <div className="tidy-table-row-container" data-item-id={id}>
     <div className={`tidy-table-row tidy-table-row-v2${expanded ? ' expanded' : ''}${equipped ? ' equipped' : ''} ${className}`}
-      data-tidy-table-row="" data-tidy-sheet-part="item-table-row" data-tidy-item-type={kind} onContextMenu={onContextMenu}>
+      data-tidy-table-row="" data-tidy-sheet-part="item-table-row" data-tidy-item-type={kind} onContextMenu={onContextMenu}
+      onKeyDown={onContextMenu ? event => {
+        if (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10')) return;
+        if (!(event.target instanceof HTMLElement)) return;
+        const rect=event.target.getBoundingClientRect();
+        const handled=!event.target.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:rect.left,clientY:rect.bottom}));
+        if(handled){event.preventDefault();event.stopPropagation();}
+      } : undefined}>
       <div className="highlight" />
       <button type="button" className="tidy-table-row-use-button" aria-label={onUse ? `Usar ${name}` : onOpen ? `Abrir ficha: ${name}` : `Ver ${name}`}
         disabled={!onUse && !onOpen && !onExpand} onClick={onUse ?? onOpen ?? onExpand}>
