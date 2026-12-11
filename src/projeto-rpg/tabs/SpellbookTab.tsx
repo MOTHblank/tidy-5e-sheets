@@ -16,9 +16,10 @@ import { useInlineSpellCasting } from '../features/use-inline-spell-casting';
 import { canCastSpellRow, spellCastRowKey } from '../spell-casting-row';
 import { InlineSpellCasting } from '../components/InlineSpellCasting';
 import { SpellSlotTracker } from '../components/SpellSlotTracker';
+import { SpellbookFilters } from '../components/SpellbookFilters';
 import { spellSlotPools, assignSpellSlotHeaders, spellSlotIntent, type SpellSlotPool } from '../spell-slots';
 import { ABILITY_LABEL, nameOf, signed } from '../labels';
-import { spellbookSections, spellDescription, spellPreparationPresentation, isWizardPreparationRow, toggleWizardPreparation, wizardPreparationLimit, wizardPreparationSelection, type SpellFilter, type SpellSort, type SpellbookSection } from '../spellbook';
+import { spellbookSections, spellDescription, spellPreparationPresentation, isWizardPreparationRow, toggleWizardPreparation, wizardPreparationLimit, wizardPreparationSelection, hasSpellFilters, type SpellFilterChoices, type SpellFilterQuery, type SpellSort, type SpellbookSection } from '../spellbook';
 import type { TidyCharacterContext } from '../types';
 const SPELL_COLUMNS = [
   { key: 'components', label: 'Componentes', widthRems: 5.625, priority: 2 },
@@ -40,8 +41,8 @@ function schoolIcon(value: string): SchoolIcon | undefined {
 function SpellCellValue({ column, value, concentration, ritual }: {
   column: typeof SPELL_COLUMNS[number]['key'];
   value: string;
-  concentration: boolean;
-  ritual: boolean;
+  concentration: boolean | undefined;
+  ritual: boolean | undefined;
 }) {
   if (column === 'school') {
     const icon = schoolIcon(value);
@@ -67,7 +68,7 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
   const { sheet, sheetView, canEdit, setDetail, slots } = ctx;
   const { names } = sheetView;
   const controls = useItemTableControls(ctx.character.id, 'spellbook', 'character');
-  const [filter, setFilter] = useState<SpellFilter>('all');
+  const [filters, setFilters] = useState<SpellFilterChoices>({});
   const sort: SpellSort = controls.sort === 'name' ? 'name' : 'level';
   const [showSlotDrawer, setShowSlotDrawer] = useState(false);
   const [collapseCastingCards, setCollapseCastingCards] = useState(false);
@@ -83,8 +84,8 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
     if (selectedSpellId !== undefined) setSelectedSpellId(undefined);
   }
   const allSections = characterSpellSections(ctx, {...controls, search:''}, 'all', sort);
-  const sections = characterSpellSections(ctx, controls, filter, sort);
-  const hasRitual = allSections.some(section => section.rows.some(row => row.ritual));
+  const sections = characterSpellSections(ctx, controls, filters, sort);
+  const hasRitual = allSections.some(section => section.rows.some(row => row.ritual !== undefined));
   const rowCasting = useInlineSpellCasting(ctx, controls, sections);
   const onCastRow = (key: string) => {
     setShowSlotDrawer(false);
@@ -96,17 +97,7 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
   return (
     <div {...panel}>
       <ItemsActionBar controls={controls} sectionKeys={sections.map(section => section.key)} configSections={allSections.map(section => ({key:section.key,label:section.title}))} placeholder="Filtrar magias…">
-        <div className="button-group flexrow spellbook-filters" role="group" aria-label="Filtrar tipo de magia">
-          <button type="button" className={`button button-secondary button-toggle${filter === 'all' ? ' active' : ''}`} aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>Todas</button>
-          {(hasRitual || filter === 'ritual') && (
-            <button type="button" className={`button button-secondary button-toggle${filter === 'ritual' ? ' active' : ''}`} aria-pressed={filter === 'ritual'} onClick={() => setFilter('ritual')}>Ritual</button>
-          )}
-          <button type="button" className={`button button-secondary button-toggle${filter === 'concentration' ? ' active' : ''}`} aria-pressed={filter === 'concentration'} onClick={() => setFilter('concentration')}>Concentração</button>
-          {hasPreparation && <>
-            <button type="button" className={`button button-secondary button-toggle${filter === 'prepared' ? ' active' : ''}`} aria-pressed={filter === 'prepared'} onClick={() => setFilter('prepared')}>Preparadas</button>
-            <button type="button" className={`button button-secondary button-toggle${filter === 'unprepared' ? ' active' : ''}`} aria-pressed={filter === 'unprepared'} onClick={() => setFilter('unprepared')}>Não preparadas</button>
-          </>}
-        </div>
+        <SpellbookFilters filters={filters} onChange={setFilters} hasRitual={hasRitual} hasPreparation={hasPreparation} />
         {hasSlotControls && (
           <button type="button" className={`button button-secondary button-toggle spellbook-casting-toggle${showSlotDrawer ? ' active' : ''}`}
             aria-expanded={showSlotDrawer}
@@ -192,7 +183,7 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
   );
 }
 
-export function characterSpellSections(ctx: TidyCharacterContext, controls: ItemTableControls, filter: SpellFilter = 'all', sort: SpellSort = controls.sort === 'name' ? 'name' : 'level'): SpellbookSection[] {
+export function characterSpellSections(ctx: TidyCharacterContext, controls: ItemTableControls, filter: SpellFilterQuery = 'all', sort: SpellSort = controls.sort === 'name' ? 'name' : 'level'): SpellbookSection[] {
   const grouped = spellbookSections(ctx.sheet.spellcasting, ctx.sheetView.names, '', filter, sort, ctx.sheetView.spellDetails).flatMap(section => {
     if (!section.key.startsWith('class:') || sort !== 'level') return [section];
     const groups = new Map<number | undefined, typeof section.rows>();
@@ -207,7 +198,7 @@ export function characterSpellSections(ctx: TidyCharacterContext, controls: Item
       rows,
     }));
   }).map(section => ({ ...section, key: 'spell:' + section.key, rows: section.rows.map(row=>({...row,sourceLabel:section.title,sourceKey:'spell:'+section.key})) }));
-  return appendGlobalSections(applyCustomSections(grouped,'spell',controls.customSections.assignments,row=>'spell:'+row.id).map(section=>({...section,rows:section.rows.filter(row=>matchesItem(controls.search,row.name,row.sourceLabel,section.title)).sort((a,b)=> (sort==='level'? (a.level??Infinity)-(b.level??Infinity):0)||a.name.localeCompare(b.name,'pt-BR'))})).filter(section=>section.rows.length),'spell',controls.emptyGlobalSections,filter==='all'&&!controls.search.trim());
+  return appendGlobalSections(applyCustomSections(grouped,'spell',controls.customSections.assignments,row=>'spell:'+row.id).map(section=>({...section,rows:section.rows.filter(row=>matchesItem(controls.search,row.name,row.sourceLabel,section.title)).sort((a,b)=> (sort==='level'? (a.level??Infinity)-(b.level??Infinity):0)||a.name.localeCompare(b.name,'pt-BR'))})).filter(section=>section.rows.length),'spell',controls.emptyGlobalSections,!hasSpellFilters(filter)&&!controls.search.trim());
 
 }
 interface SpellTablesProps {

@@ -3,13 +3,16 @@ import { nameOf } from './labels';
 
 type Spellcasting = ProjetoRpgDerivedSheet['spellcasting'];
 export type SpellFilter = 'all' | 'ritual' | 'concentration' | 'prepared' | 'unprepared';
+export type SpellFilterKey = 'ritual' | 'concentration' | 'prepared';
+export type SpellFilterChoices = Readonly<Partial<Record<SpellFilterKey, boolean>>>;
+export type SpellFilterQuery = SpellFilter | SpellFilterChoices;
 export type SpellSort = 'name' | 'level';
 export interface SpellbookRow {
   id: string;
   name: string;
   level: number | undefined;
-  ritual: boolean;
-  concentration: boolean;
+  ritual: boolean | undefined;
+  concentration: boolean | undefined;
   castable: boolean;
   prepared: boolean | undefined;
   sourceLabel?: string;
@@ -21,20 +24,44 @@ export interface SpellbookSection {
   rows: SpellbookRow[];
 }
 
+/** Svelte FilterToggle uses primary click for inclusion and context click
+ * for exclusion. Repeating the same choice restores the unset state. */
+export function toggleSpellFilter(filters: SpellFilterChoices, key: SpellFilterKey, include: boolean): SpellFilterChoices {
+  if (filters[key] !== include) return { ...filters, [key]: include };
+  const next = { ...filters };
+  delete next[key];
+  return next;
+}
+
+function normalizeSpellFilters(filter: SpellFilterQuery): SpellFilterChoices {
+  if (typeof filter !== 'string') return filter;
+  if (filter === 'all') return {};
+  if (filter === 'unprepared') return { prepared: false };
+  return { [filter]: true };
+}
+
+const spellFilterKeys: readonly SpellFilterKey[] = ['ritual', 'concentration', 'prepared'];
+export function hasSpellFilters(filter: SpellFilterQuery): boolean {
+  const choices = normalizeSpellFilters(filter);
+  return spellFilterKeys.some(key => choices[key] !== undefined);
+}
+
 /** Preserve the host's sources and choices; never infer prepared spells or slot costs. */
 export function spellbookSections(
   casting: Spellcasting, names: Record<string, string>, search: string,
-  filter: SpellFilter, sort: SpellSort,
+  filter: SpellFilterQuery, sort: SpellSort,
   presentation: Readonly<Record<string, TidySpellPresentation>> = {},
 ): SpellbookSection[] {
   const metadata = new Map((casting.castable ?? []).map(spell => [spell.spellId, spell]));
   const query = search.trim().toLocaleLowerCase('pt-BR');
+  const choices = normalizeSpellFilters(filter);
   const makeRow = (id: string, cantrip = false, prepared?: boolean): SpellbookRow => {
     const data = metadata.get(id);
     const info = presentation[id];
     return {
       id, name: nameOf(id, names), level: data?.level ?? info?.level ?? (cantrip ? 0 : undefined),
-      ritual: (data?.ritual ?? info?.ritual) === true, concentration: data?.concentration ?? info?.concentration ?? casting.concentration.includes(id),
+      ritual: data?.ritual ?? info?.ritual,
+      concentration: data?.concentration ?? info?.concentration ?? (casting.concentration.includes(id) ? true : undefined),
       castable: data !== undefined, prepared,
     };
   };
@@ -45,7 +72,7 @@ export function spellbookSections(
     const unique = [...new Map(rows.map(row => [row.id, row])).values()];
     const visible = unique.filter(row =>
       (!query || row.name.toLocaleLowerCase('pt-BR').includes(query) || title.toLocaleLowerCase('pt-BR').includes(query)) &&
-      (filter === 'all' || (filter === 'unprepared' ? row.prepared === false : row[filter] === true)));
+      spellFilterKeys.every(key => choices[key] === undefined || row[key] === choices[key]));
     const byName = (a: SpellbookRow, b: SpellbookRow) => a.name.localeCompare(b.name, 'pt-BR') || a.id.localeCompare(b.id);
     visible.sort((a, b) => sort === 'level' ? ((a.level ?? Infinity) - (b.level ?? Infinity) || byName(a, b)) : byName(a, b));
     if (visible.length) sections.push({ key, title, rows: visible });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { spellbookSections, spellDescription, spellPreparationPresentation, wizardPreparationLimit, wizardPreparationSelection, toggleWizardPreparation, isWizardPreparationRow } from './spellbook';
+import { spellbookSections, hasSpellFilters, toggleSpellFilter, spellDescription, spellPreparationPresentation, wizardPreparationLimit, wizardPreparationSelection, toggleWizardPreparation, isWizardPreparationRow } from './spellbook';
 import type { ProjetoRpgDerivedSheet } from './host-api';
 
 const stat = { total: 0, parts: [] };
@@ -80,5 +80,45 @@ describe('native spell presentation', () => {
     expect(spellPreparationPresentation({level: 0, prepared: false}).label).toBe('Truque');
     const row = { id: 'light', name: 'Light', level: 0, ritual: false, concentration: false, castable: true, prepared: false };
     expect(isWizardPreparationRow('spell:class:wizard:0', row)).toBe(false);
+  });
+});
+
+describe('composable Spellbook filter choices', () => {
+  const configured = {
+    ...casting,
+    classes: casting.classes.map(source => ({ ...source, cantrips: [], spells: ['ready', 'unready', 'nonritual', 'legacy'],
+      preparedSpellIds: ['ready', 'nonritual', 'legacy'] })),
+    granted: [{ spellId: 'ready', source: { name: 'Feat' } }],
+    castable: [], concentration: ['legacy'],
+  };
+  const presentation = {
+    ready: { level: 2, ritual: true, concentration: true },
+    unready: { level: 2, ritual: true, concentration: true },
+    nonritual: { level: 2, ritual: false, concentration: true },
+    legacy: { level: 2 },
+  };
+
+  it('intersects preparation and spell properties without changing source identity', () => {
+    const chosen = spellbookSections(configured, {}, '', { prepared: true, ritual: true, concentration: true }, 'name', presentation);
+    expect(chosen.map(section => [section.key, section.rows.map(row => row.id)])).toEqual([['class:wizard', ['ready']]]);
+    expect(spellbookSections(configured, {}, '', { prepared: false, ritual: true }, 'name', presentation)
+      .flatMap(section => section.rows.map(row => row.id))).toEqual(['unready']);
+  });
+
+  it('excludes a property only when Host-projected facts explicitly say it is absent', () => {
+    expect(spellbookSections(configured, {}, '', { ritual: false, concentration: true }, 'name', presentation)
+      .flatMap(section => section.rows.map(row => row.id))).toEqual(['nonritual']);
+    expect(spellbookSections(configured, {}, '', { concentration: false }, 'name', presentation)).toEqual([]);
+  });
+
+  it('maintains independent include/exclude choices and clears a repeated choice', () => {
+    const both = toggleSpellFilter(toggleSpellFilter({}, 'ritual', true), 'concentration', false);
+    expect(both).toEqual({ ritual: true, concentration: false });
+    const swapped = toggleSpellFilter(both, 'ritual', false);
+    expect(swapped).toEqual({ ritual: false, concentration: false });
+    const unset = toggleSpellFilter(swapped, 'ritual', false);
+    expect(unset).toEqual({ concentration: false });
+    expect(hasSpellFilters(unset)).toBe(true);
+    expect(hasSpellFilters(toggleSpellFilter(unset, 'concentration', false))).toBe(false);
   });
 });

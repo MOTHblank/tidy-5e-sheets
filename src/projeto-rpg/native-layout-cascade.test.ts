@@ -17,9 +17,8 @@ describe('native Quadrone layout cascade', () => {
   });
   it('retains filter, sort and cast controls in the native button-group presentation', () => {
     const spellbook = source('./tabs/SpellbookTab.tsx');
-    expect(spellbook).toContain('button-group flexrow spellbook-filters');
-    expect(spellbook).toContain("setFilter('ritual')");
-    expect(spellbook).toContain("setFilter('concentration')");
+    expect(spellbook).toContain("<SpellbookFilters filters={filters}");
+    expect(source("./components/SpellbookFilters.tsx")).toContain("button-group flexrow spellbook-filters");
     expect(source('./components/TidyItemTable.tsx')).toContain("controls.setSort(value => value === 'name' ? 'original' : 'name')");
     expect(spellbook).toContain('setSelectedSpellId(spellId)');
   });
