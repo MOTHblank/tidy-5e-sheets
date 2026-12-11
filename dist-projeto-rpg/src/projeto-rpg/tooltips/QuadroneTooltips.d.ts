@@ -22,9 +22,11 @@ export declare function GroupAbilityTooltip({ abilityLabel, members, }: {
     members: readonly {
         id: string;
         name: string;
-        score: number;
-        mod: number;
-        save: number;
+        score?: number;
+        mod?: number;
+        save?: number;
+        proficient?: boolean;
+        image?: string | null;
     }[];
 }): import("react").JSX.Element;
 export declare function GroupMemberHpTooltip({ members, }: {
@@ -41,8 +43,10 @@ export declare function GroupSkillTooltip({ skillLabel, members, }: {
     members: readonly {
         id: string;
         name: string;
-        total: number;
-        passive: number;
+        total?: number;
+        passive?: number;
+        proficient?: boolean;
+        image?: string | null;
     }[];
 }): import("react").JSX.Element;
 export declare function GroupToolTooltip({ toolLabel, members, }: {

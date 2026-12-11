@@ -1144,12 +1144,29 @@ export interface TidyContainerSheetData {
     currency: Currency;
     items: readonly TidyContainerItem[];
 }
+/** Optional authoritative host values; absent fields are unknown, not zero. */
+export interface TidyGroupAbility {
+    score?: number;
+    mod?: number;
+    save?: number;
+    proficient?: boolean;
+}
+export interface TidyGroupSkill {
+    ability?: Ability;
+    total?: number;
+    passive?: number;
+    proficient?: boolean;
+}
 export interface TidyGroupMember {
     id: string;
     /** Explicit host classification; legacy members default to character unless isCharacter is false. */
     actorType?: 'character' | 'npc' | 'vehicle';
     /** False when only member identity may be displayed. */
     canObserve?: boolean;
+    /** False for members excluded from group ability/skill aggregation. */
+    contributesStatistics?: boolean;
+    abilities?: Partial<Record<Ability, TidyGroupAbility>>;
+    skills?: Partial<Record<Skill, TidyGroupSkill>>;
     speed?: {
         value: number;
         units?: string;
