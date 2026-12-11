@@ -3,6 +3,7 @@ import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyAp
 import { SecondaryAbilityScore } from '../components/SecondaryAbilityScore';
 import { TidyContextMenuProvider, useTidyContextMenu } from '../context-menu/FloatingContextMenu';
 import { buildVehicleMemberContextMenu } from '../context-menu/builders';
+import { currentMenuRow, rowMenuKeyboard } from '../context-menu/secondary-row-menu';
 import type { Ability, TidyVehicleSheetData } from '../host-api';
 import { ABILITIES, conditionLabel, sizeLabel } from '../labels';
 import { useTidyTheme } from '../theme/engine';
@@ -17,7 +18,7 @@ import { TidyTabs } from '../components/TidyTabs';
 import { useActorTabs } from '../components/useActorTabs';
 import { ActorSidebarToggle, useActorSidebarPreference } from '../components/ActorSidebarToggle';
 import { TidyPersistentTab, tabPanelAttributes } from '../components/TidyPersistentTab';
-import { useTidySettingsStore } from '../settings/store';
+import { useTidySetting, useTidySettingsStore } from '../settings/store';
 
 export interface TidyVehicleSheetProps {
   vehicle: TidyVehicleSheetData;
@@ -67,6 +68,17 @@ function VehicleSheetInstance({
   const abilityLayout = useCharacterAbilityLayout(headerRef, ABILITIES.length, vehicle.abilities !== undefined || vehicle.saves !== undefined);
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
   const { openMenu } = useTidyContextMenu();
+  const [menusEnabled]=useTidySetting('useContextMenu');
+  const latestMenu=useRef({vehicle,isGm,onSwitchMemberRole,onRemoveMember,menusEnabled});
+  latestMenu.current={vehicle,isGm,onSwitchMemberRole,onRemoveMember,menusEnabled};
+  const memberMenu=(p:NonNullable<TidyVehicleSheetData['crewAndPassengers']>[number],event:Parameters<typeof openMenu>[0])=>{
+    const current=()=>{const now=latestMenu.current;return now.menusEnabled&&now.isGm&&now.vehicle.id===vehicle.id&&currentMenuRow(now.vehicle.crewAndPassengers??[],p)?now:undefined;};
+    if(!current())return;
+    openMenu(event,buildVehicleMemberContextMenu({canEdit:isGm,role:p.role,
+      onSwitchRole:onSwitchMemberRole?()=>current()?.onSwitchMemberRole?.(p.id):undefined,
+      onRemove:onRemoveMember?()=>{if(current()&&window.confirm('Remover '+p.name+' do veículo?'))current()?.onRemoveMember?.(p.id);}:undefined,
+    }),theme);
+  };
   useTidyTheme({ id: vehicle.id, documentName: 'Actor', type: 'vehicle' });
 
   const hpPct =
@@ -320,18 +332,8 @@ function VehicleSheetInstance({
                               key={p.id}
                               className="tidy-table-row flexrow"
                               style={{ padding: '0.4rem 0.65rem' }}
-                              onContextMenu={(e) => {
-                                openMenu(
-                                  e,
-                                  buildVehicleMemberContextMenu({
-                                    canEdit: isGm,
-                                    role: 'crew',
-                                    onSwitchRole: onSwitchMemberRole ? () => onSwitchMemberRole(p.id) : undefined,
-                                    onRemove: onRemoveMember ? () => onRemoveMember(p.id) : undefined,
-                                  }),
-                                  theme,
-                                );
-                              }}
+                              data-context-menu="vehicle-member" data-member-id={p.id} tabIndex={menusEnabled&&isGm?0:undefined}
+                              onContextMenu={event=>memberMenu(p,event)} onKeyDown={event=>rowMenuKeyboard(event,anchor=>memberMenu(p,anchor))}
                             >
                               <div className="tidy-table-cell primary item-label secondary-member-name-cell"><SecondaryActorPortrait image={p.image} name={p.name} icon="fas fa-user" /><span className="cell-name font-label-medium">{p.name}</span></div>
                               {p.station && <span className="pill pill-small">{p.station}</span>}
@@ -358,7 +360,8 @@ function VehicleSheetInstance({
                           </div>
                         ) : (
                           passengers.map((p) => (
-                            <div key={p.id} className="tidy-table-row flexrow" style={{ padding: '0.4rem 0.65rem' }}>
+                            <div key={p.id} className="tidy-table-row flexrow" style={{ padding: '0.4rem 0.65rem' }} data-member-id={p.id} data-context-menu="vehicle-member" tabIndex={menusEnabled&&isGm?0:undefined}
+                              onContextMenu={event=>memberMenu(p,event)} onKeyDown={event=>rowMenuKeyboard(event,anchor=>memberMenu(p,anchor))}>
                               <div className="tidy-table-cell primary item-label secondary-member-name-cell"><SecondaryActorPortrait image={p.image} name={p.name} icon="fas fa-user" /><span className="cell-name font-label-medium">{p.name}</span></div>
                             </div>
                           ))

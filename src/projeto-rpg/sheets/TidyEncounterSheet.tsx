@@ -1,7 +1,8 @@
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
 import { TidyContextMenuProvider, useTidyContextMenu } from '../context-menu/FloatingContextMenu';
 import { buildEncounterMemberContextMenu } from '../context-menu/builders';
+import { currentMenuRow, rowMenuKeyboard } from '../context-menu/secondary-row-menu';
 import type { TidyEncounterSheetData } from '../host-api';
 import { useTidyTheme } from '../theme/engine';
 import type { TidyTheme } from '../types';
@@ -11,7 +12,7 @@ import { extensionEnabled, SafeExtension } from '../components/ExtensionBoundary
 import { TidyTabs } from '../components/TidyTabs';
 import { useActorTabs } from '../components/useActorTabs';
 import { TidyPersistentTab, tabPanelAttributes } from '../components/TidyPersistentTab';
-import { useTidySettingsStore } from '../settings/store';
+import { useTidySetting, useTidySettingsStore } from '../settings/store';
 
 export interface TidyEncounterSheetProps {
   encounter: TidyEncounterSheetData;
@@ -63,6 +64,18 @@ function EncounterSheetInstance({
 }: TidyEncounterSheetProps) {
   const [theme, setTheme] = useState<TidyTheme>(api.config.defaultTheme);
   const { openMenu } = useTidyContextMenu();
+  const [menusEnabled]=useTidySetting('useContextMenu');
+  const latestMenu=useRef({encounter,isGm,onOpenMember,onRollMemberInitiative,onRemoveMember,menusEnabled});
+  latestMenu.current={encounter,isGm,onOpenMember,onRollMemberInitiative,onRemoveMember,menusEnabled};
+  const memberMenu=(m:TidyEncounterSheetData['members'][number],event:Parameters<typeof openMenu>[0])=>{
+    const current=()=>{const now=latestMenu.current;return now.menusEnabled&&now.encounter.id===encounter.id&&currentMenuRow(now.encounter.members,m)?now:undefined;};
+    if(!current())return;
+    openMenu(event,buildEncounterMemberContextMenu({canEdit:isGm,
+      onOpenSheet:onOpenMember?()=>current()?.onOpenMember?.(m.id):undefined,
+      onRollInitiative:onRollMemberInitiative?()=>{const now=current();if(now?.isGm)now.onRollMemberInitiative?.(m.id);}:undefined,
+      onRemoveMember:onRemoveMember?()=>{if(!current()?.isGm||!window.confirm('Remover '+m.name+' do encontro?'))return;const now=current();if(now?.isGm)now.onRemoveMember?.(m.id);}:undefined,
+    }),theme);
+  };
   useTidyTheme({ id: encounter.id, documentName: 'Actor', type: 'encounter' });
 
   const totalCreatures = encounter.members.reduce((sum, m) => sum + m.quantity, 0);
@@ -174,22 +187,8 @@ function EncounterSheetInstance({
                           <div
                             key={m.id}
                             className="tidy-table-row secondary-member-row"
-                            onContextMenu={(e) => {
-                              openMenu(
-                                e,
-                                buildEncounterMemberContextMenu({
-                                  canEdit: isGm,
-                                  onOpenSheet: onOpenMember ? () => onOpenMember(m.id) : undefined,
-                                  onRollInitiative: onRollMemberInitiative
-                                    ? () => onRollMemberInitiative(m.id)
-                                    : undefined,
-                                  onRemoveMember: onRemoveMember
-                                    ? () => onRemoveMember(m.id)
-                                    : undefined,
-                                }),
-                                theme,
-                              );
-                            }}
+                            data-member-id={m.id} data-context-menu="encounter-member" tabIndex={menusEnabled?0:undefined}
+                            onContextMenu={event=>memberMenu(m,event)} onKeyDown={event=>rowMenuKeyboard(event,anchor=>memberMenu(m,anchor))}
                           >
                             <div className="tidy-table-cell primary item-label secondary-member-name-cell">
                               <SecondaryActorPortrait image={m.image} name={m.name} icon="fas fa-user" />

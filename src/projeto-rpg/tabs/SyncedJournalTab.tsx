@@ -5,6 +5,7 @@ import { GoldHeaderUnderline } from '../components/GoldHeaderUnderline';
 import { useTidyContextMenu } from '../context-menu/FloatingContextMenu';
 import { useTidySetting } from '../settings/store';
 import { buildJournalContextMenu } from '../context-menu/builders';
+import { currentMenuRow, rowMenuKeyboard } from '../context-menu/secondary-row-menu';
 import { journalSelection } from '../features/journal-selection';
 import { SearchActionBar } from '../components/QuadronePrimitives';
 import type { CharacterJournalEntry, JournalDraft } from '../host-api';
@@ -80,6 +81,22 @@ export function SyncedJournalTab({ ctx }: { ctx: TidyCharacterContext }) {
   const filtered = entries.filter((entry) => (entry.title + '\n' + entry.content).toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
   const { active, previous, next } = journalSelection(filtered, selectedId);
   const canNavigate = panelActive && !busy && (!canEdit || draft === null);
+  const latestMenu=useRef({key,ctx,entries,filtered,canNavigate,menusEnabled});
+  latestMenu.current={key,ctx,entries,filtered,canNavigate,menusEnabled};
+  const currentMenuEntry=(entry:CharacterJournalEntry)=>{
+    const now=latestMenu.current;
+    return now.key===key && now.canNavigate && !pending.current && now.menusEnabled && currentMenuRow(now.filtered,entry)?now:undefined;
+  };
+  const journalMenu=(entry:CharacterJournalEntry,event:Parameters<typeof openMenu>[0])=>{
+    if(!currentMenuEntry(entry))return;
+    const mutable=()=>{const now=currentMenuEntry(entry);return now?.ctx.canEdit?now:undefined;};
+    openMenu(event,buildJournalContextMenu({canEdit,onOpen:()=>{if(currentMenuEntry(entry))select(entry.id);},
+      onEdit:()=>{if(mutable())edit(entry);},
+      onDuplicate:entries.length<MAX_ENTRIES?()=>{const now=mutable();if(!now||now.entries.length>=MAX_ENTRIES)return;
+        setDraft({...blank(),entry:{...fields(entry),title:(entry.title+' (cópia)').slice(0,MAX_TITLE),visibility:'private'}});setError(null);}:undefined,
+      onDelete:()=>{if(mutable())remove(entry);},
+    }),ctx.theme);
+  };
   const create = () => { if (canEdit && canNavigate && entries.length < MAX_ENTRIES) { setDraft(blank()); setError(null); } };
   const select = (id: string) => { if (canNavigate && filtered.some(entry => entry.id === id)) { setSelectedId(id); setError(null); } };
   const edit = (entry: CharacterJournalEntry) => { if (canEdit && canNavigate) { setDraft({ id: entry.id, revision: entry.revision, entry: fields(entry) }); setError(null); } };
@@ -163,8 +180,8 @@ export function SyncedJournalTab({ ctx }: { ctx: TidyCharacterContext }) {
           <nav className="tidy-vertical-tab-strip" aria-label="Entradas do diário">
             <ol className="tidy-vertical-tabs flexcol include-numbers">
               {filtered.map(entry => <li key={entry.id} className={'vertical-tab' + (active?.id === entry.id && !draft ? ' selected' : '')} data-tidy-journal-id={entry.id}
-                onContextMenu={menusEnabled && canNavigate ? event => openMenu(event, buildJournalContextMenu({ canEdit,
-                  onOpen: () => select(entry.id), onEdit: () => edit(entry), onDelete: () => remove(entry) }), ctx.theme) : undefined}>
+                onContextMenu={menusEnabled && canNavigate ? event => journalMenu(entry,event) : undefined}
+                onKeyDown={event=>rowMenuKeyboard(event,anchor=>journalMenu(entry,anchor))}>
                 <button type="button" className="unbutton" disabled={!canNavigate} aria-current={active?.id === entry.id && !draft ? 'page' : undefined} onClick={() => select(entry.id)}>
                   <i className={entry.visibility === 'shared' ? 'fas fa-users' : 'fas fa-lock'} aria-hidden="true" /> {entry.title}
                 </button>

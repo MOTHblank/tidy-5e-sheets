@@ -1,3 +1,8 @@
+import { useTidyContextMenu } from '../context-menu/FloatingContextMenu';
+import { buildGroupBastionFacilityMenu } from '../context-menu/builders';
+import { currentMenuRow,rowMenuKeyboard } from '../context-menu/secondary-row-menu';
+import { useTabPanelActive } from '../components/TidyPersistentTab';
+import { useTidySetting } from '../settings/store';
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { TidyBastionOccupancy, TidyGroupBastionFacility, TidyGroupSheetData } from '../host-api';
 import type { TidyTheme } from '../types';
@@ -71,6 +76,11 @@ export function GroupBastionsTab({ group, isGm, theme, onOpenMember, actions }: 
   const orderColumns = visibleItemColumns(bastionOrderColumns,width,font,0);
   const sections = groupBastionSections(group.bastions ?? [],group.members,search);
   const orders = groupBastionOrders(sections);
+  const {openMenu}=useTidyContextMenu();
+  const [menusEnabled]=useTidySetting('useContextMenu');
+  const panelActive=useTabPanelActive();
+  const latestMenu=useRef({group,isGm,actions,sections,panelActive,menusEnabled});
+  latestMenu.current={group,isGm,actions,sections,panelActive,menusEnabled};
   const searching = !!search.trim();
   const keys = ['bastion-orders','bastion-facilities'];
   const toggle = (key: string) => setCollapsed(previous => {
@@ -94,6 +104,20 @@ export function GroupBastionsTab({ group, isGm, theme, onOpenMember, actions }: 
       void run(()=>actions.onFacilityAction!({groupId:group.id,bastionId:b.id,ownerId:b.ownerId!,facilityId:facility.id,expectedRevision:b.revision!,action:kind}));
     };
   };
+  const facilityMenu=(section:BastionSection,facility:TidyGroupBastionFacility,event:Parameters<typeof openMenu>[0])=>{
+    const current=()=>{
+      const now=latestMenu.current;
+      const matches=now.sections.filter(row=>row.bastion.id===section.bastion.id);
+      const live=matches[0];
+      if(!now.panelActive||!now.menusEnabled||now.group.id!==group.id||matches.length!==1||!live||live.bastion.revision!==section.bastion.revision||live.bastion.ownerId!==section.bastion.ownerId||!currentMenuRow(live.facilities,facility))return undefined;
+      return {now,live};
+    };
+    if(!current())return;
+    openMenu(event,buildGroupBastionFacilityMenu({
+      onOpen:openFacility(section,facility)?()=>{const hit=current();if(hit&&hit.now.group.bastions?.filter(b=>b.id===section.bastion.id).length===1)hit.now.actions?.onOpenFacility?.(section.bastion.id,facility.id);}:undefined,
+      onUse:action(section,facility,'use')?()=>{const hit=current();if(hit&&hit.live.member&&!pending.current&&hit.now.actions?.onFacilityAction&&canGroupBastionAction(hit.live.bastion,facility,'use',hit.now.isGm))void run(()=>hit.now.actions!.onFacilityAction!({groupId:hit.now.group.id,bastionId:hit.live.bastion.id,ownerId:hit.live.bastion.ownerId!,facilityId:facility.id,expectedRevision:hit.live.bastion.revision!,action:'use'}));}:undefined,
+    }),theme);
+  };
   const renderProgress = (section: BastionSection,facility: TidyGroupBastionFacility) => <Progress facility={facility} decrease={action(section,facility,'decrement')} increase={action(section,facility,'increment')} />;
   const renderFacilityCell = (section: BastionSection,facility: TidyGroupBastionFacility,key: string) => {
     if(key==='order')return <span className="bastion-order truncate">{facility.order?.label ?? '—'}</span>;
@@ -113,7 +137,7 @@ export function GroupBastionsTab({ group, isGm, theme, onOpenMember, actions }: 
       {!sections.length && <div className="empty-state-container empty-state-description">{searching?'Nenhum bastião corresponde à busca.':'Nenhum bastião registrado para este grupo.'}</div>}
       {sections.length>0 && (!searching || orders.length>0) && <BastionTable name="bastion-orders" title="Ordens" count={orders.length} columns={orderColumns} open={isOpen('bastion-orders')} toggle={()=>toggle('bastion-orders')}>
         {!orders.length && <div className="empty-state-container empty-state-description">{sections.some(s=>s.bastion.facilities===undefined)?'Ordens não informadas pelo Host.':'Nenhuma ordem em andamento.'}</div>}
-        {orders.map(({section,facility},index)=><div key={JSON.stringify([section.bastion.id,facility.id,index])} className="tidy-table-row bastion-order" data-item-id={facility.id} data-member-uuid={section.bastion.ownerId}>
+        {orders.map(({section,facility},index)=><div key={JSON.stringify([section.bastion.id,facility.id,index])} className="tidy-table-row bastion-order" data-item-id={facility.id} data-member-uuid={section.bastion.ownerId} data-context-menu="group-bastion-facility" tabIndex={menusEnabled?0:undefined} onContextMenu={event=>facilityMenu(section,facility,event)} onKeyDown={event=>rowMenuKeyboard(event,anchor=>facilityMenu(section,facility,anchor))}>
           <div className="tidy-table-cell primary text-cell item-label"><span className="bastion-order-name truncate">{facility.order?.label}{facility.order?.craftName?' · '+facility.order.craftName:''}</span></div>
           <Cells columns={orderColumns} cell={key=>key==='progress'?renderProgress(section,facility):key==='facility'?(openFacility(section,facility)?<button type="button" className="unbutton truncate" onClick={openFacility(section,facility)}>{facility.name}</button>:<span className="truncate">{facility.name}</span>):key==='player'?<span className="truncate">{section.member?.name??section.bastion.ownerName??'—'}</span>:null}/>
         </div>)}
@@ -136,7 +160,7 @@ export function GroupBastionsTab({ group, isGm, theme, onOpenMember, actions }: 
             </div>
             {section.facilities.map((facility,index)=>{
               const use=action(section,facility,'use'),open=openFacility(section,facility);
-              return <div key={JSON.stringify([facility.id,index])} className={'tidy-table-row bastion-facility '+facility.kind+(facility.disabled?' disabled':'')+(facility.building?' building':'')} data-item-id={facility.id} data-facility-id={facility.id} data-member-uuid={b.ownerId}>
+              return <div key={JSON.stringify([facility.id,index])} className={'tidy-table-row bastion-facility '+facility.kind+(facility.disabled?' disabled':'')+(facility.building?' building':'')} data-item-id={facility.id} data-facility-id={facility.id} data-member-uuid={b.ownerId} data-context-menu="group-bastion-facility" tabIndex={menusEnabled?0:undefined} onContextMenu={event=>facilityMenu(section,facility,event)} onKeyDown={event=>rowMenuKeyboard(event,anchor=>facilityMenu(section,facility,anchor))}>
                 <button type="button" className="tidy-table-row-use-button" disabled={!use&&!open} onClick={use??open} aria-label={(use?'Usar ':'Abrir ')+facility.name}>{facility.image?<img className="item-image" src={facility.image} alt=""/>:<GameIcon name="gear" className="item-image"/>}</button>
                 <div className="tidy-table-cell primary text-cell item-label flexcol"><h4 className="font-label-medium facility-name">{open?<button type="button" className="unbutton" onClick={open}>{facility.name}</button>:facility.name}</h4><span className="subtitle font-default-medium color-text-lighter">{facility.subtitle??(facility.kind==='special'?'Especial':'Básica')}{facility.disabled?' · Desativada':''}{facility.building?' · Em construção':''}</span></div>
                 <Cells columns={facilityColumns} cell={key=>renderFacilityCell(section,facility,key)}/>
