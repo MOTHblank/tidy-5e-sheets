@@ -2,7 +2,10 @@ import { type CSSProperties, type ReactNode, useRef, useState } from 'react';
 import { type ProjetoRpgTidyApi, tidy5eProjetoRpgApi } from '../ProjetoRpgTidyApi';
 import { TidyContextMenuProvider, useTidyContextMenu } from '../context-menu/FloatingContextMenu';
 import { buildGroupMemberContextMenu } from '../context-menu/builders';
-import type { TidyGroupSheetData } from '../host-api';
+import type { TidyGroupMember, TidyGroupSheetData } from '../host-api';
+import { useResizeWidth } from '../components/QuadronePrimitives';
+import { visibleItemColumns, type ItemColumn } from '../components/TidyItemTable';
+import { groupMemberKind, groupMemberSections, groupMemberColumns } from './group-member-layout';
 import { useTidyTheme } from '../theme/engine';
 import { GroupMemberHpTooltip } from '../tooltips/QuadroneTooltips';
 import { TidyTooltip } from '../tooltips/TooltipPortal';
@@ -59,10 +62,9 @@ function GroupSheetInstance({
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [restPending, setRestPending] = useState(false);
   const restLock = useRef(false);
-  const { openMenu } = useTidyContextMenu();
   useTidyTheme({ id: group.id, documentName: 'Actor', type: 'group' });
 
-  const characterIds = group.members.filter((m) => m.isCharacter !== false).map((m) => m.id);
+  const characterIds = group.members.filter((m) => groupMemberKind(m) === 'character').map((m) => m.id);
   const sheetCtx = { sheetKind: 'group' as const, group, isGm };
   const headerControls = api
     .getRegisteredHeaderControls()
@@ -176,115 +178,12 @@ function GroupSheetInstance({
           <div className={tabSelection.contentsClass} style={tabSelection.contentsStyle}>
             <TidyPersistentTab active={tabSelection.isTabActive('members')} available={tabSelection.isTabAvailable('members')}>
               <div {...tabPanelAttributes('members', tabSelection.isTabActive('members'), 'tidy-tab members')}>
-                <div className="tab-content">
-                  <section className="tidy-table">
-                    <header className="tidy-table-header-row theme-dark">
-                      <div className="tidy-table-header-cell header-label-cell primary">
-                        <h3>Membros do Grupo</h3>
-                      </div>
-                      <div className="tidy-table-header-cell group-hp-column" data-tidy-column-key="hp">
-                        <TidyTooltip
-                          theme={theme}
-                          content={
-                            <GroupMemberHpTooltip
-                              members={group.members.filter((m) => m.hpKnown !== false).map((m) => ({
-                                id: m.id,
-                                name: m.name,
-                                value: m.hp.value,
-                                max: m.hp.max,
-                                temp: m.hp.temp,
-                              }))}
-                            />
-                          }
-                        >
-                          <span>PV</span>
-                        </TidyTooltip>
-                      </div>
-                      <div className="tidy-table-header-cell group-ac-column" data-tidy-column-key="ac">
-                        CA
-                      </div>
-                      <div className="tidy-table-header-cell group-passive-column" data-tidy-column-key="passives">
-                        Passivas
-                      </div>
-                    </header>
-                    <div className="item-table-body">
-                      {group.members.length === 0 ? (
-                        <div className="empty-state-container" style={{ padding: '1rem' }}>
-                          <span className="color-text-lighter">Nenhum membro no grupo.</span>
-                        </div>
-                      ) : (
-                        group.members.map((m) => {
-                          const pct =
-                            m.hp.max > 0
-                              ? Math.max(0, Math.min(100, Math.round((m.hp.value / m.hp.max) * 100)))
-                              : 0;
-                          return (
-                            <div
-                              key={m.id}
-                              className="tidy-table-row secondary-member-row"
-                              onContextMenu={(e) => {
-                                openMenu(
-                                  e,
-                                  buildGroupMemberContextMenu({
-                                    canEdit: isGm,
-                                    onOpenSheet: onOpenMember ? () => onOpenMember(m.id) : undefined,
-                                    onRemoveMember: onRemoveMember ? () => onRemoveMember(m.id) : undefined,
-                                  }),
-                                  theme,
-                                );
-                              }}
-                            >
-                              <div className="tidy-table-cell primary item-label secondary-member-name-cell">
-                                <SecondaryActorPortrait image={m.image} name={m.name} icon="fas fa-user" />
-                                <div className="item-name flexcol flex1">
-                                {onOpenMember ? (
-                                  <button
-                                    type="button"
-                                    className="unbutton cell-name font-label-medium color-text-default"
-                                    style={{ textAlign: 'left' }}
-                                    onClick={() => {
-                                      onOpenMember(m.id);
-                                    }}
-                                  >
-                                    {m.name}
-                                  </button>
-                                ) : (
-                                  <span className="cell-name font-label-medium color-text-default">{m.name}</span>
-                                )}
-                                {m.subtitle && (
-                                  <span className="cell-context">{m.subtitle}</span>
-                                )}
-                                </div>
-                              </div>
-                              <div className="tidy-table-cell group-hp-column" data-tidy-column-key="hp">
-                                {m.hpKnown === false ? <span>—</span> : (
-                                  <div className="hit-points-container" role="meter" aria-label="Pontos de vida" aria-valuemin={0} aria-valuemax={m.hp.max} aria-valuenow={m.hp.value}>
-                                    <div className={`meter meter-small progress hit-points${pct === 0 ? ' empty' : ''}`}
-                                      style={{ '--bar-percentage': `${pct}%`, ...(m.hp.temp && m.hp.max > 0 ? {
-                                        '--bar-adjusted': `${Math.min(100 - pct, m.hp.temp / m.hp.max * 100)}%`,
-                                        '--bar-adjusted-background': 'var(--t5e-color-hp-temp)',
-                                        '--bar-adjusted-content': "''",
-                                      } : {}) } as CSSProperties} />
-                                    <div className="flexrow hit-points font-data-small">
-                                      <span className="value">{m.hp.value}</span><span className="separator">/</span><span className="max">{m.hp.max}</span>
-                                      {m.hp.temp ? <span className="color-text-gold">+{m.hp.temp}</span> : null}
-                                    </div>
-                                  </div>
-                                )}
-                              </div>
-                              <span className="tidy-table-cell group-ac-column font-data-medium" data-tidy-column-key="ac">
-                                {m.ac ?? '—'}
-                              </span>
-                              <span className="tidy-table-cell group-passive-column font-default-small color-text-lighter">
-                                P:{m.passivePerception ?? '—'} · I:{m.passiveInvestigation ?? '—'} · N:{m.passiveInsight ?? '—'}
-                              </span>
-                            </div>
-                          );
-                        })
-                      )}
-                    </div>
-                  </section>
-                  {memberPanel && <div className="tidy5e-embedded-panel">{memberPanel}</div>}
+                <div className="tab-right-column">
+                  <GroupMemberTables members={group.members} theme={theme} isGm={isGm}
+                    onOpenMember={onOpenMember} onRemoveMember={onRemoveMember} />
+                  <div className="tab-content">
+                    {memberPanel && <div className="tidy5e-embedded-panel">{memberPanel}</div>}
+                  </div>
                 </div>
               </div>
             </TidyPersistentTab>
@@ -404,4 +303,132 @@ function GroupSheetInstance({
       </div>
     </SheetWindow>
   );
+}
+
+function GroupMemberTables({ members, theme, isGm, onOpenMember, onRemoveMember }: {
+  members: readonly TidyGroupMember[];
+  theme: TidyTheme;
+  isGm: boolean;
+  onOpenMember?: (id: string) => void;
+  onRemoveMember?: (id: string) => void;
+}) {
+  const [search, setSearch] = useState('');
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
+  const { openMenu } = useTidyContextMenu();
+  const sections = groupMemberSections(members, search);
+  const ref = useRef<HTMLDivElement>(null);
+  const width = useResizeWidth(ref);
+  const rootFont = typeof document === 'undefined' ? 16 : parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  const searching = search.trim() !== '';
+  const allCollapsed = sections.length > 0 && sections.every(section => collapsed.has(section.key));
+  const toggle = (key: string) => setCollapsed(previous => {
+    const next = new Set(previous);
+    if (next.has(key)) next.delete(key); else next.add(key);
+    return next;
+  });
+  return <>
+    <section className="action-bar" data-tidy-sheet-part="action-bar">
+      <button type="button" className={`button button-secondary button-icon-only expand-button button-toggle ${allCollapsed ? 'collapsed' : 'expanded'}`}
+        aria-label={allCollapsed ? 'Expandir todas as seções' : 'Recolher todas as seções'} disabled={searching || sections.length === 0}
+        onClick={() => setCollapsed(allCollapsed ? new Set() : new Set(sections.map(section => section.key)))}>
+        <i className="expand-button-indicator fas fa-angles-down fa-fw" aria-hidden="true" />
+      </button>
+      <search className="clearable-input">
+        <span className="icon-and-input"><i className="fa-fw fa-solid fa-magnifying-glass" aria-hidden="true" />
+          <input type="text" aria-label="Buscar membros" placeholder="Buscar membros…" value={search} onChange={e => setSearch(e.target.value)} />
+        </span>
+        {search && <button type="button" className="unbutton clear-input" aria-label="Limpar busca" onClick={() => setSearch('')}><i className="fas fa-xmark fa-fw" aria-hidden="true" /></button>}
+      </search>
+    </section>
+    <div className="tab-content" ref={ref}>
+      {sections.map(section => {
+        const columns = visibleItemColumns(groupMemberColumns(section.key, members.filter(m => groupMemberKind(m) === section.key)), width, rootFont, 0);
+        const open = searching || !collapsed.has(section.key);
+        return <section key={section.key} className="tidy-table" data-tidy-section-key={section.key}>
+          <header className="tidy-table-header-row toggleable theme-dark">
+            <div className="tidy-table-header-cell header-label-cell primary">
+              <button type="button" className={`button button-borderless button-icon-only expand-button${open ? ' expanded' : ''}`}
+                aria-label={open ? 'Recolher seção' : 'Expandir seção'} aria-expanded={open} disabled={searching} onClick={() => toggle(section.key)}>
+                <i className="fas fa-angle-right" aria-hidden="true" />
+              </button>
+              <h3>{section.label}<span className="table-header-count">{section.members.length}</span></h3>
+            </div>
+            {columns.map(column => <div key={column.key} className="tidy-table-header-cell" data-tidy-column-key={column.key} style={memberColumnWidth(column)}>
+              {column.key === 'hp' ? <TidyTooltip theme={theme} content={<GroupMemberHpTooltip
+                members={section.members.filter(m => m.canObserve !== false && m.hpKnown !== false).map(m => ({ id: m.id, name: m.name, ...m.hp }))} />}>
+                <span>{column.label}</span></TidyTooltip> : column.label}
+            </div>)}
+          </header>
+          {open && <div className="item-table-body">
+            {section.members.map(m => <div key={m.id} className="tidy-table-row group-member" data-member-id={m.id}
+              onContextMenu={e => openMenu(e, buildGroupMemberContextMenu({
+                canEdit: isGm,
+                onOpenSheet: onOpenMember ? () => onOpenMember(m.id) : undefined,
+                onRemoveMember: onRemoveMember ? () => onRemoveMember(m.id) : undefined,
+              }), theme)}>
+              <div className="tidy-table-cell actor-image-container">
+                {onOpenMember ? <button type="button" className="unbutton" aria-label={`Abrir ficha: ${m.name}`} onClick={() => onOpenMember(m.id)}>
+                  <SecondaryActorPortrait image={m.image} name={m.name} icon="fas fa-user" />
+                </button> : <SecondaryActorPortrait image={m.image} name={m.name} icon="fas fa-user" />}
+              </div>
+              <div className="tidy-table-cell text-cell primary item-label flexcol">
+                <div className="actor-name">
+                  <h4 className="font-label-medium">
+                    {onOpenMember ? <button type="button" className="unbutton" onClick={() => onOpenMember(m.id)}>{m.name}</button> : m.name}
+                  </h4>
+                  {m.canObserve !== false && m.subtitle && <span className="font-label-medium color-text-gold-emphasis">{m.subtitle}</span>}
+                </div>
+              </div>
+              {m.canObserve !== false && columns.map(column => <div key={column.key} className="tidy-table-cell" data-tidy-column-key={column.key} style={memberColumnWidth(column)}>
+                <GroupMemberCell member={m} column={column.key} />
+              </div>)}
+            </div>)}
+          </div>}
+        </section>;
+      })}
+      {sections.length === 0 && <div className="empty-state-container empty-state-description">
+        {members.length ? 'Nenhum membro encontrado.' : 'Nenhum membro no grupo.'}
+      </div>}
+    </div>
+  </>;
+}
+
+function memberColumnWidth(column: ItemColumn): CSSProperties {
+  return { '--tidy-table-column-width': `${column.widthRems}rem` } as CSSProperties;
+}
+
+function GroupMemberCell({ member: m, column }: { member: TidyGroupMember; column: string }) {
+  const percent = (value: number, max: number) => max > 0 ? Math.max(0, Math.min(100, Math.round(value / max * 100))) : 0;
+  const meterStyle = (pct: number) => ({ '--bar-percentage': `${Math.max(0, Math.min(100, pct))}%` } as CSSProperties);
+  const unknown = <span className="color-text-disabled">—</span>;
+  switch (column) {
+    case 'hp': {
+      if (m.hpKnown === false) return unknown;
+      const pct = percent(m.hp.value, m.hp.max);
+      return <div className="hit-points-container" role="meter" aria-label="Pontos de vida" aria-valuemin={0} aria-valuemax={m.hp.max} aria-valuenow={m.hp.value}>
+                                    <div className={`meter meter-small progress hit-points${pct === 0 ? ' empty' : ''}`}
+                                      style={{ '--bar-percentage': `${pct}%`, ...(m.hp.temp && m.hp.max > 0 ? {
+                                        '--bar-adjusted': `${Math.min(100 - pct, m.hp.temp / m.hp.max * 100)}%`,
+                                        '--bar-adjusted-background': 'var(--t5e-color-hp-temp)',
+                                        '--bar-adjusted-content': "''",
+                                      } : {}) } as CSSProperties} />
+                                    <div className="flexrow hit-points font-data-small">
+                                      <span className="value">{m.hp.value}</span><span className="separator">/</span><span className="max">{m.hp.max}</span>
+                                      {m.hp.temp ? <span className="color-text-gold">+{m.hp.temp}</span> : null}
+                                    </div>
+                                  </div>;
+    }
+    case 'hd': return m.hitDice ? <>
+      <div className="meter meter-small progress hit-die" style={meterStyle(percent(m.hitDice.value, m.hitDice.max))} />
+      <div className="flexrow hit-die"><span className="font-label-medium color-text-default">{m.hitDice.value}</span><span className="separator">/</span><span>{m.hitDice.max}</span></div>
+    </> : unknown;
+    case 'ac': return m.ac === undefined ? unknown : <span className="value font-label-medium">{m.ac}</span>;
+    case 'speed': return m.speed === undefined ? unknown : <span className="font-label-medium color-text-default walk-speed"><span className="value">{m.speed.value}</span>{m.speed.units && <span className="units font-default-medium color-text-lighter">{m.speed.units}</span>}</span>;
+    case 'xp': return m.xp === undefined ? unknown : <>
+      {groupMemberKind(m) === 'character' && m.xpPercent !== undefined && <div className="meter meter-small progress xp" style={meterStyle(m.xpPercent)} />}
+      <span className="value font-label-medium">{m.xp.toLocaleString('pt-BR')}</span>
+    </>;
+    case 'passives': return <span className="font-default-small color-text-lighter">P:{m.passivePerception ?? '—'} · I:{m.passiveInvestigation ?? '—'} · N:{m.passiveInsight ?? '—'}</span>;
+    default: return unknown;
+  }
 }
