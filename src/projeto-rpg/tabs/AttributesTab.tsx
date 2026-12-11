@@ -34,7 +34,7 @@ export function AttributesTab({ ctx }: { ctx: TidyCharacterContext }) {
                 className="item-table-body"
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(12rem, 1fr))',
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(min(12rem, 100%), 1fr))',
                   gap: '0.45rem',
                   padding: '0.5rem',
                 }}

@@ -9,7 +9,7 @@ import { useTidyContextMenu } from '../context-menu/FloatingContextMenu';
 import { buildSkillRollContextMenu } from '../context-menu/builders';
 import { useTidySetting } from '../settings/store';
 
-function SavingThrowRow({ ctx, ability, order }: { ctx: TidyCharacterContext; ability: TidyAbilityEntry; order: number }) {
+function SavingThrowRow({ ctx, ability }: { ctx: TidyCharacterContext; ability: TidyAbilityEntry }) {
   const { openMenu } = useTidyContextMenu();
   const [menusEnabled] = useTidySetting('useContextMenu');
   const label = 'Salvaguarda de ' + ability.label;
@@ -24,7 +24,7 @@ function SavingThrowRow({ ctx, ability, order }: { ctx: TidyCharacterContext; ab
       onRollDisadvantage: rollMode ? () => rollMode({ kind: 'save', ability: ability.key }, 'disadvantage') : undefined,
     }), ctx.theme);
   };
-  return <li style={{ order }} className="aux-config">
+  return <li className="aux-config">
     <ProficiencyIndicator value={ability.saveProficient ? 1 : 0} name={ability.label} />
     <button type="button" className="button button-borderless use-ability-roll-button"
       data-tidy-sheet-part="ability-save-roller" data-has-roll-modes=""
@@ -93,7 +93,7 @@ function ConcentrationRow({ ctx }: { ctx: TidyCharacterContext }) {
       onRollDisadvantage: rollMode ? () => rollMode({ kind: 'save', ability: 'con' }, 'disadvantage') : undefined,
     }), ctx.theme);
   };
-  return <li style={{ order: 50 }} className="aux-config">
+  return <li className="aux-config">
     {ctx.isConcentrating
       ? <i className="active-concentration-icon fas fa-arrow-rotate-left fa-spin fa-spin-reverse"
           aria-label="Concentração ativa" title={ctx.character.concentration?.name} style={{ fontSize: 'var(--icon-size)' }} />
@@ -112,9 +112,16 @@ function ConcentrationRow({ ctx }: { ctx: TidyCharacterContext }) {
   </li>;
 }
 
+/** Same two-column reading order as Quadrone, in the DOM rather than CSS,
+ * so tabbing through the one-column list does not jump over visible rows. */
+export function savingThrowReadingOrder<T>(abilities: readonly T[]): T[] {
+  const middle = Math.floor(abilities.length / 2);
+  const left = abilities.slice(0, middle);
+  return abilities.slice(middle).flatMap((right, index) => index < left.length ? [left[index]!, right] : [right]);
+}
+
 /** Direct adaptation of upstream character-parts/SavingThrowsCard.svelte. */
 export function SavingThrowsCard({ ctx }: { ctx: TidyCharacterContext }) {
-  const middle = Math.floor(ctx.abilities.length / 2);
   const { spellcasting } = ctx.sheet;
   const showConcentration = ctx.isConcentrating || spellcasting.classes.length > 0 ||
     spellcasting.granted.length > 0 || spellcasting.concentration.length > 0 || !!spellcasting.castable?.length;
@@ -125,8 +132,7 @@ export function SavingThrowsCard({ ctx }: { ctx: TidyCharacterContext }) {
       <span className="modifier-label color-text-lightest font-default-medium flexshrink">Mod.</span>
     </div>
     <ul className="saving-throws-ability-column unlist use-ability-list">
-      {ctx.abilities.slice(0, middle).map((ability, index) => <SavingThrowRow key={ability.key} ctx={ctx} ability={ability} order={2 * index + 1} />)}
-      {ctx.abilities.slice(middle).map((ability, index) => <SavingThrowRow key={ability.key} ctx={ctx} ability={ability} order={2 * index + 2} />)}
+      {savingThrowReadingOrder(ctx.abilities).map(ability => <SavingThrowRow key={ability.key} ctx={ctx} ability={ability} />)}
       {showConcentration && <ConcentrationRow ctx={ctx} />}
     </ul>
   </FiligreeCard>;
