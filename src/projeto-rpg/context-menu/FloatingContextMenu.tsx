@@ -30,9 +30,11 @@ interface OpenMenuState {
   theme: 'theme-dark' | 'theme-light';
 }
 
+type MenuEvent = Pick<MouseEvent, 'clientX' | 'clientY' | 'preventDefault' | 'stopPropagation'> & Partial<Pick<MouseEvent, 'detail' | 'target' | 'currentTarget'>>;
+
 interface ContextMenuController {
   openMenu: (
-    event: Pick<MouseEvent, 'clientX' | 'clientY' | 'preventDefault' | 'stopPropagation'> | ReactMouseEvent,
+    event: MenuEvent | ReactMouseEvent,
     items: readonly ContextMenuItem[],
     theme?: 'theme-dark' | 'theme-light',
   ) => void;
@@ -47,6 +49,16 @@ export function getContextMenuPosition(x: number, y: number, width: number, heig
   };
 }
 
+/** Keyboard-activated buttons often report (0,0); anchor to the invoking element instead. */
+export function getContextMenuAnchor(event: Pick<MenuEvent, 'clientX' | 'clientY' | 'detail'>, rect?: Pick<DOMRect, 'left' | 'bottom'>) {
+  if (rect && event.clientX === 0 && event.clientY === 0 && !event.detail) return {x:rect.left,y:rect.bottom};
+  return {x:event.clientX,y:event.clientY};
+}
+
+function usableAnchor(element: HTMLElement | null): element is HTMLElement {
+  return !!element?.isConnected && !element.closest('[hidden], [inert], [aria-hidden="true"]');
+}
+
 const ContextMenuContext = createContext<ContextMenuController | null>(null);
 let activeMenuCloser: (() => void) | undefined;
 
@@ -56,6 +68,8 @@ let activeMenuCloser: (() => void) | undefined;
 export function TidyContextMenuProvider({ children }: { children: ReactNode }) {
   const { useContextMenu: enabled } = useTidySettings();
   const previousFocus = useRef<HTMLElement | null>(null);
+  const owner = useRef<HTMLElement | null>(null);
+  const restoreFocus = useCallback(() => { if (usableAnchor(previousFocus.current)) previousFocus.current.focus(); }, []);
   const [menu, setMenu] = useState<OpenMenuState | null>(null);
   const [pos, setPos] = useState<{ left: number; top: number }>({ left: 0, top: 0 });
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -72,11 +86,17 @@ export function TidyContextMenuProvider({ children }: { children: ReactNode }) {
       if (visibleItems.length === 0) return;
       if (activeMenuCloser && activeMenuCloser !== closeMenu) activeMenuCloser();
       activeMenuCloser = closeMenu;
-      previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      const target = event.target instanceof Element ? event.target.closest<HTMLElement>('button, a[href], input, [tabindex]') : null;
+      const invoking = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+      const focused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      const anchor = target ?? invoking ?? focused;
+      owner.current = invoking ?? anchor;
+      previousFocus.current = target ?? (invoking?.contains(focused) ? focused : invoking?.matches('button, a[href], input, [tabindex]') ? invoking : null);
+      const point = getContextMenuAnchor(event, anchor?.getBoundingClientRect());
       event.preventDefault();
       event.stopPropagation();
-      setPos({ left: event.clientX, top: event.clientY });
-      setMenu({ x: event.clientX, y: event.clientY, items: visibleItems, theme });
+      setPos({ left: point.x, top: point.y });
+      setMenu({ ...point, items: visibleItems, theme });
     },
     [enabled, closeMenu],
   );
@@ -112,15 +132,15 @@ export function TidyContextMenuProvider({ children }: { children: ReactNode }) {
       }
     };
     const onKeyDown = (e: KeyboardEvent): void => {
-      if (activeMenuCloser !== closeMenu) return;
+      if (activeMenuCloser !== closeMenu || e.defaultPrevented || e.isComposing) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopImmediatePropagation();
         closeMenu();
-        previousFocus.current?.focus();
+        restoreFocus();
       } else if (e.key === 'Tab') {
         closeMenu();
-        previousFocus.current?.focus();
+        restoreFocus();
       } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
         const buttons = Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>('button[role="menuitem"]:not(:disabled)') ?? []);
         if (!buttons.length) return;
@@ -134,19 +154,25 @@ export function TidyContextMenuProvider({ children }: { children: ReactNode }) {
       }
     };
     window.addEventListener('pointerdown', onPointerDown, true);
-    menuRef.current?.querySelector<HTMLButtonElement>('button[role="menuitem"]:not(:disabled)')?.focus();
+    const first = menuRef.current?.querySelector<HTMLButtonElement>('button[role="menuitem"]:not(:disabled)');
+    (first ?? menuRef.current)?.focus();
     window.addEventListener('keydown', onKeyDown, true);
     const onScroll = (event: Event) => {
       if (event.target instanceof Node && menuRef.current?.contains(event.target)) return;
       closeMenu();
     };
     window.addEventListener('scroll', onScroll, true);
+    const observer = typeof MutationObserver === 'undefined' || !owner.current ? undefined : new MutationObserver(() => {
+      if (owner.current && !usableAnchor(owner.current)) closeMenu();
+    });
+    observer?.observe(document.body, {childList:true,subtree:true,attributes:true,attributeFilter:['hidden','inert','aria-hidden']});
     return () => {
+      observer?.disconnect();
       window.removeEventListener('pointerdown', onPointerDown, true);
       window.removeEventListener('keydown', onKeyDown, true);
       window.removeEventListener('scroll', onScroll, true);
     };
-  }, [menu, closeMenu]);
+  }, [menu, closeMenu, restoreFocus]);
 
   // Group items preserving order
   const groups: { name: string | undefined; items: ContextMenuItem[] }[] = [];
@@ -171,6 +197,7 @@ export function TidyContextMenuProvider({ children }: { children: ReactNode }) {
             ref={menuRef}
             className={`tidy5e-sheet floating-context-menu themed ${menu.theme}`}
             role="menu"
+            tabIndex={-1}
             style={{
               position: 'fixed',
               left: `${pos.left}px`,
@@ -193,9 +220,11 @@ export function TidyContextMenuProvider({ children }: { children: ReactNode }) {
                           className={`context-item${item.danger ? ' danger' : ''}`}
                           tabIndex={-1}
                           onClick={() => {
+                            if (activeMenuCloser !== closeMenu || item.disabled) return;
+                            if (owner.current && !usableAnchor(owner.current)) { closeMenu(); return; }
                             closeMenu();
-                            previousFocus.current?.focus();
-                            if (!item.disabled) item.onSelect();
+                            restoreFocus();
+                            item.onSelect();
                           }}
                         >
                           {item.icon && (
