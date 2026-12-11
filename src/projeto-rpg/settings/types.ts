@@ -1,3 +1,4 @@
+import type { TabPinPreference } from '../features/tab-pin-preferences';
 import type { TidyTheme } from '../types';
 
 export interface GlobalCustomSectionSheetFilters {
@@ -70,6 +71,8 @@ export interface TidySettingsState {
   /** Per-viewer, per-actor-type and primary-tab sidebar state. */
   /** Character sidebar choices, ordered enabled tabs, and last selection by actor. */
   characterSidebarTabs: Record<string, string[]>;
+  /** Explicit per-character/tab pin overrides. Missing entries inherit favorites. */
+  tabPinPreferences: Record<string, TabPinPreference[]>;
   characterSidebarSelection: Record<string, string>;
   characterSkillsExpanded: Record<string, boolean>;
   npcSkillsExpanded: Record<string, boolean>;

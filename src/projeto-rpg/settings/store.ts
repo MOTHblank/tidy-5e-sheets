@@ -1,3 +1,4 @@
+import {validTabPinList} from '../features/tab-pin-preferences';
 import { createContext, createElement, useContext, useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import { scopedStorageKey, type PersistenceScope } from '../persistence-scope';
 import type {
@@ -41,6 +42,7 @@ export const DEFAULT_TIDY_SETTINGS: TidySettingsState = {
   bankedInspirationGmOnly: false,
   swapAbilityScoreAndBonus: false,
   characterSidebarTabs: {},
+  tabPinPreferences: {},
   characterSidebarSelection: {},
   characterSkillsExpanded: {},
   npcSkillsExpanded: {},
@@ -80,6 +82,7 @@ function validSetting(key: TidySettingKey, value: unknown): boolean {
     case 'characterSheetTabOrganization': return value === 'default' || value === 'compact';
     case 'performanceMode': return typeof value === 'number' && Number.isSafeInteger(value);
     case 'characterSidebarTabs': return isMapOf(value, isStringList);
+    case 'tabPinPreferences': return isMapOf(value, validTabPinList);
     case 'characterSidebarSelection': return isMapOf(value, (entry) => typeof entry === 'string');
     case 'npcSkillsExpanded':
     case 'characterSkillsExpanded': return isMapOf(value, (entry) => typeof entry === 'boolean');
