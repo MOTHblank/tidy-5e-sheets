@@ -13,7 +13,12 @@ const int = (v: number, min = 0, max = Number.MAX_SAFE_INTEGER): boolean => Numb
 const list = (v: readonly string[], choices?: Readonly<Record<string, string>>): boolean => new Set(v).size === v.length && v.every(id => text(id) && (!choices || Object.hasOwn(choices, id)));
 const bool = (v: boolean | undefined): boolean => v === undefined || typeof v === 'boolean';
 const spell = (v: Spell | undefined): boolean => !v || ((!v.abilities || list(v.abilities, ABILITIES)) && (v.method === undefined || Object.hasOwn(SPELL_METHODS, v.method)) && (v.prepared === undefined || int(v.prepared, 0, 2)) && (!v.uses || (text(v.uses.max) && Object.hasOwn(USAGE_PERIODS, v.uses.per) && bool(v.uses.requireSlot))));
-const uniqueLevels = (rows: readonly {level: number}[], min = 0): boolean => new Set(rows.map(row => row.level)).size === rows.length && rows.every(row => int(row.level, min, 20));
+export const uniqueLevels = (rows: readonly {level: number}[], min = 0): boolean => new Set(rows.map(row => row.level)).size === rows.length && rows.every(row => int(row.level, min, 20));
+export function nextAdvancementLevel(rows: readonly {level: number}[], min = 0): number | undefined {
+  const occupied = new Set(rows.map(row => row.level));
+  return Array.from({ length: 21 - min }, (_, index) => index + min).find(level => !occupied.has(level));
+}
+export const validAdvancementReferences = (values: readonly string[]): boolean => list(values);
 export function validAdvancementConfiguration(v: Config | undefined, type: string): boolean {
   if (!v) return true;
   if (v.kind !== type) return false;
