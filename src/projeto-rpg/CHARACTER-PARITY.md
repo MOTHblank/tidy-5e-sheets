@@ -207,3 +207,16 @@ Compared the running Host with pinned `ActorEffectsTab.svelte`, `EffectsTables.s
 ### Live Can Cast / Can Use filters
 
 Pinned `runtime/item/default-item-filters.ts` and `utils/ItemUtils.ts` check available activities and consumption, not merely known items. The Spellbook now asks the Host whether the specific class/grant row has a usable cast route from the same picker that handles ordinary/upcast slots, Pact slots, free uses, rituals and casting restrictions. Another source cannot make an unprepared class row eligible. Features use the exact origin/activity link and Host preflight for available charges (including fallback costs), rest, conditions relevant to Wild Shape, marks and spell-slot costs. The explicit Action/Bonus Action/Reaction labels join these filters without guessing timing from a description. Target and choice validation stays with the normal Host action; this is not an execution grant. Older Hosts can still render both tabs without the live filter buttons.
+
+### Condition references in read-only spell and feature descriptions
+
+At upstream `f4e01c7daae07fd1c2fd3b0f3bcf578914a75835`, Quadrone's
+`ItemDescriptionsTab.svelte` delegates to `SoloItemDescription.svelte` /
+`ItemDescriptions.svelte` with already-enriched Foundry item text.
+`Enrichers.ts` generates Foundry document references (e.g. `@UUID`); the
+standalone host cannot resolve those documents. React instead renders only
+condition references supplied by the host's typed spell and feature metadata.
+Exact terms in the description open a local read-only rules summary; references
+without an exact term are listed below the text. Ordinary prose, Foundry UUIDs,
+and terrain without typed metadata remain plain text. This doesn't change
+casting, activation, or the name-click row description.

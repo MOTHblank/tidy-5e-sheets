@@ -17,9 +17,9 @@ describe('custom item sections',()=>{
     expect(sectionDomain('custom:inventory:Poções')).toBe('inventory');
   });
 });
-import { isWizardPreparationRow, type SpellbookRow } from './spellbook';
+import { spellPreparationClass, type SpellbookRow } from './spellbook';
 it('keeps wizard preparation tied to the real source after moving spells',()=>{
   const row: SpellbookRow={id:'shield',name:'Escudo',level:1,ritual:false,concentration:false,castable:true,prepared:false,sourceKey:'spell:class:wizard:1'};
-  expect(isWizardPreparationRow('custom:spell:Defesa',row)).toBe(true);
-  expect(isWizardPreparationRow('custom:spell:Defesa',{...row,sourceKey:'spell:grant:Origin'})).toBe(false);
+  expect(spellPreparationClass('custom:spell:Defesa',row)).toBe('wizard');
+  expect(spellPreparationClass('custom:spell:Defesa',{...row,sourceKey:'spell:grant:Origin'})).toBeUndefined();
 });

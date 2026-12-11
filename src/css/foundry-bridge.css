@@ -1852,3 +1852,27 @@
   outline: var(--t5e-outline-field-focus);
   outline-offset: 2px;
 }
+
+/* Foundry normally styles enriched document links; the standalone host renders only typed condition disclosures. */
+.tidy5e-sheet .tidy-item-reference-description .tidy-condition-reference {
+  display: inline;
+  font: inherit;
+  margin: 0;
+  min-height: 0;
+  min-width: 0;
+  padding: 0 0.16em;
+  cursor: pointer;
+}
+.tidy5e-sheet .tidy-item-reference-description .tidy-condition-reference i {
+  font-size: 0.8em;
+}
+.tidy5e-sheet .tidy-condition-references {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.tidy5e-sheet .tidy-condition-preview {
+  margin-block-start: 0.5rem;
+  padding: 0.5rem;
+  border: 1px solid var(--t5e-component-field-border, currentColor);
+}

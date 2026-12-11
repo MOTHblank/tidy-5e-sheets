@@ -8,10 +8,10 @@ import type { WeaponAttack } from './host-api';
 describe('combat row presentation', () => {
   it('keeps the reaction trigger in a tooltip without putting it in the compact timing column', () => {
     const html = renderToStaticMarkup(createElement(SpellCastingTimeCell, { time: 'Reaction, which you take when hit' }));
-    expect(html).toContain('title="Reação, which you take when hit"');
+    expect(html).toContain('tabindex="0" aria-label="Reação, which you take when hit"');
     expect(html).toContain('>Reação</span>');
     const compact = renderToStaticMarkup(createElement(SpellCastingTimeCell, { time: 'Reaction, which you take when hit', compact: true }));
-    expect(compact).toContain('title="Reação, which you take when hit"');
+    expect(compact).toContain('tabindex="0" aria-label="Reação, which you take when hit"');
     expect(compact).toContain('>R</span>');
     expect(renderToStaticMarkup(createElement(SpellCastingTimeCell, { time: 'Bonus Action', compact: true }))).toContain('>AB</span>');
     expect(renderToStaticMarkup(createElement(SpellCastingTimeCell, { time: 'Action or 8 hours' }))).toContain('>Action or 8 hours</span>');
@@ -21,13 +21,13 @@ describe('combat row presentation', () => {
     for (const value of ['V, S, M', 'VSM']) {
       const html = renderToStaticMarkup(createElement(SpellComponentsCell, { value, concentration: true, ritual: true }));
       expect(html.match(/class="spell-component(?: |")/g)).toHaveLength(5);
-      expect(html).toContain('title="Somático"');
+      expect(html).toContain('tabindex="0" aria-label="Somático"');
       expect(html).toContain('>M</li>');
       expect(html).toContain('>C</li>');
     }
     const unknown = renderToStaticMarkup(createElement(SpellComponentsCell, { value: 'V, a special token' }));
     expect(unknown).toContain('>V, a special token</li>');
-    expect(unknown).not.toContain('title="Verbal"');
+    expect(unknown).not.toContain('aria-label="Verbal"');
   });
 
   it('stacks at most two damage lines and provides a control for the remaining damage', () => {
@@ -53,6 +53,7 @@ describe('combat row presentation', () => {
     }));
     expect(html).toContain('aria-label="Opções de conjuração: Shield" aria-expanded="true"');
     expect(html).toContain('fa-solid fa-wand-sparkles');
-    expect(html).toContain('class="unbutton item-name" title="Shield" aria-expanded="false"');
+    expect(html).toContain('class="unbutton item-name" aria-expanded="false"');
+    expect(html).toContain('class="cell-name">Shield</span>');
   });
 });

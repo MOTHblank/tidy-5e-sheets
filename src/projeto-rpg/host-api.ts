@@ -417,6 +417,14 @@ export interface ProjetoRpgDerivedSheet {
   weaponMasteries: readonly string[];
 }
 
+/** Host-supplied references are text only and never contain Foundry UUIDs or executable actions. */
+export interface TidyConditionReference {
+  id: string;
+  name: string;
+  terms: readonly string[];
+  summary: string;
+}
+
 /** Optional compendium presentation metadata; no inferred rules values. */
 export interface TidySpellPresentation {
   level?: number;
@@ -432,6 +440,7 @@ export interface TidySpellPresentation {
   duration?: string;
   materials?: string;
   body?: string;
+  conditionReferences?: readonly TidyConditionReference[];
   resolutions?: readonly { kind: string; label?: string | undefined; saveAbility?: string | undefined }[];
 }
 export type ProgressionSourceKind = 'class' | 'subclass' | 'species' | 'background';
@@ -451,6 +460,7 @@ export interface CharacterSheetView {
   names: Record<string, string>;
   details?: Record<string, string>;
   spellDetails?: Readonly<Record<string, TidySpellPresentation>>;
+  featureConditionReferences?: Readonly<Record<string, readonly TidyConditionReference[]>>;
   /** Existing optional Host definition projection, used only for presentation. */
   inventoryDetails?: Readonly<Record<string, { definition: unknown }>>;
   progressionSources?: readonly TidyProgressionSource[];
@@ -750,6 +760,7 @@ export interface TidyItemSheetData {
   effects?: readonly TidyItemEffect[];
   /** Snapshot for a read-only character rule reference, not a mutable inventory item. */
   reference?: {
+    conditionReferences?: readonly TidyConditionReference[];
     preparation?: string;
     preparationClass?: 'druid' | 'wizard' | undefined;
     assignmentId?: string;

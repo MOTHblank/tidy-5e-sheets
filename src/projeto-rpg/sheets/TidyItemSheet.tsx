@@ -1,3 +1,4 @@
+import { ItemReferenceDescription } from '../components/ItemReferenceDescription';
 import { useConfiguredTabs } from '../settings/sheet-configuration';
 import { TidyPersistentTab, tabPanelAttributes } from '../components/TidyPersistentTab';
 import { type ReactNode, useRef, useState } from 'react';
@@ -291,9 +292,9 @@ function ItemSheetInstance({
                       />
                     ) : (
                       <div className="font-default-longform color-text-default" style={{ whiteSpace: 'pre-wrap' }}>
-                        {item.description?.trim()
-                          ? item.reference ? item.description.trim().split(/\n+/).map((paragraph, index) => <p key={index}>{paragraph.trim()}</p>) : item.description
-                          : 'Sem descrição cadastrada.'}
+                        {item.reference
+                          ? <ItemReferenceDescription key={item.id} text={item.description ?? ''} conditions={item.reference.conditionReferences} />
+                          : item.description?.trim() ? item.description : 'Sem descrição cadastrada.'}
                       </div>
                     )}
                   </div>
