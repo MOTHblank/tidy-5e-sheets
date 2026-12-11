@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { advancementTypeChoices, advancementTypeLabel, advancementSummaryLabel, ACTIVITY_TYPE_CHOICES, activityTypeLabel, activityFieldVisibility, activityDraft, advancementDraft, parseActivity, parseAdvancement, replaceEntry } from './definition-editing';
+import { advancementTypeChoices, advancementTypeLabel, advancementSummaryLabel, ACTIVITY_TYPE_CHOICES, activityTypeLabel, activityFieldVisibility, activityDraft, advancementDraft, parseActivity, parseAdvancement } from './definition-editing';
 
 describe('item definition editing', () => {
   it('requires activity name and type and omits cleared optional fields', () => {
@@ -56,13 +56,5 @@ describe('item definition editing', () => {
     expect(advancementTypeLabel('ability_increase')).toBe('Aumento de atributo');
     expect(advancementTypeLabel('extension:custom')).toBe('extension:custom');
     expect(advancementSummaryLabel('ScaleValue')).toBe('Valores por nível (descrição)');
-  });
-  it('preserves other entries and refuses to overwrite changed or removed entries', () => {
-    const original = { id: 'a', name: 'First' }, other = { id: 'b', name: 'Other' }, next = { ...original, name: 'Updated' };
-    expect(replaceEntry([original, other], original, next)).toEqual([next, other]);
-    expect(replaceEntry([next, other], original, next)).toBeUndefined();
-    expect(replaceEntry([other], original, next)).toBeUndefined();
-    expect(replaceEntry([original], undefined, next)).toBeUndefined();
-    expect(replaceEntry([other], undefined, next)).toEqual([other, next]);
   });
 });

@@ -100,10 +100,3 @@ export function parseAdvancement(id: string, draft: AdvancementDraft, before: Ti
   return next;
 }
 
-/** Apply only to the entry that was opened, preserving other concurrent edits. */
-export function replaceEntry<T extends { id: string }>(entries: readonly T[], before: T | undefined, next: T): T[] | undefined {
-  const current = entries.find(entry => entry.id === next.id);
-  if (before === undefined) return current === undefined ? [...entries, next] : undefined;
-  if (before.id !== next.id || current === undefined || JSON.stringify(current) !== JSON.stringify(before)) return undefined;
-  return entries.map(entry => entry.id === next.id ? next : entry);
-}

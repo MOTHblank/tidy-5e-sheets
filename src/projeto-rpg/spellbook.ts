@@ -149,10 +149,6 @@ export function spellPreparationClass(sectionKey: string, row: SpellbookRow): Pr
   if (key === 'spell:class:druid' || key.startsWith('spell:class:druid:')) return 'druid';
   return undefined;
 }
-export function isWizardPreparationRow(sectionKey: string, row: SpellbookRow): boolean {
-  return spellPreparationClass(sectionKey, row) === 'wizard';
-}
-
 /** Native Host descriptions are namespaced; retain legacy unqualified keys. */
 export function spellDescription(details: Readonly<Record<string, string>> | undefined, spellId: string): string | undefined {
   return details?.['spell:' + spellId] ?? details?.[spellId];

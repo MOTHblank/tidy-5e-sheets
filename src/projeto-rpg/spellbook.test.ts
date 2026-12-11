@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { spellbookSections, hasSpellFilters, toggleSpellFilter, spellDescription, spellChatMessage, spellPreparationPresentation, wizardPreparationLimit, wizardPreparationSelection, toggleWizardPreparation, isWizardPreparationRow, spellPreparationClass } from './spellbook';
+import { spellbookSections, hasSpellFilters, toggleSpellFilter, spellDescription, spellChatMessage, spellPreparationPresentation, wizardPreparationLimit, wizardPreparationSelection, toggleWizardPreparation, spellPreparationClass } from './spellbook';
 import type { ProjetoRpgDerivedSheet } from './host-api';
 
 const stat = { total: 0, parts: [] };
@@ -59,11 +59,11 @@ describe('wizard preparation draft', () => {
   });
   it('only offers preparation for explicit wizard class rows, not grants or cantrips', () => {
     const row = { id: 'shield', name: 'Shield', level: 1, ritual: false, concentration: false, castable: true, prepared: false };
-    expect(isWizardPreparationRow('spell:class:wizard:1', row)).toBe(true);
-    expect(isWizardPreparationRow('spell:class:wizard', row)).toBe(true);
-    expect(isWizardPreparationRow('spell:grant:Feat', row)).toBe(false);
-    expect(isWizardPreparationRow('spell:class:cleric:1', row)).toBe(false);
-    expect(isWizardPreparationRow('spell:class:wizard:0', {...row, prepared: undefined})).toBe(false);
+    expect(spellPreparationClass('spell:class:wizard:1', row)).toBe('wizard');
+    expect(spellPreparationClass('spell:class:wizard', row)).toBe('wizard');
+    expect(spellPreparationClass('spell:grant:Feat', row)).toBeUndefined();
+    expect(spellPreparationClass('spell:class:cleric:1', row)).toBeUndefined();
+    expect(spellPreparationClass('spell:class:wizard:0', {...row, prepared: undefined})).toBeUndefined();
   });
 });
 
@@ -79,7 +79,7 @@ describe('native spell presentation', () => {
     expect(spellPreparationPresentation({level: 1, prepared: undefined}).className).toBe('cannot-prepare');
     expect(spellPreparationPresentation({level: 0, prepared: false}).label).toBe('Truque');
     const row = { id: 'light', name: 'Light', level: 0, ritual: false, concentration: false, castable: true, prepared: false };
-    expect(isWizardPreparationRow('spell:class:wizard:0', row)).toBe(false);
+    expect(spellPreparationClass('spell:class:wizard:0', row)).toBeUndefined();
   });
 });
 
