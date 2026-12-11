@@ -73,12 +73,12 @@ export function ItemActivitiesTab(props: Props) {
   useEffect(() => { if (!editable) setEditing(null); }, [editable]);
   useEffect(() => { if (!panelActive) setActiveSelection(undefined); }, [panelActive]);
   useEffect(() => { setEditing(null); setActiveSelection(undefined); setExpanded(new Set()); setError(''); }, [itemId]);
-  const actionCount = !panelActive ? 0 : editable ? (entries.some(entry => entry.type !== 'order') ? 3 : 1) : useContextMenu && (onUseActivity || renderActivityControls) ? 1 : 0;
+  const actionCount = !panelActive ? 0 : editable ? (entries.some(entry => entry.type !== 'order') ? 3 : 1) : useContextMenu && (entries.some(entry => entry.type !== 'order') || onUseActivity || renderActivityControls) ? 1 : 0;
   const actionWidth = actionCount ? calculateRowActionWidthRems(actionCount) : 0;
   const rootFont = typeof document === 'undefined' ? 16 : parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
   const columns = visibleItemColumns(COLUMNS, width, rootFont, actionWidth, 10);
   const currentEntry = (entry: TidyItemActivity) => {
-    if (latest.current.itemId !== itemId) return undefined;
+    if (latest.current.itemId !== itemId || !entry.id.trim()) return undefined;
     const matches = latest.current.entries.filter(act => act.id === entry.id);
     const current = matches[0];
     return matches.length === 1 && current && JSON.stringify(current) === JSON.stringify(entry) ? current : undefined;
@@ -92,6 +92,7 @@ export function ItemActivitiesTab(props: Props) {
   const mutate = (entry: TidyItemActivity, operation: 'duplicate' | 'delete') => {
     if (!mounted.current || !activeRef.current || !latest.current.unlocked || !latest.current.onChange) return;
     if (latest.current.itemId !== itemId || entry.type === 'order') return;
+    if (!currentEntry(entry)) { setError('A atividade mudou. Abra novamente.'); return; }
     if (operation === 'delete' && (hasForwardReferences(latest.current.entries, entry.id) || activityRiderReferenced(latest.current.effects ?? [], entry.id))) { setError('Remova os vínculos de encaminhamento ou encantamento antes de excluir a atividade.'); return; }
     if (operation === 'delete' && !window.confirm('Remover esta atividade?')) return;
     const current = latest.current;
@@ -128,16 +129,18 @@ export function ItemActivitiesTab(props: Props) {
         </header>
         <div className="item-table-body">
           {editing && !editing.entry && editor}
-          {entries.map(entry => {
+          {entries.map((entry,index) => {
             // Host render callbacks must return React elements, not invoke hooks.
             // A read-only definition can still have executable instance controls.
             const target = resolveForwardTarget(entries, entry);
-            const valid = entry.type !== 'forward' || target !== undefined;
+            const unique = !!entry.id.trim() && entries.filter(candidate => candidate.id === entry.id).length === 1;
+            const configurable = unique && entry.type !== 'order';
+            const valid = unique && (entry.type !== 'forward' || target !== undefined);
             const hostControls = valid && panelActive ? renderActivityControls?.(entry) : undefined;
             const hasControls = hostControls != null && hostControls !== false;
             const currentUsable = () => mounted.current && activeRef.current && currentEntry(entry) &&
               (entry.type !== 'forward' || resolveForwardTarget(latest.current.entries, entry) !== undefined);
-            const use = hasControls ? () => { if (currentUsable()) { setEditing(null); setActiveSelection(previous => previous?.itemId === itemId && previous.id === entry.id ? undefined : { itemId, id: entry.id }); } } :
+            const use = hasControls ? () => { if (currentUsable() && latest.current.renderActivityControls === renderActivityControls) { setEditing(null); setActiveSelection(previous => previous?.itemId === itemId && previous.id === entry.id ? undefined : { itemId, id: entry.id }); } } :
               valid && !renderActivityControls && onUseActivity ? () => { if (currentUsable() && !latest.current.renderActivityControls) latest.current.onUseActivity?.(entry.id); } : undefined;
             const openTarget = () => {
               if (!mounted.current || !activeRef.current || !currentEntry(entry)) return;
@@ -148,22 +151,31 @@ export function ItemActivitiesTab(props: Props) {
               row.scrollIntoView({ block: 'nearest' });
               row.focus();
             };
-            const rowEditable = editable && entry.type !== 'order';
+            const rowEditable = editable && configurable;
+            const inspect = () => {
+              if (!mounted.current || !activeRef.current || !currentEntry(entry) || entry.type === 'order') return;
+              setExpanded(previous => new Set([...previous, entry.id]));
+            };
             const referenced = hasForwardReferences(entries, entry.id) || activityRiderReferenced(effects, entry.id);
-            const menuItems = buildActivityContextMenu({ canEdit: rowEditable, onUse: use, onEdit: () => edit(entry), onDuplicate: () => mutate(entry, 'duplicate'), ...(referenced ? {} : { onDelete: () => mutate(entry, 'delete') }) });
-            const menu = (event: Parameters<typeof openMenu>[0]) => { if (panelActive && activeRef.current && menuItems.length) openMenu(event, menuItems, theme); };
+            const menuItems = buildActivityContextMenu({ canEdit: rowEditable, configurable, onUse: use, onInspect: inspect, onEdit: () => edit(entry), onDuplicate: () => mutate(entry, 'duplicate'), ...(referenced ? {} : { onDelete: () => mutate(entry, 'delete') }) });
+            const menu = (event: Parameters<typeof openMenu>[0]) => { if (panelActive && activeRef.current && useContextMenu && menuItems.length && currentEntry(entry)) openMenu(event, menuItems, theme); };
             const usage = activityUsesLabel(entry.uses);
             const configurationLabels = activityConfigurationLabels(entry.configuration ? {...entry.configuration, appliedEffects: []} : undefined, effects);
             const linkedEffects = activityEffectRows(entry, effects);
             const hiddenUses = !!usage && !columns.some(col => col.key === 'uses');
             const hiddenTime = !!entry.activation && !columns.some(col => col.key === 'time');
             const hiddenFormula = !!entry.damage && !columns.some(col => col.key === 'formulas');
-            const hasDetails = !!(entry.description || entry.save || configurationLabels.length || linkedEffects.length || hiddenUses || hiddenTime || hiddenFormula || entry.type === 'forward' || referenced);
+            const hasDetails = configurable || !!(entry.description || entry.save || configurationLabels.length || linkedEffects.length || hiddenUses || hiddenTime || hiddenFormula || entry.type === 'forward' || referenced);
             const open = hasDetails && expanded.has(entry.id);
             const data: Record<string, string | undefined> = { time: entry.activation, formulas: entry.damage, uses: usage?.text };
-            const rowEditing = editing?.entry?.id === entry.id;
-            return <div key={entry.id} className="tidy-table-row-container activity" data-item-id={itemId} data-activity-id={entry.id} data-configurable={rowEditable} tabIndex={-1}>
-              <div className={'tidy-table-row tidy-table-row-v2' + (open ? ' expanded' : '')} data-tidy-table-row="" data-tidy-sheet-part="activity-table-row" data-context-menu="activities" onContextMenu={menu}>
+            const rowEditing = unique && editing?.entry?.id === entry.id;
+            return <div key={unique ? entry.id : entry.id + ':' + index} className="tidy-table-row-container activity" data-item-id={itemId} data-activity-id={entry.id} data-configurable={configurable} tabIndex={-1}>
+              <div className={'tidy-table-row tidy-table-row-v2' + (open ? ' expanded' : '')} data-tidy-table-row="" data-tidy-sheet-part="activity-table-row" data-context-menu="activities" onContextMenu={menu} onKeyDown={event => {
+                if (!useContextMenu || !menuItems.length || !currentEntry(entry) || (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10'))) return;
+                if (!(event.target instanceof HTMLElement)) return;
+                const rect=event.target.getBoundingClientRect();
+                menu({clientX:rect.left,clientY:rect.bottom,preventDefault:()=>event.preventDefault(),stopPropagation:()=>event.stopPropagation()});
+              }}>
                 <div className="highlight" />
                 <button type="button" className="tidy-table-row-use-button" aria-label={'Usar ' + entry.name} disabled={!use} onClick={use}
                   aria-expanded={hasControls ? active === entry.id : undefined}>
@@ -175,6 +187,7 @@ export function ItemActivitiesTab(props: Props) {
                     <span className="cell-text"><span className="cell-name">{entry.name}</span><span className="cell-context">{activityTypeLabel(entry.type)}</span></span>
                     <span className={'row-detail-expand-indicator ' + (open ? 'expanded' : 'collapsed')}><i className="fas fa-angle-right expand-indicator" aria-hidden="true"/></span>
                   </button> : <span className="item-name"><span className="cell-text"><span className="cell-name">{entry.name}</span><span className="cell-context">{activityTypeLabel(entry.type)}</span></span></span>}
+                  {!unique && <span className="color-text-disabled" title="Identificador ausente ou duplicado">Identificador indisponível</span>}
                   {entry.type === 'forward' && !valid && <span title="Atividade vinculada indisponível." className="color-text-disabled"><i className="fas fa-unlink" aria-hidden="true"/><span className="sr-only">Atividade vinculada indisponível.</span></span>}
                 </div>
                 {columns.map(column => <div key={column.key} className={'tidy-table-cell' + (column.key === 'uses' ? ' inline-uses' : '')} data-tidy-column-key={column.key} style={widthStyle(column.widthRems)}>
@@ -186,12 +199,13 @@ export function ItemActivitiesTab(props: Props) {
                     <button type="button" className="tidy-table-button button button-borderless button-icon-only" aria-label={'Remover ' + entry.name} title={referenced ? 'Remova os vínculos antes de excluir' : 'Remover atividade'} disabled={referenced} onClick={() => mutate(entry, 'delete')}><i className="fas fa-trash" aria-hidden="true" /></button>
                     {!useContextMenu && <button type="button" className="tidy-table-button button button-borderless button-icon-only" aria-label={'Duplicar ' + entry.name} title="Duplicar atividade" onClick={() => mutate(entry, 'duplicate')}><i className="fas fa-copy" aria-hidden="true" /></button>}
                   </>}
-                  {useContextMenu && <button type="button" className="tidy-table-button button button-borderless button-icon-only" aria-label={'Opções de ' + entry.name} disabled={!menuItems.length} onClick={menu}><i className="fas fa-ellipsis-vertical" aria-hidden="true" /></button>}
+                  {useContextMenu && <button type="button" className="tidy-table-button button button-borderless button-icon-only" aria-label={'Opções de ' + entry.name} aria-haspopup="menu" disabled={!menuItems.length} onClick={menu}><i className="fas fa-ellipsis-vertical" aria-hidden="true" /></button>}
                 </div>}
               </div>
               {/* Preserve supplied information even when the matching column is hidden. */}
               {open && <div className="editor-rendered-content" data-tidy-sheet-part="activity-details">
                 <div className="inline-wrapped-elements">
+                  {configurable && <span className="tag">{activityTypeLabel(entry.type)}</span>}
                   {hiddenUses && usage && <span className="tag" title={usage.title}>Usos: {usage.text}</span>}
                   {hiddenTime && <span className="tag">Tempo: {entry.activation}</span>}
                   {hiddenFormula && <span className="tag">Fórmula: {entry.damage}</span>}

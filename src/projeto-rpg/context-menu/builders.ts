@@ -81,26 +81,32 @@ export function buildEffectContextMenu(params: {
   return items;
 }
 
+/** Upstream activity menu: definition configuration is distinct from instance execution. */
 export function buildActivityContextMenu(params: {
   canEdit: boolean;
-  onUse?: () => void;
-  onEdit?: () => void;
-  onDuplicate?: () => void;
-  onDelete?: () => void;
+  configurable?: boolean;
+  inFavorites?: boolean;
+  isFavorite?: boolean;
+  isPinned?: boolean;
+  onUse?: (() => void) | undefined;
+  onInspect?: (() => void) | undefined;
+  onEdit?: (() => void) | undefined;
+  onDuplicate?: (() => void) | undefined;
+  onDelete?: (() => void) | undefined;
+  onToggleFavorite?: (() => void) | undefined;
+  onTogglePin?: (() => void) | undefined;
 }): ContextMenuItem[] {
   const items: ContextMenuItem[] = [];
-  if (params.onUse) {
-    items.push({ id: 'use', label: 'Executar Atividade', icon: 'fas fa-bolt', group: 'action', onSelect: params.onUse });
-  }
-  if (params.canEdit && params.onEdit) {
-    items.push({ id: 'edit', label: 'Editar Atividade', icon: 'fas fa-pen', group: 'action', onSelect: params.onEdit });
-  }
-  if (params.canEdit && params.onDuplicate) {
-    items.push({ id: 'duplicate', label: 'Duplicar Atividade', icon: 'fas fa-copy', group: 'action', onSelect: params.onDuplicate });
-  }
-  if (params.canEdit && params.onDelete) {
-    items.push({ id: 'delete', label: 'Remover Atividade', icon: 'fas fa-trash', group: 'danger', danger: true, onSelect: params.onDelete });
-  }
+  const configurable = params.configurable !== false;
+  const editable = configurable && params.canEdit;
+  if (configurable && !editable && params.onInspect) items.push({ id:'inspect',label:'Ver atividade',icon:'fas fa-eye fa-fw',group:'common',onSelect:params.onInspect });
+  if (editable && params.onEdit) items.push({ id:'edit',label:'Editar atividade',icon:'fas fa-pen-to-square fa-fw',group:'common',onSelect:params.onEdit });
+  if (params.canEdit && params.onToggleFavorite) items.push({ id:'favorite',label:params.isFavorite?'Remover dos favoritos':'Fixar nos favoritos',icon:params.isFavorite?'fa-regular fa-star fa-fw':'fa-solid fa-star fa-fw inactive',group:'common',onSelect:params.onToggleFavorite });
+  if (editable && !params.inFavorites && params.onDuplicate) items.push({ id:'duplicate',label:'Duplicar atividade',icon:'fas fa-copy fa-fw',group:'common',onSelect:params.onDuplicate });
+  // The standalone host can supply instance controls even for read-only definitions.
+  if (params.onUse) items.push({ id:'use',label:'Executar atividade',icon:'fas fa-bolt',group:'action',onSelect:params.onUse });
+  if (params.canEdit && params.onTogglePin) items.push({ id:'pin',label:params.isPinned?'Desafixar da ficha':'Fixar na ficha',icon:params.isPinned?'fa-regular fa-thumbtack':'fa-solid fa-thumbtack',group:'pins',onSelect:params.onTogglePin });
+  if (editable && !params.inFavorites && params.onDelete) items.push({ id:'delete',label:'Remover atividade',icon:'fas fa-trash fa-fw',group:'be-careful',danger:true,onSelect:params.onDelete });
   return items;
 }
 
