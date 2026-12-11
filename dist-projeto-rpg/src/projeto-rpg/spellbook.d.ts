@@ -39,7 +39,6 @@ export declare function wizardPreparationSelection(known: readonly string[], lim
 export declare function toggleWizardPreparation(known: readonly string[], limit: number, selected: ReadonlySet<string>, id: string): ReadonlySet<string>;
 export type PreparationClass = 'wizard' | 'druid';
 export declare function spellPreparationClass(sectionKey: string, row: SpellbookRow): PreparationClass | undefined;
-export declare function isWizardPreparationRow(sectionKey: string, row: SpellbookRow): boolean;
 /** Native Host descriptions are namespaced; retain legacy unqualified keys. */
 export declare function spellDescription(details: Readonly<Record<string, string>> | undefined, spellId: string): string | undefined;
 /** The native Host message limit is 2000 UTF-16 code units. This is an

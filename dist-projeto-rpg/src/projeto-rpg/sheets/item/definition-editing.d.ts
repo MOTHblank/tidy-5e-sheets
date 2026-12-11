@@ -73,8 +73,4 @@ export declare function advancementSummaryLabel(type: string): string;
 export declare function advancementDraft(entry?: TidyItemAdvancement): AdvancementDraft;
 export declare function parseActivity(id: string, draft: ActivityDraft, before?: TidyItemActivity): TidyItemActivity | undefined;
 export declare function parseAdvancement(id: string, draft: AdvancementDraft, before: TidyItemAdvancement | undefined, subtype: TidyItemSubtype): TidyItemAdvancement | undefined;
-/** Apply only to the entry that was opened, preserving other concurrent edits. */
-export declare function replaceEntry<T extends {
-    id: string;
-}>(entries: readonly T[], before: T | undefined, next: T): T[] | undefined;
 export {};

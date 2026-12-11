@@ -1,19 +1,20 @@
 /**
  * 1-to-1 React ports of all 10 specialized Quadrone tooltip components from `src/tooltips/*.svelte`.
  */
-export declare function AttunementSummaryTooltip({ attunedItems, max, }: {
+export declare function AttunementSummaryTooltip({ attunedItems, max, used, }: {
     attunedItems: readonly {
         id: string;
         name: string;
     }[];
     max: number;
+    used?: number;
 }): import("react").JSX.Element;
 export declare function ContainerCapacityTooltip({ value, max, units, capacityType, itemCount, unknownItems, coinWeight, }: {
     value: number;
     max: number;
     units: string;
     capacityType?: 'weight' | 'items';
-    itemCount: number;
+    itemCount?: number;
     unknownItems?: number;
     coinWeight?: number;
 }): import("react").JSX.Element;
@@ -86,12 +87,16 @@ export declare function OccupantSummaryTooltip({ title, occupants, capacity, }: 
     }[];
     capacity?: number;
 }): import("react").JSX.Element;
-export declare function WeightDistributionTooltip({ entries, units, }: {
+export declare function WeightDistributionTooltip({ entries, units, total, partial, notices, }: {
     entries: readonly {
         id: string;
         name: string;
         weight: number;
         max?: number;
+        icon?: string;
     }[];
     units?: string;
+    total?: number;
+    partial?: boolean;
+    notices?: readonly string[];
 }): import("react").JSX.Element;

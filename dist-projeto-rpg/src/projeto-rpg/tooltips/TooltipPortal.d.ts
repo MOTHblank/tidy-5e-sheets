@@ -22,7 +22,7 @@ type TooltipProps = (TidyTooltipProps & {
     /** Attach all trigger props to a single existing DOM element. */
     renderTrigger: (props: TooltipTriggerProps) => ReactNode;
 });
-export declare function getTooltipPosition(trigger: Pick<DOMRect, 'left' | 'top' | 'bottom' | 'width'>, tip: Pick<DOMRect, 'width' | 'height'>, viewportWidth: number, viewportHeight: number, viewportLeft?: number, viewportTop?: number): {
+export declare function getTooltipPosition(trigger: Pick<DOMRect, 'left' | 'top' | 'bottom' | 'width'>, tip: Pick<DOMRect, 'width' | 'height'>, viewportWidth: number, viewportHeight: number, viewportLeft?: number, viewportTop?: number, direction?: 'RIGHT'): {
     left: number;
     top: number;
 };

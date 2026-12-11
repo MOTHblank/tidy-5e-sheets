@@ -18,10 +18,11 @@ export declare function SpellCastingTimeCell({ time, compact }: {
     time?: string;
     compact?: boolean;
 }): import("react").JSX.Element;
-export declare function SpellComponentsCell({ value, concentration, ritual }: {
+export declare function SpellComponentsCell({ value, concentration, ritual, materials }: {
     value: string;
     concentration?: boolean;
     ritual?: boolean;
+    materials?: string;
 }): import("react").JSX.Element;
 export declare function attackDamageParts(attack: WeaponAttack): {
     formula: string;
