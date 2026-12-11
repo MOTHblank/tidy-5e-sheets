@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { ProjetoRpgSectionCommand, RegisteredSectionCommand } from './extensions/section-commands';
+import type { ProjetoRpgRowCommand, RegisteredRowCommand } from './extensions/row-commands';
 import ApiConstants from '../api/ApiConstants';
 import { CONSTANTS } from '../constants';
 import { FoundryBridgeAdapter } from './FoundryBridgeAdapter';
@@ -102,6 +103,7 @@ export class ProjetoRpgTidyApi {
   private readonly characterContent: ProjetoRpgContentDefinition[] = [];
   private readonly headerControls: ProjetoRpgHeaderControl[] = [];
   private readonly sectionCommands: RegisteredSectionCommand[] = [];
+  private readonly rowCommands: RegisteredRowCommand[] = [];
   private readonly readyListeners = new Set<ReadyListener>();
   private readonly extensionListeners = new Set<() => void>();
   private extensionRevision = 0;
@@ -359,6 +361,17 @@ export class ProjetoRpgTidyApi {
 
   getRegisteredSectionCommands(): readonly RegisteredSectionCommand[] {
     return this.sectionCommands.map(entry => ({ ...entry }));
+  }
+
+  /** Append a trusted inventory/spell command to the menu or action column. */
+  registerRowCommand(command: ProjetoRpgRowCommand): () => void {
+    if (!command.label.trim() || !['inventory', 'spell'].includes(command.rowKind) ||
+        (command.placement !== undefined && !['menu', 'inline'].includes(command.placement))) return () => {};
+    return this.registerExtension(this.rowCommands, { ...command, registration: Symbol(command.id) });
+  }
+
+  getRegisteredRowCommands(): readonly RegisteredRowCommand[] {
+    return this.rowCommands.map(entry => ({ ...entry }));
   }
 
   /**

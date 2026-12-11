@@ -2,6 +2,8 @@ import { useTabPanelAttributes, useTabPanelActive } from '../components/TidyPers
 import { applyCustomSections, appendGlobalSections } from '../features/custom-item-sections';
 import { SectionAssignmentAction } from '../components/SectionAssignmentAction';
 import { RowActionsColumn } from '../components/RowActionsColumn';
+import { RowExtensionActions } from '../components/RowExtensionActions';
+import { buildRowExtensionItems, characterRowCommandContext, emptyRowExtensionItems, type RowExtensionItems } from '../extensions/row-commands';
 import { resolveRowActions, getRowActionWidthRems, SPELL_ROW_ACTIONS } from '../features/row-actions';
 import { SheetPins } from '../components/SheetPins';
 import { GameIcon } from '../components/GameIcon';
@@ -285,8 +287,8 @@ export function SpellTables({ ctx, controls, sections, castingRowKey, onCastRow,
   const { openMenu } = useTidyContextMenu();
   const [menusEnabled] = useTidySetting('useContextMenu');
   const casting = ctx.sheet.spellcasting;
-  const latestMenu = useRef({ctx,controls,sections,preparation,panelActive});
-  latestMenu.current={ctx,controls,sections,preparation,panelActive};
+  const latestMenu = useRef({ctx,controls,sections,preparation,panelActive,menusEnabled});
+  latestMenu.current={ctx,controls,sections,preparation,panelActive,menusEnabled};
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const [busySlots, setBusySlots] = useState<ReadonlySet<string>>(new Set());
   const [slotError, setSlotError] = useState<string | null>(null);
@@ -327,11 +329,34 @@ export function SpellTables({ ctx, controls, sections, castingRowKey, onCastRow,
         </header>
       </section>
     )}
-    {orderedSections.map(section => { const actionWidth = getRowActionWidthRems(section.rows, spell => rowKeys(section, spell));
+    {orderedSections.map(section => {
+      const getCurrentRow = (spell: SpellbookSection['rows'][number]) => {
+        const now=latestMenu.current;
+        if(!now.panelActive || now.ctx.character.id!==ctx.character.id || now.controls.layout.sections.hidden.includes(section.key) || now.controls.collapsed.has(section.key))return undefined;
+        const key = spellCastRowKey(section.key, spell);
+        const matches=now.sections.flatMap(group=>group.key===section.key?group.rows.filter(row=>spellCastRowKey(group.key,row)===key):[]);
+        return matches.length===1 && JSON.stringify(matches[0])===JSON.stringify(spell)?now:undefined;
+      };
+      const extensions = new Map<SpellbookSection['rows'][number], RowExtensionItems>();
+      if (panelActive && !controls.collapsed.has(section.key) && !controls.layout.sections.hidden.includes(section.key) && ctx.api.getRegisteredRowCommands().length) {
+        for (const spell of section.rows) {
+          const makeContext = (current: TidyCharacterContext, tab: string) =>
+            characterRowCommandContext(current.character.id, current.canEdit, tab, section.key, 'spell', spell.id, spellCastRowKey(section.key, spell), spell.name);
+          const initial = makeContext(ctx, controls.tab);
+          if (initial) extensions.set(spell, buildRowExtensionItems({ api: ctx.api, context: initial }, placement => {
+            const now = getCurrentRow(spell);
+            if (!now || (placement === 'menu' && !now.menusEnabled)) return;
+            const context = makeContext(now.ctx, now.controls.tab);
+            return context ? { api: now.ctx.api, context, onError: now.ctx.setErrorBanner } : undefined;
+          }));
+        }
+      }
+      const actionWidth = getRowActionWidthRems(section.rows, spell => [...rowKeys(section, spell), ...(extensions.get(spell)?.inline.map(item => item.id) ?? [])]);
       const slotHeader = slotHeaders.find(header => header.sectionKey === section.key);
       return <TidyItemTable key={section.key} sectionKey={section.key} title={section.title} rows={section.rows} headerEnd={slotHeader && tracker(slotHeader.pool)}
     className={`spell-section${section.key.startsWith('spell:grant:') ? ' granted-spells' : ''}`} columns={SPELL_COLUMNS} controls={controls} actionWidthRems={actionWidth}
     renderRow={(spell, visible) => {
+      const rowExtensions = extensions.get(spell) ?? emptyRowExtensionItems;
       const key = spellCastRowKey(section.key, spell);
       const open = expanded.has(key);
       const metadata = sheetView.spellDetails?.[spell.id];
@@ -343,12 +368,7 @@ export function SpellTables({ ctx, controls, sections, castingRowKey, onCastRow,
       const cast = panelActive && canCastSpellRow(spell, canEdit, Boolean(slots.castSpellForm), casting.canCast) ? () => onCastRow(key) : undefined;
       const castOpen = !!cast && castingRowKey === key;
       const castForm = slots.castSpellForm;
-      const currentRow = () => {
-        const now=latestMenu.current;
-        if(!now.panelActive || now.ctx.character.id!==ctx.character.id || now.controls.layout.sections.hidden.includes(section.key) || now.controls.collapsed.has(section.key))return undefined;
-        const matches=now.sections.flatMap(group=>group.key===section.key?group.rows.filter(row=>spellCastRowKey(group.key,row)===key):[]);
-        return matches.length===1 && JSON.stringify(matches[0])===JSON.stringify(spell)?now:undefined;
-      };
+      const currentRow = () => getCurrentRow(spell);
       const togglePreparation = () => {
         const now=currentRow();
         if(!now?.ctx.canEdit || !now.preparation || !preparation || now.preparation.disabled(spell.id) || now.preparation.selected.has(spell.id)!==preparation.selected.has(spell.id))return;
@@ -358,13 +378,13 @@ export function SpellTables({ ctx, controls, sections, castingRowKey, onCastRow,
       return <TidyItemRow key={key} id={spell.id} kind="spell" className={"spellbook-entry " + presentation.className} name={spell.name} icon="spell" image={metadata?.image ?? undefined}
         subtitle={context} expanded={open} onExpand={toggle} onUse={cast} columns={visible} actionWidthRems={actionWidth}
         state={!canPrepare && <i className={'item-state-indicator spell-row-icon fa-solid ' + presentation.icon} role="img" title={presentation.label} aria-label={presentation.label} />}
-        onContextMenu={menusEnabled && panelActive ? event => openMenu(event, buildItemContextMenu({ canEdit: canEdit && panelActive,
+        onContextMenu={menusEnabled && panelActive ? event => openMenu(event, [...buildItemContextMenu({ canEdit: canEdit && panelActive,
           onUse: cast ? () => { const now=currentRow(); if(now && canCastSpellRow(spell,now.ctx.canEdit,!!now.ctx.slots.castSpellForm,now.ctx.sheet.spellcasting.canCast))cast(); } : undefined,
           onInspect: () => { if(currentRow())inspect(); },
           prepared: canPrepare ? preparation?.selected.has(spell.id) : undefined,
           onTogglePrepare: canPrepare && preparation && !preparation.disabled(spell.id) ? togglePreparation : undefined,
           isFavorite: ctx.favorites.has('spell:' + spell.id), onToggleFavorite: () => { const now=currentRow(); const id='spell:'+spell.id; if(now && now.ctx.favorites.has(id)===ctx.favorites.has(id))now.ctx.toggleFavorite(id); },
-        }), ctx.theme) : undefined}
+        }), ...rowExtensions.menu], ctx.theme) : undefined}
         cell={column => {
           const key = SPELL_COLUMNS.find(item => item.key === column)?.key;
           if (!key) return null;
@@ -374,7 +394,7 @@ export function SpellTables({ ctx, controls, sections, castingRowKey, onCastRow,
         afterRow={castOpen && castForm ? <InlineSpellCasting key={key} spellName={spell.name} onClose={() => onCastRow(key)}>
           {castForm({ ctx, spellId: spell.id })}
         </InlineSpellCasting> : undefined}
-        actions={<RowActionsColumn keys={rowKeys(section, spell)} renderers={{
+        actions={<><RowActionsColumn keys={rowKeys(section, spell)} renderers={{
           prepare: () => preparation && <button type="button" className="tidy-table-button button button-borderless button-icon-only"
             aria-label={`Preparar magia: ${spell.name}`} aria-pressed={preparation.selected.has(spell.id)}
             title={preparation.selected.has(spell.id) ? 'Preparada (seleção)' : 'Não preparada (seleção)'}
@@ -384,6 +404,6 @@ export function SpellTables({ ctx, controls, sections, castingRowKey, onCastRow,
           section: () => <SectionAssignmentAction controls={controls} id={'spell:'+spell.id} name={spell.name} />,
           favorite: () => <FavoriteAction active={ctx.favorites.has('spell:' + spell.id)} toggle={() => ctx.toggleFavorite('spell:' + spell.id)} />,
           cast: () => <button type="button" className="button button-borderless button-icon-only" disabled={!cast} aria-expanded={castOpen} aria-label={`Opções de conjuração: ${spell.name}`} onClick={cast}><i className="fas fa-wand-sparkles" /></button>,
-        }} />} />;
+        }} /><RowExtensionActions actions={rowExtensions.inline} /></>} />;
     }} />; })}</>;
 }

@@ -394,3 +394,5 @@ export type { GroupRollTarget, GroupRollRequest } from './sheets/group-rolls';
 export { HOST_INVENTORY_DRAG_MIME, parseHostInventoryDrag, writeHostInventoryDrag, type HostInventoryDrag } from './features/host-inventory-drag';
 
 export type { ProjetoRpgSectionCommand, ProjetoRpgSectionCommandContext, CharacterSectionCommandTab } from './extensions/section-commands';
+
+export type { ProjetoRpgRowCommand, ProjetoRpgRowCommandContext, ProjetoRpgRowCommandPlacement } from './extensions/row-commands';
