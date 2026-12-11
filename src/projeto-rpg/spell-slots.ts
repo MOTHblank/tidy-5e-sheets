@@ -37,11 +37,47 @@ export function spellSlotPools(casting: Casting, spent: Spent | undefined): Spel
   return pools;
 }
 
+const circleKey = (level: number) => 'spell:circle:' + level;
+const pactKey = 'spell:pool:pact';
+export const spellSlotSectionKey = (pool: SpellSlotPool): string => pool.slot === 'pact' ? pactKey : circleKey(pool.level);
+
+/** Native circle headers are independent of spell sources and survive filtering.
+ * Custom sections still own their assigned rows; free/unknown grants retain their source group. */
+export function groupSpellbookByCircle(sections: readonly SpellbookSection[], pools: readonly SpellSlotPool[]): SpellbookSection[] {
+  const circles = new Map<number, SpellbookSection>();
+  const circle = (level: number): SpellbookSection => {
+    const section = circles.get(level) ?? { key: circleKey(level), title: level === 0 ? 'Truques' : level + 'º Círculo', rows: [] };
+    circles.set(level, section);
+    return section;
+  };
+  for (const pool of pools) if (pool.slot !== 'pact') circle(pool.level);
+  const separate: SpellbookSection[] = [];
+  for (const section of sections) {
+    if (section.key.startsWith('custom:')) { separate.push(section); continue; }
+    const rows = section.rows.filter(row => {
+      const level = row.level;
+      if (level === undefined || !Number.isInteger(level) || level < 0 || level > 9) return true;
+      if (level !== 0 && !section.key.startsWith('spell:class:') && row.grantUsesSlots !== true) return true;
+      circle(level).rows.push(row);
+      return false;
+    });
+    if (rows.length > 0) separate.push({ ...section, rows });
+  }
+  const result = [...circles.entries()].sort(([a], [b]) => a - b).map(([, section]) => section);
+  const pact = pools.find(pool => pool.slot === 'pact');
+  if (pact) result.push({ key: pactKey, title: pact.label, rows: [] });
+  return [...result, ...separate];
+}
+
 /** A shared pool is not owned by a class. Place it in an unambiguous level
  * header only, or the compact resource strip when sorting/filtering or
  * multiclass grouping makes that association ambiguous. Pact is always separate. */
 export function assignSpellSlotHeaders(pools: readonly SpellSlotPool[], visibleSections: readonly SpellbookSection[], hiddenSectionKeys: readonly string[] = []): { pool: SpellSlotPool; sectionKey?: string }[] {
   return pools.map(pool => {
+    const nativeKey = spellSlotSectionKey(pool);
+    if (visibleSections.some(section => section.key === nativeKey)) {
+      return hiddenSectionKeys.includes(nativeKey) ? { pool } : { pool, sectionKey: nativeKey };
+    }
     const matches = pool.slot === 'pact' ? [] : visibleSections.filter(section =>
       !hiddenSectionKeys.includes(section.key) && section.key.startsWith('spell:class:') &&
       section.key.endsWith(':' + pool.level) &&

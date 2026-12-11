@@ -383,7 +383,7 @@ export interface ProjetoRpgDerivedSheet {
       cantrips: readonly string[];
       spells: readonly string[];
     }[];
-    granted: readonly { spellId: string; source: { name: string } }[];
+    granted: readonly { spellId: string; source: { name: string }; uses?: 'slot' | 'at_will' | { slots?: boolean } }[];
     concentration: readonly string[];
     slots: readonly number[];
     /** Separate host-derived Pact Magic pool; never merge it into shared slots. */

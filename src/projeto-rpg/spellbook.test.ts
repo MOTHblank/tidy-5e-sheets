@@ -122,3 +122,15 @@ describe('composable Spellbook filter choices', () => {
     expect(hasSpellFilters(toggleSpellFilter(unset, 'concentration', false))).toBe(false);
   });
 });
+
+it('checks grant usage rather than assuming a slot route from the same ID in a class', () => {
+  const sections = spellbookSections({ ...casting, granted: [
+    { spellId: 'shield', source: { name: 'Free' }, uses: 'at_will' },
+    { spellId: 'shield', source: { name: 'Slots' }, uses: 'slot' },
+    { spellId: 'shield', source: { name: 'Limited' }, uses: { slots: true } },
+    { spellId: 'shield', source: { name: 'Legacy' } },
+  ] }, names, '', 'all', 'level');
+  expect(sections.filter(s => s.key.startsWith('grant:')).map(s => [s.key, s.rows[0]?.grantUsesSlots])).toEqual([
+    ['grant:Free', false], ['grant:Slots', true], ['grant:Limited', true], ['grant:Legacy', undefined],
+  ]);
+});

@@ -17,6 +17,8 @@ export interface SpellbookRow {
   prepared: boolean | undefined;
   sourceLabel?: string;
   sourceKey?: string;
+  /** Source-specific grant eligibility, not the host’s aggregate castability. */
+  grantUsesSlots?: boolean;
 }
 export interface SpellbookSection {
   key: string;
@@ -82,13 +84,18 @@ export function spellbookSections(
       ...sc.cantrips.map(id => makeRow(id, true)), ...sc.spells.map(id => makeRow(id, false, sc.preparedSpellIds?.includes(id))),
     ]);
   }
-  const grants = new Map<string, string[]>();
+  const grants = new Map<string, Map<string, SpellbookRow>>();
   for (const grant of casting.granted) {
-    const ids = grants.get(grant.source.name) ?? [];
-    ids.push(grant.spellId);
-    grants.set(grant.source.name, ids);
+    const rows = grants.get(grant.source.name) ?? new Map<string, SpellbookRow>();
+    const row = rows.get(grant.spellId) ?? makeRow(grant.spellId);
+    const uses = grant.uses;
+    const usesSlots = uses === 'slot' || (typeof uses === 'object' && uses?.slots === true);
+    // A legacy grant with missing usage does not establish a slot route.
+    if (uses !== undefined && (row.grantUsesSlots !== true || usesSlots)) row.grantUsesSlots = usesSlots;
+    rows.set(grant.spellId, row);
+    grants.set(grant.source.name, rows);
   }
-  for (const [source, ids] of grants) add('grant:' + source, 'Concedidas — ' + source, ids.map(id => makeRow(id)));
+  for (const [source, rows] of grants) add('grant:' + source, 'Concedidas — ' + source, [...rows.values()]);
   add('other', 'Outras magias', [...metadata.keys()].filter(id => !seen.has(id)).map(id => makeRow(id)));
   return sections;
 }

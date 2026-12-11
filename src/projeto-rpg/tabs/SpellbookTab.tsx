@@ -18,7 +18,7 @@ import { canCastSpellRow, spellCastRowKey } from '../spell-casting-row';
 import { InlineSpellCasting } from '../components/InlineSpellCasting';
 import { SpellSlotTracker } from '../components/SpellSlotTracker';
 import { SpellbookFilters } from '../components/SpellbookFilters';
-import { spellSlotPools, assignSpellSlotHeaders, spellSlotIntent, type SpellSlotPool } from '../spell-slots';
+import { spellSlotPools, assignSpellSlotHeaders, groupSpellbookByCircle, spellSlotSectionKey, spellSlotIntent, type SpellSlotPool } from '../spell-slots';
 import { ABILITY_LABEL, nameOf, signed } from '../labels';
 import { spellbookSections, spellDescription, spellPreparationPresentation, isWizardPreparationRow, toggleWizardPreparation, wizardPreparationLimit, wizardPreparationSelection, hasSpellFilters, type SpellFilterChoices, type SpellFilterQuery, type SpellSort, type SpellbookSection } from '../spellbook';
 import type { TidyCharacterContext } from '../types';
@@ -67,7 +67,7 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
   const [selectedSpellId, setSelectedSpellId] = useState<string | undefined>();
   const casting = sheet.spellcasting;
   const { classes, granted } = casting;
-  const hasAnyMagic = classes.length > 0 || granted.length > 0 || !!casting.castable?.length;
+  const hasAnyMagic = classes.length > 0 || granted.length > 0 || !!casting.castable?.length || spellSlotPools(casting, ctx.character.spellSlotsSpent).length > 0;
   const hasSlotControls = canEdit && hasAnyMagic && (
     slots.concentrationControl !== undefined || slots.spellSlotsControl !== undefined || slots.castSpellForm !== undefined
   );
@@ -75,8 +75,8 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
     if (showSlotDrawer) setShowSlotDrawer(false);
     if (selectedSpellId !== undefined) setSelectedSpellId(undefined);
   }
-  const allSections = characterSpellSections(ctx, {...controls, search:''}, 'all', sort);
-  const sections = characterSpellSections(ctx, controls, filters, sort);
+  const allSections = characterSpellSections(ctx, {...controls, search:''}, 'all', sort, true);
+  const sections = characterSpellSections(ctx, controls, filters, sort, true);
   const hasRitual = allSections.some(section => section.rows.some(row => row.ritual !== undefined));
   const rowCasting = useInlineSpellCasting(ctx, controls, sections);
   const onCastRow = (key: string) => {
@@ -116,7 +116,7 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
             )}
           </>
         )}
-        {sections.length === 0 && (
+        {!sections.some(section => section.rows.length) && (sections.length === 0 || controls.search.trim() || hasSpellFilters(filters)) && (
           <div className="empty-state-container" style={{ padding: '1.5rem' }}>
             <span className="color-text-lighter font-default-medium">
               {hasAnyMagic ? 'Nenhuma magia encontrada.' : 'Este personagem ainda não possui conjuração ou magias concedidas.'}
@@ -176,9 +176,9 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
   );
 }
 
-export function characterSpellSections(ctx: TidyCharacterContext, controls: ItemTableControls, filter: SpellFilterQuery = 'all', sort: SpellSort = controls.sort === 'name' ? 'name' : 'level'): SpellbookSection[] {
+export function characterSpellSections(ctx: TidyCharacterContext, controls: ItemTableControls, filter: SpellFilterQuery = 'all', sort: SpellSort = controls.sort === 'name' ? 'name' : 'level', byCircle = false): SpellbookSection[] {
   const grouped = spellbookSections(ctx.sheet.spellcasting, ctx.sheetView.names, '', filter, sort, ctx.sheetView.spellDetails).flatMap(section => {
-    if (!section.key.startsWith('class:') || sort !== 'level') return [section];
+    if (byCircle || !section.key.startsWith('class:') || sort !== 'level') return [section];
     const groups = new Map<number | undefined, typeof section.rows>();
     for (const row of section.rows) {
       const rows = groups.get(row.level) ?? [];
@@ -191,7 +191,16 @@ export function characterSpellSections(ctx: TidyCharacterContext, controls: Item
       rows,
     }));
   }).map(section => ({ ...section, key: 'spell:' + section.key, rows: section.rows.map(row=>({...row,sourceLabel:section.title,sourceKey:'spell:'+section.key})) }));
-  return appendGlobalSections(applyCustomSections(grouped,'spell',controls.customSections.assignments,row=>'spell:'+row.id).map(section=>({...section,rows:section.rows.filter(row=>matchesItem(controls.search,row.name,row.sourceLabel,section.title)).sort((a,b)=> (sort==='level'? (a.level??Infinity)-(b.level??Infinity):0)||a.name.localeCompare(b.name,'pt-BR'))})).filter(section=>section.rows.length),'spell',controls.emptyGlobalSections,!hasSpellFilters(filter)&&!controls.search.trim());
+  const assigned = applyCustomSections(grouped, 'spell', controls.customSections.assignments, row => 'spell:' + row.id);
+  const pools = byCircle ? spellSlotPools(ctx.sheet.spellcasting, ctx.character.spellSlotsSpent) : [];
+  const slotSections = new Set(pools.map(spellSlotSectionKey));
+  const sections = byCircle ? groupSpellbookByCircle(assigned, pools) : assigned;
+  const visible = sections.map(section => ({
+    ...section,
+    rows: section.rows.filter(row => matchesItem(controls.search, row.name, row.sourceLabel ?? "", section.title))
+      .sort((a, b) => (sort === 'level' ? (a.level ?? Infinity) - (b.level ?? Infinity) : 0) || a.name.localeCompare(b.name, 'pt-BR')),
+  })).filter(section => section.rows.length || slotSections.has(section.key));
+  return appendGlobalSections(visible, 'spell', controls.emptyGlobalSections, !hasSpellFilters(filter) && !controls.search.trim());
 
 }
 interface SpellTablesProps {

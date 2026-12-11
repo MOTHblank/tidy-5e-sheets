@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { spellSlotPools, assignSpellSlotHeaders, spellSlotIntent } from './spell-slots';
+import { spellSlotPools, assignSpellSlotHeaders, spellSlotIntent, groupSpellbookByCircle } from './spell-slots';
 import type { SpellbookSection } from './spellbook';
 
 const casting = { slots: [4, 0, 2], pactSlots: { level: 3, count: 2 } };
@@ -49,5 +49,35 @@ it('keeps shared slot trackers reachable when their assigned section is hidden',
   const headers = assignSpellSlotHeaders(pools, sections, ['spell:class:cleric:1', 'spell:class:wizard:3']);
   expect(headers.map(header => [header.pool.key, header.sectionKey])).toEqual([
     ['level:1', 'spell:class:wizard:1'], ['level:2', undefined], ['level:3', undefined], ['pact', undefined],
+  ]);
+});
+
+it('creates a single section per circle for class and verified slot grants, with its own tracker even without rows', () => {
+  const pools = spellSlotPools(casting, spent);
+  const known = section('wizard', 1);
+  const row = known.rows[0]!;
+  const sections = groupSpellbookByCircle([
+    section('wizard', 0),
+    { ...known, rows: [{ ...row, sourceKey: 'spell:class:wizard', prepared: false }] },
+    { key: 'spell:grant:source', title: 'Source', rows: [
+      { ...row, sourceKey: 'spell:grant:source', sourceLabel: 'Source', grantUsesSlots: true },
+      { ...row, id: 'free', grantUsesSlots: false },
+      { ...row, id: 'legacy' },
+    ] },
+    { key: 'custom:spell:Custom', title: 'Custom', rows: [{ ...row, id: 'custom', grantUsesSlots: true }] },
+  ], pools);
+  expect(sections.map(s => [s.key, s.rows.map(r => r.id)])).toEqual([
+    ['spell:circle:0', ['spell']], ['spell:circle:1', ['spell', 'spell']],
+    ['spell:circle:2', []], ['spell:circle:3', []], ['spell:pool:pact', []],
+    ['spell:grant:source', ['free', 'legacy']], ['custom:spell:Custom', ['custom']],
+  ]);
+  expect(sections[1]?.rows.map(r => [r.sourceKey, r.prepared])).toEqual([
+    ['spell:class:wizard', false], ['spell:grant:source', undefined],
+  ]);
+  expect(assignSpellSlotHeaders(pools, sections, ['spell:circle:2']).map(h => h.sectionKey)).toEqual([
+    'spell:circle:1', undefined, 'spell:circle:3', 'spell:pool:pact',
+  ]);
+  expect(groupSpellbookByCircle([], pools).map(s => s.key)).toEqual([
+    'spell:circle:1', 'spell:circle:2', 'spell:circle:3', 'spell:pool:pact',
   ]);
 });
