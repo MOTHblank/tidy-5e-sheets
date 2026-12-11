@@ -155,3 +155,16 @@ it('uses grouped roll controls and preserves imported multi-choice values', () =
   expect(roll).toContain('roll.parts.length === 0');
   expect(roll).toContain('Substituir fórmula por dado');
 });
+
+
+it('groups specialized activity configuration without dropping imported selections or profile fields', () => {
+  const special = source('./sheets/item/ActivitySpecialFields.tsx');
+  for (const label of ['Níveis do perfil', 'Conjuração', 'Ataque e CD', 'Distância de teleporte']) expect(special).toContain('<ActivitySplitGroup label="' + label + '"');
+  expect(special).toContain('form-group stacked checkbox-grid');
+  expect(special).toContain('selected.filter(key => !Object.hasOwn(options, key))');
+  expect(special).toContain('selected.filter(value => value !== key)');
+  expect(special).toContain("mode !== 'form'");
+  expect(special).toContain('profiles.length === 0');
+  expect(special).toContain('<legend>Herança</legend>');
+  expect(special).toContain('<legend>Bônus declarados</legend>');
+});
