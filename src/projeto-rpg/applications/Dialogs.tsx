@@ -17,6 +17,7 @@ export interface DocumentSheetDialogProps {
   /** Native application-specific footer, when the shared confirm/cancel bar is unsuitable. */
   footerContent?: ReactNode;
   initialTheme?: TidyTheme;
+  contentClass?: string;
   cancelLabel?: string;
   onConfirm?: () => void;
   onClose: () => void;
@@ -36,6 +37,7 @@ export function DocumentSheetDialog({
   hideFooter = false,
   footerContent,
   initialTheme,
+  contentClass = '',
   cancelLabel = 'Fechar',
   onConfirm,
   onClose,
@@ -56,7 +58,7 @@ export function DocumentSheetDialog({
       }}
       onClose={onClose}
     >
-      <div className="dialog-content-container flexcol">
+      <div className={`dialog-content-container ${contentClass ? contentClass + ' ' : ''}flexcol`}>
         {children}
       </div>
       {footerContent ?? (!hideFooter && <footer className="button-bar">
