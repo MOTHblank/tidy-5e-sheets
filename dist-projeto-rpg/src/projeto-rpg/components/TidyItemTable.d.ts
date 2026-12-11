@@ -12,7 +12,7 @@ export interface ItemColumn {
 }
 export declare function visibleItemColumns(columns: readonly ItemColumn[], widthPx: number, rootFontPx: number, actionsWidthRems: number, minPrimaryRems?: number): ItemColumn[];
 export type ItemSort = 'original' | 'name';
-export declare function useItemTableControls(documentId: string, tab: string, sheetType?: string): {
+export declare function useItemTableControls(documentId: string, tab: string, sheetType?: string, canConfigure?: boolean): {
     search: string;
     setSearch: import("react").Dispatch<import("react").SetStateAction<string>>;
     sort: ItemSort;
@@ -22,6 +22,7 @@ export declare function useItemTableControls(documentId: string, tab: string, sh
     allCollapsed: (keys: readonly string[]) => boolean;
     toggleAll: (keys: readonly string[]) => void;
     tab: string;
+    canConfigure: boolean;
     layout: import("../features/table-layout").TableLayout;
     updateLayout: (transform: (value: import("../features/table-layout").TableLayout) => import("../features/table-layout").TableLayout) => void;
     customSections: {
