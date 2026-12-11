@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { TidyItemSheetData, TidyItemEffect } from '../../host-api';
-import { changeEffect, saveEffect, effectReferenced, validEffectConfiguration, validEffectFilter, validEffectIds, effectDurationLabel } from './effect-configuration';
+import { buildEffectContextMenu } from '../../context-menu/builders';
+import { changeEffect, currentEffect, saveEffect, effectReferenced, validEffectConfiguration, validEffectFilter, validEffectIds, effectDurationLabel } from './effect-configuration';
 const effect: TidyItemEffect = { id: 'a', name: 'Shield', configuration: { kind: 'base', changes: [{ id: 'c', key: 'system.attributes.ac', type: 'add', value: '@prof' }] } };
 const item: TidyItemSheetData = { id: 'item', name: 'Shield', subtype: 'equipment', effects: [effect] };
 describe('item effect definitions', () => {
@@ -51,4 +52,25 @@ it('validates status references without normalizing imported IDs or evaluating f
   expect(validEffectFilter('null')).toBe(false);
   expect(validEffectFilter('1')).toBe(false);
   expect(validEffectFilter('{"custom":{"test":true}}')).toBe(true);
+});
+
+describe('effect command eligibility',()=>{
+  const noop=()=>{};
+  it('keeps state, definition and destructive commands separate',()=>{
+    const items=buildEffectContextMenu({canEdit:true,disabled:true,onToggle:noop,onEdit:noop,onDuplicate:noop,onDelete:noop});
+    expect(items.map(row=>row.id)).toEqual(['toggle','edit','duplicate','delete']);
+    expect(items.map(row=>row.group)).toEqual(['state','common','common','be-careful']);
+    expect(items[0]?.icon).toBe('fas fa-check fa-fw');
+  });
+  it('does not expose generic toggle or deletion for concentration',()=>{
+    expect(buildEffectContextMenu({canEdit:true,concentration:true,onToggle:noop,onDelete:noop,onBreakConcentration:noop}).map(row=>row.id)).toEqual(['concentration']);
+    expect(buildEffectContextMenu({canEdit:false,onInspect:noop,onToggle:noop,onEdit:noop,onDelete:noop}).map(row=>row.id)).toEqual(['inspect']);
+    expect(buildEffectContextMenu({canEdit:true,inFavorites:true,onDuplicate:noop,onDelete:noop,onToggleFavorite:noop}).map(row=>row.id)).toEqual(['favorite']);
+  });
+  it('rejects absent and ambiguous effect identities before mutation',()=>{
+    const missing={...effect,id:''};
+    expect(currentEffect({...item,effects:[missing]},missing)).toBeUndefined();
+    expect(changeEffect({...item,effects:[missing]},missing,'delete',true)).toBeUndefined();
+    expect(currentEffect({...item,effects:[effect,effect]},effect)).toBeUndefined();
+  });
 });
