@@ -1323,19 +1323,17 @@
   padding-block-end: var(--t5e-size-halfx);
 }
 
-/* Use the native action-bar button groups instead of standalone dropdowns.
- * Existing filter, sort and casting choices are retained. */
-@container action-bar (width < 32rem) {
-  .tidy5e-sheet.application.quadrone.character .spellbook-action-bar .spellbook-filters > .button {
-    font-size: var(--font-size-11);
-    padding-inline: var(--t5e-size-1x);
+/* Keep timing, search, casting and sorting on one line at typical sheet widths. */
+@container action-bar (width < 40rem) {
+  .tidy5e-sheet.application.quadrone.character .spellbook > .tidy-shared-action-bar > .spellbook-casting-toggle {
+    --t5e-button-width: var(--t5e-field-size-default);
+    padding-inline: 0;
+    flex-shrink: 0;
   }
-  .tidy5e-sheet.application.quadrone.character .spellbook-action-bar .spellbook-casting-toggle {
-    font-size: var(--font-size-11);
-    padding-inline: var(--t5e-size-1x);
+  .tidy5e-sheet.application.quadrone.character .spellbook .spellbook-casting-toggle > span {
+    display: none;
   }
 }
-
 
 /* Match the compact skill ability/context affordance in the native sheet. */
 
@@ -1489,12 +1487,12 @@
 /* Keep character search usable even with the per-tab sidebar expanded.
  * The upstream action-bar container shortens filter labels at 30rem; once
  * even the short labels stop fitting, let controls wrap in keyboard order. */
-.tidy5e-sheet.application.quadrone.character :is(.actions, .inventory) > .tidy-shared-action-bar > search {
+.tidy5e-sheet.application.quadrone.character :is(.actions, .inventory, .spellbook) > .tidy-shared-action-bar > search {
   flex: 1 1 11rem;
   min-inline-size: min(11rem, 100%);
 }
 
-.tidy5e-sheet.application.quadrone.character :is(.actions, .inventory) > .tidy-shared-action-bar > .button-group {
+.tidy5e-sheet.application.quadrone.character :is(.actions, .inventory, .spellbook) > .tidy-shared-action-bar > .button-group {
   flex-wrap: wrap;
   max-inline-size: 100%;
 }

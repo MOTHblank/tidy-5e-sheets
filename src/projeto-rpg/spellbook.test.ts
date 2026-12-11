@@ -134,3 +134,28 @@ it('checks grant usage rather than assuming a slot route from the same ID in a c
     ['grant:Free', false], ['grant:Slots', true], ['grant:Limited', true], ['grant:Legacy', undefined],
   ]);
 });
+
+it('composes explicit timing with other filters without classifying unknown or mixed metadata', () => {
+  const cast = {
+    ...casting,
+    classes: casting.classes.map(sc => ({ ...sc, spells: ['alarm', 'shield', 'action', 'mixed', 'unknown', 'bonus'] })),
+    granted: [],
+  };
+  const presentation = {
+    light: { castingTime: 'Action' },
+    alarm: { castingTime: '1 minute' },
+    shield: { castingTime: 'Reaction, when you are hit' },
+    action: { castingTime: 'Action' },
+    mixed: { castingTime: 'Action (Overgrowth) or 8 hours (Enrichment)' },
+    bonus: { castingTime: 'Bonus Action', concentration: true },
+  };
+  const ids = (filters: Parameters<typeof spellbookSections>[3]) =>
+    spellbookSections(cast, names, '', filters, 'name', presentation).flatMap(section => section.rows.map(row => row.id));
+  expect(ids({ bonus: true, concentration: true })).toEqual(['bonus']);
+  expect(ids({ reaction: true })).toEqual(['shield']);
+  expect(ids({ action: true })).toEqual(['action', 'light']);
+  expect(ids({ action: false })).toEqual(['alarm', 'bonus', 'shield']);
+  expect(ids({ action: true, concentration: true })).toEqual(['light']);
+  expect(hasSpellFilters({ bonus: false })).toBe(true);
+  expect(toggleSpellFilter({ bonus: false }, 'bonus', false)).toEqual({});
+});

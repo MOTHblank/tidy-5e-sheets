@@ -50,7 +50,7 @@ function SpellCellValue({ column, value, concentration, ritual }: {
     return icon ? <span className="spell-school-icon" role="img" aria-label={value}><GameIcon name={icon} /></span> : value;
   }
   if (column === 'components') return <SpellComponentsCell value={value === '—' ? '' : value} concentration={concentration} ritual={ritual} />;
-  if (column === 'castingTime') return <SpellCastingTimeCell time={value} />;
+  if (column === 'castingTime') return <SpellCastingTimeCell time={value} compact />;
   return value;
 }
 
@@ -93,8 +93,10 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
         {hasSlotControls && (
           <button type="button" className={`button button-secondary button-toggle spellbook-casting-toggle${showSlotDrawer ? ' active' : ''}`}
             aria-expanded={showSlotDrawer}
+            aria-label={showSlotDrawer ? 'Fechar espaços' : 'Espaços & Conjurar'}
+            title={showSlotDrawer ? 'Fechar espaços' : 'Espaços & Conjurar'}
             onClick={() => { rowCasting.clear(); setShowSlotDrawer(v => !v); setSelectedSpellId(undefined); }}>
-            <i className={`fas fa-${showSlotDrawer ? 'times' : 'wand-sparkles'}`} />{' '}
+            <i className={`fas fa-${showSlotDrawer ? 'times' : 'wand-sparkles'}`} aria-hidden="true" />
             <span>{showSlotDrawer ? 'Fechar espaços' : 'Espaços & Conjurar'}</span>
           </button>
         )}

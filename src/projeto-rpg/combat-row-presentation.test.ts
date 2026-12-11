@@ -10,6 +10,10 @@ describe('combat row presentation', () => {
     const html = renderToStaticMarkup(createElement(SpellCastingTimeCell, { time: 'Reaction, which you take when hit' }));
     expect(html).toContain('title="Reação, which you take when hit"');
     expect(html).toContain('>Reação</span>');
+    const compact = renderToStaticMarkup(createElement(SpellCastingTimeCell, { time: 'Reaction, which you take when hit', compact: true }));
+    expect(compact).toContain('title="Reação, which you take when hit"');
+    expect(compact).toContain('>R</span>');
+    expect(renderToStaticMarkup(createElement(SpellCastingTimeCell, { time: 'Bonus Action', compact: true }))).toContain('>AB</span>');
     expect(renderToStaticMarkup(createElement(SpellCastingTimeCell, { time: 'Action or 8 hours' }))).toContain('>Action or 8 hours</span>');
   });
 

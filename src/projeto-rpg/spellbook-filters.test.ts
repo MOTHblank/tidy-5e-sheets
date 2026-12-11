@@ -22,3 +22,13 @@ it('keeps a stale selection visible so the viewer can always clear it', () => {
   expect(markup).toMatch(/aria-label="Ritual" aria-pressed="mixed"/);
   expect(markup).toMatch(/aria-pressed="true">Não preparadas/);
 });
+
+it('keeps full labels and state while showing compact timing filters', () => {
+  const markup = renderToStaticMarkup(createElement(SpellbookFilters, {
+    filters: { bonus: true, reaction: false },
+    onChange: () => {}, hasRitual: true, hasPreparation: false,
+  }));
+  expect(markup).toMatch(/aria-label="Ação" aria-pressed="false"[^>]*>A<\/button>/);
+  expect(markup).toMatch(/aria-label="Ação bônus" aria-pressed="true"[^>]*>AB<\/button>/);
+  expect(markup).toMatch(/aria-label="Reação" aria-pressed="mixed"[^>]*>R<\/button>/);
+});

@@ -2,18 +2,22 @@ import { damageLabel, signed } from '../labels';
 import { spellActivation } from '../features/action-list';
 import type { WeaponAttack } from '../host-api';
 
-const CASTING_TIME_LABELS = { action: 'Ação', bonus: 'Ação bônus', reaction: 'Reação' } as const;
+export const CASTING_TIMES = {
+  action: { label: 'Ação', abbr: 'A' },
+  bonus: { label: 'Ação bônus', abbr: 'AB' },
+  reaction: { label: 'Reação', abbr: 'R' },
+} as const;
 
 /** Like native ItemTimeColumn, show the type in the column without losing the trigger. */
-export function SpellCastingTimeCell({ time }: { time?: string }) {
+export function SpellCastingTimeCell({ time, compact = false }: { time?: string; compact?: boolean }) {
   const text = time?.trim();
   if (!text || text === '—') return <span className="color-text-disabled">—</span>;
   const type = spellActivation(text);
   if (type === 'other') return <span>{text}</span>;
-  const label = CASTING_TIME_LABELS[type];
+  const { label, abbr } = CASTING_TIMES[type];
   const comma = text.indexOf(',');
   const full = comma === -1 ? label : label + text.slice(comma);
-  return <span title={full} aria-label={full}>{label}</span>;
+  return <span title={full} aria-label={full}>{compact ? abbr : label}</span>;
 }
 
 const COMPONENT_NAMES = { V: 'Verbal', S: 'Somático', M: 'Material' } as const;

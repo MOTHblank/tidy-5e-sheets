@@ -1,9 +1,13 @@
 import type { ProjetoRpgDerivedSheet, TidySpellPresentation } from './host-api';
 import { nameOf } from './labels';
+import { longSpellCastingTime, spellActivation } from './features/action-list';
 
 type Spellcasting = ProjetoRpgDerivedSheet['spellcasting'];
 export type SpellFilter = 'all' | 'ritual' | 'concentration' | 'prepared' | 'unprepared';
-export type SpellFilterKey = 'ritual' | 'concentration' | 'prepared';
+export const SPELL_TIMING_KEYS = ['action', 'bonus', 'reaction'] as const;
+export type SpellTimingKey = typeof SPELL_TIMING_KEYS[number];
+type SpellPropertyFilter = 'ritual' | 'concentration' | 'prepared';
+export type SpellFilterKey = SpellPropertyFilter | SpellTimingKey;
 export type SpellFilterChoices = Readonly<Partial<Record<SpellFilterKey, boolean>>>;
 export type SpellFilterQuery = SpellFilter | SpellFilterChoices;
 export type SpellSort = 'name' | 'level';
@@ -42,10 +46,17 @@ function normalizeSpellFilters(filter: SpellFilterQuery): SpellFilterChoices {
   return { [filter]: true };
 }
 
-const spellFilterKeys: readonly SpellFilterKey[] = ['ritual', 'concentration', 'prepared'];
+const propertyFilterKeys: readonly SpellPropertyFilter[] = ['ritual', 'concentration', 'prepared'];
 export function hasSpellFilters(filter: SpellFilterQuery): boolean {
   const choices = normalizeSpellFilters(filter);
-  return spellFilterKeys.some(key => choices[key] !== undefined);
+  return [...propertyFilterKeys, ...SPELL_TIMING_KEYS].some(key => choices[key] !== undefined);
+}
+
+/** Missing or mixed casting-time text proves neither inclusion nor exclusion. */
+function matchesTiming(time: string | undefined, choices: SpellFilterChoices): boolean {
+  const activation = spellActivation(time);
+  const known = activation !== 'other' || longSpellCastingTime(time);
+  return SPELL_TIMING_KEYS.every(key => choices[key] === undefined || (known && (activation === key) === choices[key]));
 }
 
 /** Preserve the host's sources and choices; never infer prepared spells or slot costs. */
@@ -74,7 +85,8 @@ export function spellbookSections(
     const unique = [...new Map(rows.map(row => [row.id, row])).values()];
     const visible = unique.filter(row =>
       (!query || row.name.toLocaleLowerCase('pt-BR').includes(query) || title.toLocaleLowerCase('pt-BR').includes(query)) &&
-      spellFilterKeys.every(key => choices[key] === undefined || row[key] === choices[key]));
+      propertyFilterKeys.every(key => choices[key] === undefined || row[key] === choices[key]) &&
+      matchesTiming(presentation[row.id]?.castingTime, choices));
     const byName = (a: SpellbookRow, b: SpellbookRow) => a.name.localeCompare(b.name, 'pt-BR') || a.id.localeCompare(b.id);
     visible.sort((a, b) => sort === 'level' ? ((a.level ?? Infinity) - (b.level ?? Infinity) || byName(a, b)) : byName(a, b));
     if (visible.length) sections.push({ key, title, rows: visible });
