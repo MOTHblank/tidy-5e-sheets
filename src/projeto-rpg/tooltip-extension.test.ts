@@ -8,6 +8,11 @@ describe('tooltip positioning', () => {
       .toEqual({ left: 80, top: 92 });
   });
 
+  it('prefers the right of a sidebar trigger and flips left near the edge', () => {
+    expect(getTooltipPosition({ left: 20, top: 100, bottom: 120, width: 40 }, { width: 80, height: 50 }, 300, 300, 0, 0, 'RIGHT')).toEqual({ left: 68, top: 85 });
+    expect(getTooltipPosition({ left: 250, top: 100, bottom: 120, width: 40 }, { width: 80, height: 50 }, 300, 300, 0, 0, 'RIGHT')).toEqual({ left: 162, top: 85 });
+  });
+
   it('clamps the tooltip to the viewport on both axes', () => {
     expect(getTooltipPosition({ left: 280, top: 10, bottom: 35, width: 40 }, { width: 100, height: 280 }, 300, 300))
       .toEqual({ left: 192, top: 12 });

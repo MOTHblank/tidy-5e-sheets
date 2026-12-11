@@ -4,7 +4,7 @@ import type { TidySkillEntry } from '../types';
 
 describe('character reference tooltip data', () => {
   it('uses the projected skill and passive breakdown, not a reconstructed score', () => {
-    const skill: TidySkillEntry = { key: 'perception', label: 'Percepção', ability: 'wis', abilityAbbr: 'SAB', proficiency: 'proficient', modifier: { sign: '+', value: 5 }, passive: 17, stat: { total: 5, parts: [{ label: 'Host bonus', value: 5 }] } };
+    const skill: TidySkillEntry = { key: 'perception', label: 'Percepção', ability: 'wis', abilityAbbr: 'SAB', proficiency: 'proficient', modifier: { sign: '+', value: '5' }, passive: 17, stat: { total: 5, parts: [{ label: 'Host bonus', value: 5 }] } };
     const reference = skillReference(skill, { total: 17, parts: [{ label: 'Host passive adjustment', value: 2 }] });
     expect(reference).toContain('Passiva: 17');
     expect(reference).toContain('Host passive adjustment: +2');

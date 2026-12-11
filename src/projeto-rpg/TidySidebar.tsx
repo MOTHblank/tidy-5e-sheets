@@ -119,7 +119,7 @@ export function CharacterSkillsCards({ ctx, showFiligree = false, visible = true
                         <span className="font-data-medium">{skill.modifier.value}</span>
                       </TooltipButton>
                       {configurable ? <SkillConfiguration ctx={ctx} skill={skill} visible={visible} /> : (
-                        <TidyTooltip content={`Passiva: ${skill.passive}${sheet.skills[skill.key]?.passive ? "\n" + statReference(sheet.skills[skill.key].passive) : ""}`} renderTrigger={trigger => <span {...trigger} className="passive color-text-lighter">{skill.passive}</span>} />
+                        <TidyTooltip content={<span style={{ whiteSpace: "pre-line" }}>{`Passiva: ${skill.passive}${sheet.skills[skill.key]?.passive ? "\n" + statReference(sheet.skills[skill.key].passive) : ""}`}</span>} renderTrigger={trigger => <span {...trigger} className="passive color-text-lighter">{skill.passive}</span>} />
                       )}
                       {!menusEnabled && <FavoriteAction active={ctx.favorites.has('skill:' + skill.key)} toggle={() => ctx.toggleFavorite('skill:' + skill.key)} />}
                     </li>

@@ -50,9 +50,18 @@ export function getTooltipPosition(
   viewportHeight: number,
   viewportLeft = 0,
   viewportTop = 0,
+  direction?: 'RIGHT',
 ): { left: number; top: number } {
   const gap = OVERLAY_GAP;
   const left = Math.max(viewportLeft + gap, Math.min(trigger.left + (trigger.width - tip.width) / 2, viewportLeft + viewportWidth - tip.width - gap));
+  if (direction === 'RIGHT') {
+    const right = trigger.left + trigger.width + gap;
+    const before = trigger.left - tip.width - gap;
+    const side = right + tip.width <= viewportLeft + viewportWidth - gap ? right : before;
+    if (side >= viewportLeft + gap) {
+      return { left: side, top: Math.max(viewportTop + gap, Math.min((trigger.top + trigger.bottom - tip.height) / 2, viewportTop + viewportHeight - tip.height - gap)) };
+    }
+  }
   const above = trigger.top - tip.height - gap;
   const below = trigger.bottom + gap;
   const preferred = above >= viewportTop + gap ? above : below;
@@ -149,7 +158,8 @@ export function TidyTooltip({
       const rect = trigger.getBoundingClientRect();
       if (!overlayAnchorVisible(rect, bounds)) { hide(); return; }
       constrainOverlay(tip, bounds, '22rem');
-      const next = getTooltipPosition(rect, tip.getBoundingClientRect(), bounds.width, bounds.height, bounds.left, bounds.top);
+      const next = getTooltipPosition(rect, tip.getBoundingClientRect(), bounds.width, bounds.height, bounds.left, bounds.top,
+        trigger.closest('[data-tooltip-direction]')?.getAttribute('data-tooltip-direction') === 'RIGHT' ? 'RIGHT' : undefined);
       setCoords((prev) => prev.left === next.left && prev.top === next.top ? prev : next);
     };
     reposition();
