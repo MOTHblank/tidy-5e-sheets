@@ -62,3 +62,15 @@ it('uses responsive item effect duration cells and keeps the declared duration i
   expect(activities).toContain('valid && panelActive ? renderActivityControls?.(entry)');
   expect(activities).toContain('mounted.current && activeRef.current && currentEntry(entry)');
 });
+
+
+it('renders projected weapon, equipment and spell details in Quadrone form groups', () => {
+  const details = source('./sheets/item/ItemSubtypeDetails.tsx');
+  for (const part of ['ITEM_DETAIL_GROUPS', "label: 'Alcance'", "label: 'Dano'", "label: 'Versátil'", "label: 'Armadura'", "label: 'Conjuração'", 'form-group split-group', 'form-fields', '<fieldset', '<legend>']) {
+    expect(details).toContain(part);
+  }
+  expect(details).toContain("raw === undefined || raw === '' ? '—'");
+  expect(details).toContain('(importado)');
+  expect(details).toContain('Dados adicionais');
+  expect(details).not.toContain('rgba(0, 0, 0, 0.22)');
+});
