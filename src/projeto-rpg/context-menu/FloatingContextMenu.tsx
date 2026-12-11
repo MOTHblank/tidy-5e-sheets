@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useTidySettings } from '../settings/store';
+import { registerEscapeLayer } from '../overlays/escape-router';
 
 export interface ContextMenuItem {
   id: string;
@@ -138,14 +139,14 @@ export function TidyContextMenuProvider({ children }: { children: ReactNode }) {
         closeMenu();
       }
     };
+    const releaseEscape = registerEscapeLayer(window, 'menu', () => {
+      if (activeMenuCloser !== closeMenu || liveInvocation.current !== menu.invocation || !menuRef.current?.isConnected) return;
+      if (owner.current && !usableAnchor(owner.current)) return;
+      return () => { closeMenu(); restoreFocus(); };
+    });
     const onKeyDown = (e: KeyboardEvent): void => {
       if (activeMenuCloser !== closeMenu || liveInvocation.current !== menu.invocation || e.defaultPrevented || e.isComposing) return;
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        closeMenu();
-        restoreFocus();
-      } else if (e.key === 'Tab') {
+      if (e.key === 'Tab') {
         closeMenu();
         restoreFocus();
       } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
@@ -175,6 +176,7 @@ export function TidyContextMenuProvider({ children }: { children: ReactNode }) {
     observer?.observe(document.body, {childList:true,subtree:true,attributes:true,attributeFilter:['hidden','inert','aria-hidden']});
     return () => {
       observer?.disconnect();
+      releaseEscape();
       window.removeEventListener('pointerdown', onPointerDown, true);
       window.removeEventListener('keydown', onKeyDown, true);
       window.removeEventListener('scroll', onScroll, true);

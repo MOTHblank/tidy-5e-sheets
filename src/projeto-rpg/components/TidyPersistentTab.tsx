@@ -32,7 +32,8 @@ export function TidyPersistentTab({ active, available = true, children }: {
   available?: boolean;
   children: ReactNode;
 }) {
-  return available ? <RetainedTab active={active}>{children}</RetainedTab> : null;
+  const parentActive = useTabPanelActive();
+  return available ? <RetainedTab active={parentActive && active}>{children}</RetainedTab> : null;
 }
 
 function RetainedTab({ active, children }: { active: boolean; children: ReactNode }) {
