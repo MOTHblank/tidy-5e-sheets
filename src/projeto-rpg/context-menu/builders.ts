@@ -46,7 +46,7 @@ export function buildItemContextMenu(params: {
   // Standalone use routes to existing Host controls rather than running Foundry activities.
   if (params.onUse) items.push({id:'use',label:params.useLabel ?? 'Usar / ativar',icon:params.useIcon ?? 'fas fa-dice-d20',group:'action',onSelect:params.onUse});
   if (params.onDisplayInChat) items.push({id:'display-chat',label:'Exibir no chat',icon:'fa-solid fa-comment-dots fa-fw',group:'action',onSelect:params.onDisplayInChat});
-  if (params.canEdit && params.onChooseSection) items.push({id:'section',label:'Escolher seção…',icon:'fas fa-diagram-cells',group:'customize',onSelect:params.onChooseSection});
+  if (params.canEdit && params.onChooseSection) items.push({id:'section',label:'Escolher seção…',icon:'fas fa-layer-group',group:'customize',onSelect:params.onChooseSection});
   if (params.onTogglePin) items.push({id:'pin',label:params.isPinned?'Desafixar da ficha':'Fixar na ficha',icon:params.isPinned?'fa-regular fa-thumbtack':'fa-solid fa-thumbtack',group:'customize',onSelect:params.onTogglePin});
   if (params.canEdit && params.onDelete) items.push({id:'delete',label:'Remover',icon:'fas fa-trash fa-fw',group:'be-careful',danger:true,onSelect:params.onDelete});
   return items;
@@ -201,7 +201,7 @@ export function buildSectionContextMenu(params: {
       onSelect: params.onToggleCollapse,
     },
   ] : [];
-  if (params.canEdit && params.onRename) items.push({id:'rename-section',label:'Escolher seção…',icon:'fa-solid fa-diagram-cells',group:'customize',onSelect:params.onRename});
+  if (params.canEdit && params.onRename) items.push({id:'rename-section',label:'Escolher seção…',icon:'fa-solid fa-layer-group',group:'customize',onSelect:params.onRename});
   if (params.canEdit && params.onMoveUp) {
     items.push({ id: 'up', label: 'Mover para Cima', icon: 'fas fa-arrow-up', group: 'sort', onSelect: params.onMoveUp });
   }

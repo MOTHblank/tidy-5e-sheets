@@ -1154,14 +1154,17 @@
   width: calc(100% - 2 * var(--t5e-size-1x));
   text-align: start;
   color: var(--t5e-color-text-default);
+  background: transparent;
   white-space: normal;
 }
 .tidy5e-sheet.floating-context-menu button.context-item i {
   width: var(--t5e-size-4x);
 }
+.tidy5e-sheet.floating-context-menu button.context-item:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--t5e-component-field-background-hover);
+}
 .tidy5e-sheet.floating-context-menu button.context-item:focus-visible {
   outline: var(--t5e-outline-field-focus);
-  background: var(--t5e-component-field-background-hover);
 }
 .tidy5e-sheet.floating-context-menu button.context-item.danger:not(:disabled) {
   color: var(--t5e-color-text-warning, var(--t5e-color-palette-red-60));
