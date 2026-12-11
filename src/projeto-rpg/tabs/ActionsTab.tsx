@@ -1,4 +1,4 @@
-import { useTabPanelAttributes } from '../components/TidyPersistentTab';
+import { useTabPanelAttributes, useTabPanelActive } from '../components/TidyPersistentTab';
 import { applyCustomSections } from '../features/custom-item-sections';
 import { SectionAssignmentAction } from '../components/SectionAssignmentAction';
 import { RowActionsColumn } from '../components/RowActionsColumn';
@@ -67,6 +67,7 @@ function AttackTable({ ctx, controls, section }: { ctx: TidyCharacterContext; co
  * groups by known origin/type and keeps existing combat panels. */
 export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
   const panel = useTabPanelAttributes('actions');
+  const panelActive = useTabPanelActive();
   const { character, sheet, view, canEdit, slots } = ctx;
   const controls = useItemTableControls(ctx.character.id, 'actions');
   const [includeConsumables] = useTidySetting('actionListIncludeConsumables');
@@ -80,6 +81,7 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
   );
   const [filter, setFilter] = useState<'all' | 'attacks' | 'inventory' | 'spells' | 'features'>('all');
   const [selectedSpellId, setSelectedSpellId] = useState<string | undefined>();
+  if ((!panelActive || !canEdit || !slots.castSpellForm) && selectedSpellId !== undefined) setSelectedSpellId(undefined);
   const inCombat = view.state.combat?.combatants.some(c => view.state.tokens[c.tokenId]?.characterId === character.id) ?? false;
   const targets = Object.values(view.state.tokens).filter(t => t.mapId === view.state.activeMapId && t.characterId !== character.id).map(t => ({ id: t.id, name: t.name }));
   const currentHp = currentHitPoints(sheet.hpMax.total, character.hp);
@@ -109,8 +111,8 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
     </ItemsActionBar>
     {canEdit && slots.rollToolbar && <div className="tidy5e-roll-toolbar-bar tidy5e-embedded-panel">{slots.rollToolbar({ ctx, targets })}</div>}
     <div className="tab-content">
-        <SheetPins ctx={ctx} tab="actions" search={controls.search} onCast={spellId => { rowCasting.clear(); setSelectedSpellId(spellId); }} />
-      {selectedSpellId !== undefined && canEdit && slots.castSpellForm && <div className="tidy5e-embedded-panel">
+        <SheetPins ctx={ctx} tab="actions" search={controls.search} onCast={spellId => { if (panelActive) { rowCasting.clear(); setSelectedSpellId(spellId); } }} />
+      {panelActive && selectedSpellId !== undefined && canEdit && slots.castSpellForm && <div className="tidy5e-embedded-panel">
         <button type="button" className="button button-borderless button-icon-only" aria-label="Fechar conjuração" onClick={() => setSelectedSpellId(undefined)}><i className="fas fa-times" /></button>
         <div key={selectedSpellId}>{slots.castSpellForm({ ctx, spellId: selectedSpellId })}</div>
       </div>}
