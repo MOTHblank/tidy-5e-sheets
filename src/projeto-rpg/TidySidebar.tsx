@@ -194,7 +194,7 @@ export function CharacterTraitPills({ ctx, includeIdentity = false, visible = tr
 }
 
 export function TidySidebar({ ctx, expanded, onConfigureTraits }: TidySidebarProps) {
-  const { tabs, ids, selectedTabId, select, configure } = useCharacterSidebarTabs(ctx.character.id);
+  const { tabs, ids, selectedTabId, select, configure, snapshot } = useCharacterSidebarTabs(ctx.character.id);
   return (
     <div className={`sidebar flexcol${expanded ? ' expanded' : ''}`} data-tidy-sheet-part="sidebar-container" inert={!expanded}>
       <div className="sidebar-header" data-tidy-sheet-part="sidebar-header">
@@ -202,7 +202,7 @@ export function TidySidebar({ ctx, expanded, onConfigureTraits }: TidySidebarPro
           <TidyTabs tabs={tabs} selectedTabId={selectedTabId} onTabSelected={select}
             cssClass="sidebar-tab-strip button-group wrap" tabCssClass="button button-secondary button-toggle"
             showIcons={tabs.length < 3} label="Barra lateral" tabContext={ctx} />
-          {ctx.canEdit && ctx.unlocked && <CharacterSidebarConfiguration ids={ids} onSave={configure} visible={expanded} />}
+          {ctx.canEdit && ctx.unlocked && <CharacterSidebarConfiguration ids={ids} snapshot={snapshot} onSave={configure} visible={expanded} />}
         </div>
       </div>
 

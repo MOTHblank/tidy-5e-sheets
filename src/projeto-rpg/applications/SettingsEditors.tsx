@@ -4,6 +4,7 @@ import { configuredTabRows, configurationSnapshot, tabDraftSignature, headerDraf
 import { useTidySettingsStore } from '../settings/store';
 import { SortableConfigurationList } from '../components/SortableConfigurationList';
 import { SIDEBAR_TABS, normalizeSidebarTabs } from '../components/CharacterSidebarTabs';
+import { DEFAULT_SIDEBAR_TABS, sidebarSnapshot, saveSidebarPreferences } from '../settings/sidebar-preferences';
 import type { TidySidebarTabId } from '../types';
 
 const labels: Record<string,string> = { actions:'Ações', attributes:'Atributos', inventory:'Inventário', spellbook:'Magias', features:'Características', effects:'Efeitos', biography:'Biografia', journal:'Diário', bastion:'Bastião', statblock:'Estatísticas', members:'Membros', bastions:'Bastiões', description:'Descrição', combat:'Combate', crew:'Tripulação', cargo:'Carga', relationships:'Relações', contents:'Conteúdo', details:'Detalhes', activities:'Atividades', advancement:'Progressão' };
@@ -172,13 +173,20 @@ export function SidebarPreferencesEditor({ characterId }: { characterId: string 
   const store=useTidySettingsStore();
   const [ids,setIds]=useState<TidySidebarTabId[]>(()=>normalizeSidebarTabs(store.get('characterSidebarTabs')[characterId]));
   const [message,setMessage]=useState('');
+  const [baseline,setBaseline]=useState(()=>sidebarSnapshot(store.getSnapshot(),characterId));
+  const [resetPending,setResetPending]=useState(false);
+  const reload=()=>{setIds(normalizeSidebarTabs(store.get('characterSidebarTabs')[characterId]));setBaseline(sidebarSnapshot(store.getSnapshot(),characterId));setResetPending(false);setMessage('');};
+  const save=()=>{
+    if(!saveSidebarPreferences(store,characterId,baseline,ids,resetPending&&JSON.stringify(ids)===JSON.stringify(DEFAULT_SIDEBAR_TABS))){setMessage('A configuração mudou. Desfaça para carregar a versão atual.');return;}
+    reload();setMessage('Configuração salva.');
+  };
   const move=(i:number,delta:number)=>setIds(prev=>{const next=[...prev];const j=i+delta;const a=next[i],b=next[j];if(a===undefined||b===undefined)return prev;next[i]=b;next[j]=a;return next;});
   return <div className="dialog-content-container flexcol"><h2>Abas da barra lateral</h2>
     {SIDEBAR_TABS.map(t=><label className="checkbox" key={t.id}><input type="checkbox" checked={ids.includes(t.id)} onChange={e=>{const checked=e.target.checked;setIds(prev=>checked?[...prev,t.id]:prev.filter(id=>id!==t.id));setMessage('');}} /> {t.title}</label>)}
     <ul className="sortable-listbox-items-list">{ids.map((id,i)=><li className="listbox-item flexrow" key={id}><span className="flex1">{SIDEBAR_TABS.find(t=>t.id===id)?.title}</span>
       <button type="button" className="button button-icon-only" aria-label="Mover para cima" disabled={i===0} onClick={()=>move(i,-1)}><i className="fas fa-arrow-up" /></button>
       <button type="button" className="button button-icon-only" aria-label="Mover para baixo" disabled={i===ids.length-1} onClick={()=>move(i,1)}><i className="fas fa-arrow-down" /></button></li>)}</ul>
-    <button type="button" className="button button-primary" disabled={!ids.length} onClick={()=>{store.set('characterSidebarTabs',{...store.get('characterSidebarTabs'),[characterId]:normalizeSidebarTabs(ids)});setMessage('Configuração salva.');}}>Salvar barra lateral</button>
+    <div className="controls-row flexrow"><button type="button" className="button button-secondary" onClick={()=>{setIds([...DEFAULT_SIDEBAR_TABS]);setResetPending(true);setMessage('Padrão preparado. Salve para aplicar.');}}>Restaurar padrão</button><button type="button" className="button button-secondary" onClick={reload}>Desfazer</button><button type="button" className="button button-primary" disabled={!ids.length} onClick={save}>Salvar barra lateral</button></div>
     {message&&<p role="status">{message}</p>}
   </div>;
 }

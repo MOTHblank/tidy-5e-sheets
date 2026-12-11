@@ -171,3 +171,20 @@ Pinned `src/theme/theme.ts`, `src/theme/theme-styles-provider.ts`, `src/applicat
 ## P2.4g — Actor setting transactions and homebrew boundaries
 
 Pinned `src/settings/editors/{special-traits,spell-source-item-assignments,homebrew}-settings-editor.svelte.ts`; VTT `MOTHblank/projeto_rpg@cfba0db816b1e84a56cacc2c270bc4dc734cc902` `src/main/session/spell-class-sources.ts`, `banked-inspiration.ts`, `src/renderer/src/components/BankedInspirationSettings.tsx`. Stage one spell source change at a time, explicit Save/Undo, validate current row and explicit class choices plus expected source before dispatch, and wait for the authoritative projection after acknowledgment. Clear stale sources only through the Host. Guard banked inspiration source/counter actions against stale render scope, source and reported balance, duplicate resource IDs, and rejected promises. Homebrew presentation preference has staged save/reset/undo; rules and special trait source fields remain Host-owned. No bulk atomic spell assignment endpoint or revisioned banked source/configure intent exists; cross-client banked source conflicts remain a Host limitation. Derived traits are not saved back to source values. Tests added, not executed. No VTT, dist or lockfile changes.
+
+## P2.4h — Closing settings audit
+
+Pinned upstream `src/settings/editors/default-sheet-preferences-settings-editor.svelte.ts`, `src/settings/settings.svelte.ts`: shared sidebar preference transaction for both character settings entry points, explicit staged reset/undo, stale baseline rejection, no-op suppression, unavailable registrations retained on ordinary saves, and selected tab reconciled atomically. Reset removes the character override only. All eight planned P2.4 increments have an initial implementation; this is not a claim of full behavioral or visual parity.
+
+| Outstanding settings | Disposition |
+| --- | --- |
+| Foundry sheet-class registration, ownership/visibility level, group security, item identification, scroll flags, death save visibility | Host capability review P2.7; no local rules authority |
+| Effect-based action inclusion, origin/action organization, explicit usable-item inclusion, unknown casting metadata | P2.7 Host projections |
+| Activity pin IDs, spell slot/resource counters, embedded parent metadata | P2.7 Host integration |
+| Per-tab sidebar expansion editor, other sheet empty-section targets, bulk section operations | P2.8 parity review; existing local toggle and supported tabs remain |
+| Advanced Foundry filter expressions, multi-level parent themes | P2.8 review; no evaluation of Foundry expressions |
+| Bulk spell source transactions, revisioned banked source/configure, special-trait source/bonus edits | Host-owned P2.7 contracts |
+| Reference tooltip setting consumers and focus | P2.5 |
+| Runtime, accessibility, visual checks and cross-client persistence | Final runtime verification |
+
+No VTT, dist or lockfile changes. Regression coverage added, not executed. Next P2.5 tooltips, overlays and focus.
