@@ -23,3 +23,14 @@ describe('context menu invocation anchor', () => {
     expect(getContextMenuAnchor({clientX:0,clientY:0})).toEqual({x:0,y:0});
   });
 });
+
+// Source-level lifecycle regression: keyboard anchors must remain owned by the original row.
+import { readFileSync } from 'node:fs';
+it('retains keyboard ownership and rejects replaced menu invocations',()=>{
+  const menu=readFileSync(new URL('./context-menu/FloatingContextMenu.tsx',import.meta.url),'utf8');
+  const keyboard=readFileSync(new URL('./context-menu/secondary-row-menu.ts',import.meta.url),'utf8');
+  expect(keyboard).toContain('target:event.target,currentTarget:event.currentTarget');
+  expect(menu).toContain('liveInvocation.current !== menu.invocation');
+  expect(menu).toContain('liveInvocation.current = null');
+  expect(menu).toContain('return inactiveController');
+});

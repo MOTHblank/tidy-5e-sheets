@@ -1,11 +1,12 @@
 import type { KeyboardEvent } from 'react';
+import type { MenuEvent } from './FloatingContextMenu';
 
 /** Context-menu invocation from a focused descendant, matching its pointer anchor. */
-export function rowMenuKeyboard(event: KeyboardEvent<HTMLElement>, invoke: (event: {clientX:number;clientY:number;preventDefault:()=>void;stopPropagation:()=>void})=>void) {
+export function rowMenuKeyboard(event: KeyboardEvent<HTMLElement>, invoke: (event: MenuEvent)=>void) {
   if(event.key!=='ContextMenu' && !(event.shiftKey&&event.key==='F10'))return;
   if(!(event.target instanceof HTMLElement))return;
   const rect=event.target.getBoundingClientRect();
-  invoke({clientX:rect.left,clientY:rect.bottom,preventDefault:()=>event.preventDefault(),stopPropagation:()=>event.stopPropagation()});
+  invoke({clientX:rect.left,clientY:rect.bottom,target:event.target,currentTarget:event.currentTarget,detail:0,preventDefault:()=>event.preventDefault(),stopPropagation:()=>event.stopPropagation()});
 }
 
 /** Resolve a unique, unchanged row against the latest authorized projection. */

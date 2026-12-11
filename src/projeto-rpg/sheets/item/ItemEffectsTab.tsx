@@ -1,3 +1,4 @@
+import { rowMenuKeyboard } from '../../context-menu/secondary-row-menu';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useResizeWidth } from '../../components/QuadronePrimitives';
 import { visibleItemColumns, type ItemColumn } from '../../components/TidyItemTable';
@@ -107,12 +108,7 @@ export function ItemEffectsTab(props: Props) {
             if (useContextMenu && mounted.current && activeRef.current && latest.current.item.id===item.id && currentEffect(latest.current.item,entry) && actions.length) openMenu(event,actions,theme);
           };
           return <div key={unique ? entry.id : entry.id+':'+index} className="tidy-table-row-container" data-effect-id={entry.id} data-parent-id={item.id}>
-            <div className={'tidy-table-row tidy-table-row-v2' + (open ? ' expanded' : '')} data-tidy-table-row="" data-tidy-sheet-part="effect-table-row" data-context-menu="effects" onContextMenu={menu} onKeyDown={event=>{
-              if (!useContextMenu || !actions.length || (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10'))) return;
-              if (!(event.target instanceof HTMLElement)) return;
-              const rect=event.target.getBoundingClientRect();
-              menu({clientX:rect.left,clientY:rect.bottom,preventDefault:()=>event.preventDefault(),stopPropagation:()=>event.stopPropagation()});
-            }}>
+            <div className={'tidy-table-row tidy-table-row-v2' + (open ? ' expanded' : '')} data-tidy-table-row="" data-tidy-sheet-part="effect-table-row" data-context-menu="effects" onContextMenu={menu} onKeyDown={event=>{if(useContextMenu&&actions.length)rowMenuKeyboard(event,menu);}}>
               <div className="highlight" />
               <span className="tidy-table-row-use-button disabled"><i className={'fas fa-bolt ' + (entry.disabled ? 'color-text-lightest' : 'color-text-gold')} /></span>
               <div className="tidy-table-cell primary item-label text-cell"><button type="button" className="item-name" aria-expanded={open} disabled={!unique} onClick={() => setExpanded(open ? null : entry.id)}>

@@ -1,3 +1,4 @@
+import { rowMenuKeyboard } from '../context-menu/secondary-row-menu';
 import { useTidyContextMenu } from '../context-menu/FloatingContextMenu';
 import { buildSectionContextMenu } from '../context-menu/builders';
 import { useTidySetting } from '../settings/store';
@@ -8,7 +9,7 @@ import { useCustomSections } from '../features/sections-and-columns';
 import { createPortal } from 'react-dom';
 import { useTableLayout, orderedEntries, sectionDomain, actionPartition, type LayoutEntry, type TableDomain } from '../features/table-layout';
 import { TableOptions } from './TableOptions';
-import { useRef, useState, type CSSProperties, type ReactNode, type DragEventHandler, type MouseEventHandler } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type DragEventHandler, type MouseEventHandler } from 'react';
 import { useResizeWidth } from './QuadronePrimitives';
 import { GameIcon } from './GameIcon';
 
@@ -110,10 +111,11 @@ export function TidyItemTable<T>({ sectionKey, title, rows, columns = [], action
   const [menusEnabled]=useTidySetting('useContextMenu');
   const {openMenu}=useTidyContextMenu();
   const [renameTheme,setRenameTheme]=useState<TidyTheme|null>(null);
-  const latest=useRef({controls,sectionKey,forceOpen,panelActive});
-  latest.current={controls,sectionKey,forceOpen,panelActive};
+  const latest=useRef({controls,sectionKey,forceOpen,panelActive,menusEnabled});
+  latest.current={controls,sectionKey,forceOpen,panelActive,menusEnabled};
+  useEffect(()=>{if(!panelActive||!menusEnabled)setRenameTheme(null);},[panelActive,menusEnabled]);
   const customTitle=/^custom:(?:inventory|spell|feature|attack):(.+)$/.exec(sectionKey)?.[1];
-  const current=()=>latest.current.panelActive && latest.current.sectionKey===sectionKey && !latest.current.controls.layout.sections.hidden.includes(sectionKey);
+  const current=()=>latest.current.panelActive && latest.current.menusEnabled && latest.current.sectionKey===sectionKey && !latest.current.controls.layout.sections.hidden.includes(sectionKey);
   const menu=(event:Parameters<typeof openMenu>[0])=>{
     if(!menusEnabled||!current())return;
     const theme=ref.current?.closest('.tidy5e-sheet')?.classList.contains('theme-light')?'theme-light':'theme-dark';
@@ -125,11 +127,7 @@ export function TidyItemTable<T>({ sectionKey, title, rows, columns = [], action
   if (controls.layout.sections.hidden.includes(sectionKey)) return null;
   return <section ref={ref} className={`tidy-table ${className}`} data-tidy-sheet-part="item-table" data-tidy-section-key={sectionKey}>
     <header className="tidy-table-header-row toggleable theme-dark" data-tidy-sheet-part="table-header-row" data-context-menu="section" onContextMenu={menu}
-      onKeyDown={event=>{
-        if(!menusEnabled||(event.key!=='ContextMenu'&&!(event.shiftKey&&event.key==='F10'))||!(event.target instanceof HTMLElement))return;
-        const rect=event.target.getBoundingClientRect();
-        menu({clientX:rect.left,clientY:rect.bottom,preventDefault:()=>event.preventDefault(),stopPropagation:()=>event.stopPropagation()});
-      }}>
+      onKeyDown={event=>{if(menusEnabled)rowMenuKeyboard(event,menu);}}>
       <div className="tidy-table-header-cell header-label-cell primary">
         <button type="button" className={`button button-borderless button-icon-only expand-button${open ? ' expanded' : ''}`}
           aria-label={open ? 'Recolher seção' : 'Expandir seção'} aria-expanded={open} disabled={forceOpen} onClick={() => controls.toggle(sectionKey)}>

@@ -72,3 +72,18 @@ Pinned `src/context-menu/tidy5e-section-context-menu.ts`, `tidy5e-keyed-favorite
 ## P2.2g — Secondary actor and journal commands
 
 Pinned `src/context-menu/tidy5e-group-context-menu.ts`, `tidy5e-encounter-context.menu.ts`, `tidy5e-vehicle-member-context-menu.ts`, `tidy5e-group-bastion-context-menu.ts`, `tidy5e-facility-context-menu.ts` and `tidy5e-journal-context-menu.ts`: native menu grouping, keyboard entry, menu-setting enforcement, current member/facility snapshot guards and passenger menu coverage. Journal duplication creates an explicitly saved private draft; existing revisioned remove/update and sharing confirmation remain. Group-bastion commands reuse authorized open and use callbacks; no new order semantics. Foundry HP formula rolls, group member section assignment, vehicle mountable/occupant management, bastion order completion/cancellation, facility occupant commands and legacy local journal parity remain unimplemented or host-dependent. Runtime/rendered parity unverified.
+
+## P2.2h — Closing command audit
+
+Pinned upstream context-menu inventory (18 files including FloatingContextMenu). P2.2a–g cover shared lifecycle, description, item, activity, effect, section/favorite and secondary actor commands. This closing increment retains original keyboard owner/target references, rejects replaced invocations within the same provider, stabilizes the fallback controller, and closes inactive section selectors. The audit is a source-level implementation checkpoint, not a claim of full native behavioral parity.
+
+| Outstanding area | Disposition |
+| --- | --- |
+| Description chat cards, item splitting/identification/duplication/recharge/scrolls, live effects, concentration, prepared formula | P2.7 Host capability review; no inferred rules or authorization |
+| Independent tab pins, section creation/browse, default-section assignment, skill/tool/slot configuration, legacy journal | P2.4/P2.7 presentation and host workflow audit |
+| Encounter placeholder commands and HP formula, advanced vehicle/facility occupant assignments, bastion order completion/cancellation | P2.7 authoritative Host review; existing exposed callbacks remain available |
+| Group skill roll, skill roll, world theme commands | Existing React surfaces retained; finer visual/behavioral verification pending |
+| Foundry hook-based commands, runtime section commands and dynamic registration | P2.6 extension contracts |
+| Portal stack, focus and clipping | P2.5 overlay lifecycle; runtime and visual testing still pending |
+
+P2.2 initial increment sequence is complete. Next: P2.3 document interactions and drag-and-drop. Tests added, not executed; no dist/lockfile changes.

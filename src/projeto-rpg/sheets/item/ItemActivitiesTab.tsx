@@ -1,3 +1,4 @@
+import { rowMenuKeyboard } from '../../context-menu/secondary-row-menu';
 import { useTabPanelAttributes, useTabPanelActive } from '../../components/TidyPersistentTab';
 import { useEffect, useRef, useState, type ReactNode, type CSSProperties } from 'react';
 import { ActivityEditor } from './DefinitionEditors';
@@ -170,12 +171,7 @@ export function ItemActivitiesTab(props: Props) {
             const data: Record<string, string | undefined> = { time: entry.activation, formulas: entry.damage, uses: usage?.text };
             const rowEditing = unique && editing?.entry?.id === entry.id;
             return <div key={unique ? entry.id : entry.id + ':' + index} className="tidy-table-row-container activity" data-item-id={itemId} data-activity-id={entry.id} data-configurable={configurable} tabIndex={-1}>
-              <div className={'tidy-table-row tidy-table-row-v2' + (open ? ' expanded' : '')} data-tidy-table-row="" data-tidy-sheet-part="activity-table-row" data-context-menu="activities" onContextMenu={menu} onKeyDown={event => {
-                if (!useContextMenu || !menuItems.length || !currentEntry(entry) || (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10'))) return;
-                if (!(event.target instanceof HTMLElement)) return;
-                const rect=event.target.getBoundingClientRect();
-                menu({clientX:rect.left,clientY:rect.bottom,preventDefault:()=>event.preventDefault(),stopPropagation:()=>event.stopPropagation()});
-              }}>
+              <div className={'tidy-table-row tidy-table-row-v2' + (open ? ' expanded' : '')} data-tidy-table-row="" data-tidy-sheet-part="activity-table-row" data-context-menu="activities" onContextMenu={menu} onKeyDown={event=>{if(useContextMenu&&menuItems.length&&currentEntry(entry))rowMenuKeyboard(event,menu);}}>
                 <div className="highlight" />
                 <button type="button" className="tidy-table-row-use-button" aria-label={'Usar ' + entry.name} disabled={!use} onClick={use}
                   aria-expanded={hasControls ? active === entry.id : undefined}>
