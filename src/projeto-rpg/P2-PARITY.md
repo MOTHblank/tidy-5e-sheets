@@ -277,3 +277,15 @@ Pinned `src/api/tab/CustomTabBase.ts`, `src/runtime/tab/TabManager.ts`, and `src
 Audited standalone drag routing against the VTT's `feat/tidy-host-integration` branch at `cfba0db816b1e84a56cacc2c270bc4dc734cc902`. Local section/favorite reorder drags stay distinct from Host inventory/container/vehicle transfers. Those transfers are handled by the Host's typed intents and authoritative session code; there is no generic plugin-accepted drop or permission override. Do not register an arbitrary MIME handler as a substitute. Fixed drag cancellation cleanup so a detached observer cannot reset a later drag.
 
 Build and typecheck pass. Chromium verified visibility entry, inactive retained-tab cleanup, same-ID replacement, and disposal on a mounted sheet. Focused tests cover late async cleanup and drag observer disposal. The prior drag lifecycle failure now passes; six unrelated baseline failures remain. The P2.6 first pass closes here; remaining gaps are broader row/section targets and custom drop authorization if the Host designs such a capability. No Host, distribution or lockfile changes. Next: P2.7 Host API integration.
+
+## P2.7a — Revisioned Host vehicle role switches
+
+Pinned upstream `src/sheets/quadrone/Tidy5eVehicleSheetQuadrone.svelte.ts` (crew/passenger workflow). Host `MOTHblank/projeto_rpg@f5b18734dcf1d1c151e1cdfa7fc54e3554e058b4` on `feat/tidy-host-integration` now supplies `onSwitchMemberRole` to Tidy. It resolves the visible occupant against the latest Host projection, requires a GM and the same vehicle revision, then submits the existing `vehicle.update` intent while preserving every other occupant and field. Host session code owns capacity, trip membership and revision validation. No new protocol, local mutation, or inferred station changes.
+
+Host focused tests and lint for the touched files pass. Chromium verified that the VTT's currently pinned Tidy bundle reaches the callback through the GM's context menu and omits the command for players. The newer drag/keyboard switches use the same callback after a package refresh. Host web typecheck exposed stale group types with the existing lockfile and passed against a locally rebuilt Tidy package. The dependency pin was not changed in this increment.
+
+| Next P2.7 increments | Scope |
+| --- | --- |
+| b | Build and consume the current Tidy distribution on the Host branch, verify and pin the revision |
+| c | Wire explicit embedded appearance metadata and other already-authoritative Host projections |
+| d | Capabilities/provenance audit for uncovered commands and reference kinds; add only real Host contracts |
