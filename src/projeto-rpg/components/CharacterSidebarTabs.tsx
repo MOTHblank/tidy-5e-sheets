@@ -1,3 +1,4 @@
+import { TooltipButton } from '../tooltips/TooltipButton';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { TidySidebarTabId } from '../types';
 import { useTidySetting, useTidySettingsStore } from '../settings/store';
@@ -67,11 +68,11 @@ export function CharacterSidebarConfiguration({ ids, snapshot, onSave, visible =
     });
   };
   return <>
-    <button type="button" className="flexshrink button button-borderless button-icon-only button-config"
+    <TooltipButton type="button" className="flexshrink button button-borderless button-icon-only button-config"
       disabled={!visible} data-action="openSidebarTabConfiguration" title="Configurar abas da barra lateral"
       aria-label="Configurar abas da barra lateral" aria-haspopup="dialog" onClick={open}>
       <i className="fas fa-cog" aria-hidden="true" />
-    </button>
+    </TooltipButton>
     <dialog ref={dialog} className="tidy-sidebar-config" aria-labelledby={titleId}
       onCancel={event => { event.preventDefault(); event.stopPropagation(); dialog.current?.close(); }}
       onKeyDown={event => {
@@ -90,10 +91,10 @@ export function CharacterSidebarConfiguration({ ids, snapshot, onSave, visible =
         {draft.map((id, index) => (
           <div className="flexrow" key={id}>
             <span className="flex1">{SIDEBAR_TABS.find(tab => tab.id === id)?.title}</span>
-            <button type="button" className="button button-borderless button-icon-only" disabled={index === 0}
-              aria-label="Mover para cima" onClick={() => move(index, -1)}><i className="fas fa-arrow-up" aria-hidden="true" /></button>
-            <button type="button" className="button button-borderless button-icon-only" disabled={index === draft.length - 1}
-              aria-label="Mover para baixo" onClick={() => move(index, 1)}><i className="fas fa-arrow-down" aria-hidden="true" /></button>
+            <TooltipButton type="button" className="button button-borderless button-icon-only" disabled={index === 0}
+              aria-label="Mover para cima" onClick={() => move(index, -1)}><i className="fas fa-arrow-up" aria-hidden="true" /></TooltipButton>
+            <TooltipButton type="button" className="button button-borderless button-icon-only" disabled={index === draft.length - 1}
+              aria-label="Mover para baixo" onClick={() => move(index, 1)}><i className="fas fa-arrow-down" aria-hidden="true" /></TooltipButton>
           </div>
         ))}
         <div className="flexrow">

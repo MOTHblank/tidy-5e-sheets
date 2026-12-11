@@ -1,3 +1,4 @@
+import { TooltipButton } from '../tooltips/TooltipButton';
 import { useTabPanelAttributes, useTabPanelActive } from '../components/TidyPersistentTab';
 import { applyCustomSections, appendGlobalSections } from '../features/custom-item-sections';
 import { SectionAssignmentAction } from '../components/SectionAssignmentAction';
@@ -61,7 +62,7 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
           <button type="button" className={`button button-secondary button-toggle${filter === 'equipped' ? ' active' : ''}`} aria-label="Equipados" title="Equipados" data-filter-text="Equipados" data-filter-abbr="Equip." aria-pressed={filter === 'equipped'} onClick={() => setFilter(value => value === 'equipped' ? 'all' : 'equipped')}>Equipados</button>
           <button type="button" className={`button button-secondary button-toggle${filter === 'attuned' ? ' active' : ''}`} aria-label="Sintonizados" title="Sintonizados" data-filter-text="Sintonizados" data-filter-abbr="Sint." aria-pressed={filter === 'attuned'} onClick={() => setFilter(value => value === 'attuned' ? 'all' : 'attuned')}>Sintonizados</button>
         </div>
-        {controls.canConfigure && <button type="button" className="button button-icon-only button-secondary" aria-label="Adicionar item do compêndio" aria-expanded={showAddDrawer} onClick={toggleDrawer}><i className="fas fa-book-atlas" /></button>}
+        {controls.canConfigure && <TooltipButton type="button" className="button button-icon-only button-secondary" aria-label="Adicionar item do compêndio" aria-expanded={showAddDrawer} onClick={toggleDrawer}><i className="fas fa-book-atlas" /></TooltipButton>}
       </ItemsActionBar>
 
       <div className="tab-content">
@@ -175,17 +176,17 @@ export function InventoryTables({ ctx, controls, sections, showActivityUses = fa
           const inlineOpen = activity === 'inline' && usingId === line.instanceId;
           const chargeControls = line.charges != null || line.spells != null;
           const quantity = <span className="character-item-quantity">
-            {canEdit && <button type="button" className="button button-borderless button-icon-only"
+            {canEdit && <TooltipButton type="button" className="button button-borderless button-icon-only"
               aria-label="Diminuir quantidade" disabled={line.quantity <= 1}
               onClick={() => { void actions.setQuantity(line.instanceId, line.quantity - 1); }}>
               <i className="fas fa-minus" aria-hidden="true" />
-            </button>}
+            </TooltipButton>}
             <span className="font-data-medium">× {line.quantity}</span>
-            {canEdit && <button type="button" className="button button-borderless button-icon-only"
+            {canEdit && <TooltipButton type="button" className="button button-borderless button-icon-only"
               aria-label="Aumentar quantidade"
               onClick={() => { void actions.setQuantity(line.instanceId, line.quantity + 1); }}>
               <i className="fas fa-plus" aria-hidden="true" />
-            </button>}
+            </TooltipButton>}
           </span>;
           const open = expanded.has(line.instanceId);
           const toggle = () => setExpanded(previous => {
@@ -207,7 +208,7 @@ export function InventoryTables({ ctx, controls, sections, showActivityUses = fa
               onToggleFavorite: () => { const now=currentLine(line); if(now && now.favorites.has(favKey)===ctx.favorites.has(favKey))now.toggleFavorite(favKey); },
               onDelete: controls.canConfigure ? () => remove(line) : undefined,
             }), ...rowExtensions.menu], ctx.theme) : undefined}
-            summary={<div className="flexrow"><span>Quantidade:</span>{quantity}{inspect && <button type="button" className="button button-borderless button-icon-only" aria-label="Abrir ficha do item" onClick={inspect}><i className="fas fa-book-open" /></button>}{line.totalWeight !== undefined && <span>Peso: {formatWeight(line.totalWeight)} lb</span>}</div>}
+            summary={<div className="flexrow"><span>Quantidade:</span>{quantity}{inspect && <TooltipButton type="button" className="button button-borderless button-icon-only" aria-label="Abrir ficha do item" onClick={inspect}><i className="fas fa-book-open" /></TooltipButton>}{line.totalWeight !== undefined && <span>Peso: {formatWeight(line.totalWeight)} lb</span>}</div>}
             onDragStart={draggable && panelActive ? event => {
               const now=currentLine(line);
               const payload=now?dragPayload(line,now):null;
@@ -222,7 +223,7 @@ export function InventoryTables({ ctx, controls, sections, showActivityUses = fa
             actions={<><RowActionsColumn keys={rowKeys(line)} renderers={{
               section: () => <SectionAssignmentAction controls={controls} id={favKey} name={line.name} />,
           favorite: () => <FavoriteAction active={ctx.favorites.has(favKey)} toggle={() => ctx.toggleFavorite(favKey)} />,
-              inspect: () => <button type="button" className="button button-borderless button-icon-only" aria-label="Abrir ficha do item" onClick={inspect}><i className="fas fa-book-open" /></button>,
+              inspect: () => <TooltipButton type="button" className="button button-borderless button-icon-only" aria-label="Abrir ficha do item" onClick={inspect}><i className="fas fa-book-open" /></TooltipButton>,
               read: () => <button type="button" className="button button-borderless button-icon-only" title="Ler pergaminho" aria-label="ler" onClick={() => { void actions.readItem(line.instanceId); }}><i className="fas fa-scroll color-text-gold" /></button>,
               use: () => <button type="button" className="button button-borderless button-icon-only" title="Usar item" aria-label="usar" aria-expanded={activity === 'inline' ? inlineOpen : undefined} onClick={use}><i className={`fas fa-bolt ${inlineOpen ? 'color-text-gold' : 'color-text-lightest'}`} /></button>,
               equip: () => <button type="button" role="checkbox" aria-checked={line.equipped} className="button button-borderless button-icon-only" title={line.equipped ? 'Desequipar' : 'Equipar'} aria-label="equipado" onClick={() => { void actions.toggleEquip(line.instanceId, !line.equipped); }}><i className={`fas fa-shield-alt ${line.equipped ? 'color-text-gold' : 'color-text-lightest'}`} /></button>,
@@ -230,7 +231,7 @@ export function InventoryTables({ ctx, controls, sections, showActivityUses = fa
               remove: () => <button type="button" className="button button-borderless button-icon-only" title="Remover item" aria-label="Remover item" onClick={() => remove(line)}><i className="fas fa-trash color-text-lighter" /></button>,
             }} /><RowExtensionActions actions={rowExtensions.inline} /></>}
             afterRow={inlineOpen && canEdit && panelActive ? <div className="tidy5e-embedded-panel inventory-inline-controls flexrow">
-              <button type="button" className="button button-borderless button-icon-only" aria-label="Fechar controles de item" onClick={() => setUsingId(null)}><i className="fas fa-times" aria-hidden="true" /></button>
+              <TooltipButton type="button" className="button button-borderless button-icon-only" aria-label="Fechar controles de item" onClick={() => setUsingId(null)}><i className="fas fa-times" aria-hidden="true" /></TooltipButton>
               {chargeControls && slots.itemChargesControl?.({ ctx, line })}
               {line.use != null && slots.itemUseForm?.({ ctx, line, onDone: () => setUsingId(null) })}
             </div> : undefined} />;

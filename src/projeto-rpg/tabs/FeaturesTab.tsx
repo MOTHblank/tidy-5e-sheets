@@ -1,3 +1,4 @@
+import { TooltipButton } from '../tooltips/TooltipButton';
 import { featureItemReference } from '../features/character-item-reference';
 import { useTabPanelAttributes, useTabPanelActive } from '../components/TidyPersistentTab';
 import { applyCustomSections, appendGlobalSections } from '../features/custom-item-sections';
@@ -75,9 +76,9 @@ function InlineFeatureOptions({ ctx, title, activityIds, wildShape = false, onCl
   ctx: TidyCharacterContext; title: string; activityIds: readonly string[]; wildShape?: boolean; onClose: () => void;
 }) {
   return <div className="tidy5e-embedded-panel" data-tidy-sheet-part="feature-use-row" role="group" aria-label={`Ativar: ${title}`}>
-    <button type="button" className="button button-borderless button-icon-only" aria-label="Fechar opções da característica" onClick={onClose}>
+    <TooltipButton type="button" className="button button-borderless button-icon-only" aria-label="Fechar opções da característica" onClick={onClose}>
       <i className="fas fa-times" aria-hidden="true" />
-    </button>
+    </TooltipButton>
     {ctx.slots.featureActivityOptions?.({ ctx, activityIds, wildShape })}
   </div>;
 }
@@ -212,11 +213,11 @@ export function FeatureTables({ ctx, controls, sections }: { ctx: TidyCharacterC
         actions={<RowActionsColumn keys={rowKeys} renderers={{
           section: () => <SectionAssignmentAction controls={controls} id={favKey} name={entry.feature.name} />,
           favorite: () => <FavoriteAction active={ctx.favorites.has(favKey)} toggle={() => ctx.toggleFavorite(favKey)} />,
-          inspect: () => <button type="button" className="button button-borderless button-icon-only" aria-label="Abrir ficha da característica" onClick={inspect}><i className="fas fa-circle-info" /></button>,
-          menu: () => showMenu && <button type="button" className="tidy-table-button button button-borderless button-icon-only"
+          inspect: () => <TooltipButton type="button" className="button button-borderless button-icon-only" aria-label="Abrir ficha da característica" onClick={inspect}><i className="fas fa-circle-info" /></TooltipButton>,
+          menu: () => showMenu && <TooltipButton type="button" className="tidy-table-button button button-borderless button-icon-only"
             aria-label={`Menu da característica: ${entry.feature.name}`} title="Menu da característica" aria-haspopup="menu" onClick={showMenu}>
             <i className="fa-solid fa-ellipsis-vertical" aria-hidden="true" />
-          </button>,
+          </TooltipButton>,
         }} />} />;
     }} />; })}</>;
 }

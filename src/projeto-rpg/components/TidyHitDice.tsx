@@ -1,3 +1,4 @@
+import { TooltipButton } from '../tooltips/TooltipButton';
 import { useId, useRef, useState, type CSSProperties } from 'react';
 import type { TidyCharacterContext } from '../types';
 import { availableHitDice } from '../labels';
@@ -51,12 +52,12 @@ function HitDicePools({ ctx }: { ctx: TidyCharacterContext }) {
                 {resting && canEdit && (
                   <td>
                     {isSupportedDie(pool.die) && (
-                      <button type="button" className="button button-small"
+                      <TooltipButton type="button" className="button button-small"
                         disabled={busy || pool.available === 0}
                         aria-label={`Gastar Dado de Vida d${pool.die}`}
                         onClick={() => { void spend(pool.die); }}>
                         Gastar
-                      </button>
+                      </TooltipButton>
                     )}
                   </td>
                 )}

@@ -1,3 +1,4 @@
+import { TooltipButton } from '../tooltips/TooltipButton';
 import { useRef, useState } from 'react';
 import { useTidyContextMenu } from '../context-menu/FloatingContextMenu';
 import { buildItemContextMenu } from '../context-menu/builders';
@@ -45,9 +46,9 @@ export function EffectsTab({ ctx }: { ctx: TidyCharacterContext }) {
           <section className="tidy-table" data-tidy-section-key="conditions">
             <header className="tidy-table-header-row theme-dark">
               <div className="tidy-table-header-cell header-label-cell primary">
-                <button type="button" className={`button button-borderless expand-button ${conditionsOpen ? 'expanded' : 'collapsed'}`}
+                <TooltipButton type="button" className={`button button-borderless expand-button ${conditionsOpen ? 'expanded' : 'collapsed'}`}
                   aria-label={conditionsOpen ? 'Recolher condições' : 'Expandir condições'} aria-expanded={conditionsOpen}
-                  onClick={() => setConditionsOpen(value => !value)}><i className="fas fa-angle-right" aria-hidden="true" /></button>
+                  onClick={() => setConditionsOpen(value => !value)}><i className="fas fa-angle-right" aria-hidden="true" /></TooltipButton>
                 <h3>Condições</h3>
               </div>
             </header>
@@ -61,13 +62,13 @@ export function EffectsTab({ ctx }: { ctx: TidyCharacterContext }) {
                   <span className="flex1 truncate">{CONDITION_LABEL.exhaustion}</span>
                   {exhaustionState.immune && <i className="fas fa-shield-virus color-text-lighter" role="img" aria-label="Imunidade a exaustão" title={exhaustionState.immunityLabel} />}
                   <article className={`tidy-inline-quantity-tracker${!canEdit ? ' disabled' : ''}`}>
-                    <button type="button" className="unbutton command decrementer" disabled={!permissions.canEdit || ctx.exhaustion <= 0} aria-label="Diminuir exaustão"
-                      onClick={() => { if (permissions.canEdit && ctx.exhaustion > 0) void actions.setExhaustion(ctx.exhaustion - 1); }}><i className="fa-solid fa-minus" /></button>
+                    <TooltipButton type="button" className="unbutton command decrementer" disabled={!permissions.canEdit || ctx.exhaustion <= 0} aria-label="Diminuir exaustão"
+                      onClick={() => { if (permissions.canEdit && ctx.exhaustion > 0) void actions.setExhaustion(ctx.exhaustion - 1); }}><i className="fa-solid fa-minus" /></TooltipButton>
                     <span className="quantity-tracker-input-wrapper">
                       <input type="text" className="uninput quantity-tracker-input" aria-label="Exaustão" value={ctx.exhaustion} readOnly disabled={!canEdit} />
                     </span>
-                    <button type="button" className="unbutton command incrementer" disabled={!canIncreaseExhaustion || ctx.exhaustion >= MAX_EXHAUSTION_LEVEL} aria-label="Aumentar exaustão"
-                      onClick={() => { if (canIncreaseExhaustion && ctx.exhaustion < MAX_EXHAUSTION_LEVEL) void actions.setExhaustion(ctx.exhaustion + 1); }}><i className="fa-solid fa-plus" /></button>
+                    <TooltipButton type="button" className="unbutton command incrementer" disabled={!canIncreaseExhaustion || ctx.exhaustion >= MAX_EXHAUSTION_LEVEL} aria-label="Aumentar exaustão"
+                      onClick={() => { if (canIncreaseExhaustion && ctx.exhaustion < MAX_EXHAUSTION_LEVEL) void actions.setExhaustion(ctx.exhaustion + 1); }}><i className="fa-solid fa-plus" /></TooltipButton>
                   </article>
                 </div>
               </li>
