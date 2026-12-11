@@ -173,3 +173,7 @@ Pinned `registry/features/row-actions.ts` assigns the spell method/preparation g
 ### Spellbook circle header controls
 
 Pinned `TidyItemTable.svelte` delegates the trailing header cell to `SectionActionsColumnHeader.svelte`; `SectionActions.ts` routes creation and browse actions to the host document, not the global sheet search. The React Spellbook exposes the equivalent host catalog per numbered circle, including cantrips. Search is read-only; the plus button requires a supported GM grant action and Edit mode. This host uses catalog definitions and explicit grants instead of Foundry actor-owned spell documents; creating arbitrary spell definitions is not simulated. Pact and custom headings are not catalog circles.
+
+### Compact spellcasting footer
+
+Pinned `ActorSpellbookFooter.svelte` swaps to compact cards when the end of the spell list is out of view; `SpellcastingClassSummaryCard.svelte` keeps the class left, primary marker and short ability, attack/DC and prep count at right. In React the compact card is the default sticky summary, with the class name toggling the expanded card. Show the original class marker only if the Host's first class is that caster; keep attack and save breakdowns available. Use the real prepared count and limit, or show only a labeled limit if the Host does not project preparation.

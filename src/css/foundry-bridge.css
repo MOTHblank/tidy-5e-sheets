@@ -1393,8 +1393,8 @@
   gap: 0;
   flex: 0 0 auto;
 }
-/* The port supplies one scrollable tab-content rather than Foundry's Svelte
- * visibility observer. Preserve the native footer cards and compact variant. */
+/* The port uses the compact Foundry-style summary by default. The class name
+ * still toggles the expanded cards inside the same sticky footer. */
 .tidy5e-sheet.application.quadrone.character .spellbook > .tab-content {
   display: flex;
   flex-direction: column;
@@ -1406,6 +1406,21 @@
 }
 .tidy5e-sheet.application.quadrone.character .spellbook .spellbook-footer .name {
   text-align: start;
+}
+
+.tidy5e-sheet.application.quadrone.character .spellbook .spellbook-footer > .sheet-footer-left {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+.tidy5e-sheet.application.quadrone.character .spellbook .spellcasting-class-card.compact .spellbook-prep-count {
+  gap: var(--t5e-size-1x);
+  min-block-size: 1.25rem;
+  border: 1px solid var(--t5e-component-field-border);
+  background: var(--t5e-component-card-default);
+}
+.tidy5e-sheet.application.quadrone.character .spellbook .spellcasting-class-card.compact .spellbook-prep-count .preparations {
+  display: inline-flex;
+  align-items: baseline;
 }
 
 /* Quadrone queries the tab itself, not its padded scroll content. Match the

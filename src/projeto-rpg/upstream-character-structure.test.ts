@@ -16,7 +16,9 @@ describe('Upstream Quadrone structure (f4e01c7)', () => {
     expect(spellbook).toContain('className="header flexshrink"');
     expect(spellbook).toContain('className="info pills flex1"');
     expect(spellbook).toContain('value preparations');
-    expect(spellbook).toContain('collapse-spellcasting-cards');
+    expect(spellbook).toContain('[compactCastingCards, setCompactCastingCards] = useState(true)');
+    expect(spellbook).toContain('fa-chess-queen primary-icon');
+    expect(spellbook).toContain('spellbook-prep-count');
     expect(spellbook).toContain('sc.preparedSpellIds?.length');
   });
 });
