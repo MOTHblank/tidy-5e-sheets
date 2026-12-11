@@ -6,15 +6,17 @@ describe('secondary actor Quadrone parity', () => {
   it.each(['Group', 'Faction', 'Encounter'])('%s has header and member portraits', (name) => {
     const sheet = source(`./sheets/Tidy${name}Sheet.tsx`);
     expect(sheet).toContain('secondary-actor-portrait');
-    expect(sheet).toContain('secondary-member-name-cell');
+    expect(sheet).toContain(name === 'Group' ? 'actor-image-container' : 'secondary-member-name-cell');
     expect(sheet).toContain("<TidyPersistentTab active={tabSelection.isTabActive('members')}");
     expect(sheet).toContain("<div {...tabPanelAttributes('members', tabSelection.isTabActive('members'), 'tidy-tab members')}>");
   });
   it('uses compact member HP meters without revealing unknown HP', () => {
     const group = source('./sheets/TidyGroupSheet.tsx');
     expect(group).toContain('meter meter-small progress hit-points');
-    expect(group).toContain("m.hpKnown === false ? <span>—</span>");
-    expect(group.split('group-hp-column').length - 1).toBe(2);
+    expect(group).toContain('if (m.hpKnown === false) return unknown');
+    expect(group).toContain('m.canObserve !== false && m.hpKnown !== false');
+    expect(group).toContain('m.canObserve !== false && columns.map');
+    expect(group).toContain('visibleItemColumns(groupMemberColumns');
   });
   it('uses encounter difficulty and current-turn styling', () => {
     const encounter = source('./sheets/TidyEncounterSheet.tsx');
