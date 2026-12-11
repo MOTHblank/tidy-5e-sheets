@@ -27,7 +27,7 @@ describe('activity definition actions', () => {
   });
   it('keeps definition actions separate from host use permissions', () => {
     const noop = () => {};
-    expect(buildActivityContextMenu({ canEdit: true, onUse: noop, onEdit: noop, onDuplicate: noop, onDelete: noop }).map(x => x.id)).toEqual(['use', 'edit', 'duplicate', 'delete']);
+    expect(buildActivityContextMenu({ canEdit: true, onUse: noop, onEdit: noop, onDuplicate: noop, onDelete: noop }).map(x => x.id)).toEqual(['edit', 'duplicate', 'use', 'delete']);
     expect(buildActivityContextMenu({ canEdit: false, onUse: noop, onEdit: noop, onDuplicate: noop, onDelete: noop }).map(x => x.id)).toEqual(['use']);
     expect(buildActivityContextMenu({ canEdit: false }).length).toBe(0);
   });
@@ -51,3 +51,11 @@ it('commits only the edited definition to current host entries and rechecks depe
   const instance: TidyItemActivity = {...first,uses:{scope:'activity',available:0,max:2}};
   expect(changeActivity([instance],instance,'duplicate',true,'copy')?.[1]?.uses).toBeUndefined();
 });
+
+ it('exposes read-only inspection and keeps special activity execution independent', () => {
+    const noop = () => {};
+    expect(buildActivityContextMenu({canEdit:false,onInspect:noop,onEdit:noop,onUse:noop}).map(item=>item.id)).toEqual(['inspect','use']);
+    expect(buildActivityContextMenu({canEdit:true,configurable:false,onInspect:noop,onEdit:noop,onDuplicate:noop,onDelete:noop,onUse:noop}).map(item=>item.id)).toEqual(['use']);
+    expect(buildActivityContextMenu({canEdit:true,inFavorites:true,onEdit:noop,onDuplicate:noop,onDelete:noop,onToggleFavorite:noop,onTogglePin:noop}).map(item=>item.id)).toEqual(['edit','favorite','pin']);
+    expect(buildActivityContextMenu({canEdit:true,onDuplicate:noop,onUse:noop,onDelete:noop}).map(item=>item.group)).toEqual(['common','action','be-careful']);
+  });
