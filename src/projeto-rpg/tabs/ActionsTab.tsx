@@ -109,8 +109,12 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
           aria-pressed={filter === key} onClick={() => setFilter(value => value === key ? 'all' : key)}>{label}</button>)}
       </div>
     </ItemsActionBar>
-    {canEdit && slots.rollToolbar && <div className="tidy5e-roll-toolbar-bar tidy5e-embedded-panel">{slots.rollToolbar({ ctx, targets })}</div>}
     <div className="tab-content">
+      {canEdit && slots.rollToolbar && (
+        <div className="tidy5e-roll-toolbar-bar tidy5e-embedded-panel" role="group" aria-label="Opções da próxima rolagem">
+          {slots.rollToolbar({ ctx, targets })}
+        </div>
+      )}
         <SheetPins ctx={ctx} tab="actions" search={controls.search} onCast={spellId => { if (panelActive) { rowCasting.clear(); setSelectedSpellId(spellId); } }} />
       {panelActive && selectedSpellId !== undefined && canEdit && slots.castSpellForm && <div className="tidy5e-embedded-panel">
         <button type="button" className="button button-borderless button-icon-only" aria-label="Fechar conjuração" onClick={() => setSelectedSpellId(undefined)}><i className="fas fa-times" /></button>

@@ -660,19 +660,34 @@
   font-size: 0.75rem;
 }
 
-/* Compact roll toolbar bar inside Actions/Attributes tab */
-.tidy5e-roll-toolbar-bar {
-  margin-bottom: 0;
-  padding: 0.45rem 0.85rem;
-  border-radius: 0;
-  border-inline: none;
-  border-top: none;
-  border-bottom: 1px solid rgba(159, 146, 117, 0.2);
-  background: rgba(0, 0, 0, 0.14);
+/* The Host controls share the action-list scroll region. Keep the common roll
+ * settings compact; long labels and optional rider controls can wrap. */
+.tidy5e-sheet.application.quadrone.character .tidy5e-roll-toolbar-bar {
+  margin-block-end: var(--t5e-size-2x);
+  padding: var(--t5e-size-1x) var(--t5e-size-2x);
 }
 
-.tidy5e-sheet.theme-light .tidy5e-roll-toolbar-bar {
-  background: rgba(0, 0, 0, 0.04);
+.tidy5e-sheet.application.quadrone.character .tidy5e-roll-toolbar-bar .roll-toolbar {
+  gap: var(--t5e-size-1x) var(--t5e-size-2x);
+}
+
+.tidy5e-sheet.application.quadrone.character .tidy5e-roll-toolbar-bar .roll-toolbar > .hint {
+  flex: 0 1 auto;
+}
+
+.tidy5e-sheet.application.quadrone.character .tidy5e-roll-toolbar-bar .roll-toolbar > label:first-child {
+  min-inline-size: 0;
+  flex-wrap: wrap;
+}
+
+.tidy5e-sheet.application.quadrone.character .tidy5e-roll-toolbar-bar .roll-toolbar select {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.tidy5e-sheet.application.quadrone.character .tidy5e-roll-toolbar-bar .roll-toolbar > label:first-child select {
+  min-inline-size: 0;
+  max-inline-size: min(16rem, 100%);
 }
 
 /* Character vitals: preserve upstream portrait and meter artwork while keeping
@@ -788,6 +803,32 @@
 
 /* The standalone footer uses a single always-present card per class, so
  * do not hide it in the upstream compact/short-window container queries. */
+
+/* Native Quadrone starts names next to the row icon. The Host's general
+ * button centering must not leak into the character table's expand trigger. */
+.tidy5e-sheet.application.quadrone.character .tidy-table-row-v2 .item-name {
+  justify-content: flex-start;
+  text-align: start;
+}
+
+.tidy5e-sheet.application.quadrone.character .tidy-table-row-v2 .item-name .cell-text {
+  min-inline-size: 0;
+}
+
+.tidy5e-sheet.application.quadrone.character .character-item-quantity {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--t5e-size-halfx);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.tidy5e-sheet.application.quadrone.character .character-item-quantity > button {
+  flex: 0 0 auto;
+  inline-size: 1.125rem;
+  min-inline-size: 1.125rem;
+  padding-inline: 0;
+}
 
 /* Shared table column sizing: action header and body must have identical
  * flex-basis/max-width, including the host-specific damage and roll controls. */

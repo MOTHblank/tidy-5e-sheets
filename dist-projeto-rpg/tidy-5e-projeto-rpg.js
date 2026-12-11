@@ -18538,31 +18538,40 @@ function Xf({ ctx: e, controls: t, sections: n, showActivityUses: r = !1 }) {
 			renderRow: (n, f) => {
 				let p = i.get(n) ?? Bd, m = "item:" + n.instanceId, x = y(n, e) !== null, T = c.inventoryItemSheet ? () => S(n.instanceId) : void 0, E = D(n), A = E === "scroll" ? () => {
 					s.readItem(n.instanceId);
-				} : E === "sheet" ? T : E === "inline" ? () => w((e) => e === n.instanceId ? null : n.instanceId) : void 0, j = E === "inline" && C === n.instanceId, M = n.charges != null || n.spells != null, N = /* @__PURE__ */ v(g, { children: [
-					o && /* @__PURE__ */ _("button", {
-						type: "button",
-						className: "button button-borderless button-icon-only",
-						"aria-label": "Diminuir quantidade",
-						disabled: n.quantity <= 1,
-						onClick: () => {
-							s.setQuantity(n.instanceId, n.quantity - 1);
-						},
-						children: /* @__PURE__ */ _("i", { className: "fas fa-minus" })
-					}),
-					/* @__PURE__ */ v("span", {
-						className: "font-data-medium",
-						children: ["× ", n.quantity]
-					}),
-					o && /* @__PURE__ */ _("button", {
-						type: "button",
-						className: "button button-borderless button-icon-only",
-						"aria-label": "Aumentar quantidade",
-						onClick: () => {
-							s.setQuantity(n.instanceId, n.quantity + 1);
-						},
-						children: /* @__PURE__ */ _("i", { className: "fas fa-plus" })
-					})
-				] }), P = O.has(n.instanceId), F = () => k((e) => {
+				} : E === "sheet" ? T : E === "inline" ? () => w((e) => e === n.instanceId ? null : n.instanceId) : void 0, j = E === "inline" && C === n.instanceId, M = n.charges != null || n.spells != null, N = /* @__PURE__ */ v("span", {
+					className: "character-item-quantity",
+					children: [
+						o && /* @__PURE__ */ _("button", {
+							type: "button",
+							className: "button button-borderless button-icon-only",
+							"aria-label": "Diminuir quantidade",
+							disabled: n.quantity <= 1,
+							onClick: () => {
+								s.setQuantity(n.instanceId, n.quantity - 1);
+							},
+							children: /* @__PURE__ */ _("i", {
+								className: "fas fa-minus",
+								"aria-hidden": "true"
+							})
+						}),
+						/* @__PURE__ */ v("span", {
+							className: "font-data-medium",
+							children: ["× ", n.quantity]
+						}),
+						o && /* @__PURE__ */ _("button", {
+							type: "button",
+							className: "button button-borderless button-icon-only",
+							"aria-label": "Aumentar quantidade",
+							onClick: () => {
+								s.setQuantity(n.instanceId, n.quantity + 1);
+							},
+							children: /* @__PURE__ */ _("i", {
+								className: "fas fa-plus",
+								"aria-hidden": "true"
+							})
+						})
+					]
+				}), P = O.has(n.instanceId), F = () => k((e) => {
 					let t = new Set(e);
 					return t.has(n.instanceId) ? t.delete(n.instanceId) : t.add(n.instanceId), t;
 				}), I = ml(n.charges), L = n.name + (n.scroll?.spell == null ? "" : ": " + n.scroll.spell), R = [n.scroll?.problem, n.scroll?.checkDc === void 0 ? void 0 : "teste CD " + n.scroll.checkDc].filter(Boolean).join(" · ");
@@ -19683,163 +19692,162 @@ function hp({ ctx: e }) {
 	];
 	return /* @__PURE__ */ v("div", {
 		...t,
-		children: [
-			/* @__PURE__ */ _(Du, {
-				controls: l,
-				sectionKeys: N,
-				configSections: [
-					...pp(e, {
-						...l,
-						search: ""
-					}).map((e) => ({
-						key: e.key,
-						label: e.title
-					})),
-					...Yf(e, {
-						...l,
-						search: ""
-					}, h).map((e) => ({
-						key: e.key,
-						label: e.title
-					})),
-					...g("").map((e) => ({
-						key: e.key,
-						label: e.title
-					})),
-					...Id(e, {
-						...l,
-						search: ""
-					}).map((e) => ({
-						key: e.key,
-						label: e.title
-					}))
-				],
-				placeholder: "Filtrar ataques e ações…",
-				children: /* @__PURE__ */ _("div", {
-					className: "button-group",
-					role: "group",
-					"aria-label": "Filtrar ações",
-					children: P.map(({ key: e, label: t }) => /* @__PURE__ */ _("button", {
-						type: "button",
-						className: `button button-secondary button-toggle${y === e ? " active" : ""}`,
-						"aria-pressed": y === e,
-						onClick: () => b((t) => t === e ? "all" : e),
-						children: t
-					}, e))
-				})
-			}),
-			s && c.rollToolbar && /* @__PURE__ */ _("div", {
-				className: "tidy5e-roll-toolbar-bar tidy5e-embedded-panel",
-				children: c.rollToolbar({
-					ctx: e,
-					targets: w
-				})
-			}),
-			/* @__PURE__ */ v("div", {
-				className: "tab-content",
-				children: [
-					/* @__PURE__ */ _(Pu, {
-						ctx: e,
-						tab: "actions",
-						search: l.search,
-						onCast: (e) => {
-							r && (A.clear(), S(e));
-						}
-					}),
-					r && x !== void 0 && s && c.castSpellForm && /* @__PURE__ */ v("div", {
-						className: "tidy5e-embedded-panel",
-						children: [/* @__PURE__ */ _("button", {
-							type: "button",
-							className: "button button-borderless button-icon-only",
-							"aria-label": "Fechar conjuração",
-							onClick: () => S(void 0),
-							children: /* @__PURE__ */ _("i", { className: "fas fa-times" })
-						}), /* @__PURE__ */ _("div", { children: c.castSpellForm({
-							ctx: e,
-							spellId: x
-						}) }, x)]
-					}),
-					/* @__PURE__ */ v("div", {
-						className: "tidy-table-container",
-						children: [
-							N.length === 0 && /* @__PURE__ */ _("div", {
-								className: "empty-state-container empty-state-description",
-								children: "Nenhuma ação encontrada."
-							}),
-							l.orderSections([
-								...D.map((t) => ({
-									key: t.key,
-									content: /* @__PURE__ */ _(mp, {
-										ctx: e,
-										controls: l,
-										section: t
-									})
-								})),
-								...O.map((t) => ({
-									key: t.key,
-									content: /* @__PURE__ */ _(Xf, {
-										ctx: e,
-										controls: l,
-										sections: [t],
-										showActivityUses: !0
-									})
-								})),
-								...k.map((t) => ({
-									key: t.key,
-									content: /* @__PURE__ */ _(op, {
-										ctx: e,
-										controls: l,
-										sections: [t],
-										castingRowKey: A.key,
-										onCastRow: j
-									})
-								})),
-								...M.map((t) => ({
-									key: t.key,
-									content: /* @__PURE__ */ _(Ld, {
-										ctx: e,
-										controls: l,
-										sections: [t]
-									})
-								}))
-							]).map((e) => /* @__PURE__ */ _(n, { children: e.content }, e.key)),
-							c.deathSavesPanel?.({
-								ctx: e,
-								currentHp: T,
-								inCombat: C
-							}),
-							E && /* @__PURE__ */ v("div", {
-								className: "tidy5e-embedded-panel",
-								children: [
-									/* @__PURE__ */ _("h4", {
-										className: "font-title-small color-text-gold",
-										style: { marginBottom: "0.4rem" },
-										children: "Recursos & Dados de Vida"
-									}),
-									c.hitDiceControl && /* @__PURE__ */ _("div", {
-										style: { marginBottom: "0.5rem" },
-										children: c.hitDiceControl({ ctx: e })
-									}),
-									c.resourcesControl?.({ ctx: e }),
-									c.heldInspiration?.({ ctx: e })
-								]
-							}),
-							s && c.featureUses && /* @__PURE__ */ _("div", {
-								className: "tidy5e-embedded-panel",
-								children: c.featureUses({ ctx: e })
-							}),
-							s && o.state.activeMapId !== null && c.saveEffectForm && /* @__PURE__ */ _("div", {
-								className: "tidy5e-embedded-panel",
-								children: c.saveEffectForm({
-									ctx: e,
-									targets: w
-								})
-							})
-						]
-					})
-				]
+		children: [/* @__PURE__ */ _(Du, {
+			controls: l,
+			sectionKeys: N,
+			configSections: [
+				...pp(e, {
+					...l,
+					search: ""
+				}).map((e) => ({
+					key: e.key,
+					label: e.title
+				})),
+				...Yf(e, {
+					...l,
+					search: ""
+				}, h).map((e) => ({
+					key: e.key,
+					label: e.title
+				})),
+				...g("").map((e) => ({
+					key: e.key,
+					label: e.title
+				})),
+				...Id(e, {
+					...l,
+					search: ""
+				}).map((e) => ({
+					key: e.key,
+					label: e.title
+				}))
+			],
+			placeholder: "Filtrar ataques e ações…",
+			children: /* @__PURE__ */ _("div", {
+				className: "button-group",
+				role: "group",
+				"aria-label": "Filtrar ações",
+				children: P.map(({ key: e, label: t }) => /* @__PURE__ */ _("button", {
+					type: "button",
+					className: `button button-secondary button-toggle${y === e ? " active" : ""}`,
+					"aria-pressed": y === e,
+					onClick: () => b((t) => t === e ? "all" : e),
+					children: t
+				}, e))
 			})
-		]
+		}), /* @__PURE__ */ v("div", {
+			className: "tab-content",
+			children: [
+				s && c.rollToolbar && /* @__PURE__ */ _("div", {
+					className: "tidy5e-roll-toolbar-bar tidy5e-embedded-panel",
+					role: "group",
+					"aria-label": "Opções da próxima rolagem",
+					children: c.rollToolbar({
+						ctx: e,
+						targets: w
+					})
+				}),
+				/* @__PURE__ */ _(Pu, {
+					ctx: e,
+					tab: "actions",
+					search: l.search,
+					onCast: (e) => {
+						r && (A.clear(), S(e));
+					}
+				}),
+				r && x !== void 0 && s && c.castSpellForm && /* @__PURE__ */ v("div", {
+					className: "tidy5e-embedded-panel",
+					children: [/* @__PURE__ */ _("button", {
+						type: "button",
+						className: "button button-borderless button-icon-only",
+						"aria-label": "Fechar conjuração",
+						onClick: () => S(void 0),
+						children: /* @__PURE__ */ _("i", { className: "fas fa-times" })
+					}), /* @__PURE__ */ _("div", { children: c.castSpellForm({
+						ctx: e,
+						spellId: x
+					}) }, x)]
+				}),
+				/* @__PURE__ */ v("div", {
+					className: "tidy-table-container",
+					children: [
+						N.length === 0 && /* @__PURE__ */ _("div", {
+							className: "empty-state-container empty-state-description",
+							children: "Nenhuma ação encontrada."
+						}),
+						l.orderSections([
+							...D.map((t) => ({
+								key: t.key,
+								content: /* @__PURE__ */ _(mp, {
+									ctx: e,
+									controls: l,
+									section: t
+								})
+							})),
+							...O.map((t) => ({
+								key: t.key,
+								content: /* @__PURE__ */ _(Xf, {
+									ctx: e,
+									controls: l,
+									sections: [t],
+									showActivityUses: !0
+								})
+							})),
+							...k.map((t) => ({
+								key: t.key,
+								content: /* @__PURE__ */ _(op, {
+									ctx: e,
+									controls: l,
+									sections: [t],
+									castingRowKey: A.key,
+									onCastRow: j
+								})
+							})),
+							...M.map((t) => ({
+								key: t.key,
+								content: /* @__PURE__ */ _(Ld, {
+									ctx: e,
+									controls: l,
+									sections: [t]
+								})
+							}))
+						]).map((e) => /* @__PURE__ */ _(n, { children: e.content }, e.key)),
+						c.deathSavesPanel?.({
+							ctx: e,
+							currentHp: T,
+							inCombat: C
+						}),
+						E && /* @__PURE__ */ v("div", {
+							className: "tidy5e-embedded-panel",
+							children: [
+								/* @__PURE__ */ _("h4", {
+									className: "font-title-small color-text-gold",
+									style: { marginBottom: "0.4rem" },
+									children: "Recursos & Dados de Vida"
+								}),
+								c.hitDiceControl && /* @__PURE__ */ _("div", {
+									style: { marginBottom: "0.5rem" },
+									children: c.hitDiceControl({ ctx: e })
+								}),
+								c.resourcesControl?.({ ctx: e }),
+								c.heldInspiration?.({ ctx: e })
+							]
+						}),
+						s && c.featureUses && /* @__PURE__ */ _("div", {
+							className: "tidy5e-embedded-panel",
+							children: c.featureUses({ ctx: e })
+						}),
+						s && o.state.activeMapId !== null && c.saveEffectForm && /* @__PURE__ */ _("div", {
+							className: "tidy5e-embedded-panel",
+							children: c.saveEffectForm({
+								ctx: e,
+								targets: w
+							})
+						})
+					]
+				})
+			]
+		})]
 	});
 }
 //#endregion

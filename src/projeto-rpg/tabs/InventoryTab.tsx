@@ -168,34 +168,19 @@ export function InventoryTables({ ctx, controls, sections, showActivityUses = fa
             activity === 'sheet' ? inspect : activity === 'inline' ? () => setUsingId(value => value === line.instanceId ? null : line.instanceId) : undefined;
           const inlineOpen = activity === 'inline' && usingId === line.instanceId;
           const chargeControls = line.charges != null || line.spells != null;
-          const quantity = <>
-                                {canEdit && (
-                                  <button
-                                    type="button"
-                                    className="button button-borderless button-icon-only"
-                                    aria-label="Diminuir quantidade"
-                                    disabled={line.quantity <= 1}
-                                    onClick={() => {
-                                      void actions.setQuantity(line.instanceId, line.quantity - 1);
-                                    }}
-                                  >
-                                    <i className="fas fa-minus" />
-                                  </button>
-                                )}
-                                <span className="font-data-medium">× {line.quantity}</span>
-                                {canEdit && (
-                                  <button
-                                    type="button"
-                                    className="button button-borderless button-icon-only"
-                                    aria-label="Aumentar quantidade"
-                                    onClick={() => {
-                                      void actions.setQuantity(line.instanceId, line.quantity + 1);
-                                    }}
-                                  >
-                                    <i className="fas fa-plus" />
-                                  </button>
-                                )}
-</>;
+          const quantity = <span className="character-item-quantity">
+            {canEdit && <button type="button" className="button button-borderless button-icon-only"
+              aria-label="Diminuir quantidade" disabled={line.quantity <= 1}
+              onClick={() => { void actions.setQuantity(line.instanceId, line.quantity - 1); }}>
+              <i className="fas fa-minus" aria-hidden="true" />
+            </button>}
+            <span className="font-data-medium">× {line.quantity}</span>
+            {canEdit && <button type="button" className="button button-borderless button-icon-only"
+              aria-label="Aumentar quantidade"
+              onClick={() => { void actions.setQuantity(line.instanceId, line.quantity + 1); }}>
+              <i className="fas fa-plus" aria-hidden="true" />
+            </button>}
+          </span>;
           const open = expanded.has(line.instanceId);
           const toggle = () => setExpanded(previous => {
             const next = new Set(previous);

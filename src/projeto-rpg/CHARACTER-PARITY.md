@@ -1,0 +1,19 @@
+# Quadrone character sheet fidelity
+
+Reference: [pinned upstream character sheet](https://github.com/kgar/foundry-vtt-tidy-5e-sheets/blob/f4e01c7daae07fd1c2fd3b0f3bcf578914a75835/src/sheets/quadrone/actor/CharacterSheet.svelte) and native table and quantity tracker styles at the same commit. The projeto_rpg integration branch is the runtime target. Compare matching character state and use Host-authoritative controls; do not extrapolate complete visual parity from source or invent unsupported mechanics.
+
+## Pass 1: action workspace and inventory rows
+
+Compared Actions, Inventory and Attributes in Electron using the Host's level-5 dwarf fighter fixture. The native table makes names a leading label beside the icon; the VTT's reset was centering them. Inventory quantity wrapped between its buttons, and the Host's full-width next-roll hint forced its own line, pinning the whole toolbar above an already short action list.
+
+- Align names and subtitles next to the icon without changing row actions or columns.
+- Keep the quantity readout and stepper on one line in both the table and fallback summary.
+- Put the compact Host toolbar inside the Actions scroll region, keeping action filters above it and retaining the same target, roll mode, secret roll and optional controls.
+
+On the 920px sheet used in the Electron fixture, the basic toolbar dropped from 106px to 58px; before/after screenshots verified leading labels and single-line quantities. Also checked frontend navigation/rendering at 742px. The Host regression exercises expanding an attack and changing an exact inventory quantity. No protocol or rules change.
+
+## Next passes
+
+1. **Narrow workspace and header hierarchy.** At 742px, the expanded sidebar still occupies about 276px and the Actions search field hardly fits. Compare pinned upstream sidebar and header breakpoint behavior; give search and labels usable room while preserving a deliberate per-tab sidebar choice. Recheck 740px and below, high zoom, keyboard tab navigation and long localized labels.
+2. **Actions and spells organization.** Compare sections and row hierarchy per class/character, including prepared vs always-prepared/unprepared spell filters, on-turn attacks vs reactions, and a visibly identifiable selected target. Validate attacks/spells through real Host intents. Expose activation details only when the Host projection supports them.
+3. **Attributes, editing and visual finish.** Compare portrait, vitals, traits and progression controls for martial and spellcaster fixtures in light/dark and play/edit modes and verify repeated updates do not lose focus or drafts. Keep VTT-specific controls where supported, but lay them out around the core Quadrone sheet rather than over it.
