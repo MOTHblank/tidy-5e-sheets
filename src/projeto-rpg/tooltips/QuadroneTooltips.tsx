@@ -39,6 +39,7 @@ export function ContainerCapacityTooltip({
   value,
   max,
   units,
+  capacityType,
   itemCount,
   unknownItems,
   coinWeight,
@@ -46,11 +47,12 @@ export function ContainerCapacityTooltip({
   value: number;
   max: number;
   units: string;
+  capacityType?: 'weight' | 'items';
   itemCount: number;
   unknownItems?: number;
   coinWeight?: number;
 }) {
-  const capacity = { value, max, units, type: units === 'itens' ? 'items' as const : 'weight' as const, ...(unknownItems === undefined ? {} : { unknownItems }), ...(coinWeight === undefined ? {} : { coinWeight }) };
+  const capacity = { value, max, units, type: capacityType ?? (units === 'itens' ? 'items' as const : 'weight' as const), ...(unknownItems === undefined ? {} : { unknownItems }), ...(coinWeight === undefined ? {} : { coinWeight }) };
   const display = capacityPresentation(capacity);
   return (
     <div className="container-capacity-tooltip">
@@ -59,7 +61,7 @@ export function ContainerCapacityTooltip({
       </h3>
       <hr />
       <ContainerCapacityBar capacity={capacity} />
-      {display?.percent !== undefined && <div className="font-default-small color-text-lighter">Uso conhecido: {display.percent}%{display.severity === 'exceeded' ? ' (acima da capacidade)' : ''}</div>}
+      {display && <div className="font-default-small color-text-lighter">{display.usageLabel}{display.severity === 'exceeded' && max !== 0 ? ' (acima da capacidade)' : ''}</div>}
       {display?.note && <div className="font-default-small color-text-lighter">{display.note}</div>}
       {coinWeight !== undefined && Number.isFinite(coinWeight) && coinWeight >= 0 && <div className="font-default-small color-text-lighter">Peso das moedas: {coinWeight.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} lb</div>}
       <div className="font-default-small color-text-lighter">

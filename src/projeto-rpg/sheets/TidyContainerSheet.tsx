@@ -132,6 +132,7 @@ function ContainerSheetInstance({
         <div>
           <h4>Recipiente</h4>
           <ul className="pills stacked">
+            {capDisplay && <li className="pill"><span><span className="color-text-lighter fw-normal">Capacidade: </span>{capDisplay.maximum} <span className="color-text-lighter fw-normal">{capDisplay.units}</span></span></li>}
             <li className="pill centered">{container.items.length} itens</li>
             {container.weightlessContents && <li className="pill centered">Conteúdo sem peso</li>}
           </ul>
@@ -172,25 +173,25 @@ function ContainerSheetInstance({
           {onBack && <button type="button" className="button button-borderless button-icon-only" aria-label="Voltar ao recipiente anterior" onClick={onBack}><i className="fas fa-arrow-left" aria-hidden="true" /></button>}
           <h1 className="document-name" title={container.name}>{container.name}</h1>
         </div>
-        {cap && capDisplay && (
           <div className="item-header-summary">
+            {cap && capDisplay ? (
             <TidyTooltip theme={theme} content={
               <ContainerCapacityTooltip value={cap.value} max={cap.max}
-                units={cap.units ?? (cap.type === 'weight' ? 'lb' : 'itens')}
+                units={capDisplay.units} capacityType={cap.type}
                 itemCount={container.items.length} unknownItems={cap.unknownItems} coinWeight={cap.coinWeight} />
             }>
               <div className="item-capacity">
-                <i className="fas fa-scale-unbalanced color-text-gold" />
+                <i className="fas fa-scale-unbalanced item-capacity-icon text-label-icon color-text-gold" aria-hidden="true" />
                 <span className="item-capacity-counter">
-                  <span className="font-data-medium">{capDisplay.current}</span>
+                  <span className="capacity-value text-data font-data-medium">{capDisplay.current}</span>
                   <span className="separator">/</span>
-                  <span className="font-data-medium">{capDisplay.maximum}</span>
-                  <span className="capacity-units color-text-lighter">{cap.units ?? (cap.type === 'weight' ? 'lb' : 'itens')}</span>
+                  <span className="capacity-max text-data font-data-medium">{capDisplay.maximum}</span>
+                  <span className="capacity-units color-text-lighter">{capDisplay.units}</span>
                 </span>
               </div>
             </TidyTooltip>
+            ) : <span className="color-text-lighter">Capacidade não informada</span>}
           </div>
-        )}
           <TidyTabs tabs={tabs} selectedTabId={selectedTab} onTabSelected={setActiveTab}
             cssClass="item-tabs" label="Seções do recipiente" tabContext={sheetCtx} />
         <hr className="golden-fade" />
@@ -307,20 +308,19 @@ function ContainerSheetInstance({
             <TidyPersistentTab active={selectedTab === 'details'} available={tabs.some(tab => tab.id === 'details')}>
               <div {...tabPanelAttributes('details', selectedTab === 'details', 'tidy-tab details')}>
                 <div className="tab-content">
-                  <div className="tidy5e-embedded-panel flexcol" style={{ gap: '0.4rem' }}>
-                    <div className="flexrow" style={{ justifyContent: 'space-between' }}>
-                      <span className="font-label-medium color-text-gold">Conteúdo sem peso</span>
-                      <span className="font-data-medium">{container.weightlessContents ? 'Sim' : 'Não'}</span>
-                    </div>
-                    {cap && (
-                      <div className="flexrow" style={{ justifyContent: 'space-between' }}>
-                        <span className="font-label-medium color-text-gold">Capacidade máxima</span>
-                        <span className="font-data-medium">
-                          {capDisplay?.maximum ?? '—'} {capDisplay?.units ?? ''}
-                        </span>
+                  <fieldset><legend>Detalhes do recipiente</legend>
+                    <div className="form-group"><span>Conteúdo sem peso</span><div className="form-fields"><span className="font-data-medium">{container.weightlessContents === undefined ? '—' : container.weightlessContents ? 'Sim' : 'Não'}</span></div></div>
+                  </fieldset>
+                  <fieldset><legend>Capacidade</legend>
+                    <div className="form-group"><span>Tipo</span><div className="form-fields"><span>{cap ? cap.type === 'weight' ? 'Peso' : 'Quantidade' : '—'}</span></div></div>
+                    <div className="form-group split-group" role="group" aria-label="Capacidade máxima">
+                      <span>Capacidade máxima</span><div className="form-fields">
+                        <div className="form-group label-top"><span>Valor</span><div className="form-fields"><span className="font-data-medium">{capDisplay?.maximum ?? '—'}</span></div></div>
+                        <div className="form-group label-top"><span>Unidade</span><div className="form-fields"><span>{capDisplay?.units ?? '—'}</span></div></div>
                       </div>
-                    )}
-                  </div>
+                    </div>
+                    {capDisplay && <p className="hint">{capDisplay.usageLabel}{capDisplay.note ? '. ' + capDisplay.note : ''}</p>}
+                  </fieldset>
                   <p className="font-default-longform color-text-default" style={{ whiteSpace: 'pre-wrap' }}>
                     {container.description && container.description.trim() !== ''
                       ? container.description
