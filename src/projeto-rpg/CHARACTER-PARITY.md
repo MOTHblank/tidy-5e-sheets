@@ -124,3 +124,20 @@ Pinned `ActorInventoryTab.svelte` puts one compact `CharacterEncumbranceRow.svel
 Pinned `ActorInventoryTab.svelte` puts the `CharacterEncumbranceRow.svelte` pills and `ActorEncumbranceBar.svelte` directly over the item tables. The previous React layout used the verbose `EncumbranceBar.tsx`, a full line for pin settings, and the Host's entire `inventoryContainers` slot in the default scroll flow. The new compact row reuses native meter styling and displays Host Strength, size, weight and capacity. Its disclosure retains the item/coin breakdown, push/drag/lift, optional encumbrance rule, transfers and container management, and the pin configuration sits in the same strip. The structured warnings remain visible without opening management. Unit choice and thresholds stay Host-authoritative; no size multiplier or activity timing is inferred.
 
 In the live Aria test campaign, the load strip is 28px tall and the first Inventory section begins at y372, down from about y620 and close to y370 in the Foundry reference. Electron verified keyboard disclosure, a saved Host encumbrance setting, access to pin settings, opening the Backpack and changing a real item quantity. The local VTT package was rebuilt for this check; the remote Host pin was not changed.
+
+## Pass 14: keep sheet setup out of Play mode
+
+The Foundry lock separates editing from normal play. Pinned `CharacterSheetTab.svelte` hides the organization switch when locked; `CharacterBiographyTab.svelte` gates editable fields; `CharacterBastionTab.svelte` separates facility use from unlocked administration. Some pinned controls depend only on `editable`: `ItemQuantityColumn.svelte` permits quantity changes, `SpellSlotManagementQuadrone.svelte` supports slot use, and `ActorJournalTab.svelte` supports taking notes. Those are intentional Play workflows, not access to character construction. For this VTT, the user requested setup UI behind the lock even where native Foundry exposes a settings shortcut to owners.
+
+| Surface | Edit mode only | Still usable in Play |
+| --- | --- | --- |
+| Sheet header | Sheet settings, delete character, direct maximum-HP adjustment | Current/temporary HP, rests, portrait tray display, death and other rolls, theme switch |
+| Actions / Attributes | Tab layout, custom assignments, spell organization, pin configuration, Special Traits and origin-edit entries | Search/sort, favorites, attack/damage, saves, skills, core Host play actions and inspection |
+| Inventory / Spellbook | Add/remove inventory instances, item organization and GM/container management, tab layout and pin setup | Equip/attune, use, quantity and coins, open/read containers and item details, spellcasting, preparation and slots |
+| Features / Effects | Progression inputs and adjustment creation; the fallback adjustment editor respects Edit mode | Feature/condition browsing, legal effect ending and gameplay conditions; the Host effects panel already honors its lock |
+| Biography / Journal | Biography write/import/rebase/save, legacy local-note import | Read/search/copy; ordinary journal note-taking, as in Foundry |
+| Bastion | Initial record creation and facility construction/details/removal | Facility orders, history, and the GM's normal turn resolution |
+
+The shared tables now receive an explicit configuration capability instead of inferring it from document ownership. Relocking closes layout/dialog state and clears setup interactions; existing customized views, favorites, and biography/journal drafts are not deleted. Non-character and separately hosted sheets keep their own mode policies.
+
+Rebuilt and opened the test VTT with Aria. Checked all nine main character tabs in both modes, including inventory drawers and container management, progression, Special Traits, adjustments and Bastion creation. Verified the relevant Play controls stayed available and relocking restored the Play view. The test used a local build; the remote Host package pin was not changed.

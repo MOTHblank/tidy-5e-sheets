@@ -82,11 +82,11 @@ describe('Upstream sidebar special traits', () => {
   });
 });
 
-it('keeps the native Special Traits entry point in Play mode for editable actors', () => {
+it('offers the native Special Traits entry point only in character Edit mode', () => {
   const attrs = source('./tabs/AttributesTab.tsx');
-  expect(attrs).toContain('ctx.canEdit && onConfigureTraits');
+  expect(attrs).toContain('ctx.canEdit && ctx.unlocked && onConfigureTraits');
   expect(attrs).toContain('aria-haspopup="dialog" onClick={onConfigureTraits}');
   const sheet = source('./TidyCharacterSheet.tsx');
   expect(sheet).toContain('onConfigureTraits={openAttributesTraitSettings}');
-  expect(sheet).toContain('if (!canEdit || settingsOpen) return;');
+  expect(sheet).toContain('if (!canEdit || !unlocked || settingsOpen) return;');
 });

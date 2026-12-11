@@ -110,7 +110,8 @@ export function SheetPins({ ctx, tab, search, onCast, renderControls }: {
     updatePins(current=>reorderTabPins(current,id,target,position));
   }};
   const reorder=useFavoriteReorder(pinContext,pins.map(pin=>pin.id),panelActive,PIN_SORT_MIME,tab);
-  if(configOpen&&!panelActive)setConfigOpen(false);
+  const canConfigure = panelActive && ctx.canEdit && ctx.unlocked;
+  if(configOpen&&!canConfigure)setConfigOpen(false);
   const live = (id: string) => panelActive && pins.some(pin => pin.id === 'item:' + id);
   if (inspectId !== null && !live(inspectId)) setInspectId(null);
   if (useId !== null && (!canEdit || !live(useId))) setUseId(null);
@@ -146,12 +147,12 @@ export function SheetPins({ ctx, tab, search, onCast, renderControls }: {
   const latest=useRef({ctx,panelActive,menusEnabled,pins,command});
   latest.current={ctx,panelActive,menusEnabled,pins,command};
   return <>
-    {renderControls ? renderControls(panelActive && <button type="button" className="button button-secondary button-small button-icon-only"
+    {renderControls ? renderControls(canConfigure && <button type="button" className="button button-secondary button-small button-icon-only"
       aria-label="Configurar fixados" title="Configurar fixados" aria-expanded={configOpen} onClick={() => setConfigOpen(value => !value)}>
       <i className="fas fa-thumbtack" aria-hidden="true" />
-    </button>) : panelActive && <div className="flexrow controls-row"><button type="button" className="button button-borderless button-small"
+    </button>) : canConfigure && <div className="flexrow controls-row"><button type="button" className="button button-borderless button-small"
       aria-expanded={configOpen} onClick={() => setConfigOpen(value => !value)}><i className="fas fa-thumbtack" aria-hidden="true" /> Configurar fixados</button></div>}
-    {panelActive&&configOpen&&<fieldset key={preferenceKey} className="flexcol"><legend>Fixados nesta aba</legend>
+    {canConfigure&&configOpen&&<fieldset key={preferenceKey} className="flexcol"><legend>Fixados nesta aba</legend>
       <p className="hint">{saved===undefined?'Herdados dos favoritos até a primeira alteração.':'Configuração independente dos favoritos.'}</p>
       {candidates.map(candidate=>{
         const pref=preferences.find(row=>row.id===candidate.id);

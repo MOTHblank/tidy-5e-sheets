@@ -81,7 +81,7 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
   const panel = useTabPanelAttributes('actions');
   const panelActive = useTabPanelActive();
   const { character, sheet, view, canEdit, slots } = ctx;
-  const controls = useItemTableControls(ctx.character.id, 'actions');
+  const controls = useItemTableControls(ctx.character.id, 'actions', 'character', ctx.canEdit && ctx.unlocked);
   const [includeConsumables] = useTidySetting('actionListIncludeConsumables');
   const [limitToCantrips] = useTidySetting('actionListLimitActionsToCantrips');
   const [includeLongCasting]=useTidySetting('actionListIncludeMinuteLongSpellsAsActions');
@@ -149,7 +149,7 @@ export function ActionsTab({ ctx }: { ctx: TidyCharacterContext }) {
           ...spells.map(section => ({key:section.key,content:<SpellTables ctx={ctx} controls={controls} sections={[section]} castingRowKey={rowCasting.key} onCastRow={onCastRow} />})),
           ...features.map(section => ({key:section.key,content:<FeatureTables ctx={ctx} controls={controls} sections={[section]} />})),
         ]).map(section => <Fragment key={section.key}>{section.content}</Fragment>)}
-        {showSpells && allSpellSections.length > 0 && <ActionSpellOrganization grouping={grouping} onChange={next => {
+        {controls.canConfigure && showSpells && allSpellSections.length > 0 && <ActionSpellOrganization grouping={grouping} onChange={next => {
           rowCasting.clear();
           setGrouping(() => next);
           if (tabContent.current) tabContent.current.scrollTop = 0;

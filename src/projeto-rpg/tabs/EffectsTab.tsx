@@ -27,9 +27,9 @@ export function EffectsTab({ ctx }: { ctx: TidyCharacterContext }) {
       <div className="tab-content">
         <div className="tidy-table-container">
           {/* GM Adjustments (Active Effects equivalent in projeto_rpg) */}
-          <div className="tidy5e-embedded-panel">
+          {(slots.adjustments || (canEdit && ctx.unlocked) || character.adjustments.length > 0) && <div className="tidy5e-embedded-panel">
             {slots.adjustments ? slots.adjustments({ ctx }) : <AdjustmentPanel ctx={ctx} />}
-          </div>
+          </div>}
 
           {/* ActorConditionsQuadrone.svelte */}
           <section className="tidy-table" data-tidy-section-key="conditions">

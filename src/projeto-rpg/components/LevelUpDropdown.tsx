@@ -31,14 +31,14 @@ export function LevelUpDropdown({ ctx, entry, className = 'level-selector flex0'
 }) {
   const options = classLevelOptions(ctx, entry);
   const source = ctx.sheetView.progressionSources?.some(item => item.kind === 'class' && item.id === entry.classId);
-  const enabled = ctx.canEdit && !!ctx.slots.buildPanel && !!ctx.openProgression && !!source;
+  const enabled = ctx.canEdit && ctx.unlocked && !!ctx.slots.buildPanel && !!ctx.openProgression && !!source;
   const name = ctx.sheetView.names[entry.classId] ?? entry.classId;
   const request = (delta: LevelDelta) => {
     if (!enabled || options.find(option => option.delta === delta)?.disabled !== false) return;
     ctx.openProgression?.({ kind: 'class', id: entry.classId, levelDelta: delta });
   };
   const increase = options.find(option => option.delta === 1);
-  if (!ctx.canEdit || !ctx.slots.buildPanel) return null;
+  if (!ctx.canEdit || !ctx.unlocked || !ctx.slots.buildPanel) return null;
   if (!ctx.unlocked) return ctx.sheet.level < 20 ? <div className="list-controls flexshrink">
     <button type="button" className="button button-borderless button-icon-only"
       aria-label={`Subir nível de ${name}`} title={increase?.reason || 'Abrir confirmação de nível'}

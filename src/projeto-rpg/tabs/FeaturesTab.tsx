@@ -60,7 +60,7 @@ export function FeaturesTab({ ctx }: { ctx: TidyCharacterContext }) {
   const panel = useTabPanelAttributes('features');
   const panelActive = useTabPanelActive();
   const { sheet, canEdit, slots } = ctx;
-  const controls = useItemTableControls(ctx.character.id, 'features', 'character');
+  const controls = useItemTableControls(ctx.character.id, 'features', 'character', ctx.canEdit && ctx.unlocked);
   const [category, setCategory] = useState<FeatureCategory | 'all'>('all');
   const buildPanel = useRef<HTMLDivElement>(null);
   const sections = featureSections(ctx, controls, category);
@@ -68,7 +68,7 @@ export function FeaturesTab({ ctx }: { ctx: TidyCharacterContext }) {
     (category === 'all' || featureCategory(row.source, sheet) === category) && matchesItem(controls.search, row.name, row.source.name, row.activation ?? '', row.resource ?? ''));
   const activityKey = 'feature:host-activities';
   const availableCategories = new Set([...sheet.features.map(entry => featureCategory(entry.source, sheet)), ...featureActivityRows(sheet.featureUses, sheet.resources, ctx.character.resourcesSpent).map(row => featureCategory(row.source, sheet))]);
-  const canBuild = canEdit && !!slots.buildPanel;
+  const canBuild = controls.canConfigure && !!slots.buildPanel;
   const focusBuild = () => { if (canBuild && panelActive) { buildPanel.current?.scrollIntoView({ block: 'start' }); buildPanel.current?.focus(); } };
   const pending = sheet.pending ?? [];
   const issues = sheet.issues ?? [];
@@ -82,7 +82,7 @@ export function FeaturesTab({ ctx }: { ctx: TidyCharacterContext }) {
     <div className="tab-content">
         <SheetPins ctx={ctx} tab="features" search={controls.search} />
         {/* Pending Choices & Issues */}
-        {!canEdit && (pending.length > 0 || issues.length > 0) && (
+        {!canBuild && (pending.length > 0 || issues.length > 0) && (
           <div className="tidy5e-embedded-panel">
             {pending.length > 0 && (
               <>
@@ -105,7 +105,7 @@ export function FeaturesTab({ ctx }: { ctx: TidyCharacterContext }) {
         )}
 
         {/* Build / Level-up Panel (projeto_rpg derived choices) */}
-        {canEdit && slots.buildPanel && (
+        {canBuild && slots.buildPanel && (
           <div className="tidy5e-embedded-panel" ref={buildPanel} tabIndex={-1} aria-label="Progressão do personagem">
             {slots.buildPanel({ ctx, progressionRequest: panelActive ? ctx.progressionRequest : undefined, onProgressionRequestHandled: ctx.onProgressionRequestHandled, panelActive })}
           </div>

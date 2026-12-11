@@ -9,7 +9,7 @@ import { LevelUpDropdown } from './LevelUpDropdown';
  * editable Foundry embedded items. Reuse the progression editor for changes. */
 export function CharacterIdentityRows({ ctx }: { ctx: TidyCharacterContext }) {
   const { sheet, sheetView, character } = ctx;
-  const canBuild = ctx.canEdit && !!ctx.selectTab && !!ctx.slots.buildPanel;
+  const canBuild = ctx.canEdit && ctx.unlocked && !!ctx.selectTab && !!ctx.slots.buildPanel;
   const editing = canBuild && ctx.unlocked;
   const sourceFor = (kind: ProgressionSourceKind, id: string) =>
     sheetView.progressionSources?.find(source => source.kind === kind && source.id === id);

@@ -76,7 +76,7 @@ export function AttributesTab({ ctx, onConfigureTraits }: { ctx: TidyCharacterCo
                   <h3 className="font-title-small">Traços do Personagem</h3>
                   <GoldHeaderUnderline />
                 </div>
-                {ctx.canEdit && onConfigureTraits && <button type="button" className="button button-secondary"
+                {ctx.canEdit && ctx.unlocked && onConfigureTraits && <button type="button" className="button button-secondary"
                   aria-haspopup="dialog" onClick={onConfigureTraits}>
                   <i className="fa-solid fa-star" aria-hidden="true" /> Traços especiais
                 </button>}

@@ -73,6 +73,7 @@ function BastionManagement({ bastion, ctx, busy, run }: { bastion: BastionRecord
   const [days, setDays] = useState(0);
   const [turn, setTurn] = useState<{ revision: number; notes: string; results: Record<string, string> } | null>(null);
   const combat = ctx.view.state.combat !== null;
+  const canAdminister = ctx.canEdit && ctx.unlocked && ctx.isGm;
   const pendingOrders = bastion.facilities.filter((f) => f.order !== null && !f.disabled && f.daysRemaining === 0);
   const manualOrders = pendingOrders.filter((f) => !f.template || f.template.reward.kind === 'manual');
   const automatedOrders = pendingOrders.filter((f) => f.template && f.template.reward.kind !== 'manual');
@@ -81,7 +82,7 @@ function BastionManagement({ bastion, ctx, busy, run }: { bastion: BastionRecord
   const turnConflict = turn !== null && turn.revision !== bastion.revision;
   const canBuild = valid(build) && integer(cost, 1000000) && integer(days, 3650) && (days === 0 || (build.hirelings === 0 && build.defenders === 0));
   return <div className="flexcol" style={{ gap: '0.8rem' }}>
-    <details className="tidy5e-embedded-panel"><summary>Cadastro do bastião</summary>
+    {canAdminister && <><details className="tidy5e-embedded-panel"><summary>Cadastro do bastião</summary>
       <form className="flexcol" onSubmit={(e) => {
         e.preventDefault();
         if (!details || conflict || busy || !draft.name.trim()) return;
@@ -112,7 +113,7 @@ function BastionManagement({ bastion, ctx, busy, run }: { bastion: BastionRecord
           <button type="submit" disabled={!canBuild}>Cadastrar instalação</button>
         </fieldset>
       </form>
-    </details>
+    </details></>}
     <section className="tidy5e-embedded-panel flexcol">
       <h3>Turno do bastião</h3>
       <p>{pendingOrders.length} ordem(ns) aguardando resolução. Cada turno avança sete dias de construção; o Host aplica recompensas configuradas e o mestre registra os demais resultados.</p>
@@ -140,6 +141,7 @@ function BastionManagement({ bastion, ctx, busy, run }: { bastion: BastionRecord
 export function BastionTab({ ctx }: { ctx: TidyCharacterContext }) {
   const panel = useTabPanelAttributes('bastion');
   const { view, character, adapter, isGm, canEdit } = ctx;
+  const canAdminister = canEdit && ctx.unlocked && isGm;
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -147,7 +149,8 @@ export function BastionTab({ ctx }: { ctx: TidyCharacterContext }) {
   const records = view.state.bastions;
   const bastion = Object.values(records ?? {}).find((entry) => entry.characterId === character.id);
   async function run(intent: Mutation): Promise<boolean> {
-    if (pending.current || (!isGm && !(canEdit && intent.kind === 'bastion.order'))) return false;
+    const allowed = intent.kind === 'bastion.order' ? canEdit || isGm : intent.kind === 'bastion.turn' ? isGm : canAdminister;
+    if (pending.current || !allowed) return false;
     pending.current = true; setBusy(true); setError(null);
     try {
       const result = await adapter.mutateBastion(intent);
@@ -160,14 +163,14 @@ export function BastionTab({ ctx }: { ctx: TidyCharacterContext }) {
     {error && <p role="alert" className="color-text-warning">{error}</p>}
     {records === undefined ? <p>Este Host ainda não oferece bastiões sincronizados. As anotações locais antigas não foram apagadas.</p> : !bastion ? <>
       <p>Nenhum bastião cadastrado para este personagem.</p>
-      {isGm && <form className="flexrow" onSubmit={(e) => { e.preventDefault(); if (name.trim()) void run({ kind: 'bastion.create', data: { characterId: character.id, name: name.trim() } }); }}>
+      {canAdminister && <form className="flexrow" onSubmit={(e) => { e.preventDefault(); if (name.trim()) void run({ kind: 'bastion.create', data: { characterId: character.id, name: name.trim() } }); }}>
         <label>Nome<input required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} /></label><button type="submit" disabled={busy || !name.trim()}>Cadastrar bastião</button>
       </form>}
     </> : <>
       <h3>{bastion.name}</h3><p style={{ whiteSpace: 'pre-wrap' }}>{bastion.description}</p>
       <p>Turno {bastion.turn} · {bastion.days} dias · {bastion.facilities.length}/24 instalações · {bastion.facilities.filter((f) => f.daysRemaining === 0 && !f.disabled).reduce((sum, f) => sum + f.hirelings, 0)} ajudantes ativos · {bastion.facilities.filter((f) => f.daysRemaining === 0 && !f.disabled).reduce((sum, f) => sum + f.defenders, 0)} defensores ativos</p>
       <p className="color-text-lighter">Dados compartilhados com a mesa. Modelos configurados pelo mestre automatizam os benefícios suportados; as demais instalações exigem arbitragem.</p>
-      {bastion.facilities.map((facility) => <FacilityRow key={facility.id} bastion={bastion} facility={facility} gm={isGm} canOrder={canEdit || isGm} busy={busy} run={run} />)}
+      {bastion.facilities.map((facility) => <FacilityRow key={facility.id} bastion={bastion} facility={facility} gm={canAdminister} canOrder={canEdit || isGm} busy={busy} run={run} />)}
       {isGm && <BastionManagement key={bastion.id} bastion={bastion} ctx={ctx} busy={busy} run={run} />}
       <details className="tidy5e-embedded-panel"><summary>Histórico dos últimos 12 turnos</summary>
         {[...bastion.history].reverse().map((entry) => <article key={entry.turn}><h4>Turno {entry.turn}</h4>

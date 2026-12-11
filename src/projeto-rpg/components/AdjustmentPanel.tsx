@@ -10,7 +10,8 @@ const TARGETS = [
 
 /** Fallback for hosts without the full native adjustment editor. */
 export function AdjustmentPanel({ ctx }: { ctx: TidyCharacterContext }) {
-  const { adapter, character, isGm } = ctx;
+  const { adapter, character } = ctx;
+  const canAdjust = ctx.isGm && ctx.canEdit && ctx.unlocked;
   const [name, setName] = useState('');
   const [target, setTarget] = useState<string>('ac');
   const [value, setValue] = useState('1');
@@ -18,7 +19,7 @@ export function AdjustmentPanel({ ctx }: { ctx: TidyCharacterContext }) {
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
   async function run(operation: () => Promise<string | null>, onApplied?: () => void) {
-    if (!isGm || pending.current) return;
+    if (!canAdjust || pending.current) return;
     pending.current = true;
     setBusy(true);
     setError(null);
@@ -35,13 +36,13 @@ export function AdjustmentPanel({ ctx }: { ctx: TidyCharacterContext }) {
     {character.adjustments.length === 0 && <p>Nenhum ajuste ativo.</p>}
     <ul>{character.adjustments.map((adjustment) => <li key={adjustment.id}>
       <div className="flexrow"><strong className="flex1">{adjustment.name}</strong>
-        {isGm && <button type="button" disabled={busy} className="button button-borderless" onClick={() => {
+        {canAdjust && <button type="button" disabled={busy} className="button button-borderless" onClick={() => {
           if (window.confirm('Remover o ajuste "' + adjustment.name + '"?')) void run(() => adapter.removeAdjustment(character.id, adjustment.id));
         }}>Remover</button>}
       </div>
       <details><summary>Efeitos ({adjustment.effects.length})</summary><pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{JSON.stringify(adjustment.effects, null, 2)}</pre></details>
     </li>)}</ul>
-    {isGm && <form onSubmit={(e) => {
+    {canAdjust && <form onSubmit={(e) => {
       e.preventDefault();
       const amount = /^[+-]?\d+$/.test(value.trim()) ? Number(value) : NaN;
       if (!Number.isSafeInteger(amount) || amount === 0 || Math.abs(amount) > 100000 || !TARGETS.some(([id]) => id === target)) {

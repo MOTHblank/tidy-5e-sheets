@@ -59,7 +59,7 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
   const panelActive = useTabPanelActive();
   const { sheet, sheetView, canEdit, setDetail, slots } = ctx;
   const { names } = sheetView;
-  const controls = useItemTableControls(ctx.character.id, 'spellbook', 'character');
+  const controls = useItemTableControls(ctx.character.id, 'spellbook', 'character', ctx.canEdit && ctx.unlocked);
   const [filters, setFilters] = useState<SpellFilterChoices>({});
   const sort: SpellSort = controls.sort === 'name' ? 'name' : 'level';
   const [showSlotDrawer, setShowSlotDrawer] = useState(false);

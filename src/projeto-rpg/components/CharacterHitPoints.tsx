@@ -26,7 +26,7 @@ export function CharacterHitPoints({ ctx }: { ctx: HitPointsContext }) {
   const tempButton = useRef<HTMLButtonElement>(null);
   const maxButton = useRef<HTMLButtonElement>(null);
   const restoreTo = useRef<HpField | null>(null);
-  const openedField = canEdit && (edit?.field !== 'max' || isGm) ? edit?.field : undefined;
+  const openedField = canEdit && (edit?.field !== 'max' || (isGm && unlocked)) ? edit?.field : undefined;
 
   const replaceEdit = (next: HpEdit | null) => {
     editRef.current = next;
@@ -48,7 +48,7 @@ export function CharacterHitPoints({ ctx }: { ctx: HitPointsContext }) {
   }, [openedField]);
 
   const open = (field: HpField) => {
-    if (!canEdit || pending.current || (field === 'max' && !isGm)) return;
+    if (!canEdit || pending.current || (field === 'max' && !(isGm && unlocked))) return;
     const opened = hp[field];
     replaceEdit({ field, opened, value: String(opened) });
   };
@@ -58,7 +58,7 @@ export function CharacterHitPoints({ ctx }: { ctx: HitPointsContext }) {
   };
   const commit = async (restoreFocus: boolean) => {
     const draft = editRef.current;
-    if (!draft || pending.current || !canEdit || (draft.field === 'max' && !isGm)) return;
+    if (!draft || pending.current || !canEdit || (draft.field === 'max' && !(isGm && unlocked))) return;
     const decision = decideHpDraft(draft.field, draft.opened, hp[draft.field], draft.value);
     if (decision === 'conflict') {
       setErrorBanner(`${FIELD_LABELS[draft.field]} mudaram durante a edição. Abra o campo novamente para usar o valor atualizado.`);
@@ -109,18 +109,18 @@ export function CharacterHitPoints({ ctx }: { ctx: HitPointsContext }) {
       style={{ '--bar-percentage': `${hp.pct}%` } as CSSProperties}>
       {openedField === 'value' ? input('value') : <button ref={valueButton} type="button" className="label pointer"
         disabled={!canEdit || saving} title={FIELD_HINTS.value} aria-label={`PV atuais: ${hp.value} de ${hp.max}`}
-        onClick={() => open('value')} onContextMenu={event => { if (canEdit) { event.preventDefault(); open(isGm ? 'max' : 'temp'); } }}>
+        onClick={() => open('value')} onContextMenu={event => { if (canEdit) { event.preventDefault(); open(isGm && unlocked ? 'max' : 'temp'); } }}>
         <span className="value">{hp.value}</span><span className="separator">/</span><span className="max">{hp.max}</span>
       </button>}
     </div>
     {hp.temp > 0 ? <button ref={tempButton} type="button" className="temp-hp label pointer" title={FIELD_HINTS.temp}
       aria-label={`PV temporários: ${hp.temp}`} disabled={!canEdit || saving}
-      onClick={() => open('temp')} onContextMenu={event => { if (canEdit && isGm) { event.preventDefault(); open('max'); } }}>
+      onClick={() => open('temp')} onContextMenu={event => { if (canEdit && isGm && unlocked) { event.preventDefault(); open('max'); } }}>
       <span className="modifier font-label-large color-text-lighter">+</span>
       <span className="value font-data-large color-text-default">{hp.temp}</span>
     </button> : canEdit && <button ref={tempButton} type="button" className="button button-borderless button-icon-only temp-hp"
       aria-label="PV temporários" title="Definir PV temporários" disabled={saving}
-      onClick={() => open('temp')} onContextMenu={event => { if (isGm) { event.preventDefault(); open('max'); } }}>
+      onClick={() => open('temp')} onContextMenu={event => { if (isGm && unlocked) { event.preventDefault(); open('max'); } }}>
       <i className="fas fa-hand-holding-heart" aria-hidden="true" />
     </button>}
     {unlocked && canEdit && isGm && <button ref={maxButton} type="button" disabled={saving}

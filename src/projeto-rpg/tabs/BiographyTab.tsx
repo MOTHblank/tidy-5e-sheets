@@ -84,7 +84,7 @@ export function BiographyTab({ ctx }: { ctx: TidyCharacterContext }) {
               {value !== '' && <i className={`fas fa-angle-right fa-fw expand-indicator${isExpanded ? ' expanded' : ''}`} />}
             </button>
             <DescriptionControls label={entry.label} value={value} theme={ctx.theme} active={panelActive} onError={setCopyError}
-              onEdit={canEdit && !editor?.busy ? () => { setUnlocked(true); setField(entry.field); } : undefined} />
+              onEdit={canEdit && unlocked && !editor?.busy ? () => { setField(entry.field); } : undefined} />
           </h3>
           <GoldHeaderUnderline />
         </div>
@@ -103,13 +103,13 @@ export function BiographyTab({ ctx }: { ctx: TidyCharacterContext }) {
         {editor?.supported ? (
           <div className="flexcol" style={{ gap: '0.4rem', marginBottom: '0.75rem' }}>
             <span className="color-text-lighter">Biografia privada, sincronizada com o Host. Somente o dono e o mestre podem acessar.</span>
-            {editor.hasLegacy && canEdit && <button type="button" disabled={editor.busy} onClick={editor.importLegacy}>Importar campos locais vazios na ficha</button>}
-            {editor.conflicts.length > 0 && <div role="alert" className="flexcol">
+            {editor.hasLegacy && canEdit && unlocked && <button type="button" disabled={editor.busy} onClick={editor.importLegacy}>Importar campos locais vazios na ficha</button>}
+            {unlocked && canEdit && editor.conflicts.length > 0 && <div role="alert" className="flexcol">
               <span>Outro editor alterou: {editor.conflicts.join(', ')}. Descarte ou confirme que deseja manter o rascunho antes de salvar.</span>
               <button type="button" disabled={editor.busy} onClick={editor.rebase}>Manter rascunho sobre a versão atual</button>
             </div>}
             {editor.error && <p role="alert">{editor.error}</p>}
-            {canEdit && editor.dirty && <div className="flexrow">
+            {canEdit && unlocked && editor.dirty && <div className="flexrow">
               <button type="button" className="button button-primary" disabled={editor.busy || editor.conflicts.length > 0} onClick={() => { void editor.save(); }}>{editor.busy ? 'Salvando…' : 'Salvar biografia'}</button>
               <button type="button" disabled={editor.busy} onClick={editor.discard}>Descartar rascunho</button>
             </div>}
@@ -158,7 +158,7 @@ export function BiographyTab({ ctx }: { ctx: TidyCharacterContext }) {
                     {label}
                   </label>
                   <div className="form-fields">
-                    <input
+                    {unlocked && canEdit ? <input
                       id={`${idPrefix}-${field}`}
                       maxLength={biographyLimit(field)}
                       type="text"
@@ -169,7 +169,7 @@ export function BiographyTab({ ctx }: { ctx: TidyCharacterContext }) {
                       onChange={(e) => {
                         setBioStubField(field, e.target.value);
                       }}
-                    />
+                    /> : <span id={`${idPrefix}-${field}`} className="biography-entry-value">{bioStub[field]}</span>}
                   </div>
                 </li>
               ))}

@@ -145,7 +145,7 @@ export function SyncedJournalTab({ ctx }: { ctx: TidyCharacterContext }) {
   }
 
   function importLocal() {
-    if (!canEdit || !panelActive || draft || pending.current || entries.length >= MAX_ENTRIES) return;
+    if (!canEdit || !ctx.unlocked || !panelActive || draft || pending.current || entries.length >= MAX_ENTRIES) return;
     const note = legacy.find((entry) => entry.id === legacyId);
     if (!note) return;
     if (note.title.length > MAX_TITLE || note.content.length > MAX_CONTENT) {
@@ -163,7 +163,7 @@ export function SyncedJournalTab({ ctx }: { ctx: TidyCharacterContext }) {
         onClick={create}>Nova anotação</button> : null} />
     <div className="flexcol" style={{ gap: '0.6rem', minHeight: 0 }}>
       <p className="color-text-lighter">Privada: dono e mestre. Compartilhada: leitura por todos na mesa. {canEdit && `${entries.length}/${MAX_ENTRIES} entradas.`}</p>
-      {canEdit && legacy.length > 0 && <div className="flexrow" style={{ gap: '0.35rem' }}>
+      {canEdit && ctx.unlocked && legacy.length > 0 && <div className="flexrow" style={{ gap: '0.35rem' }}>
         <select aria-label="Anotação local" value={legacyId} disabled={busy || draft !== null} onChange={(e) => setLegacyId(e.target.value)}>
           <option value="">Importar anotação local…</option>
           {legacy.map((note, index) => <option key={note.id + index} value={note.id}>{note.title || 'Sem título'}</option>)}

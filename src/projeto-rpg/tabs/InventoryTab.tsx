@@ -40,10 +40,10 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
   const panel = useTabPanelAttributes('inventory');
   const panelActive = useTabPanelActive();
   const { sheet, canEdit, slots } = ctx;
-  const controls = useItemTableControls(ctx.character.id, 'inventory', 'character');
+  const controls = useItemTableControls(ctx.character.id, 'inventory', 'character', ctx.canEdit && ctx.unlocked);
   const [showAddDrawer, setShowAddDrawer] = useState(false);
-  if ((!panelActive || !canEdit) && showAddDrawer) setShowAddDrawer(false);
-  const toggleDrawer = () => { if (panelActive && canEdit) setShowAddDrawer(value => !value); };
+  if ((!panelActive || !controls.canConfigure) && showAddDrawer) setShowAddDrawer(false);
+  const toggleDrawer = () => { if (panelActive && controls.canConfigure) setShowAddDrawer(value => !value); };
   const [filter, setFilter] = useState<'all' | 'equipped' | 'attuned'>('all');
 
   const [currencyDraft, setCurrencyDraft] = useState<ContainerCurrencyDraft | null>(null);
@@ -61,7 +61,7 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
           <button type="button" className={`button button-secondary button-toggle${filter === 'equipped' ? ' active' : ''}`} aria-label="Equipados" title="Equipados" data-filter-text="Equipados" data-filter-abbr="Equip." aria-pressed={filter === 'equipped'} onClick={() => setFilter(value => value === 'equipped' ? 'all' : 'equipped')}>Equipados</button>
           <button type="button" className={`button button-secondary button-toggle${filter === 'attuned' ? ' active' : ''}`} aria-label="Sintonizados" title="Sintonizados" data-filter-text="Sintonizados" data-filter-abbr="Sint." aria-pressed={filter === 'attuned'} onClick={() => setFilter(value => value === 'attuned' ? 'all' : 'attuned')}>Sintonizados</button>
         </div>
-        {canEdit && <button type="button" className="button button-icon-only button-secondary" aria-label="Adicionar item do compêndio" aria-expanded={showAddDrawer} onClick={toggleDrawer}><i className="fas fa-book-atlas" /></button>}
+        {controls.canConfigure && <button type="button" className="button button-icon-only button-secondary" aria-label="Adicionar item do compêndio" aria-expanded={showAddDrawer} onClick={toggleDrawer}><i className="fas fa-book-atlas" /></button>}
       </ItemsActionBar>
 
       <div className="tab-content">
@@ -69,11 +69,11 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
           <InventoryWorkspace load={sheet.inventoryLoad}
             strength={ctx.abilities.find(ability => ability.key === 'str')?.score} size={ctx.sizeLabel}
             pinControl={pinControl}
-            management={slots.inventoryContainers ? () => slots.inventoryContainers?.({ ctx }) : undefined}
+            management={controls.canConfigure && slots.inventoryContainers ? () => slots.inventoryContainers?.({ ctx }) : undefined}
             suppressManagement={Boolean(showAddDrawer && canEdit && slots.inventoryDrawer)} />
         } />
         {/* Full projeto_rpg Compendium Add-Item Drawer */}
-        {panelActive && showAddDrawer && canEdit && (
+        {panelActive && showAddDrawer && controls.canConfigure && (
           <div className="tidy5e-embedded-panel">
             {slots.inventoryDrawer ? slots.inventoryDrawer({ ctx }) : <CompendiumBrowser ctx={ctx} />}
           </div>
@@ -85,12 +85,12 @@ export function InventoryTab({ ctx }: { ctx: TidyCharacterContext }) {
             ...sections.map(section => ({key:section.key, content:<InventoryTables ctx={ctx} controls={controls} sections={[section]} />})),
             ...(containers.length ? [{key:'containers:root',content:<InlineContainerTables ctx={ctx} controls={controls} nodes={containers} />}] : []),
           ]).map(section => <Fragment key={section.key}>{section.content}</Fragment>)}
-          {!sectionKeys.length && <div className="empty-state-container">{sheet.inventory.length === 0 && !sheet.containers?.length ? 'O inventário está vazio. Use Adicionar item para buscar no compêndio.' : 'Nenhum item corresponde à busca.'}</div>}
+          {!sectionKeys.length && <div className="empty-state-container">{sheet.inventory.length === 0 && !sheet.containers?.length ? (controls.canConfigure ? 'O inventário está vazio. Use Adicionar item para buscar no compêndio.' : 'O inventário está vazio.') : 'Nenhum item corresponde à busca.'}</div>}
         </div>
         <ActorInventoryFooter ctx={ctx} variant="inline" draft={currencyDraft} setDraft={setCurrencyDraft} />
       </div>
 
-      <ActorInventoryFooter ctx={ctx} variant="pinned" draft={currencyDraft} setDraft={setCurrencyDraft} onBrowse={toggleDrawer} />
+      <ActorInventoryFooter ctx={ctx} variant="pinned" draft={currencyDraft} setDraft={setCurrencyDraft} onBrowse={controls.canConfigure ? toggleDrawer : undefined} />
 
     </div>
   );
@@ -119,12 +119,13 @@ export function InventoryTables({ ctx, controls, sections, showActivityUses = fa
     return matches.length===1 && JSON.stringify(matches[0])===JSON.stringify(line) ? now.ctx : undefined;
   };
   const dragPayload = (line:InventoryLine, current:TidyCharacterContext) => rootInventoryDrag(current.character.id,line,current.sheet.inventory,{
-    editable:current.canEdit,inCombat:current.view.state.combat!==null,transformed:!!current.character.form,hasManager:current.slots.inventoryContainers!==undefined,pactInstanceId:current.sheet.pactWeapon?.instanceId,
+    editable:current.canEdit && current.unlocked,inCombat:current.view.state.combat!==null,transformed:!!current.character.form,hasManager:current.slots.inventoryContainers!==undefined,pactInstanceId:current.sheet.pactWeapon?.instanceId,
   });
   const remove = (line: InventoryLine) => {
-    if(!currentLine(line)?.canEdit || !window.confirm('Remover '+line.name+'?'))return;
+    const before = currentLine(line);
+    if(!before?.canEdit || !before.unlocked || !window.confirm('Remover '+line.name+'?'))return;
     const now=currentLine(line);
-    if(now?.canEdit)void now.actions.removeItem(line.instanceId);
+    if(now?.canEdit && now.unlocked)void now.actions.removeItem(line.instanceId);
   };
   const [inspectingId, setInspectingId] = useState<string | null>(null);
   const [usingId, setUsingId] = useState<string | null>(null);
@@ -204,9 +205,9 @@ export function InventoryTables({ ctx, controls, sections, showActivityUses = fa
               onToggleEquip: canEquip(line) ? () => { const now=currentLine(line); if(now?.canEdit)void now.actions.toggleEquip(line.instanceId,!line.equipped); } : undefined,
               onToggleAttune: line.requiresAttunement ? () => { const now=currentLine(line); if(now?.canEdit)void now.actions.toggleAttune(line.instanceId,!line.attuned); } : undefined,
               onToggleFavorite: () => { const now=currentLine(line); if(now && now.favorites.has(favKey)===ctx.favorites.has(favKey))now.toggleFavorite(favKey); },
-              onDelete: () => remove(line),
+              onDelete: controls.canConfigure ? () => remove(line) : undefined,
             }), ...rowExtensions.menu], ctx.theme) : undefined}
-            summary={<div className="flexrow"><span>Quantidade:</span>{quantity}{inspect && <button type="button" className="button button-borderless button-icon-only" aria-label="Abrir ficha do item" onClick={inspect}><i className="fas fa-edit" /></button>}{line.totalWeight !== undefined && <span>Peso: {formatWeight(line.totalWeight)} lb</span>}</div>}
+            summary={<div className="flexrow"><span>Quantidade:</span>{quantity}{inspect && <button type="button" className="button button-borderless button-icon-only" aria-label="Abrir ficha do item" onClick={inspect}><i className="fas fa-book-open" /></button>}{line.totalWeight !== undefined && <span>Peso: {formatWeight(line.totalWeight)} lb</span>}</div>}
             onDragStart={draggable && panelActive ? event => {
               const now=currentLine(line);
               const payload=now?dragPayload(line,now):null;
@@ -221,7 +222,7 @@ export function InventoryTables({ ctx, controls, sections, showActivityUses = fa
             actions={<><RowActionsColumn keys={rowKeys(line)} renderers={{
               section: () => <SectionAssignmentAction controls={controls} id={favKey} name={line.name} />,
           favorite: () => <FavoriteAction active={ctx.favorites.has(favKey)} toggle={() => ctx.toggleFavorite(favKey)} />,
-              inspect: () => <button type="button" className="button button-borderless button-icon-only" aria-label="Abrir ficha do item" onClick={inspect}><i className="fas fa-edit" /></button>,
+              inspect: () => <button type="button" className="button button-borderless button-icon-only" aria-label="Abrir ficha do item" onClick={inspect}><i className="fas fa-book-open" /></button>,
               read: () => <button type="button" className="button button-borderless button-icon-only" title="Ler pergaminho" aria-label="ler" onClick={() => { void actions.readItem(line.instanceId); }}><i className="fas fa-scroll color-text-gold" /></button>,
               use: () => <button type="button" className="button button-borderless button-icon-only" title="Usar item" aria-label="usar" aria-expanded={activity === 'inline' ? inlineOpen : undefined} onClick={use}><i className={`fas fa-bolt ${inlineOpen ? 'color-text-gold' : 'color-text-lightest'}`} /></button>,
               equip: () => <button type="button" role="checkbox" aria-checked={line.equipped} className="button button-borderless button-icon-only" title={line.equipped ? 'Desequipar' : 'Equipar'} aria-label="equipado" onClick={() => { void actions.toggleEquip(line.instanceId, !line.equipped); }}><i className={`fas fa-shield-alt ${line.equipped ? 'color-text-gold' : 'color-text-lightest'}`} /></button>,

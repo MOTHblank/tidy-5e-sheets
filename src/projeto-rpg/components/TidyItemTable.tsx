@@ -40,7 +40,7 @@ export function visibleItemColumns(columns: readonly ItemColumn[], widthPx: numb
 }
 
 export type ItemSort = 'original' | 'name';
-export function useItemTableControls(documentId: string, tab: string, sheetType?:string) {
+export function useItemTableControls(documentId: string, tab: string, sheetType?:string, canConfigure=true) {
   const [globalSections]=useTidySetting('globalCustomSections');
   const globalSectionNames=knownGlobalSectionNames(globalSections);
   const emptyGlobalSections=sheetType?globalEmptySectionNames(globalSections,sheetType,tab):[];
@@ -64,9 +64,9 @@ export function useItemTableControls(documentId: string, tab: string, sheetType?
     for (const key of keys) { if (open) next.delete(key); else next.add(key); }
     return next;
   });
-  return { search, setSearch, sort, setSort, collapsed, toggle, allCollapsed, toggleAll, tab, layout, updateLayout, customSections, sectionDrag, globalSectionNames, emptyGlobalSections,
+  return { search, setSearch, sort, setSort, collapsed, toggle, allCollapsed, toggleAll, tab, canConfigure, layout, updateLayout, customSections, sectionDrag, globalSectionNames, emptyGlobalSections,
     orderSections: <T extends {key:string}>(entries: readonly T[]) => orderedEntries(entries, layout.sections),
-    actionKeys: (domain: TableDomain, keys: readonly string[]) => actionPartition(keys, layout.actions[domain]),
+    actionKeys: (domain: TableDomain, keys: readonly string[]) => actionPartition(canConfigure ? keys : keys.filter(key => key !== 'section' && !(domain === 'inventory' && key === 'remove')), layout.actions[domain]),
   };
 }
 export type ItemTableControls = ReturnType<typeof useItemTableControls>;
@@ -118,9 +118,10 @@ export function ItemsActionBar({ controls, sectionKeys, configSections, children
   controls: ItemTableControls; sectionKeys: readonly string[]; configSections?: readonly LayoutEntry[]; children?: ReactNode; placeholder?: string; disableCollapse?: boolean; configTab?: string;
 }) {
   const [configOpen, setConfigOpen] = useState(false);
+  if (configOpen && !controls.canConfigure) setConfigOpen(false);
   const visibleKeys = sectionKeys.filter(key => !controls.layout.sections.hidden.includes(key));
   const collapsed = controls.allCollapsed(visibleKeys);
-  const resetDrop=useSectionAssignmentDrop(controls,null,Object.keys(controls.customSections.assignments).length>0);
+  const resetDrop=useSectionAssignmentDrop(controls,null,controls.canConfigure && Object.keys(controls.customSections.assignments).length>0);
   return <section className="action-bar tidy-shared-action-bar" data-tidy-sheet-part="action-bar">
     <button type="button" className={`button button-secondary button-icon-only expand-button button-toggle ${collapsed ? 'collapsed' : 'expanded'}`}
       aria-label={collapsed ? 'Expandir todas as seções' : 'Recolher todas as seções'} title={collapsed ? 'Expandir todas as seções' : 'Recolher todas as seções'}
@@ -135,13 +136,13 @@ export function ItemsActionBar({ controls, sectionKeys, configSections, children
       {controls.search && <button type="button" className="unbutton clear-input" aria-label="Limpar busca" onClick={() => controls.setSearch('')}><i className="fas fa-xmark fa-fw" /></button>}
     </search>
     {children}
-    {Object.keys(controls.customSections.assignments).length>0&&<span className="button button-tertiary" title="Arraste o controle de seção para restaurar a seção original" data-tidy-section-reset-drop="" {...resetDrop.handlers} style={resetDrop.over?{outline:'2px dashed currentColor'}:undefined}><i className="fa-solid fa-folder-tree" aria-hidden="true"/> Seção original</span>}
+    {controls.canConfigure && Object.keys(controls.customSections.assignments).length>0&&<span className="button button-tertiary" title="Arraste o controle de seção para restaurar a seção original" data-tidy-section-reset-drop="" {...resetDrop.handlers} style={resetDrop.over?{outline:'2px dashed currentColor'}:undefined}><i className="fa-solid fa-folder-tree" aria-hidden="true"/> Seção original</span>}
     <button type="button" className="button button-secondary button-icon-only" aria-label={controls.sort === 'name' ? 'Restaurar ordem original' : 'Ordenar por nome'}
       title={controls.sort === 'name' ? 'Restaurar ordem original' : 'Ordenar por nome'} onClick={() => controls.setSort(value => value === 'name' ? 'original' : 'name')}>
       <i className={`fas ${controls.sort === 'name' ? 'fa-arrow-down-a-z' : 'fa-arrow-down-1-9'}`} aria-hidden="true" />
     </button>
-    {configSections && <button type="button" className="button button-icon-only" aria-label="Configurar aba" title="Configurar aba" onClick={() => setConfigOpen(true)}><i className="fas fa-gear" /></button>}
-    {configOpen && configSections && typeof document !== 'undefined' && createPortal(<TableOptions tab={configTab ?? controls.tab} sections={configSections} layout={controls.layout} onSave={value => controls.updateLayout(() => value)} onClose={() => setConfigOpen(false)} />, document.body)}
+    {controls.canConfigure && configSections && <button type="button" className="button button-icon-only" aria-label="Configurar aba" title="Configurar aba" onClick={() => setConfigOpen(true)}><i className="fas fa-gear" /></button>}
+    {controls.canConfigure && configOpen && configSections && typeof document !== 'undefined' && createPortal(<TableOptions tab={configTab ?? controls.tab} sections={configSections} layout={controls.layout} onSave={value => controls.updateLayout(() => value)} onClose={() => setConfigOpen(false)} />, document.body)}
   </section>;
 }
 function widthStyle(widthRems: number): CSSProperties {
@@ -167,9 +168,9 @@ export function TidyItemTable<T>({ sectionKey, title, rows, columns = [], action
   const commandSource = commandScope && commandContext ? { ...commandScope, context: commandContext } : undefined;
   const latest=useRef({controls,sectionKey,forceOpen,panelActive,menusEnabled,commandSource});
   latest.current={controls,sectionKey,forceOpen,panelActive,menusEnabled,commandSource};
-  useEffect(()=>{if(!panelActive||!menusEnabled)setRenameTheme(null);},[panelActive,menusEnabled]);
+  useEffect(()=>{if(!panelActive||!menusEnabled||!controls.canConfigure)setRenameTheme(null);},[panelActive,menusEnabled,controls.canConfigure]);
   const customTitle=/^custom:(?:inventory|spell|feature|attack):(.+)$/.exec(sectionKey)?.[1];
-  const assignmentDrop=useSectionAssignmentDrop(controls,sectionKey,!!customTitle&&!controls.layout.sections.hidden.includes(sectionKey));
+  const assignmentDrop=useSectionAssignmentDrop(controls,sectionKey,controls.canConfigure && !!customTitle&&!controls.layout.sections.hidden.includes(sectionKey));
   const current=()=>latest.current.panelActive && latest.current.menusEnabled && latest.current.sectionKey===sectionKey && !latest.current.controls.layout.sections.hidden.includes(sectionKey);
   const extensionItems = commandSource && panelActive && menusEnabled && !controls.layout.sections.hidden.includes(sectionKey)
     ? buildSectionExtensionItems(commandSource, () => ref.current?.isConnected && current() ? latest.current.commandSource : undefined)
@@ -179,7 +180,7 @@ export function TidyItemTable<T>({ sectionKey, title, rows, columns = [], action
     const theme=ref.current?.closest('.tidy5e-sheet')?.classList.contains('theme-light')?'theme-light':'theme-dark';
     openMenu(event,[...buildSectionContextMenu({canEdit:true,collapsed:!open,
       onToggleCollapse:forceOpen?undefined:()=>{if(current()&&!latest.current.forceOpen&&latest.current.controls.collapsed.has(sectionKey)===!open)latest.current.controls.toggle(sectionKey);},
-      onRename:customTitle?()=>{if(current())setRenameTheme(theme);}:undefined,
+      onRename:controls.canConfigure && customTitle?()=>{if(current() && latest.current.controls.canConfigure)setRenameTheme(theme);}:undefined,
     }),...extensionItems],theme);
   };
   if (controls.layout.sections.hidden.includes(sectionKey)) return null;
@@ -194,13 +195,13 @@ export function TidyItemTable<T>({ sectionKey, title, rows, columns = [], action
         </button>
         <h3>{title}</h3><span className="table-header-count">{rows.length}</span>
         {headerEnd}
-        {menusEnabled && panelActive && (!forceOpen || customTitle || extensionItems.length > 0) && <button type="button" className="tidy-table-button button button-borderless button-icon-only" aria-label="Opções da seção" aria-haspopup="menu" onClick={menu}><i className="fa-solid fa-ellipsis-vertical" aria-hidden="true"/></button>}
+        {menusEnabled && panelActive && (controls.canConfigure && (!forceOpen || customTitle) || extensionItems.length > 0) && <button type="button" className="tidy-table-button button button-borderless button-icon-only" aria-label="Opções da seção" aria-haspopup="menu" onClick={menu}><i className="fa-solid fa-ellipsis-vertical" aria-hidden="true"/></button>}
       </div>
       {visible.map(column => <div key={column.key} className="tidy-table-header-cell" data-tidy-column-key={column.key} style={widthStyle(column.widthRems)}>{column.label}</div>)}
       {actionWidthRems > 0 && <div className="tidy-table-header-cell header-cell-actions" data-tidy-column-key="row-actions" style={widthStyle(actionWidthRems)} />}
     </header>
     {open && <div className="item-table-body">{rows.length ? rows.map((row, index) => renderRow(row, visible, index)) : empty}</div>}
-    {panelActive && renameTheme && customTitle && typeof document!=='undefined' && createPortal(<SectionSelectorDialog itemName={customTitle} currentSection={customTitle} availableSections={[...new Set(Object.values(controls.customSections.assignments))]} initialTheme={renameTheme} onSelectSection={name=>{if(current())latest.current.controls.customSections.renameSection(sectionKey,name);}} onClose={()=>setRenameTheme(null)}/>,document.body)}
+    {controls.canConfigure && panelActive && renameTheme && customTitle && typeof document!=='undefined' && createPortal(<SectionSelectorDialog itemName={customTitle} currentSection={customTitle} availableSections={[...new Set(Object.values(controls.customSections.assignments))]} initialTheme={renameTheme} onSelectSection={name=>{if(current() && latest.current.controls.canConfigure)latest.current.controls.customSections.renameSection(sectionKey,name);}} onClose={()=>setRenameTheme(null)}/>,document.body)}
   </section>;
 }
 export function TidyItemRow({ id, kind, name, icon, image, subtitle, equipped, expanded, onExpand, onUse, useLabel, useIcon, useExpanded, onOpen, onDragStart, onContextMenu, state, columns = [], cell, actions, actionWidthRems = 0, summary, afterRow, className = '' }: {

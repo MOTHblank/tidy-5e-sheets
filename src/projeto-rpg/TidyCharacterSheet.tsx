@@ -37,7 +37,8 @@ import { deathTrayPreference, type DeathTrayPreference } from './features/death-
 import { scopedStorageKey, themeScopeAttribute } from './persistence-scope';
 import { moveFavorite } from './features/favorite-order';
 import { TidySettingsScope, useTidySetting } from './settings/store';
-import { TidyContextMenuProvider } from './context-menu/FloatingContextMenu';
+import { TidyContextMenuProvider, useTidyContextMenu } from './context-menu/FloatingContextMenu';
+import { cancelTidyDrags } from './features/drag-lifecycle';
 import { tidyThemeEngine, useTidyTheme } from './theme/engine';
 import { ActionsTab } from './tabs/ActionsTab';
 import { AttributesTab } from './tabs/AttributesTab';
@@ -59,6 +60,17 @@ import type {
   TidyTabId,
   TidyTheme,
 } from './types';
+
+function CloseCharacterEditInteractions({ unlocked }: { unlocked: boolean }) {
+  const { closeMenu } = useTidyContextMenu();
+  useEffect(() => {
+    if (!unlocked) {
+      closeMenu();
+      cancelTidyDrags();
+    }
+  }, [unlocked, closeMenu]);
+  return null;
+}
 
 export interface TidyCharacterSheetProps {
   view: TableView;
@@ -171,16 +183,18 @@ function CharacterSheetInstance({
   const [truesight] = useTidySetting('truesight');
   const [extraTabs, setExtraTabs] = useState<ReadonlySet<string>>(() => new Set());
   const [progressionRequest, setProgressionRequest] = useState<ProgressionRequest>();
+  const [editMode, setUnlocked] = useState(false);
+  const unlocked = canEdit && editMode;
   const selectTab = useCallback((id: TidyTabId) => {
     setProgressionRequest(undefined);
     setActiveTab(id);
     setExtraTabs(new Set());
   }, []);
   const openProgression = useCallback((request: ProgressionRequest) => {
-    if (!canEdit || !slots.buildPanel) return;
+    if (!canEdit || !unlocked || !slots.buildPanel) return;
     selectTab('features');
     setProgressionRequest({ ...request });
-  }, [canEdit, slots.buildPanel, selectTab]);
+  }, [canEdit, unlocked, slots.buildPanel, selectTab]);
   const onProgressionRequestHandled = useCallback((request: ProgressionRequest) => {
     setProgressionRequest(previous => previous === request ? undefined : previous);
   }, []);
@@ -190,11 +204,18 @@ function CharacterSheetInstance({
   useEffect(() => {
     if (!truesight) setExtraTabs(previous => previous.size === 0 ? previous : new Set());
   }, [truesight]);
-  const [unlocked, setUnlocked] = useState(false);
+
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [requestedSettingsPane, setRequestedSettingsPane] = useState<'traits' | null>(null);
+  useEffect(() => {
+    if (unlocked) return;
+    if (!canEdit) setUnlocked(false);
+    setSettingsOpen(false);
+    setRequestedSettingsPane(null);
+    setProgressionRequest(undefined);
+  }, [unlocked, canEdit]);
   const openAttributesTraitSettings = () => {
-    if (!canEdit || settingsOpen) return;
+    if (!canEdit || !unlocked || settingsOpen) return;
     setRequestedSettingsPane('traits');
     setSettingsOpen(true);
   };
@@ -439,6 +460,7 @@ function CharacterSheetInstance({
     canEdit && slots.abilityScoresEditor !== undefined && (record.baseScores === null || editingScores);
 
   const handleDelete = (): void => {
+    if (!unlocked || !canEdit) return;
     if (!window.confirm(`Excluir ${record.name}? Isso não pode ser desfeito.`)) return;
     if (ctx) {
       void ctx.actions.remove();
@@ -474,7 +496,7 @@ function CharacterSheetInstance({
 
           <div className="window-controls">
             <ConfiguredHeaderControls controls={registeredHeaderControls} target={{documentName:'Actor',type:'character',id:characterId}} context={ctx} onError={setErrorBanner}/>
-            <SheetSettingsButton doc={{documentName:'Actor',type:'character',id:characterId,scope}} sheetTitle={record.name} api={api} characterContext={ctx??undefined} requestedPane={requestedSettingsPane} onOpenChange={open => { setSettingsOpen(open); if (!open) setRequestedSettingsPane(null); }} controls={registeredHeaderControls} tabs={[...CHARACTER_TABS.map(tab=>({id:tab.id,title:tab.label,iconClass:tab.icon})),...customTabs]}/>
+            {unlocked && <SheetSettingsButton doc={{documentName:'Actor',type:'character',id:characterId,scope}} sheetTitle={record.name} api={api} characterContext={ctx??undefined} requestedPane={requestedSettingsPane} onOpenChange={open => { setSettingsOpen(open); if (!open) setRequestedSettingsPane(null); }} controls={registeredHeaderControls} tabs={[...CHARACTER_TABS.map(tab=>({id:tab.id,title:tab.label,iconClass:tab.icon})),...customTabs]}/>}
 
 
             <button
@@ -488,7 +510,7 @@ function CharacterSheetInstance({
               <i className={`fas fa-${theme === 'theme-dark' ? 'sun' : 'moon'}`} />
             </button>
 
-            {canEdit && (
+            {unlocked && (
               <button
                 type="button"
                 className="header-control danger"
@@ -679,6 +701,7 @@ function CharacterSheetInstance({
 
   return (
     <TidyContextMenuProvider>
+      <CloseCharacterEditInteractions unlocked={unlocked} />
       {floating ? (
         sheetElement
       ) : (
