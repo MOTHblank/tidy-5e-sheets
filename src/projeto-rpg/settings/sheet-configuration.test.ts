@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyTabConfiguration, documentConfigurationKey, effectiveTabConfiguration, partitionHeaderControls, moveTabToGap, setHeaderControlLocation, toHeaderControlConfiguration, toTabConfiguration } from './sheet-configuration';
+import { applyTabConfiguration, documentConfigurationKey, effectiveTabConfiguration, configurationSnapshot, withoutTypeConfiguration, withoutDocumentConfiguration, configuredTabRows, partitionHeaderControls, moveTabToGap, setHeaderControlLocation, toHeaderControlConfiguration, toTabConfiguration } from './sheet-configuration';
 import { DEFAULT_TIDY_SETTINGS, TidySettingsStore } from './store';
 
 const a = { id: 'a', title: 'A' };
@@ -18,7 +18,7 @@ describe('sheet presentation configuration', () => {
     const target = { documentName: 'Actor', type: 'character', id: 'one' };
     const state = { ...DEFAULT_TIDY_SETTINGS, tabConfiguration: { Actor: { character: config } },
       documentTabConfiguration: { [documentConfigurationKey(target)]: { tabs: {} } } };
-    expect(effectiveTabConfiguration(state, target)).toEqual({ tabs: {} });
+    expect(effectiveTabConfiguration(state, target)).toEqual(config);
     expect(effectiveTabConfiguration(state, { ...target, id: 'two' })).toEqual(config);
   });
   it('persists scoped document configurations', () => {
@@ -63,5 +63,22 @@ describe('tab reorder insertion gaps', () => {
   it('ignores stale IDs, invalid gaps and adjacent no-op gaps', () => {
     for (const gap of [-1,0.5,4,1,2]) expect(moveTabToGap([a,b,c], 'b', gap)).toEqual([a,b,c]);
     expect(moveTabToGap([a,b,c], 'missing', 0)).toEqual([a,b,c]);
+  });
+});
+
+describe('inherited preference reset and conflict snapshots',()=>{
+  const target={documentName:'Actor',type:'character',id:'pc'};
+  it('removes only the requested override and prunes empty type categories',()=>{
+    const key=documentConfigurationKey(target);
+    expect(withoutDocumentConfiguration({[key]:config,other:config},target)).toEqual({other:config});
+    expect(withoutTypeConfiguration({Actor:{character:config,npc:config},Item:{weapon:config}},target)).toEqual({Actor:{npc:config},Item:{weapon:config}});
+    expect(withoutTypeConfiguration({Actor:{character:config}},target)).toEqual({});
+  });
+  it('detects inherited configuration updates and appends newly registered tabs',()=>{
+    const original={...DEFAULT_TIDY_SETTINGS,tabConfiguration:{Actor:{character:config}}};
+    const changed={...original,tabConfiguration:{Actor:{character:toTabConfiguration([{...a,show:true}])}}};
+    expect(configurationSnapshot(original,target,'tabs')).not.toBe(configurationSnapshot(changed,target,'tabs'));
+    const ordered=toTabConfiguration([{...c,show:true},{...b,show:true}]);
+    expect(configuredTabRows([a,b,c],ordered).map(row=>row.id)).toEqual(['c','b','a']);
   });
 });

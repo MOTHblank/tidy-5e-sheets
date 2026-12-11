@@ -9,15 +9,16 @@ export interface ConfigurableControl { id: string; label: string; icon: string }
  * capabilities before applying them; persisted IDs cannot grant access. */
 export function effectiveTabConfiguration(settings: TidySettingsState, target: SheetConfigurationTarget): SheetTabsConfiguration | undefined {
   const personal = target.id === undefined ? undefined : settings.documentTabConfiguration[JSON.stringify([target.documentName, target.type, target.id])];
-  return personal ?? settings.tabConfiguration[target.documentName]?.[target.type];
+  return personal && Object.keys(personal.tabs).length ? personal : settings.tabConfiguration[target.documentName]?.[target.type];
 }
 export function documentConfigurationKey(target: SheetConfigurationTarget): string {
   return JSON.stringify([target.documentName, target.type, target.id]);
 }
 export function configuredTabRows<T extends ConfigurableTab>(tabs: readonly T[], config?: SheetTabsConfiguration): (T & { show: boolean })[] {
+  const lastOrder=Math.max(-1,...Object.values(config?.tabs??{}).map(entry=>entry.order));
   return tabs.map((tab, index) => {
     const entry = Object.hasOwn(config?.tabs ?? {}, tab.id) ? config?.tabs[tab.id] : undefined;
-    return { ...tab, show: entry?.show ?? true, order: entry?.order ?? index, index };
+    return { ...tab, show: entry?.show ?? true, order: entry?.order ?? lastOrder+1+index, index };
   }).sort((a,b) => a.order - b.order || a.index - b.index);
 }
 export function applyTabConfiguration<T extends ConfigurableTab>(tabs: readonly T[], config?: SheetTabsConfiguration): T[] {
@@ -76,4 +77,25 @@ export function moveTabToGap<T extends { id: string }>(rows: readonly T[], id: s
   const [row] = next.splice(index, 1);
   if (row) next.splice(gap > index ? gap - 1 : gap, 0, row);
   return next;
+}
+
+/** Scoped reset: delete only the requested override; keep unrelated types and documents. */
+export function withoutDocumentConfiguration<T>(all:Record<string,T>,target:SheetConfigurationTarget):Record<string,T>{
+  const next={...all};delete next[documentConfigurationKey(target)];return next;
+}
+export function withoutTypeConfiguration<T>(all:Record<string,Record<string,T>>,target:SheetConfigurationTarget):Record<string,Record<string,T>>{
+  const next={...all},category={...next[target.documentName]};
+  delete category[target.type];
+  if(Object.keys(category).length)next[target.documentName]=category;else delete next[target.documentName];
+  return next;
+}
+export function tabDraftSignature(rows:readonly (ConfigurableTab & {show:boolean})[]):string {
+  return JSON.stringify(rows.map(row=>[row.id,row.show]));
+}
+export function headerDraftSignature(controls:readonly ConfigurableControl[],menu:readonly string[]):string {
+  return JSON.stringify(controls.map(control=>[control.id,menu.includes(control.id)]));
+}
+/** Include inherited state in conflict detection even if the editor has an override. */
+export function configurationSnapshot(settings:TidySettingsState,target:SheetConfigurationTarget,kind:'tabs'|'header'):string{
+  return JSON.stringify(kind==='tabs'?[settings.tabConfiguration[target.documentName]?.[target.type],target.id===undefined?undefined:settings.documentTabConfiguration[documentConfigurationKey(target)]]:[settings.headerControlConfiguration[target.documentName]?.[target.type],target.id===undefined?undefined:settings.documentHeaderControlConfiguration[documentConfigurationKey(target)]]);
 }
