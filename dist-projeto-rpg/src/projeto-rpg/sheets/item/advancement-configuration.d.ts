@@ -24,6 +24,13 @@ export declare const SPELL_METHODS: {
 export declare const USAGE_PERIODS: {
     [k: string]: "Descanso curto" | "Descanso longo" | "Iniciativa" | "Início do turno" | "Fim do turno" | "Dia" | "Amanhecer" | "Anoitecer" | "Turno" | "Recarga (d6)";
 };
+export declare const uniqueLevels: (rows: readonly {
+    level: number;
+}[], min?: number) => boolean;
+export declare function nextAdvancementLevel(rows: readonly {
+    level: number;
+}[], min?: number): number | undefined;
+export declare const validAdvancementReferences: (values: readonly string[]) => boolean;
 export declare function validAdvancementConfiguration(v: Config | undefined, type: string): boolean;
 export declare function defaultAdvancementConfiguration(type: string): Config | undefined;
 export declare function hitDieLabels(value: string | number | boolean | undefined): string[];
