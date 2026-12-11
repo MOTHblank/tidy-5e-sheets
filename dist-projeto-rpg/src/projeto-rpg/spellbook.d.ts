@@ -42,6 +42,9 @@ export declare function spellPreparationClass(sectionKey: string, row: Spellbook
 export declare function isWizardPreparationRow(sectionKey: string, row: SpellbookRow): boolean;
 /** Native Host descriptions are namespaced; retain legacy unqualified keys. */
 export declare function spellDescription(details: Readonly<Record<string, string>> | undefined, spellId: string): string | undefined;
+/** The native Host message limit is 2000 UTF-16 code units. This is an
+ * ordinary description, not a cast, roll, spell-slot spend, or private note. */
+export declare function spellChatMessage(row: Pick<SpellbookRow, 'name' | 'level'>, metadata: TidySpellPresentation | undefined, description: string | undefined): string;
 /** Do not conflate a preparation draft, availability, or granted spells
  * with the authoritative preparation status. */
 export declare function spellPreparationPresentation(row: Pick<SpellbookRow, 'level' | 'prepared' | 'alwaysPrepared'>): {

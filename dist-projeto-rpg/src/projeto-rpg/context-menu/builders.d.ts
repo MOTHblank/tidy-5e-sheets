@@ -16,6 +16,7 @@ export declare function buildItemContextMenu(params: {
     useLabel?: string;
     useIcon?: string;
     onInspect?: (() => void) | undefined;
+    onDisplayInChat?: (() => void) | undefined;
     onEdit?: (() => void) | undefined;
     onToggleEquip?: (() => void) | undefined;
     onToggleAttune?: (() => void) | undefined;

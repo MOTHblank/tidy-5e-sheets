@@ -2050,6 +2050,11 @@ export type ProjetoRpgIntent = {
         pact?: boolean;
     };
 } | {
+    kind: 'chat.message';
+    data: {
+        text: string;
+    };
+} | {
     kind: 'adjustment.add';
     data: {
         characterId: string;
