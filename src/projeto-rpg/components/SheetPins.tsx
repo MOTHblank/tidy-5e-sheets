@@ -2,12 +2,13 @@ import { spellDescription } from '../spellbook';
 import { inventoryActivityRoute } from '../features/inventory-activity';
 import { favoriteCharges } from '../features/favorite-item-context';
 import { useTabPanelActive } from './TidyPersistentTab';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { GameIcon } from './GameIcon';
 import { matchesItem } from './TidyItemTable';
 import { signed } from '../labels';
 import { spellbookSections } from '../spellbook';
 import { useTidyContextMenu } from '../context-menu/FloatingContextMenu';
+import { useTidySetting } from '../settings/store';
 import { buildFavoriteContextMenu } from '../context-menu/builders';
 import type { TidyCharacterContext } from '../types';
 
@@ -62,6 +63,7 @@ export function SheetPins({ ctx, tab, search, onCast }: {
   const pins = liveSheetPins(ctx, tab, search);
   const { sheet, slots, canEdit, actions } = ctx;
   const panelActive = useTabPanelActive();
+  const [menusEnabled]=useTidySetting('useContextMenu');
   const live = (id: string) => panelActive && pins.some(pin => pin.id === 'item:' + id);
   if (inspectId !== null && !live(inspectId)) setInspectId(null);
   if (useId !== null && (!canEdit || !live(useId))) setUseId(null);
@@ -94,14 +96,28 @@ export function SheetPins({ ctx, tab, search, onCast }: {
     }
     return {};
   }
+  const latest=useRef({ctx,panelActive,menusEnabled,pins,command});
+  latest.current={ctx,panelActive,menusEnabled,pins,command};
   return <>
     {pins.length > 0 && <div className="sheet-pins" data-tidy-sheet-part="sheet-pins">
       {pins.map(pin => {
         const { use, inspect } = command(pin);
-        const unpin = () => ctx.toggleFavorite(pin.id);
+        const resolve=()=>{
+          const now=latest.current;
+          const current=now.pins.find(row=>row.id===pin.id);
+          return now.panelActive && current && now.ctx.character.id===ctx.character.id && now.ctx.favorites.has(pin.id) ? {now,current}:undefined;
+        };
+        const unpin = () => {const live=resolve();if(live)live.now.ctx.toggleFavorite(pin.id);};
         const primary = use ?? inspect;
-        const menu = (event: Parameters<typeof openMenu>[0]) => openMenu(event, buildFavoriteContextMenu({ onUse: primary, onRemoveFavorite: unpin }), ctx.theme);
-        return <div key={pin.id} className={`sheet-pin${pin.kind === 'attack' ? ' attribute-pin' : ''}`} data-pin-id={pin.id} onContextMenu={menu}>
+        const menu = (event: Parameters<typeof openMenu>[0]) => {
+          if(!menusEnabled||!resolve())return;
+          const run=(kind:'use'|'inspect')=>{const live=resolve();if(live?.now.menusEnabled)live.now.command(live.current)[kind]?.();};
+          openMenu(event,buildFavoriteContextMenu({onUse:use?()=>run('use'):undefined,onInspect:inspect?()=>run('inspect'):undefined,onRemoveFavorite:()=>{if(latest.current.menusEnabled)unpin();},pin:true}),ctx.theme);
+        };
+        return <div key={pin.id} className={`sheet-pin${pin.kind === 'attack' ? ' attribute-pin' : ''}`} data-pin-id={pin.id} onContextMenu={menu} onKeyDown={event=>{
+          if(!menusEnabled||(event.key!=='ContextMenu'&&!(event.shiftKey&&event.key==='F10'))||!(event.target instanceof HTMLElement))return;
+          const rect=event.target.getBoundingClientRect();menu({clientX:rect.left,clientY:rect.bottom,preventDefault:()=>event.preventDefault(),stopPropagation:()=>event.stopPropagation()});
+        }}>
           <div className="pin-document-image">
             <button type="button" className="tidy-table-row-use-button" disabled={!primary} aria-label={use ? 'Usar ' + pin.name : 'Ver ' + pin.name} onClick={primary}>
               {pin.image ? <img className="item-image" src={pin.image} alt="" /> : <GameIcon name={pin.icon} className="item-image" />}
@@ -115,7 +131,7 @@ export function SheetPins({ ctx, tab, search, onCast }: {
             {pin.value !== undefined ? <div className="pin-counter"><span className="font-data-medium">{pin.value}</span></div> :
               pin.subtitle && <div className="pin-context"><span className="subtitle font-default-medium color-text-lighter truncate">{pin.subtitle}</span></div>}
           </div>
-          {ctx.unlocked && <button type="button" className="button button-icon-only button-borderless" aria-label={'Opções de ' + pin.name} onClick={menu}><i className="fas fa-ellipsis-vertical" /></button>}
+          {panelActive && (menusEnabled ? <button type="button" className="button button-icon-only button-borderless" aria-label={'Opções de ' + pin.name} aria-haspopup="menu" onClick={menu}><i className="fas fa-ellipsis-vertical" /></button> : <button type="button" className="button button-icon-only button-borderless" aria-label={'Desafixar ' + pin.name} onClick={unpin}><i className="fa-regular fa-thumbtack"/></button>)}
         </div>;
       })}
     </div>}

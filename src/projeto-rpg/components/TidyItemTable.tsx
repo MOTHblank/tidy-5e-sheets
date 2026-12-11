@@ -1,3 +1,9 @@
+import { useTidyContextMenu } from '../context-menu/FloatingContextMenu';
+import { buildSectionContextMenu } from '../context-menu/builders';
+import { useTidySetting } from '../settings/store';
+import { useTabPanelActive } from './TidyPersistentTab';
+import { SectionSelectorDialog } from '../applications/Dialogs';
+import type { TidyTheme } from '../types';
 import { useCustomSections } from '../features/sections-and-columns';
 import { createPortal } from 'react-dom';
 import { useTableLayout, orderedEntries, sectionDomain, actionPartition, type LayoutEntry, type TableDomain } from '../features/table-layout';
@@ -100,9 +106,30 @@ export function TidyItemTable<T>({ sectionKey, title, rows, columns = [], action
   const rootFont = typeof document === 'undefined' ? 16 : parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
   const visible = visibleItemColumns(orderedEntries(columns, controls.layout.columns[sectionDomain(sectionKey)]), width, rootFont, actionWidthRems);
   const open = forceOpen || !controls.collapsed.has(sectionKey);
+  const panelActive=useTabPanelActive();
+  const [menusEnabled]=useTidySetting('useContextMenu');
+  const {openMenu}=useTidyContextMenu();
+  const [renameTheme,setRenameTheme]=useState<TidyTheme|null>(null);
+  const latest=useRef({controls,sectionKey,forceOpen,panelActive});
+  latest.current={controls,sectionKey,forceOpen,panelActive};
+  const customTitle=/^custom:(?:inventory|spell|feature|attack):(.+)$/.exec(sectionKey)?.[1];
+  const current=()=>latest.current.panelActive && latest.current.sectionKey===sectionKey && !latest.current.controls.layout.sections.hidden.includes(sectionKey);
+  const menu=(event:Parameters<typeof openMenu>[0])=>{
+    if(!menusEnabled||!current())return;
+    const theme=ref.current?.closest('.tidy5e-sheet')?.classList.contains('theme-light')?'theme-light':'theme-dark';
+    openMenu(event,buildSectionContextMenu({canEdit:true,collapsed:!open,
+      onToggleCollapse:forceOpen?undefined:()=>{if(current()&&!latest.current.forceOpen&&latest.current.controls.collapsed.has(sectionKey)===!open)latest.current.controls.toggle(sectionKey);},
+      onRename:customTitle?()=>{if(current())setRenameTheme(theme);}:undefined,
+    }),theme);
+  };
   if (controls.layout.sections.hidden.includes(sectionKey)) return null;
   return <section ref={ref} className={`tidy-table ${className}`} data-tidy-sheet-part="item-table" data-tidy-section-key={sectionKey}>
-    <header className="tidy-table-header-row toggleable theme-dark" data-tidy-sheet-part="table-header-row">
+    <header className="tidy-table-header-row toggleable theme-dark" data-tidy-sheet-part="table-header-row" data-context-menu="section" onContextMenu={menu}
+      onKeyDown={event=>{
+        if(!menusEnabled||(event.key!=='ContextMenu'&&!(event.shiftKey&&event.key==='F10'))||!(event.target instanceof HTMLElement))return;
+        const rect=event.target.getBoundingClientRect();
+        menu({clientX:rect.left,clientY:rect.bottom,preventDefault:()=>event.preventDefault(),stopPropagation:()=>event.stopPropagation()});
+      }}>
       <div className="tidy-table-header-cell header-label-cell primary">
         <button type="button" className={`button button-borderless button-icon-only expand-button${open ? ' expanded' : ''}`}
           aria-label={open ? 'Recolher seção' : 'Expandir seção'} aria-expanded={open} disabled={forceOpen} onClick={() => controls.toggle(sectionKey)}>
@@ -110,11 +137,13 @@ export function TidyItemTable<T>({ sectionKey, title, rows, columns = [], action
         </button>
         <h3>{title}</h3><span className="table-header-count">{rows.length}</span>
         {headerEnd}
+        {menusEnabled && panelActive && (!forceOpen || customTitle) && <button type="button" className="tidy-table-button button button-borderless button-icon-only" aria-label="Opções da seção" aria-haspopup="menu" onClick={menu}><i className="fa-solid fa-ellipsis-vertical" aria-hidden="true"/></button>}
       </div>
       {visible.map(column => <div key={column.key} className="tidy-table-header-cell" data-tidy-column-key={column.key} style={widthStyle(column.widthRems)}>{column.label}</div>)}
       {actionWidthRems > 0 && <div className="tidy-table-header-cell header-cell-actions" data-tidy-column-key="row-actions" style={widthStyle(actionWidthRems)} />}
     </header>
     {open && <div className="item-table-body">{rows.length ? rows.map((row, index) => renderRow(row, visible, index)) : empty}</div>}
+    {panelActive && renameTheme && customTitle && typeof document!=='undefined' && createPortal(<SectionSelectorDialog itemName={customTitle} currentSection={customTitle} availableSections={[...new Set(Object.values(controls.customSections.assignments))]} initialTheme={renameTheme} onSelectSection={name=>{if(current())latest.current.controls.customSections.renameSection(sectionKey,name);}} onClose={()=>setRenameTheme(null)}/>,document.body)}
   </section>;
 }
 export function TidyItemRow({ id, kind, name, icon, image, subtitle, equipped, expanded, onExpand, onUse, onOpen, onDragStart, onContextMenu, state, columns = [], cell, actions, actionWidthRems = 0, summary, afterRow, className = '' }: {

@@ -159,19 +159,21 @@ export function buildSkillRollContextMenu(params: {
 }
 
 export function buildFavoriteContextMenu(params: {
-  onUse?: () => void;
+  onUse?: (() => void) | undefined;
+  onInspect?: (() => void) | undefined;
   onRemoveFavorite: () => void;
+  pin?: boolean;
 }): ContextMenuItem[] {
   const items: ContextMenuItem[] = [];
+  if (params.onInspect) items.push({id:'inspect-favorite',label:'Ver detalhes',icon:'fas fa-eye fa-fw',group:'common',onSelect:params.onInspect});
   if (params.onUse) {
     items.push({ id: 'use', label: 'Usar', icon: 'fas fa-dice-d20', group: 'action', onSelect: params.onUse });
   }
   items.push({
     id: 'unfav',
-    label: 'Remover dos Favoritos',
-    icon: 'far fa-star',
-    group: 'danger',
-    danger: true,
+    label: params.pin ? 'Desafixar da ficha' : 'Remover dos favoritos',
+    icon: params.pin ? 'fa-regular fa-thumbtack' : 'fa-regular fa-star fa-fw',
+    group: 'common',
     onSelect: params.onRemoveFavorite,
   });
   return items;
@@ -180,12 +182,13 @@ export function buildFavoriteContextMenu(params: {
 export function buildSectionContextMenu(params: {
   canEdit: boolean;
   collapsed: boolean;
-  onToggleCollapse: () => void;
+  onToggleCollapse?: (() => void) | undefined;
+  onRename?: (() => void) | undefined;
   onMoveUp?: () => void;
   onMoveDown?: () => void;
   onResetSort?: () => void;
 }): ContextMenuItem[] {
-  const items: ContextMenuItem[] = [
+  const items: ContextMenuItem[] = params.onToggleCollapse ? [
     {
       id: 'collapse',
       label: params.collapsed ? 'Expandir Seção' : 'Recolher Seção',
@@ -193,7 +196,8 @@ export function buildSectionContextMenu(params: {
       group: 'view',
       onSelect: params.onToggleCollapse,
     },
-  ];
+  ] : [];
+  if (params.canEdit && params.onRename) items.push({id:'rename-section',label:'Escolher seção…',icon:'fa-solid fa-diagram-cells',group:'customize',onSelect:params.onRename});
   if (params.canEdit && params.onMoveUp) {
     items.push({ id: 'up', label: 'Mover para Cima', icon: 'fas fa-arrow-up', group: 'sort', onSelect: params.onMoveUp });
   }

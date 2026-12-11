@@ -1,3 +1,4 @@
+import { renameCustomSection } from './custom-item-sections';
 import { useCallback, useEffect, useState } from 'react';
 import { useTidySetting, useTidySettingsStore } from '../settings/store';
 import { scopedStorageKey, type PersistenceScope } from '../persistence-scope';
@@ -127,7 +128,10 @@ export function useCustomSections(docId: string) {
   const setSectionOrder = useCallback((order: string[]) => {
     update((prev) => ({ ...prev, sectionOrder: [...order] }));
   }, [update]);
-  return { assignments: data.assignments, sectionOrder: data.sectionOrder, assignSection, setSectionOrder };
+  const renameSection = useCallback((key:string, name:string|null) => {
+    update(previous=>({...previous,assignments:renameCustomSection(previous.assignments,key,name)}));
+  },[update]);
+  return { assignments: data.assignments, sectionOrder: data.sectionOrder, assignSection, setSectionOrder, renameSection };
 }
 
 const PINS_STORAGE_PREFIX = 'tidy5e:projeto-rpg:pins';
