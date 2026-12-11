@@ -386,3 +386,5 @@ export type { CompendiumItem, CompendiumSelection, CompendiumOption } from './co
 export type { GroupBastionActions } from './sheets/GroupBastionsTab';
 export type { GroupPresentationActions } from './sheets/GroupPresentation';
 export type { GroupPresentationField, GroupPresentationUpdate } from './sheets/group-presentation';
+
+export type { GroupRollTarget, GroupRollRequest } from './sheets/group-rolls';
