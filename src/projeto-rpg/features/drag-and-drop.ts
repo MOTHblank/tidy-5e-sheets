@@ -1,3 +1,4 @@
+import {staysInDropTarget} from './drag-lifecycle';
 import type { DragEvent as ReactDragEvent } from 'react';
 
 export const TIDY_DRAG_MIME = 'application/x-tidy5e-drag';
@@ -113,19 +114,20 @@ export function createDropZoneHandlers(params: {
   const eligible = (event: ReactDragEvent) => (params.canTarget?.(event) ?? true) && acceptsTidyDrag(Array.from(event.dataTransfer.types),params.accept);
   return {
     onDragOver: (e: ReactDragEvent) => {
-      if (!eligible(e)) { params.onDragStateChange?.(false); return; }
+      if (e.defaultPrevented || !eligible(e)) { params.onDragStateChange?.(false); return; }
       e.preventDefault();
+      e.stopPropagation();
       const kind = advertisedDragKind(Array.from(e.dataTransfer.types));
       e.dataTransfer.dropEffect = kind === 'compendium-item' || e.dataTransfer.effectAllowed === 'copy' ? 'copy' : 'move';
       params.onDragStateChange?.(true);
     },
     onDragLeave: (e: ReactDragEvent) => {
-      if (e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget)) return;
+      if (staysInDropTarget(e.currentTarget,e.relatedTarget)) return;
       params.onDragStateChange?.(false);
     },
     onDrop: (e: ReactDragEvent) => {
       params.onDragStateChange?.(false);
-      if (!eligible(e)) return;
+      if (e.defaultPrevented || !eligible(e)) return;
       const payload = readTidyDrop(e.dataTransfer,params.accept);
       if (!payload || !(params.canDrop?.(payload,e) ?? true)) return;
       e.preventDefault();
