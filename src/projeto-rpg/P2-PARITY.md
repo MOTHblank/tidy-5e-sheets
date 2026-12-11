@@ -325,3 +325,11 @@ Fixed a real group XP edit bug: the presentation validator now recognizes nonneg
 Reconciled the five stale test expectations with current behavior, retaining the actual guard checks: effect identity is delegated to the tested snapshot helper; container drop scope checks use the live container; sidebar defaults and save guards reflect the scoped preferences; item context-menu assertions check the pinned upstream groups and actual invocation. No test was skipped or marked expected to fail.
 
 Tidy typecheck and build pass, and all 478 tests in 107 files pass. Chromium exercised the actual character modal's keyboard entry, wrap and restore, plus native sidebar settings dismissal on hide. This is not packaged VTT or multiplayer validation. Next: rebuild/repin the latest package and run the VTT integration smoke, then reconcile outstanding P2 gaps against the runnable app.
+
+## P2.8b — Reproducible distribution and Host integration smoke
+
+A clean rebuild reproduced the checked-in distribution at `e9253ef372a1d1ab3eee8a0e2068f9804b212583` byte-for-byte. The [Host integration branch](https://github.com/MOTHblank/projeto_rpg/commit/098c402e0f2f251c8e777409b059bf99f06c14eb) pins that archive (lockfile only, no package version or release), with a frozen install, matching installed JS/CSS/source map/types, full Host typecheck, 14 focused tests and a production Electron build.
+
+Three Playwright tests passed in headless Electron: a GM hosted a table and a player joined and exchanged chat messages; a native Tidy item sheet applied healing and consumed the intended instance through the Host; and a GM renamed a group through the Tidy header and the Host accepted the revisioned update. The cloud test launcher substituted an empty advertised interface list only when the sandbox denied local network-interface discovery. Loopback transport, Electron IPC, session state and sheet rendering were real; LAN address discovery and physical Windows/visual review were not covered. Group XP validation is covered in Tidy; the Host does not expose XP editing through this group workflow.
+
+Next: reconcile the remaining P2 differences against the pinned upstream and separate unfinished Host contracts from visual fidelity work.
