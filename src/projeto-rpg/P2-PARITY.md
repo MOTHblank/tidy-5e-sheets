@@ -130,3 +130,20 @@ Pinned upstream `src/applications/settings/tab-configuration/parts/SortableListb
 | Native drag rendering, focus and browser behavior | Runtime/visual regression phase |
 
 No VTT, dist or lockfile changes. Tests added, not executed. Next P2.4 advanced configuration and preferences.
+
+## P2.4a — Configuration inventory and preference boundaries
+
+Pinned `src/settings/settings.svelte.ts`, `src/settings/settings-data-models.ts`, `src/settings/editors/default-sheet-preferences-settings-editor.svelte.ts`: registry comparison and local persistence hardening. The store now validates writes as well as loads, clones accepted drafts and default containers, and suppresses no-op notifications. Campaign profile import/export is restricted to the existing protocol 117 visual allowlist; incomplete or invalid profiles are rejected atomically. The upstream world/client/user scopes are not equivalent to Host permissions; scoped campaign/player local storage remains the presentation boundary. No implicit world setting writes, permission changes or migration of unscoped records.
+
+| P2.4 increment | Scope |
+| --- | --- |
+| a | Registry inventory and persistence boundaries |
+| b | Default sheet preferences, tab/header inheritance and reset |
+| c | Global/custom sections and table organization |
+| d | Actions, inline activities and advanced presentation options |
+| e | Sheet pins and per-tab presentation preferences |
+| f | Theme settings and embedded appearance |
+| g | Host-owned special traits, spell source and homebrew configuration contracts |
+| h | Closing settings parity audit |
+
+Upstream `notifications`, migration tally, Foundry core sheet-class defaults, security/identification, scroll flags, roll visibility, homebrew and advanced filters must not be reproduced as local authority. Default death save roll semantics differ (Foundry visibility vs React roll mode); performance mode uses a numeric local adapter rather than Foundry's debug flag. World themes use the separate scoped theme engine. Remaining default and live consumer differences are assigned to b–h. No default behavior changed in this increment. Runtime verification pending.

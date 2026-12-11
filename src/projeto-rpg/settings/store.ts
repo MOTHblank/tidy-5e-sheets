@@ -109,12 +109,13 @@ function validSetting(key: TidySettingKey, value: unknown): boolean {
   }
 }
 
-function validatedSettings(value: unknown): Partial<TidySettingsState> {
+export function validatedSettings(value: unknown): Partial<TidySettingsState> {
   if (!isRecord(value)) return {};
   const entries = (Object.keys(DEFAULT_TIDY_SETTINGS) as TidySettingKey[])
     .filter((key) => Object.hasOwn(value, key) && validSetting(key, value[key]))
     .map((key) => [key, value[key]]);
-  return Object.fromEntries(entries) as Partial<TidySettingsState>;
+  // Copy accepted JSON-shaped values so caller-owned drafts cannot mutate live state.
+  return structuredClone(Object.fromEntries(entries)) as Partial<TidySettingsState>;
 }
 
 /**
@@ -162,20 +163,20 @@ export class TidySettingsStore {
   }
 
   set<K extends TidySettingKey>(key: K, value: TidySettingsState[K]): void {
-    if (Object.is(this.state[key], value)) return;
-    this.state = { ...this.state, [key]: value };
-    this.persist();
-    this.notify();
+    this.update({ [key]: value } as Partial<TidySettingsState>);
   }
 
   update(patch: Partial<TidySettingsState>): void {
-    this.state = { ...this.state, ...patch };
+    const accepted = validatedSettings(patch);
+    const changed = (Object.keys(accepted) as TidySettingKey[]).some(key => JSON.stringify(this.state[key]) !== JSON.stringify(accepted[key]));
+    if (!changed) return;
+    this.state = { ...this.state, ...accepted };
     this.persist();
     this.notify();
   }
 
   reset(): void {
-    this.state = { ...DEFAULT_TIDY_SETTINGS };
+    this.state = structuredClone(DEFAULT_TIDY_SETTINGS);
     this.persist();
     this.notify();
   }
@@ -190,17 +191,17 @@ export class TidySettingsStore {
   private load(): TidySettingsState {
     try {
       const raw = this.storage?.getItem(this.storageKey);
-      if (!raw) return { ...DEFAULT_TIDY_SETTINGS };
+      if (!raw) return structuredClone(DEFAULT_TIDY_SETTINGS);
       const parsed: unknown = JSON.parse(raw);
       if (typeof parsed !== 'object' || parsed === null) {
-        return { ...DEFAULT_TIDY_SETTINGS };
+        return structuredClone(DEFAULT_TIDY_SETTINGS);
       }
       return {
-        ...DEFAULT_TIDY_SETTINGS,
+        ...structuredClone(DEFAULT_TIDY_SETTINGS),
         ...validatedSettings(parsed),
       };
     } catch {
-      return { ...DEFAULT_TIDY_SETTINGS };
+      return structuredClone(DEFAULT_TIDY_SETTINGS);
     }
   }
 
