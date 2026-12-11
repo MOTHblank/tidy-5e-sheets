@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TidyItemEffect, TidyItemActivity, TidyItemSheetData } from '../../host-api';
-import { validEffectRiders, activityCreatesCycle, riderOptions, activityRiderReferenced, effectRiderReferenced } from './effect-dependencies';
+import { validEffectRiders, effectRiderIssues, activityCreatesCycle, riderOptions, activityRiderReferenced, effectRiderReferenced } from './effect-dependencies';
 import { saveEffect, changeEffect } from './effect-configuration';
 import { changeActivity } from './activity-management';
 
@@ -34,4 +34,17 @@ describe('enchantment dependencies',()=>{
     expect(changeEffect(item,e,'delete',true)).toEqual([b]);
     expect(changeActivity([a],a,'delete',true)).toEqual([]);
   });
+});
+
+
+it('distinguishes unavailable and repeated riders from mixed dependency cycles', () => {
+  const imported: TidyItemEffect = { ...e, configuration: { kind: 'enchantment', changes: [], riders: { activities: ['a', 'a', 'missing'], effects: ['e'], items: ['external:opaque'] } } };
+  const issues = effectRiderIssues(item, imported);
+  expect(issues.unavailable).toEqual({ activities: ['missing'], effects: ['e'] });
+  expect(issues.duplicates).toEqual({ activities: ['a'], effects: [] });
+  expect(issues.cycle).toBe(true);
+  expect(validEffectRiders(item, imported)).toBe(false);
+  const linked: TidyItemActivity = { ...a, configuration: { appliedEffects: [{ effectId: 'e' }] } };
+  expect(effectRiderIssues({ ...item, activities: [linked] }, e).cycle).toBe(true);
+  expect(effectRiderIssues(item, e)).toEqual({ invalidKind: false, unavailable: { activities: [], effects: [] }, duplicates: { activities: [], effects: [] }, cycle: false });
 });
