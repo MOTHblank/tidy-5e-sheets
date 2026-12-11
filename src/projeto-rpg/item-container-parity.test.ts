@@ -329,3 +329,14 @@ it('commits activity definitions against the latest item and scopes live control
   expect(tab).toContain('activeSelection?.itemId === itemId');
   expect(source('./sheets/item/ItemEffectsTab.tsx')).toContain('filter(row => row.id === entry.id).length !== 1');
 });
+
+
+it('uses explicit host capacity type and presents the same capacity in header, sidebar and details', () => {
+  const sheet=source('./sheets/TidyContainerSheet.tsx');
+  expect(sheet).toContain('capacityType={cap.type}');
+  expect(sheet).toContain('capacity-value text-data');
+  expect(sheet).toContain('capacity-max text-data');
+  expect(sheet).toContain('<legend>Capacidade</legend>');
+  expect(sheet).toContain('container.weightlessContents === undefined');
+  expect(source('./components/ContainerCapacityBar.tsx')).toContain('aria-valuetext={percent === undefined ? undefined : description}');
+});

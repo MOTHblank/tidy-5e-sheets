@@ -17,3 +17,12 @@ describe('native container capacity', () => {
     expect(display(10, -1)).toBeUndefined();
   });
 });
+
+
+it('distinguishes actual known usage from the clamped meter and describes zero and unlimited limits', () => {
+  expect(capacityPresentation({type:'weight',value:45,max:30})).toMatchObject({percent:100,usagePercent:150,usageLabel:'Uso: 150%',status:'Acima da capacidade'});
+  expect(capacityPresentation({type:'items',value:2,max:4,units:'objects',unknownItems:1})).toMatchObject({units:'objects',usageLabel:'Uso conhecido: pelo menos 50%',status:'Total incompleto',note:'Capacidade parcial: há entradas sem quantidade conhecida.'});
+  expect(capacityPresentation({type:'weight',value:0,max:0})).toMatchObject({percent:0,usageLabel:'Capacidade máxima zero'});
+  expect(capacityPresentation({type:'weight',value:1,max:0})).toMatchObject({percent:100,status:'Acima da capacidade'});
+  expect(capacityPresentation({type:'weight',value:1,max:Infinity})).toMatchObject({usageLabel:'Capacidade ilimitada',status:'Sem limite'});
+});
