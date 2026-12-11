@@ -1,8 +1,7 @@
-import { useState, useRef, useId } from 'react';
+import { useState, useRef, useId, type CSSProperties } from 'react';
 import { tidy5eProjetoRpgApi, type ProjetoRpgTidyApi } from '../ProjetoRpgTidyApi';
-import { configuredTabRows, documentConfigurationKey, effectiveHeaderConfiguration, effectiveTabConfiguration, toTabConfiguration, type ConfigurableTab, type ConfigurableControl, type SheetConfigurationTarget } from '../settings/sheet-configuration';
+import { configuredTabRows, documentConfigurationKey, effectiveHeaderConfiguration, effectiveTabConfiguration, setHeaderControlLocation, toHeaderControlConfiguration, toTabConfiguration, type ConfigurableTab, type ConfigurableControl, type SheetConfigurationTarget } from '../settings/sheet-configuration';
 import { useTidySettingsStore } from '../settings/store';
-import type { SheetHeaderControlConfiguration } from '../settings/types';
 import { SIDEBAR_TABS, normalizeSidebarTabs } from '../components/CharacterSidebarTabs';
 import type { TidySidebarTabId } from '../types';
 
@@ -125,13 +124,13 @@ export function HeaderControlConfigurationEditor({ target, controls }: { target:
   const [menu,setMenu] = useState<string[]>(() => [...(read()?.menu ?? [])]);
   const [message,setMessage] = useState('');
   const name = useId();
+  const columnWidth = { '--tidy-table-column-width': '8rem' } as CSSProperties;
+  const moveControls = (ids: readonly string[], location: 'menu' | 'header') => {
+    setMenu(previous => setHeaderControlLocation(previous, ids, location));
+    setMessage('');
+  };
   const save = () => {
-    const old = read();
-    const ids = new Set(controls.map(c=>c.id));
-    const config: SheetHeaderControlConfiguration = {
-      header:[...(old?.header ?? []).filter(id=>!ids.has(id)), ...controls.filter(c=>!menu.includes(c.id)).map(c=>c.id)],
-      menu:[...new Set([...menu.filter(id=>!ids.has(id)), ...controls.filter(c=>menu.includes(c.id)).map(c=>c.id)])],
-    };
+    const config = toHeaderControlConfiguration(controls, menu, read());
     if (target.id !== undefined) store.set('documentHeaderControlConfiguration',{...store.get('documentHeaderControlConfiguration'),[key]:config});
     else {
       const all = store.get('headerControlConfiguration');
@@ -150,18 +149,37 @@ export function HeaderControlConfigurationEditor({ target, controls }: { target:
   return <div className="dialog-content-container flexcol">
     <h2>Controles do cabeçalho</h2>
     <p className="settings-description">Mova os controles opcionais registrados entre o cabeçalho e o menu. Os controles obrigatórios da ficha não são alterados.</p>
-    <div className="header-controls-preview flexrow">
-      <span className="header-controls-preview-label font-label-medium flex1">Prévia</span>
-      <i className="fas fa-ellipsis-vertical" aria-hidden="true" />
-      {controls.filter(c=>!menu.includes(c.id)).map(c=><i key={c.id} className={c.icon} title={c.label} />)}
-      <i className="fas fa-close" aria-hidden="true" />
+    <div className="header-controls-preview">
+      <div className="header-controls-preview-label font-label-medium">Prévia</div>
+      <div className="flexrow" inert aria-hidden="true">
+        <button type="button" className="button button-icon-only button-borderless" title="Menu"><i className="fas fa-ellipsis-vertical" /></button>
+        {controls.filter(c=>!menu.includes(c.id)).map(c=><button key={c.id} type="button" className="button button-icon-only button-borderless" title={c.label}><i className={c.icon} /></button>)}
+        <button type="button" className="button button-icon-only button-borderless" title="Fechar"><i className="fas fa-close" /></button>
+      </div>
     </div>
     {!controls.length ? <p className="hint">Nenhum controle opcional registrado para configurar.</p> :
-      <table className="sheet-preferences-table"><thead><tr><th>Controle</th><th>Cabeçalho</th><th>Menu</th></tr></thead><tbody>
-        {controls.map(control => <tr key={control.id}><td><i className={control.icon} aria-hidden="true" /> {control.label}</td>
-          <td><input type="radio" name={name+control.id} aria-label={control.label+' no cabeçalho'} checked={!menu.includes(control.id)} onChange={()=>{setMenu(prev=>prev.filter(id=>id!==control.id));setMessage('');}} /></td>
-          <td><input type="radio" name={name+control.id} aria-label={control.label+' no menu'} checked={menu.includes(control.id)} onChange={()=>{setMenu(prev=>[...prev.filter(id=>id!==control.id),control.id]);setMessage('');}} /></td></tr>)}
-      </tbody></table>}
+      <>
+        <section className="tidy-table sheet-preferences-table" role="table" aria-label="Controles do cabeçalho" data-tidy-sheet-part="item-table">
+          <header className="tidy-table-header-row unset-header-height theme-dark" role="row" data-tidy-sheet-part="table-header-row">
+            <div className="tidy-table-header-cell primary" role="columnheader"><h3 className="sheet-preferences-label">Controle</h3></div>
+            <div className="tidy-table-header-cell sheet-preferences-column-label" role="columnheader" style={columnWidth}><i className="fas fa-square-list header-cell-icon" aria-hidden="true" /><span className="header-cell-label">Menu</span></div>
+            <div className="tidy-table-header-cell sheet-preferences-column-label" role="columnheader" style={columnWidth}><i className="fas fa-ellipsis-horizontal header-cell-icon" aria-hidden="true" /><span className="header-cell-label">Cabeçalho</span></div>
+          </header>
+          <div className="item-table-body" role="rowgroup">
+            {controls.map(control => <div className="tidy-table-row-container" role="presentation" key={control.id}>
+              <div className="tidy-table-row" role="row" data-tidy-table-row="">
+                <div className="tidy-table-cell primary" role="rowheader"><i className={control.icon} aria-hidden="true" /> {control.label}</div>
+                <div className="tidy-table-cell" role="cell" style={columnWidth}><label className="radio"><input type="radio" name={name+control.id} aria-label={control.label+' no menu'} checked={menu.includes(control.id)} onChange={()=>moveControls([control.id],'menu')} /><span className="hidden">Menu</span></label></div>
+                <div className="tidy-table-cell" role="cell" style={columnWidth}><label className="radio"><input type="radio" name={name+control.id} aria-label={control.label+' no cabeçalho'} checked={!menu.includes(control.id)} onChange={()=>moveControls([control.id],'header')} /><span className="hidden">Cabeçalho</span></label></div>
+              </div>
+            </div>)}
+          </div>
+        </section>
+        <div className="controls-row">
+          <button type="button" className="button button-secondary" onClick={()=>moveControls(controls.map(c=>c.id),'menu')}><i className="fas fa-square-list" aria-hidden="true" /> Mover todos para o menu</button>
+          <button type="button" className="button button-secondary" onClick={()=>moveControls(controls.map(c=>c.id),'header')}><i className="fas fa-ellipsis-vertical" aria-hidden="true" /> Mover todos para o cabeçalho</button>
+        </div>
+      </>}
     <div className="controls-row flexrow">
       <button type="button" className="button button-secondary" onClick={reset}>Restaurar padrão</button>
       <button type="button" className="button button-primary" disabled={!controls.length} onClick={save}>Salvar controles</button>

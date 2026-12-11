@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyTabConfiguration, documentConfigurationKey, effectiveTabConfiguration, partitionHeaderControls, toTabConfiguration } from './sheet-configuration';
+import { applyTabConfiguration, documentConfigurationKey, effectiveTabConfiguration, partitionHeaderControls, setHeaderControlLocation, toHeaderControlConfiguration, toTabConfiguration } from './sheet-configuration';
 import { DEFAULT_TIDY_SETTINGS, TidySettingsStore } from './store';
 
 const a = { id: 'a', title: 'A' };
@@ -33,5 +33,23 @@ describe('sheet presentation configuration', () => {
   it('never resurrects hidden or unavailable header controls', () => {
     const control = { id:'a', label:'A', icon:'fa' };
     expect(partitionHeaderControls([control], { header: [], menu: ['a','missing'] })).toEqual({header:[],menu:[control]});
+  });
+});
+
+describe('header control configuration bulk actions', () => {
+  const controls = [{id:'a',label:'A',icon:'fa'}, {id:'b',label:'B',icon:'fa'}];
+  it('moves only registered controls and deduplicates the menu draft', () => {
+    expect(setHeaderControlLocation(['hidden','a','a'], ['a','b'], 'menu')).toEqual(['hidden','a','b']);
+    expect(setHeaderControlLocation(['hidden','a','b'], ['a','b'], 'header')).toEqual(['hidden']);
+  });
+  it('preserves the latest unavailable preferences, not a stale draft', () => {
+    const previous = { header: ['later','a','old'], menu: ['old','hidden','b'] };
+    expect(toHeaderControlConfiguration(controls, ['a','stale'], previous)).toEqual({
+      header: ['later','b'], menu: ['old','hidden','a'],
+    });
+  });
+  it('partitions only currently registered controls after bulk changes', () => {
+    const config = toHeaderControlConfiguration(controls, ['a','b'], {header:['hidden'],menu:[]});
+    expect(partitionHeaderControls(controls,config)).toEqual({header:[],menu:controls});
   });
 });
