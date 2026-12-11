@@ -173,3 +173,39 @@ describe('campaign-scoped themes', () => {
     }
   });
 });
+
+describe('embedded appearance resolution',()=>{
+  it('inherits the resolved parent palette only when enabled and keeps child overrides',()=>{
+    const values=new Map<string,string>();
+    vi.stubGlobal('localStorage',{getItem:(key:string)=>values.get(key)??null,setItem:(key:string,value:string)=>values.set(key,value),removeItem:(key:string)=>values.delete(key)});
+    try{
+      const engine=new TidyThemeEngine(),scope={campaignId:'campaign',playerId:'player'};
+      engine.saveWorldThemes({
+        actor:{id:'actor',name:'Actor',isWorldDefault:false,sort:0,filterMode:'basic',documentNames:['Actor'],types:['character'],settings:{accentColor:'#112233',rarityColors:{rare:'#223344'}}},
+        item:{id:'item',name:'Item',isWorldDefault:false,sort:1,filterMode:'basic',documentNames:['Item'],types:['weapon'],settings:{accentColor:'#445566'}},
+      },scope);
+      engine.saveSheetThemeSettings({id:'pc',scope},{headerColor:'#123456'});
+      engine.saveSheetThemeSettings({id:'sword',scope},{rarityColors:{rare:'#abcdef'}});
+      const doc={id:'sword',documentName:'Item',type:'weapon',scope,parent:{id:'pc',documentName:'Actor',type:'character'}};
+      const inherited=engine.getSheetThemeSettings({doc});
+      expect(inherited.accentColor).toBe('#112233');
+      expect(inherited.headerColor).toBe('#123456');
+      expect(inherited.rarityColors.rare).toBe('#abcdef');
+      expect(engine.getSheetThemeSettings({doc,inheritEmbedded:false}).accentColor).toBe('#445566');
+      expect(engine.getSheetThemeSettings({doc:{...doc,parent:{id:'sword',documentName:'Actor',type:'character'}}}).accentColor).toBe('#445566');
+      expect(engine.getSheetThemeSettings({doc:{...doc,scope:{...scope,playerId:'other'}}}).headerColor).toBe('');
+    }finally{vi.unstubAllGlobals();}
+  });
+  it('isolates rendered instance selectors and releases only their declarations',()=>{
+    const engine=new TidyThemeEngine(),scope={campaignId:'c',playerId:'p'};
+    const doc={id:'same',scope,sheetElementId:'render-one'};
+    const other={...doc,sheetElementId:'render-two'};
+    engine.applySheetTheme({doc,settingsOverride:{accentColor:'#123456'}});
+    engine.applySheetTheme({doc:other,settingsOverride:{accentColor:'#654321'}});
+    expect(engine.buildCssText()).toContain('render-one');
+    expect(engine.buildCssText()).toContain('render-two');
+    engine.releaseSheetElement(doc);
+    expect(engine.buildCssText()).not.toContain('render-one');
+    expect(engine.buildCssText()).toContain('render-two');
+  });
+});

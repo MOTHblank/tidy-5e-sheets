@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { scopedStorageKey, type PersistenceScope } from '../persistence-scope';
-import { useTidySettingsStore } from '../settings/store';
+import { useTidySetting, useTidySettingsStore } from '../settings/store';
 import type { PortraitShape } from '../types';
 import { ThemeStylesProvider } from './styles-provider';
 import { isThemeRecord, validateThemeSettings, validateWorldTheme } from './validation';
@@ -173,13 +173,13 @@ export class TidyThemeEngine {
     }
   }
 
-  saveSheetThemeSettings(doc: ThemeDocumentTarget, settings: Partial<ThemeSettings>): void {
+  saveSheetThemeSettings(doc: ThemeDocumentTarget, settings: Partial<ThemeSettings>, inheritEmbedded=true): void {
     try {
       globalThis.localStorage?.setItem(themeKey(SHEET_THEME_PREFIX, doc.scope, doc.id), JSON.stringify(validateThemeSettings(settings)));
     } catch {
       // Ignore storage quota errors
     }
-    this.applySheetTheme({ doc });
+    this.applySheetTheme({ doc, inheritEmbedded });
     this.notify(doc.id);
   }
 
@@ -201,9 +201,13 @@ export class TidyThemeEngine {
       ? this.getWorldTheme(options.doc, scope)
       : TidyThemeEngine.getDefaultThemeSettings(options.alternateDefaults);
 
-    if (options.doc?.parentId) {
-      const parentRaw = this.getRawSheetThemeSettings(options.doc.parentId, scope);
-      base = mergeThemeSettings(base, parentRaw);
+    const parent=options.doc?.parent;
+    const parentId=parent?.id??options.doc?.parentId;
+    if(options.inheritEmbedded!==false&&parentId&&parentId!==options.doc?.id){
+      // A complete parent target gets its own matched world theme, then its
+      // local override. Legacy parentId callers retain raw-only inheritance.
+      const inherited=parent?this.getSheetThemeSettings({doc:{...parent,scope},scope,applyWorldThemeSetting:applyWorld,alternateDefaults:options.alternateDefaults,inheritEmbedded:false}):this.getRawSheetThemeSettings(parentId,scope);
+      base=mergeThemeSettings(base,inherited);
     }
 
     const sheetRaw = options.settingsOverride ?? (options.doc ? this.getRawSheetThemeSettings(options.doc.id, scope) : {});
@@ -223,8 +227,14 @@ export class TidyThemeEngine {
     const settings = this.getSheetThemeSettings(options);
     const declarations = ThemeStylesProvider.create(settings, options);
     const scope = options.scope ?? options.doc?.scope;
-    const key = themeKey('sheet', scope, options.idOverride ?? options.doc?.id ?? '__world__');
+    const key = themeKey('sheet', scope, options.idOverride ?? options.doc?.sheetElementId ?? options.doc?.id ?? '__world__');
     this.declarationsByScope.set(key, declarations);
+    this.flushStylesheet();
+  }
+
+  releaseSheetElement(doc:ThemeDocumentTarget):void {
+    if(!doc.sheetElementId)return;
+    this.declarationsByScope.delete(themeKey('sheet',doc.scope,doc.sheetElementId));
     this.flushStylesheet();
   }
 
@@ -319,23 +329,25 @@ export const tidyThemeEngine = TidyThemeEngine.getInstance();
  */
 export function useTidyTheme(doc?: ThemeDocumentTarget): ThemeSettings {
   const { scope: contextScope } = useTidySettingsStore();
+  const [inheritEmbedded]=useTidySetting('applyThemeToEmbeddedDocuments');
   const scope = doc?.scope ?? contextScope;
   const target = doc ? { ...doc, scope } : undefined;
-  const identity = JSON.stringify([scope?.campaignId, scope?.playerId, doc?.id, doc?.documentName, doc?.type, doc?.parentId, doc?.sheetElementId]);
+  const identity = JSON.stringify([scope?.campaignId, scope?.playerId, doc?.id, doc?.documentName, doc?.type, doc?.parentId,doc?.parent?.id,doc?.parent?.documentName,doc?.parent?.type,doc?.sheetElementId,inheritEmbedded]);
   const [loaded, setLoaded] = useState(() => ({
-    identity, settings: tidyThemeEngine.getSheetThemeSettings({ doc: target, scope }),
+    identity, settings: tidyThemeEngine.getSheetThemeSettings({ doc: target, scope, inheritEmbedded }),
   }));
   useEffect(() => {
     tidyThemeEngine.ensureInitialized();
     const refresh = () => {
-      if (target) tidyThemeEngine.applySheetTheme({ doc: target, scope });
+      if (target) tidyThemeEngine.applySheetTheme({ doc: target, scope, inheritEmbedded });
       else tidyThemeEngine.applyWorldTheme(scope);
-      setLoaded({ identity, settings: tidyThemeEngine.getSheetThemeSettings({ doc: target, scope }) });
+      setLoaded({ identity, settings: tidyThemeEngine.getSheetThemeSettings({ doc: target, scope, inheritEmbedded }) });
     };
     refresh();
-    return tidyThemeEngine.subscribe((changedDocId) => {
-      if (!changedDocId || !target || changedDocId === target.id || changedDocId === target.parentId) refresh();
+    const unsubscribe=tidyThemeEngine.subscribe((changedDocId) => {
+      if(!changedDocId||!target||changedDocId===target.id||(inheritEmbedded&&changedDocId===(target.parent?.id??target.parentId)))refresh();
     });
+    return ()=>{unsubscribe();if(target?.sheetElementId)tidyThemeEngine.releaseSheetElement(target);};
   }, [identity]);
-  return loaded.identity === identity ? loaded.settings : tidyThemeEngine.getSheetThemeSettings({ doc: target, scope });
+  return loaded.identity === identity ? loaded.settings : tidyThemeEngine.getSheetThemeSettings({ doc: target, scope, inheritEmbedded });
 }

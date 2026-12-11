@@ -10,6 +10,8 @@ import { ItemAdvancementTab } from './item/ItemAdvancementTab';
 import { ItemActivitiesTab } from './item/ItemActivitiesTab';
 import { humanizeId } from '../labels';
 import { useTidyTheme } from '../theme/engine';
+import type { EmbeddedThemeParent } from '../theme/types';
+import { useId } from 'react';
 import type { TidyTheme } from '../types';
 import { SheetWindow } from './SheetWindow';
 import { ItemArtwork } from './item/ItemArtwork';
@@ -22,6 +24,8 @@ import type { ProjetoRpgTabDefinition } from '../ProjetoRpgTidyApi';
 import { definitionDraftStatus, definitionSaveRequest, stageDefinitionPatch, type DefinitionDraft, type TidyItemDefinitionCommit } from './item-definition-save';
 
 export interface TidyItemSheetProps {
+  /** Explicit Host-confirmed parent for embedded appearance. */
+  themeParent?: EmbeddedThemeParent;
   item: TidyItemSheetData;
   canEdit?: boolean;
   onChange?: (patch: Partial<TidyItemSheetData>) => void;
@@ -119,7 +123,7 @@ function AuthoritativeItemSheet({ definitionCommit, ...props }: TidyItemSheetPro
 }
 
 function ItemSheetInstance({
-  item,
+  item,themeParent,
   canEdit = false,
   onChange,
   instancePanel,
@@ -137,7 +141,9 @@ function ItemSheetInstance({
   const [editMode, setUnlocked] = useState(false);
   const [descriptionCopyError,setDescriptionCopyError] = useState<string | null>(null);
   const unlocked = canEdit && onChange !== undefined && editMode;
-  useTidyTheme({ id: item.id, documentName: 'Item', type: item.subtype });
+  const sheetElementId=useId();
+  const themeTarget={id:item.id,documentName:'Item',type:item.subtype,parent:themeParent,sheetElementId};
+  useTidyTheme(themeTarget);
 
   const meta = SUBTYPE_META[item.subtype];
   const showAdvancement = Boolean(meta.hasAdvancement || (item.advancements && item.advancements.length > 0) || advancementPanel != null);
@@ -166,6 +172,7 @@ function ItemSheetInstance({
       itemLayout
       sheetClass={`item ${item.subtype}`}
       sheetId={item.id}
+      themeTarget={themeTarget}
       title={item.name}
       subtitle={meta.label}
       iconClass={meta.icon}
