@@ -61,6 +61,8 @@ function featureSections(creature: CreatureData) {
 const FEATURE_COLUMNS: readonly ItemColumn[] = [
   { key: 'roll', label: 'Acerto / CD', widthRems: 4, priority: 3 },
   { key: 'uses', label: 'Usos', widthRems: 6, priority: 2 },
+  { key: 'damage', label: 'Dano', widthRems: 6, priority: 1 },
+  { key: 'range', label: 'Alcance', widthRems: 5, priority: 1 },
 ];
 function publishedRoll(feature: Feature): string {
   const action = featureAction(feature);
@@ -93,12 +95,12 @@ function NpcFeatureRow({ feature, sectionKey, columns, resources, sharedLegendar
   const isLegendary = action?.activation === 'legendary';
   const info = feature.limit ? npcUseInfo(feature.limit, feature.id, resources.uses) : undefined;
   const details = publishedDetails(feature);
-  const canChange = resources.canEdit && !!resources.uses;
+  const panelActive = useTabPanelActive();
+  const canChange = panelActive && resources.canEdit && !!resources.uses;
   const canSpend = canChange && (info !== undefined || (isLegendary && sharedLegendary !== undefined)) && !resources.pending &&
     info?.available !== 0 && (!isLegendary || sharedLegendary !== 0);
   const canRestore = canChange && !!info?.spent && !resources.pending;
   const structured = action?.kind === 'attack' || action?.kind === 'save' || action?.kind === 'spellcasting';
-  const panelActive = useTabPanelActive();
   const hasCombat = !!action && canChange && combatActions?.actionIds.includes(feature.id) === true;
   const legendaryExhausted = !!isLegendary && sharedLegendary === 0;
   const canExecute = hasCombat && !resources.pending && info?.available !== 0 && !legendaryExhausted;
@@ -110,7 +112,7 @@ function NpcFeatureRow({ feature, sectionKey, columns, resources, sharedLegendar
     subtitle={[details, info?.text].filter(Boolean).join(' · ')}
     expanded={expanded} onExpand={() => setExpanded(value => !value)} onUse={canExecute ? openCombat : undefined}
     summary={<>{feature.description || 'Descrição não publicada.'}{structured && !hasCombat && <p>Para resolver a ação com alvos, use os controles de combate do Host.</p>}</>}
-    columns={columns} cell={key => key === 'roll' ? publishedRoll(feature) || '—' : info?.text ?? '—'}
+    columns={columns} cell={key => key === 'roll' ? publishedRoll(feature) || '—' : key === 'damage' ? action?.damage?.map(d => d.dice + ' ' + damageLabel(d.type)).join(' + ') || '—' : key === 'range' ? [action?.reach !== undefined ? action.reach + ' ft (corpo a corpo)' : '', action?.range !== undefined ? action.range + ' ft' : ''].filter(Boolean).join(' / ') || '—' : info?.text ?? '—'}
     actionWidthRems={canChange ? 6 : 0}
     actions={canChange && <>
       {hasCombat && <button type="button" className="button button-borderless button-icon-only"
@@ -118,10 +120,10 @@ function NpcFeatureRow({ feature, sectionKey, columns, resources, sharedLegendar
         onClick={() => { if (combatOpen) selectAction(null); else openCombat(); }}><i className="fas fa-dice-d20" aria-hidden="true" /></button>}
       {(info || isLegendary) && <button type="button" className="button button-borderless button-icon-only"
         disabled={!canSpend} title={useLabel} aria-label={useLabel + ': ' + feature.name}
-        onClick={() => resources.onChange(feature.id, 'spend')}><i className="fas fa-circle-minus" aria-hidden="true" /></button>}
+        onClick={() => { if (canSpend) resources.onChange(feature.id, 'spend'); }}><i className="fas fa-circle-minus" aria-hidden="true" /></button>}
       {info && <button type="button" className="button button-borderless button-icon-only"
         disabled={!canRestore} title="Recuperar um uso" aria-label={'Recuperar um uso: ' + feature.name}
-        onClick={() => resources.onChange(feature.id, 'restore')}><i className="fas fa-circle-plus" aria-hidden="true" /></button>}
+        onClick={() => { if (canRestore) resources.onChange(feature.id, 'restore'); }}><i className="fas fa-circle-plus" aria-hidden="true" /></button>}
     </>}
     afterRow={combatOpen && combatActions && <div className="tidy5e-embedded-panel" data-action-id={feature.id}>
       <div className="flexrow"><strong className="flex1">{feature.name}</strong>
@@ -170,7 +172,8 @@ function NpcSpellRow({ row, resources, onCast }: { row: SpellRow; resources: Res
     choices.every(Boolean) && choices.filter(spell => spell?.replaces).length <= 1);
   const limited = spellUse(entry);
   const info = limited ? npcUseInfo(limited.limit, limited.id, resources.uses) : undefined;
-  const allowed = resources.canEdit && !!resources.uses && !resources.pending && info?.available !== 0;
+  const panelActive = useTabPanelActive();
+  const allowed = panelActive && resources.canEdit && !!resources.uses && !resources.pending && info?.available !== 0;
   const cast = () => {
     if (!allowed || !valid) return;
     if (row.multi) {

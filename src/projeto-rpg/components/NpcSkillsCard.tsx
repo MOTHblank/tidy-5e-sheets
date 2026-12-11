@@ -1,4 +1,4 @@
-import { findNpcRollPreview, NpcRollIndicator, npcRollTooltip } from './NpcRollDetails';
+import { findNpcRollPreview, NpcRollIndicator, npcRollTooltip, npcDisplayedModifier } from './NpcRollDetails';
 import type { MouseEvent } from 'react';
 import type { MonsterBlockView, NpcSkillEntry, Skill, DeclaredRollMode, NpcRollPreview } from '../host-api';
 import type { TidyTheme } from '../types';
@@ -54,8 +54,8 @@ export function NpcSkillsCard({ block, sheetId, theme, canRoll, onRoll, onRollWi
     {visible.length > 0 && <ul className="skill-list unlist use-ability-list" data-tidy-sheet-part="skills-list">
       {visible.map(row => {
         const label = SKILL_LABEL[row.key];
-        const modifier = splitModifier(row.bonus);
         const preview = findNpcRollPreview(previews, { kind: 'skill', skill: row.key });
+        const modifier = splitModifier(npcDisplayedModifier(row.bonus, preview) ?? row.bonus);
         const roll = () => { if (canRoll) onRoll(row.key, row.bonus); };
         const menu = (event: MouseEvent) => {
           if (!menusEnabled || !canRoll) return;
@@ -72,8 +72,8 @@ export function NpcSkillsCard({ block, sheetId, theme, canRoll, onRoll, onRollWi
           <button type="button" className="button button-borderless use-ability-roll-button"
             data-action="roll" data-type="skill" data-key={row.key} data-tidy-sheet-part="skill-roller" data-has-roll-modes={onRollWithMode ? "" : undefined}
             disabled={!canRoll} onClick={roll} onContextMenu={menu}
-            title={npcRollTooltip(preview, onRollWithMode ? 'Rolar pelo Host com os efeitos atuais; valor exibido do bloco' : row.listed ? 'Rolar com bônus publicado do bloco' : 'Rolar com modificador base do atributo')}>{label} <NpcRollIndicator preview={preview} base={row.bonus} /></button>
-          <span className="modifier">
+            title={npcRollTooltip(preview, onRollWithMode ? 'Rolar pelo Host com os efeitos atuais; modificador do bloco: ' + row.bonus : row.listed ? 'Rolar com bônus publicado do bloco' : 'Rolar com modificador base do atributo')}>{label} <NpcRollIndicator preview={preview} base={row.bonus} /></button>
+          <span className="modifier" title={npcRollTooltip(preview, 'Modificador do bloco: ' + row.bonus)} onContextMenu={menu}>
             <span className="color-text-lightest font-label-medium">{modifier.sign}</span><span className="font-data-medium">{modifier.value}</span>
           </span>
           <span className="passive color-text-lighter" title={row.passive === undefined ? 'Passiva não publicada' : 'Passiva publicada'}>{row.passive ?? '—'}</span>

@@ -10,7 +10,7 @@ import { scopedStorageKey, type PersistenceScope } from '../persistence-scope';
 import { TidySettingsScope, useTidySettingsStore, useTidySetting } from '../settings/store';
 import { buildSkillRollContextMenu } from '../context-menu/builders';
 import { TidyContextMenuProvider, useTidyContextMenu } from '../context-menu/FloatingContextMenu';
-import { NpcRollDetails, NpcRollIndicator, findNpcRollPreview, npcRollTooltip } from '../components/NpcRollDetails';
+import { NpcRollDetails, NpcRollIndicator, findNpcRollPreview, npcRollTooltip, npcDisplayedModifier } from '../components/NpcRollDetails';
 import { NpcSkillsCard } from '../components/NpcSkillsCard';
 import { NpcStatblockContents, NpcSpellbookContents, type NpcCombatActions } from '../components/NpcStatblockTables';
 import { NpcFormControl, type NpcFormControls } from '../components/NpcFormControl';
@@ -46,6 +46,8 @@ import { normalizeBiography, useBiographyEditor } from '../biography';
 import { NpcJournalEditor } from '../components/NpcJournalEditor';
 import { GameIcon } from '../components/GameIcon';
 import { FieldToggle } from '../components/FieldToggle';
+import { conditionPresentation, canChangeCondition } from '../features/condition-presentation';
+import { npcConditionImmunities } from '../features/npc-condition-immunities';
 
 export interface TidyNpcSheetProps {
   /** Linked map token (optional for compendium-only previews). */
@@ -189,7 +191,7 @@ function NpcSheetInstance({
   const tokenId = token?.id;
   const uses = token?.uses ?? { spent: {}, lair: false };
   const conditions = token?.conditions ?? { active: [], exhaustion: 0 };
-  const activeConditionSet = new Set(conditions.active.map((c) => c.condition));
+
 
   const { max: hpMax, current: hpCurrent, temp: hpTemp } = resolveNpcHitPoints(token?.hp, creature?.hp.average ?? 0);
   const hpPct = hpMax > 0 ? Math.max(0, Math.min(100, Math.round((hpCurrent / hpMax) * 100))) : 0;
@@ -219,6 +221,11 @@ function NpcSheetInstance({
     { id: 'journal', title: 'Diário', iconClass: 'fas fa-feather' },
   ], customTabs, 'statblock', { documentName: 'Actor', type: 'npc', id: sheetId });
   const sidebar = useActorSidebarPreference('npc', tabSelection.selectedTabId);
+  const conditionPermissions = { canEdit: canEdit && tabSelection.isTabActive('effects'), isGm };
+  const conditionImmunities = npcConditionImmunities(effectiveDefenses?.conditionImmunities);
+  const stateFor = (condition: string) => conditionPresentation(condition, conditions, conditionImmunities, {});
+  const exhaustionState = stateFor('exhaustion');
+  const canIncreaseExhaustion = canChangeCondition(exhaustionState, conditionPermissions, 'add');
 
   const runAction = (promise: Promise<string | null>): void => {
     void promise.then((err) => {
@@ -240,6 +247,8 @@ function NpcSheetInstance({
   const contextualRoll = canEdit && !!loadedBlock && !!onNpcRoll;
   const previews = contextualRoll ? rollPreviews : undefined;
   const previewFor = (target: NpcRollTarget) => findNpcRollPreview(previews, target);
+  const initiativePreview = previewFor({ kind: 'initiative' });
+  const initiativeDisplay = npcDisplayedModifier(creature?.initiative, initiativePreview);
   useEffect(() => { if (!contextualRoll) setDetailTarget(null); }, [contextualRoll]);
   const canRoll = canEdit && !resourceBusy;
   const requestRoll = (target: NpcRollTarget, label: string, base: number, mode: DeclaredRollMode = 'normal') => {
@@ -477,11 +486,11 @@ function NpcSheetInstance({
                     })}
 
                     <div className="ability initiative flexcol">
-                      <div className={`initiative-score-container${Math.abs(creature.initiative) >= 10 ? ' double-digit' : ''}`}>
+                      <div className={`initiative-score-container${Math.abs(initiativeDisplay ?? creature.initiative) >= 10 ? ' double-digit' : ''}`}>
                         <button
                           type="button"
                           className="ability-roll-button button-borderless"
-                          title={npcRollTooltip(previewFor({ kind: 'initiative' }), contextualRoll ? "Rolar iniciativa contextual (não altera a ordem de combate)" : "Rolar iniciativa do bloco")}
+                          title={npcRollTooltip(previewFor({ kind: 'initiative' }), contextualRoll ? 'Rolar iniciativa contextual (não altera a ordem de combate) · bloco: ' + creature.initiative : 'Rolar iniciativa do bloco')}
                           disabled={!canRoll}
                           onClick={() => requestRoll({ kind: 'initiative' }, 'Iniciativa', creature.initiative)}
                           onContextMenu={rollMenu({ kind: 'initiative' }, 'Iniciativa', creature.initiative)}
@@ -490,10 +499,10 @@ function NpcSheetInstance({
                           <span className="ability-label-container initiative-bonus">
                             <NpcRollIndicator preview={previewFor({ kind: 'initiative' })} base={creature.initiative} />
                             <span className="modifier color-text-lightest">
-                              {creature.initiative < 0 ? '-' : '+'}
+                              {(initiativeDisplay ?? creature.initiative) < 0 ? '-' : '+'}
                             </span>
                             <span className="bonus color-text-default">
-                              {Math.abs(creature.initiative)}
+                              {Math.abs(initiativeDisplay ?? creature.initiative)}
                             </span>
                           </span>
                         </button>
@@ -680,14 +689,18 @@ function NpcSheetInstance({
                         </header>
                         <ul className="conditions-list">
                           {TABLE_CONDITIONS.map((cond) => {
-                            const isActive = activeConditionSet.has(cond);
+                            const state = stateFor(cond);
+                            const isActive = state.active;
+                            const canToggle = canChangeCondition(state, conditionPermissions, isActive ? 'remove' : 'add');
                             return (
-                              <li key={cond} className={`condition${isActive ? ' active' : ''}`} data-condition-id={cond}>
+                              <li key={cond} className={`condition${isActive ? ' active' : ''}`} data-condition-id={cond} title={[CONDITION_LABEL[cond], state.subtitle].filter(Boolean).join(" · ")}>
                                 <div className="condition-toggle-label effect-toggle" data-tidy-sheet-part="condition-toggle">
                                   <GameIcon name={cond} />
                                   <span className="flex1 truncate">{CONDITION_LABEL[cond]}</span>
-                                  <FieldToggle checked={isActive} disabled={!canEdit} label={CONDITION_LABEL[cond]} onChange={() => {
-                                    if (tokenId) runAction(api.adapter.toggleTokenCondition(tokenId, cond, isActive));
+                                  {state.immune && <i className="fas fa-shield-virus color-text-lighter" role="img" aria-label={isGm ? 'Imunidade (mestre pode aplicar)' : 'Imunidade'} title={state.immunityLabel} />}
+                                  {state.duration && <i className="fas fa-clock color-text-lighter" role="img" aria-label={state.duration} title={state.duration} />}
+                                  <FieldToggle checked={isActive} disabled={!canToggle} label={CONDITION_LABEL[cond]} onChange={() => {
+                                    if (tokenId && canToggle) runAction(api.adapter.toggleTokenCondition(tokenId, cond, isActive));
                                   }} />
                                 </div>
                               </li>
@@ -697,12 +710,13 @@ function NpcSheetInstance({
                             <div className="condition-toggle-label effect-toggle" data-tidy-sheet-part="condition-toggle">
                               <GameIcon name="exhaustion" />
                               <span className="flex1 truncate">{CONDITION_LABEL.exhaustion}</span>
+                              {exhaustionState.immune && <i className="fas fa-shield-virus color-text-lighter" role="img" aria-label="Imunidade a exaustão" title={exhaustionState.immunityLabel} />}
                               <article className={`tidy-inline-quantity-tracker${!canEdit ? ' disabled' : ''}`}>
-                                <button type="button" className="unbutton command decrementer" disabled={!canEdit || conditions.exhaustion <= 0} aria-label="Diminuir exaustão"
-                                  onClick={() => { if (tokenId) runAction(api.adapter.setTokenExhaustion(tokenId, conditions.exhaustion - 1)); }}><i className="fa-solid fa-minus" /></button>
+                                <button type="button" className="unbutton command decrementer" disabled={!conditionPermissions.canEdit || conditions.exhaustion <= 0} aria-label="Diminuir exaustão"
+                                  onClick={() => { if (tokenId && conditionPermissions.canEdit && conditions.exhaustion > 0) runAction(api.adapter.setTokenExhaustion(tokenId, conditions.exhaustion - 1)); }}><i className="fa-solid fa-minus" /></button>
                                 <span className="quantity-tracker-input-wrapper"><input type="text" className="uninput quantity-tracker-input" aria-label="Exaustão" value={conditions.exhaustion} readOnly disabled={!canEdit} /></span>
-                                <button type="button" className="unbutton command incrementer" disabled={!canEdit || conditions.exhaustion >= MAX_EXHAUSTION_LEVEL} aria-label="Aumentar exaustão"
-                                  onClick={() => { if (tokenId) runAction(api.adapter.setTokenExhaustion(tokenId, conditions.exhaustion + 1)); }}><i className="fa-solid fa-plus" /></button>
+                                <button type="button" className="unbutton command incrementer" disabled={!canIncreaseExhaustion || conditions.exhaustion >= MAX_EXHAUSTION_LEVEL} aria-label="Aumentar exaustão"
+                                  onClick={() => { if (tokenId && canIncreaseExhaustion && conditions.exhaustion < MAX_EXHAUSTION_LEVEL) runAction(api.adapter.setTokenExhaustion(tokenId, conditions.exhaustion + 1)); }}><i className="fa-solid fa-plus" /></button>
                               </article>
                             </div>
                           </li>

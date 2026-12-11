@@ -1,5 +1,5 @@
 import type { MouseEvent } from 'react';
-import { NpcRollIndicator, npcRollTooltip } from './NpcRollDetails';
+import { NpcRollIndicator, npcRollTooltip, npcDisplayedModifier } from './NpcRollDetails';
 import type { Ability, NpcRollPreview } from '../host-api';
 import { ABILITY_LABEL } from '../labels';
 import { splitModifier } from '../adapter';
@@ -22,9 +22,12 @@ export function SecondaryAbilityScore({ ability, score, save, proficient = false
 }) {
   const [swap] = useTidySetting('swapAbilityScoreAndBonus');
   const label = ABILITY_LABEL[ability].long;
-  const mod = score === undefined ? undefined : splitModifier(Math.floor((score - 10) / 2));
-  const saveParts = save === undefined ? undefined : splitModifier(save);
-  const checkTitle = `Teste de ${label} — ${contextual ? 'rolagem contextual pelo Host; valor exibido do bloco' : 'modificador do bloco'}`;
+  const baseMod = score === undefined ? undefined : Math.floor((score - 10) / 2);
+  const checkValue = npcDisplayedModifier(baseMod, contextual ? checkPreview : undefined);
+  const saveValue = npcDisplayedModifier(save, contextual ? savePreview : undefined);
+  const mod = checkValue === undefined ? undefined : splitModifier(checkValue);
+  const saveParts = saveValue === undefined ? undefined : splitModifier(saveValue);
+  const checkTitle = `Teste de ${label} — ${contextual ? 'rolagem contextual pelo Host; modificador do bloco: ' + (baseMod ?? '—') : 'modificador do bloco'}`;
   const saveTitle = save === undefined ? `Salvaguarda de ${label}: não disponibilizada pelo Host`
     : `Salvaguarda de ${label} — modificador do bloco: ${save >= 0 ? '+' : ''}${save}${contextual ? '; rolagem contextual pelo Host' : ''}`;
   const indicator = proficient ? <span className="ability-proficiency-indicator" /> : null;

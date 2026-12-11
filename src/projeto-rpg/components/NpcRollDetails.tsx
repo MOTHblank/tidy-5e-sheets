@@ -18,7 +18,14 @@ export function npcRollLabel(target: NpcRollTarget): string {
 
 export function findNpcRollPreview(previews: readonly NpcRollPreview[] | undefined, target: NpcRollTarget) {
   const key = npcRollKey(target);
-  return previews?.find(preview => npcRollKey(preview.target) === key);
+  const matches = previews?.filter(preview => npcRollKey(preview.target) === key) ?? [];
+  const preview = matches[0];
+  return matches.length === 1 && preview && Number.isFinite(preview.modifier) ? preview : undefined;
+}
+
+/** A contextual preview is a display value only; never pass it to a roll request. */
+export function npcDisplayedModifier(base: number | undefined, preview?: NpcRollPreview): number | undefined {
+  return preview && Number.isFinite(preview.modifier) ? preview.modifier : base;
 }
 
 export function npcRollModeLabel(preview: NpcRollPreview): string {
