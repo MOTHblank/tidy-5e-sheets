@@ -23,6 +23,7 @@ export interface SpellbookRow {
   sourceKey?: string;
   /** Source-specific grant eligibility, not the host’s aggregate castability. */
   grantUsesSlots?: boolean;
+  alwaysPrepared?: true;
 }
 export interface SpellbookSection {
   key: string;
@@ -85,7 +86,7 @@ export function spellbookSections(
     const unique = [...new Map(rows.map(row => [row.id, row])).values()];
     const visible = unique.filter(row =>
       (!query || row.name.toLocaleLowerCase('pt-BR').includes(query) || title.toLocaleLowerCase('pt-BR').includes(query)) &&
-      propertyFilterKeys.every(key => choices[key] === undefined || row[key] === choices[key]) &&
+      propertyFilterKeys.every(key => choices[key] === undefined || (key === 'prepared' && row.alwaysPrepared ? true : row[key]) === choices[key]) &&
       matchesTiming(presentation[row.id]?.castingTime, choices));
     const byName = (a: SpellbookRow, b: SpellbookRow) => a.name.localeCompare(b.name, 'pt-BR') || a.id.localeCompare(b.id);
     visible.sort((a, b) => sort === 'level' ? ((a.level ?? Infinity) - (b.level ?? Infinity) || byName(a, b)) : byName(a, b));
@@ -93,7 +94,13 @@ export function spellbookSections(
   };
   for (const sc of casting.classes) {
     add('class:' + sc.classId, nameOf(sc.classId, names), [
-      ...sc.cantrips.map(id => makeRow(id, true)), ...sc.spells.map(id => makeRow(id, false, sc.preparedSpellIds?.includes(id))),
+      ...sc.cantrips.map(id => makeRow(id, true)),
+      ...sc.spells.map(id => {
+        const row = makeRow(id, false, sc.preparedSpellIds?.includes(id));
+        // A separate grant of the same spell does not make the druid row prepared.
+        if (sc.classId === 'druid' && row.prepared === false) row.castable = false;
+        return row;
+      }),
     ]);
   }
   const grants = new Map<string, Map<string, SpellbookRow>>();
@@ -104,10 +111,11 @@ export function spellbookSections(
     const usesSlots = uses === 'slot' || (typeof uses === 'object' && uses?.slots === true);
     // A legacy grant with missing usage does not establish a slot route.
     if (uses !== undefined && (row.grantUsesSlots !== true || usesSlots)) row.grantUsesSlots = usesSlots;
+    if (grant.alwaysPrepared) row.alwaysPrepared = true;
     rows.set(grant.spellId, row);
     grants.set(grant.source.name, rows);
   }
-  for (const [source, rows] of grants) add('grant:' + source, 'Concedidas — ' + source, [...rows.values()]);
+  for (const [source, rows] of grants) add('grant:' + source, source, [...rows.values()]);
   add('other', 'Outras magias', [...metadata.keys()].filter(id => !seen.has(id)).map(id => makeRow(id)));
   return sections;
 }
@@ -132,9 +140,16 @@ export function toggleWizardPreparation(known: readonly string[], limit: number,
   return next;
 }
 
+export type PreparationClass = 'wizard' | 'druid';
+export function spellPreparationClass(sectionKey: string, row: SpellbookRow): PreparationClass | undefined {
+  if (row.level === 0 || row.prepared === undefined || row.alwaysPrepared) return undefined;
+  const key = row.sourceKey ?? sectionKey;
+  if (key === 'spell:class:wizard' || key.startsWith('spell:class:wizard:')) return 'wizard';
+  if (key === 'spell:class:druid' || key.startsWith('spell:class:druid:')) return 'druid';
+  return undefined;
+}
 export function isWizardPreparationRow(sectionKey: string, row: SpellbookRow): boolean {
-  const sourceKey = row.sourceKey ?? sectionKey;
-  return (sourceKey === 'spell:class:wizard' || sourceKey.startsWith('spell:class:wizard:')) && row.level !== 0 && row.prepared !== undefined;
+  return spellPreparationClass(sectionKey, row) === 'wizard';
 }
 
 /** Native Host descriptions are namespaced; retain legacy unqualified keys. */
@@ -144,8 +159,9 @@ export function spellDescription(details: Readonly<Record<string, string>> | und
 
 /** Do not conflate a preparation draft, availability, or granted spells
  * with the authoritative preparation status. */
-export function spellPreparationPresentation(row: Pick<SpellbookRow, 'level' | 'prepared'>) {
+export function spellPreparationPresentation(row: Pick<SpellbookRow, 'level' | 'prepared' | 'alwaysPrepared'>) {
   if (row.level === 0) return { className: 'cannot-prepare', label: 'Truque', icon: 'fa-feather-pointed' };
+  if (row.alwaysPrepared) return { className: 'can-prepare always', label: 'Sempre preparada', icon: 'fa-book' };
   if (row.prepared === true) return { className: 'can-prepare prepared', label: 'Preparada', icon: 'fa-book' };
   if (row.prepared === false) return { className: 'can-prepare diminished', label: 'Não preparada', icon: 'fa-book-open' };
   return { className: 'cannot-prepare', label: 'Preparação não informada', icon: 'fa-circle-info' };

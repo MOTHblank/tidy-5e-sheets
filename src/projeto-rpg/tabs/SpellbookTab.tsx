@@ -9,7 +9,7 @@ import { SheetPins } from '../components/SheetPins';
 import { SpellCastingTimeCell, SpellComponentsCell } from '../components/CombatRowPresentation';
 import { GameIcon } from '../components/GameIcon';
 import { FavoriteAction, ItemsActionBar, TidyItemRow, TidyItemTable, matchesItem, useItemTableControls, type ItemTableControls, type ItemColumn } from '../components/TidyItemTable';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useTidyContextMenu } from '../context-menu/FloatingContextMenu';
 import { useTidySetting } from '../settings/store';
 import { buildItemContextMenu } from '../context-menu/builders';
@@ -20,7 +20,7 @@ import { SpellSlotTracker } from '../components/SpellSlotTracker';
 import { SpellbookFilters } from '../components/SpellbookFilters';
 import { spellSlotPools, assignSpellSlotHeaders, groupSpellbookByCircle, spellSlotSectionKey, spellSlotIntent, type SpellSlotPool } from '../spell-slots';
 import { ABILITY_LABEL, nameOf, signed } from '../labels';
-import { spellbookSections, spellDescription, spellPreparationPresentation, isWizardPreparationRow, toggleWizardPreparation, wizardPreparationLimit, wizardPreparationSelection, hasSpellFilters, type SpellFilterChoices, type SpellFilterQuery, type SpellSort, type SpellbookSection } from '../spellbook';
+import { spellbookSections, spellDescription, spellPreparationPresentation, spellPreparationClass, type PreparationClass, toggleWizardPreparation, wizardPreparationLimit, wizardPreparationSelection, hasSpellFilters, type SpellFilterChoices, type SpellFilterQuery, type SpellSort, type SpellbookSection } from '../spellbook';
 import type { TidyCharacterContext } from '../types';
 const SPELL_COLUMNS = [
   { key: 'components', label: 'Componentes', widthRems: 5.625, priority: 2 },
@@ -125,7 +125,7 @@ export function SpellbookTab({ ctx }: { ctx: TidyCharacterContext }) {
             </span>
           </div>
         )}
-        <WizardPreparationTables ctx={ctx} controls={controls} sections={sections} castingRowKey={rowCasting.key} onCastRow={onCastRow} />
+        <PreparationTables ctx={ctx} controls={controls} sections={sections} castingRowKey={rowCasting.key} onCastRow={onCastRow} />
 
         {/* Port of ActorSpellbookFooter.svelte / SpellcastingClassSummaryCard.svelte.
             Native container queries select the expanded or compact card. */}
@@ -219,71 +219,92 @@ interface PreparationControls {
   toggle: (id: string) => void;
 }
 
-function WizardPreparationTables(props: SpellTablesProps) {
+type ClassPreparation = NonNullable<TidyCharacterContext['character']['druidPreparation']>;
+function PreparationTables(props: SpellTablesProps) {
   const { ctx } = props;
-  const wizard = ctx.sheet.spellcasting.classes.find(sc => sc.classId === 'wizard');
-  const previous = ctx.character.wizardPreparation;
-  // Older hosts and uninitialized legacy characters keep their existing host preparation panel.
-  if (!wizard || !previous || wizard.preparedSpellIds === undefined || !ctx.canEdit) {
-    return <div className="tidy-table-container"><SpellTables {...props} showSlotHeaders /></div>;
-  }
-  const allowed = ctx.view.state.combat === null && (previous.canChange || ctx.isGm);
-  const key = JSON.stringify([ctx.character.id, previous.revision, wizard.spells, wizard.preparedSpells, wizard.preparedSpellIds, allowed]);
-  return <WizardPreparationEditor key={key} {...props} wizard={wizard} revision={previous.revision} allowed={allowed} />;
+  const wizard = ctx.sheet.spellcasting.classes.find(sc => sc.classId === 'wizard' && sc.preparedSpellIds !== undefined);
+  const druid = ctx.sheet.spellcasting.classes.find(sc => sc.classId === 'druid' && sc.preparedSpellIds !== undefined);
+  const wizardPrevious = ctx.character.wizardPreparation;
+  const table = (preparations: Partial<Record<PreparationClass, PreparationControls>>) =>
+    <div className="tidy-table-container"><SpellTables {...props} preparations={preparations} showSlotHeaders /></div>;
+  const withDruid = (wizardControls?: PreparationControls) => {
+    const wizardProps = wizardControls ? { wizard: wizardControls } : {};
+    if (!ctx.canEdit || !druid) return table(wizardProps);
+    return <ClassPreparationPanel ctx={ctx} classId="druid" caster={druid} previous={ctx.character.druidPreparation}>
+      {controls => table({ ...wizardProps, druid: controls })}
+    </ClassPreparationPanel>;
+  };
+  if (!ctx.canEdit || !wizard || !wizardPrevious) return withDruid();
+  return <ClassPreparationPanel ctx={ctx} classId="wizard" caster={wizard} previous={wizardPrevious}>
+    {withDruid}
+  </ClassPreparationPanel>;
 }
 
-/** Upstream SpellButton toggles individual documents; this host requires one
- * revisioned, full-list transaction. Drafts never change authoritative casting. */
-function WizardPreparationEditor({ wizard, revision, allowed, ...props }: SpellTablesProps & {
-  wizard: TidyCharacterContext['sheet']['spellcasting']['classes'][number];
-  revision: number;
-  allowed: boolean;
-}) {
-  const { ctx } = props;
-  const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set((wizard.preparedSpellIds ?? []).filter(id => wizard.spells.includes(id))));
+/** The Host accepts a versioned full selection, not immediate per-row edits. */
+interface ClassPreparationProps {
+  ctx: TidyCharacterContext;
+  classId: PreparationClass;
+  caster: TidyCharacterContext['sheet']['spellcasting']['classes'][number];
+  previous: ClassPreparation | undefined;
+  children: (controls: PreparationControls) => ReactNode;
+}
+function ClassPreparationPanel(props: ClassPreparationProps) {
+  const { ctx, caster, previous } = props;
+  const allowed = ctx.view.state.combat === null && (!previous || previous.canChange || ctx.isGm);
+  const key = JSON.stringify([ctx.character.id, previous?.revision, caster.spells, caster.preparedSpells, caster.preparedSpellIds, allowed]);
+  return <ClassPreparationEditor key={key} {...props} allowed={allowed} />;
+}
+function ClassPreparationEditor({ ctx, classId, caster, previous, children, allowed }: ClassPreparationProps & { allowed: boolean }) {
+  const initial = () => new Set((caster.preparedSpellIds ?? []).filter(id => caster.spells.includes(id)));
+  const [selected, setSelected] = useState<ReadonlySet<string>>(initial);
   const [busy, setBusy] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const limit = wizardPreparationLimit(wizard.spells, wizard.preparedSpells);
-  const selection = wizardPreparationSelection(wizard.spells, wizard.preparedSpells, selected);
+  const limit = wizardPreparationLimit(caster.spells, caster.preparedSpells);
+  const selection = wizardPreparationSelection(caster.spells, caster.preparedSpells, selected);
   const preparation: PreparationControls = {
     selected,
     disabled: id => !allowed || busy || submitted || (!selected.has(id) && selected.size >= limit),
     toggle: id => {
       if (!allowed || busy || submitted) return;
-      setSelected(current => toggleWizardPreparation(wizard.spells, wizard.preparedSpells, current, id));
+      setSelected(current => toggleWizardPreparation(caster.spells, caster.preparedSpells, current, id));
     },
   };
+  const label = classId === 'wizard' ? 'Preparação do Mago' : 'Preparação do Druida';
   const save = async () => {
     if (!allowed || busy || submitted || selection === undefined) return;
     setBusy(true);
     setError(null);
     try {
-      const result = await ctx.adapter.dispatch({ kind: 'spell.prepare_wizard', data: { characterId: ctx.character.id, expectedRevision: revision, spellIds: selection } });
+      const result = await ctx.adapter.dispatch({
+        kind: classId === 'wizard' ? 'spell.prepare_wizard' : 'spell.prepare_druid',
+        data: { characterId: ctx.character.id, expectedRevision: previous?.revision ?? 0, spellIds: selection },
+      });
       if (result) setError(result); else setSubmitted(true);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
     } finally { setBusy(false); }
   };
   return <>
-    <div className="items-action-bar flexrow" role="group" aria-label="Preparação do Mago">
-      <span className="font-label-medium">Preparação do Mago ({selected.size}/{limit})</span>
+    <div className="items-action-bar flexrow" role="group" aria-label={label}>
+      <span className="font-label-medium">{label} ({selected.size}/{limit})</span>
       {!allowed && <span className="color-text-lighter">{ctx.view.state.combat !== null ? 'Preparação indisponível em combate.' : 'Aguarde o próximo descanso longo.'}</span>}
       {allowed && <button type="button" className="button button-secondary" disabled={busy || submitted || selection === undefined} onClick={() => { void save(); }}>Salvar preparação</button>}
-      {allowed && <button type="button" className="button button-secondary" disabled={busy || submitted} onClick={() => { setSelected(new Set((wizard.preparedSpellIds ?? []).filter(id => wizard.spells.includes(id)))); setError(null); }}>Cancelar alterações</button>}
-      {submitted && <span role="status">Preparação enviada ao Host.</span>}
+      {allowed && <button type="button" className="button button-secondary" disabled={busy || submitted} onClick={() => { setSelected(initial()); setError(null); }}>Cancelar alterações</button>}
+      {error && <div role="alert">{error}</div>}
     </div>
-    {error && <div role="alert">{error}</div>}
-    <div className="tidy-table-container"><SpellTables {...props} preparation={preparation} showSlotHeaders /></div>
+    {children(preparation)}
   </>;
 }
 
-export function SpellTables({ ctx, controls, sections, castingRowKey, onCastRow, preparation, showSlotHeaders = false }: SpellTablesProps & { preparation?: PreparationControls; showSlotHeaders?: boolean }) {
+export function SpellTables({ ctx, controls, sections, castingRowKey, onCastRow, preparations, showSlotHeaders = false }: SpellTablesProps & { preparations?: Partial<Record<PreparationClass, PreparationControls>>; showSlotHeaders?: boolean }) {
   const { sheetView, canEdit, slots } = ctx;
   const panelActive = useTabPanelActive();
   const { openMenu } = useTidyContextMenu();
   const [menusEnabled] = useTidySetting('useContextMenu');
   const casting = ctx.sheet.spellcasting;
-  const latestMenu = useRef({ctx,controls,sections,preparation,panelActive,menusEnabled});
-  latestMenu.current={ctx,controls,sections,preparation,panelActive,menusEnabled};
+  const latestMenu = useRef({ctx,controls,sections,preparations,panelActive,menusEnabled});
+  latestMenu.current={ctx,controls,sections,preparations,panelActive,menusEnabled};
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const [busySlots, setBusySlots] = useState<ReadonlySet<string>>(new Set());
   const [slotError, setSlotError] = useState<string | null>(null);
@@ -313,7 +334,11 @@ export function SpellTables({ ctx, controls, sections, castingRowKey, onCastRow,
     <SpellSlotTracker pool={pool} canEdit={canEdit && panelActive} busy={busySlots.has(pool.key)} onChange={change => { void changeSlot(pool, change); }} />
     <FavoriteAction active={ctx.favorites.has('slot:' + pool.key)} toggle={() => ctx.toggleFavorite('slot:' + pool.key)} />
   </div>;
-  const rowKeys = (section: SpellbookSection, spell: SpellbookSection['rows'][number]) => controls.actionKeys('spell', resolveRowActions(SPELL_ROW_ACTIONS, { cast: canCastSpellRow(spell, canEdit, Boolean(slots.castSpellForm), casting.canCast), prepare: Boolean(preparation && isWizardPreparationRow(section.key, spell)), menu: menusEnabled && panelActive }));
+  const preparationFor = (section: SpellbookSection, row: SpellbookSection['rows'][number], current = preparations) => {
+    const classId = spellPreparationClass(section.key, row);
+    return classId && current?.[classId];
+  };
+  const rowKeys = (section: SpellbookSection, spell: SpellbookSection['rows'][number]) => controls.actionKeys('spell', resolveRowActions(SPELL_ROW_ACTIONS, { cast: canCastSpellRow(spell, canEdit, Boolean(slots.castSpellForm), casting.canCast), prepare: Boolean(preparationFor(section, spell)), menu: menusEnabled && panelActive }));
   return <>
     {slotError && <div role="alert">{slotError}</div>}
     {standaloneSlots.length > 0 && <div className="spell-slot-strip" role="group" aria-label="Espaços de magia">
@@ -358,8 +383,9 @@ export function SpellTables({ ctx, controls, sections, castingRowKey, onCastRow,
       const metadata = sheetView.spellDetails?.[spell.id];
       const description = spellDescription(sheetView.details, spell.id);
       const presentation = spellPreparationPresentation(spell);
-      const canPrepare = !!preparation && isWizardPreparationRow(section.key, spell);
-      const context = [spell.sourceLabel ?? section.title, spell.ritual ? 'Ritual' : '', spell.concentration ? 'Concentração' : '', spell.prepared === true ? 'Preparada' : spell.prepared === false ? 'Não preparada' : ''].filter(Boolean).join(' · ');
+      const preparation = preparationFor(section, spell);
+      const canPrepare = !!preparation;
+      const context = [spell.sourceLabel ?? section.title, spell.ritual ? 'Ritual' : '', spell.concentration ? 'Concentração' : '', spell.alwaysPrepared ? 'Sempre preparada' : spell.prepared === true ? 'Preparada' : spell.prepared === false ? 'Não preparada' : ''].filter(Boolean).join(' · ');
       const toggle = () => setExpanded(previous => { const next = new Set(previous); if (next.has(key)) next.delete(key); else next.add(key); return next; });
       const cast = panelActive && canCastSpellRow(spell, canEdit, Boolean(slots.castSpellForm), casting.canCast) ? () => onCastRow(key) : undefined;
       const castOpen = !!cast && castingRowKey === key;
@@ -367,8 +393,9 @@ export function SpellTables({ ctx, controls, sections, castingRowKey, onCastRow,
       const currentRow = () => getCurrentRow(spell);
       const togglePreparation = () => {
         const now=currentRow();
-        if(!now?.ctx.canEdit || !now.preparation || !preparation || now.preparation.disabled(spell.id) || now.preparation.selected.has(spell.id)!==preparation.selected.has(spell.id))return;
-        now.preparation.toggle(spell.id);
+        const currentPreparation = now && preparationFor(section, spell, now.preparations);
+        if(!now?.ctx.canEdit || !currentPreparation || !preparation || currentPreparation.disabled(spell.id) || currentPreparation.selected.has(spell.id)!==preparation.selected.has(spell.id))return;
+        currentPreparation.toggle(spell.id);
       };
       const inspect = () => ctx.setDetail({ title: spell.name, text: description ?? 'Descrição não disponibilizada pelo Host.' });
       const showRowMenu = menusEnabled && panelActive ? (event: Parameters<typeof openMenu>[0]) => {

@@ -145,6 +145,7 @@ export interface SessionCharacter {
   };
   /** Revisioned wizard preparation, absent for legacy characters/hosts. */
   wizardPreparation?: { spellIds: readonly string[]; revision: number; canChange: boolean };
+  druidPreparation?: { spellIds: readonly string[]; revision: number; canChange: boolean };
   spellClassSources?: Readonly<Record<string,string>>;
   resourcesSpent: Readonly<Partial<Record<string, number>>>;
   inspiration: HeldInspirationState | null;
@@ -383,7 +384,7 @@ export interface ProjetoRpgDerivedSheet {
       cantrips: readonly string[];
       spells: readonly string[];
     }[];
-    granted: readonly { spellId: string; source: { name: string }; uses?: 'slot' | 'at_will' | { slots?: boolean } }[];
+    granted: readonly { spellId: string; source: { name: string }; alwaysPrepared?: true; uses?: 'slot' | 'at_will' | { slots?: boolean } }[];
     concentration: readonly string[];
     slots: readonly number[];
     /** Separate host-derived Pact Magic pool; never merge it into shared slots. */
@@ -1149,6 +1150,7 @@ export type ProjetoRpgIntent =
   | { kind: 'spell_slot.spend' | 'spell_slot.restore'; data: { characterId: string; slot: { level: number } | 'pact' } }
   | { kind: 'spell.class_source'; data: { characterId:string; spellId:string; classId:string|null; expectedClassId:string|null } }
   | { kind: 'spell.prepare_wizard'; data: { characterId: string; expectedRevision: number; spellIds: readonly string[] } }
+  | { kind: 'spell.prepare_druid'; data: { characterId: string; expectedRevision: number; spellIds: readonly string[] } }
   | { kind: 'death.set'; data: { characterId: string; deathSaves: DeathSaves } }
   | { kind: 'heroic.set'; data: { characterId: string; value: boolean } }
   | { kind: 'banked_inspiration.source'; data: { characterId: string; resourceId: string | null } }

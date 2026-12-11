@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { spellbookSections, hasSpellFilters, toggleSpellFilter, spellDescription, spellPreparationPresentation, wizardPreparationLimit, wizardPreparationSelection, toggleWizardPreparation, isWizardPreparationRow } from './spellbook';
+import { spellbookSections, hasSpellFilters, toggleSpellFilter, spellDescription, spellPreparationPresentation, wizardPreparationLimit, wizardPreparationSelection, toggleWizardPreparation, isWizardPreparationRow, spellPreparationClass } from './spellbook';
 import type { ProjetoRpgDerivedSheet } from './host-api';
 
 const stat = { total: 0, parts: [] };
@@ -164,4 +164,20 @@ it('uses visually distinct cantrip and preparation markers, not the casting wand
   expect(spellPreparationPresentation({ level: 0, prepared: undefined }).icon).toBe('fa-feather-pointed');
   expect(spellPreparationPresentation({ level: 1, prepared: true }).icon).toBe('fa-book');
   expect(spellPreparationPresentation({ level: 1, prepared: false }).icon).toBe('fa-book-open');
+});
+
+it('uses the druid draft controls for class rows and treats always-prepared grants as a separate source', () => {
+  const druid = { ...casting.classes[0]!, classId: 'druid', preparedSpellIds: ['alarm'] };
+  const data = { ...casting, classes: [druid], granted: [
+    { spellId: 'shield', source: { name: 'Circle' }, alwaysPrepared: true as const },
+  ] };
+  const sections = spellbookSections(data, names, '', 'all', 'level');
+  expect(sections[1]?.title).toBe('Circle');
+  const classShield = sections[0]?.rows.find(row => row.id === 'shield')!;
+  expect(classShield).toMatchObject({ castable: false, prepared: false });
+  expect(spellPreparationClass('spell:class:druid', classShield)).toBe('druid');
+  const prepared = spellbookSections(data, names, '', 'prepared', 'level').flatMap(section => section.rows);
+  const granted = prepared.find(row => row.id === 'shield')!;
+  expect(spellPreparationClass('spell:grant:Circle', granted)).toBeUndefined();
+  expect(spellPreparationPresentation(granted).label).toBe('Sempre preparada');
 });
