@@ -1,3 +1,4 @@
+import { TooltipButton } from '../tooltips/TooltipButton';
 import { useEffect } from 'react';
 import type { ProjetoRpgTabDefinition } from '../ProjetoRpgTidyApi';
 
@@ -50,7 +51,7 @@ export function TidyTabs({
           showIcons && tab.iconClass && 'icon-start',
         ].filter(Boolean).join(' ');
         return (
-          <button key={tab.id} type="button" role="tab" aria-selected={active}
+          <TooltipButton key={tab.id} type="button" role="tab" aria-selected={active}
             tabIndex={active ? 0 : -1} className={classes} data-tab={tab.id}
             data-tab-id={tab.id} title={tab.title}
             onClick={(event) => {
@@ -74,7 +75,7 @@ export function TidyTabs({
             {showIcons && tab.iconClass && <i className={`tab-icon ${tab.iconClass}`} aria-hidden="true" />}
             <span className="tab-title">{tab.title}</span>
             {itemCount > 0 && <span className="tab-title-count font-label-medium theme-dark">{itemCount}</span>}
-          </button>
+          </TooltipButton>
         );
       })}
     </div>

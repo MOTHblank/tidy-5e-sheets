@@ -1,3 +1,4 @@
+import { TooltipButton } from './tooltips/TooltipButton';
 import { createPortal } from 'react-dom';
 import { CharacterItemReferenceWindow } from './components/CharacterItemReferenceWindow';
 import type { TidyItemSheetData } from './host-api';
@@ -495,13 +496,13 @@ function CharacterSheetInstance({
           <div className="window-header-left" title={`${record.name} (${ownerName})`}>
             <h2 id={titleId} className="window-title character-window-title">{record.name}</h2>
             {canEdit && (
-              <button type="button" className={`header-control character-mode-toggle${unlocked ? ' active' : ''}`}
+              <TooltipButton type="button" className={`header-control character-mode-toggle${unlocked ? ' active' : ''}`}
                 aria-label={unlocked ? 'Alternar para Modo Jogo' : 'Alternar para Modo Edição'}
                 aria-pressed={unlocked}
                 title={unlocked ? 'Modo Edição — bloquear edição' : 'Modo Jogo — desbloquear edição'}
                 onClick={() => setUnlocked((value) => !value)}>
                 <i className={`fas fa-${unlocked ? 'lock-open' : 'lock'}`} />
-              </button>
+              </TooltipButton>
             )}
           </div>
 
@@ -510,19 +511,20 @@ function CharacterSheetInstance({
             {unlocked && <SheetSettingsButton doc={{documentName:'Actor',type:'character',id:characterId,scope}} sheetTitle={record.name} api={api} characterContext={ctx??undefined} requestedPane={requestedSettingsPane} onOpenChange={open => { setSettingsOpen(open); if (!open) setRequestedSettingsPane(null); }} controls={registeredHeaderControls} tabs={[...CHARACTER_TABS.map(tab=>({id:tab.id,title:tab.label,iconClass:tab.icon})),...customTabs]}/>}
 
 
-            <button
+            <TooltipButton
               type="button"
               className="header-control"
+              aria-label={theme === 'theme-dark' ? 'Mudar para tema claro' : 'Mudar para tema escuro'}
               title={theme === 'theme-dark' ? 'Mudar para tema claro' : 'Mudar para tema escuro'}
               onClick={() => {
                 setTheme((t) => (t === 'theme-dark' ? 'theme-light' : 'theme-dark'));
               }}
             >
               <i className={`fas fa-${theme === 'theme-dark' ? 'sun' : 'moon'}`} />
-            </button>
+            </TooltipButton>
 
             {unlocked && (
-              <button
+              <TooltipButton
                 type="button"
                 className="header-control danger"
                 title="Excluir personagem"
@@ -530,10 +532,10 @@ function CharacterSheetInstance({
                 onClick={handleDelete}
               >
                 <i className="fas fa-trash" />
-              </button>
+              </TooltipButton>
             )}
 
-            <button
+            <TooltipButton
               type="button"
               className="header-control"
               aria-label="Fechar ficha"
@@ -541,7 +543,7 @@ function CharacterSheetInstance({
               onClick={onClose}
             >
               <i className="fas fa-times" />
-            </button>
+            </TooltipButton>
           </div>
         </div>
 
@@ -561,7 +563,7 @@ function CharacterSheetInstance({
             >
               <i className="fas fa-triangle-exclamation" />
               <span className="flex1 font-default-small">{errorBanner}</span>
-              <button
+              <TooltipButton
                 type="button"
                 className="unbutton"
                 aria-label="Dispensar aviso"
@@ -570,7 +572,7 @@ function CharacterSheetInstance({
                 }}
               >
                 <i className="fas fa-times" />
-              </button>
+              </TooltipButton>
             </div>
           )}
 
@@ -672,7 +674,7 @@ function CharacterSheetInstance({
           <aside className="tidy5e-detail-drawer" aria-label="Detalhes">
             <div className="tidy5e-detail-drawer-header">
               <h4>{detail.title}</h4>
-              <button
+              <TooltipButton
                 type="button"
                 className="unbutton"
                 aria-label="Fechar detalhes"
@@ -681,7 +683,7 @@ function CharacterSheetInstance({
                 }}
               >
                 <i className="fas fa-times" />
-              </button>
+              </TooltipButton>
             </div>
             {'text' in detail ? (
               <p className="font-default-longform" style={{ margin: 0, whiteSpace: 'pre-wrap' }}>

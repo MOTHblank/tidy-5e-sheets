@@ -1,3 +1,4 @@
+import { TooltipButton } from '../tooltips/TooltipButton';
 import { useTidySetting, useTidySettingsStore } from '../settings/store';
 
 type ActorSidebarType = 'character' | 'npc' | 'vehicle';
@@ -28,7 +29,7 @@ export function useActorSidebarPreference(actorType: ActorSidebarType, tabId: st
 export function ActorSidebarToggle({ expanded, onToggle }: { expanded: boolean; onToggle: () => void }) {
   const label = expanded ? 'Recolher barra lateral' : 'Expandir barra lateral';
   return (
-    <button type="button" className="sidebar-toggle button button-borderless"
+    <TooltipButton type="button" className="sidebar-toggle button button-borderless"
       title={label} aria-label={label} aria-expanded={expanded} onClick={onToggle}>
       {expanded ? (
         <>
@@ -41,6 +42,6 @@ export function ActorSidebarToggle({ expanded, onToggle }: { expanded: boolean; 
           <i className="fa-solid fa-caret-right" aria-hidden="true" />
         </>
       )}
-    </button>
+    </TooltipButton>
   );
 }

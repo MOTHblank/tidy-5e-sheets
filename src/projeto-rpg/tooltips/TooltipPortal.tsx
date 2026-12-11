@@ -30,6 +30,8 @@ export interface TidyTooltipProps {
   accessibleDescription?: string;
   /** Opt in only when the default wrapper contains no focusable controls. */
   focusable?: boolean;
+  /** Keep a caller-owned DOM ref synchronized with the actual trigger. */
+  onAnchorChange?: (element: HTMLElement | null) => void;
   children: ReactNode;
 }
 
@@ -67,6 +69,7 @@ export function TidyTooltip({
   disabled = false,
   accessibleDescription,
   focusable = false,
+  onAnchorChange,
   children,
   renderTrigger,
 }: TooltipProps) {
@@ -79,7 +82,8 @@ export function TidyTooltip({
   const triggerRef = useRef<HTMLElement | null>(null);
   const setTriggerRef = useCallback((element: HTMLElement | null) => {
     triggerRef.current = element;
-  }, []);
+    onAnchorChange?.(element);
+  }, [onAnchorChange]);
   const tooltipRef = useRef<HTMLDivElement | null>(null);
   const timerRef = useRef<number | null>(null);
   const cancellationRef = useRef<(() => void) | null>(null);
@@ -161,7 +165,7 @@ export function TidyTooltip({
     observer?.observe(tip);
     const mutations = typeof MutationObserver === 'undefined' ? undefined : new MutationObserver(reposition);
     for (let node: HTMLElement | null = trigger; node; node = node.parentElement) {
-      mutations?.observe(node, { childList: true, attributes: true, attributeFilter: ['hidden', 'inert', 'aria-hidden', 'style', 'class'] });
+      mutations?.observe(node, { childList: true, attributes: true, attributeFilter: ['hidden', 'inert', 'aria-hidden', 'style', 'class', 'open'] });
     }
     return () => {
       listening = false;
@@ -204,9 +208,10 @@ export function TidyTooltip({
   };
 
   const portalDocument = triggerRef.current?.ownerDocument;
+  const portalTarget = triggerRef.current?.closest('dialog[open]') ?? portalDocument?.body;
   const portal = active && open &&
     !disabled &&
-    portalDocument?.body &&
+    portalTarget &&
     createPortal(
       <div
         ref={tooltipRef}
@@ -224,7 +229,7 @@ export function TidyTooltip({
       >
         {content}
       </div>,
-      portalDocument.body,
+      portalTarget,
     );
 
   if (renderTrigger) return <>{renderTrigger(triggerProps)}{accessibleText}{portal}</>;

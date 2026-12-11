@@ -106,12 +106,12 @@ export function TidyHitDice({ ctx }: { ctx: TidyCharacterContext }) {
         </div>
       </button>
       {unlocked && canEdit && (
-        <button type="button" className="button button-borderless button-icon-only button-config"
+        <TooltipButton type="button" className="button button-borderless button-icon-only button-config"
           aria-label={configTitle} title={configTitle}
           aria-haspopup="dialog" aria-expanded={open}
           data-action="showConfiguration" data-config="hitDice" onClick={openConfig}>
           <i className="fas fa-cog" />
-        </button>
+        </TooltipButton>
       )}
       <dialog ref={dialog} className="tidy-hit-dice-config" aria-labelledby={titleId}
         onClose={() => setOpen(false)}
@@ -125,10 +125,10 @@ export function TidyHitDice({ ctx }: { ctx: TidyCharacterContext }) {
         }}>
         <div className="flexrow">
           <h2 id={titleId} className="flex1">{configTitle}</h2>
-          <button type="button" className="button button-borderless button-icon-only"
+          <TooltipButton type="button" className="button button-borderless button-icon-only"
             aria-label="Fechar Dados de Vida" title="Fechar" onClick={closeConfig}>
             <i className="fas fa-times" />
-          </button>
+          </TooltipButton>
         </div>
         {open && (
           <div className="flexcol">

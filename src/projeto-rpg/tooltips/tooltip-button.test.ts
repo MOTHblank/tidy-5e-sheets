@@ -1,4 +1,4 @@
-import { createElement } from 'react';
+import { createElement, createRef } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { TooltipButton } from './TooltipButton';
@@ -13,6 +13,18 @@ describe('Quadrone action tooltip trigger', () => {
     expect(html).toContain('aria-pressed="false"');
     expect(html).toContain('aria-describedby="existing"');
     expect(html).not.toContain('title=');
+  });
+
+  it('accepts caller-owned button refs without introducing layout wrappers', () => {
+    const ref = createRef<HTMLButtonElement>();
+    const html = renderToStaticMarkup(createElement(TooltipButton, { ref, 'aria-label': 'Configurar pontos de vida' }));
+    expect(html).toMatch(/^<button .*?><\/button>$/);
+  });
+
+  it('exposes a distinct action hint to assistive technology', () => {
+    const html = renderToStaticMarkup(createElement(TooltipButton, { 'aria-label': 'Iniciativa', title: 'Clique para rolar' }));
+    expect(html).toContain('aria-describedby=');
+    expect(html).toContain('hidden="">Clique para rolar</span>');
   });
 
   it('keeps disabled semantics and a native fallback using the explicit title', () => {

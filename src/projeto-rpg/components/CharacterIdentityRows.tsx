@@ -1,3 +1,4 @@
+import { TooltipButton } from '../tooltips/TooltipButton';
 import { Fragment, type ReactNode } from 'react';
 import type { TidyCharacterContext } from '../types';
 import type { ProgressionSourceKind } from '../host-api';
@@ -34,9 +35,9 @@ export function CharacterIdentityRows({ ctx }: { ctx: TidyCharacterContext }) {
     else build();
   };
   const controls = (kind: ProgressionSourceKind, id: string) => editing ? <div className="list-controls">
-    <button type="button" className="button button-borderless button-icon-only" data-action="editDocument"
+    <TooltipButton type="button" className="button button-borderless button-icon-only" data-action="editDocument"
       aria-label={`Configurar ${labelFor(kind, id)}`} title="Abrir progressão"
-      onClick={() => edit(kind, id)}><i className="fa-solid fa-edit" aria-hidden="true" /></button>
+      onClick={() => edit(kind, id)}><i className="fa-solid fa-edit" aria-hidden="true" /></TooltipButton>
   </div> : null;
   const add = (kind: ProgressionSourceKind, title: string, primary = true) => canBuild
     ? <button type="button" className={`button ${primary ? 'button-primary' : 'button-secondary'}`}

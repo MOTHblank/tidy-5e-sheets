@@ -1,3 +1,5 @@
+import { TooltipButton } from './tooltips/TooltipButton';
+import { TidyTooltip } from './tooltips/TooltipPortal';
 import { ActorSidebarToggle } from './components/ActorSidebarToggle';
 import { BankedInspirationBadge } from './components/BankedInspiration';
 import { CharacterSubtitle } from './components/CharacterSubtitle';
@@ -163,8 +165,8 @@ export function TidyHeader({
                     }}
                   />
                 ) : (
-                  <h1 className="actor-name flex1" data-tidy-sheet-part="actor-name" title={character.name}>
-                    <a
+                  <h1 className="actor-name flex1" data-tidy-sheet-part="actor-name" >
+                    <TidyTooltip content={`Copiar nome: ${character.name}`} renderTrigger={trigger => <a {...trigger}
                       className="cursor highlight-on-hover"
                       role="button"
                       tabIndex={0}
@@ -183,13 +185,13 @@ export function TidyHeader({
                       }}
                     >
                       {character.name}
-                    </a>
+                    </a>} />
                   </h1>
                 )}
 
                 {canEdit && (
                   <div className="sheet-header-actions flexrow" data-tidy-sheet-part="sheet-header-actions-container">
-                    <button
+                    <TooltipButton
                       type="button"
                       className="button button-icon-only button-gold"
                       title={ctx.isGm ? 'Iniciar descanso curto' : 'Descanso curto (somente o mestre inicia descansos na mesa)'}
@@ -200,8 +202,8 @@ export function TidyHeader({
                       }}
                     >
                       <i className="fas fa-utensils" />
-                    </button>
-                    <button
+                    </TooltipButton>
+                    <TooltipButton
                       type="button"
                       className="button button-icon-only button-gold"
                       title={ctx.isGm ? 'Iniciar descanso longo' : 'Descanso longo (somente o mestre inicia descansos na mesa)'}
@@ -212,7 +214,7 @@ export function TidyHeader({
                       }}
                     >
                       <i className="fas fa-campground" />
-                    </button>
+                    </TooltipButton>
                   </div>
                 )}
               </div>
@@ -236,7 +238,7 @@ export function TidyHeader({
                 className={`inspiration-badge theme-dark ${hasHeldInspiration ? 'stacked' : 'single'}`}
                 data-tidy-sheet-part="inspiration-tracker-container"
               >
-                <button
+                <TooltipButton
                   type="button"
                   className={`inspiration button button-borderless button-icon-only ${hasHeldInspiration ? 'stacked' : 'single'}${hasHeroicInspiration || hasHeldInspiration ? ' inspired' : ''}`}
                   aria-label="Inspiração Heroica"
@@ -265,18 +267,18 @@ export function TidyHeader({
                       <span className="level font-data-small color-text-inverse">{character.inspiration?.dice}</span>
                     </span>
                   )}
-                </button>
+                </TooltipButton>
               </div>
 
               <div className="level-block">
-                <span className="level bonus font-data-xlarge color-text-default" title="Nível do personagem">
+                <TidyTooltip content={`Nível do personagem: ${sheet.level}`} renderTrigger={trigger => <span {...trigger} className="level bonus font-data-xlarge color-text-default">
                   {sheet.level}
-                </span>
-                <div className="proficiency-bonus flexrow" title="Bônus de Proficiência">
+                </span>} />
+                <TidyTooltip content={`Bônus de Proficiência: ${ctx.proficiencyBonus.sign}${ctx.proficiencyBonus.value}`} renderTrigger={trigger => <div {...trigger} className="proficiency-bonus flexrow">
                   <span className="label font-label-medium color-text-gold">BP</span>
                   <span className="modifier font-label-medium color-text-lightest">{ctx.proficiencyBonus.sign}</span>
                   <span className="value font-data-medium color-text-default">{ctx.proficiencyBonus.value}</span>
-                </div>
+                </div>} />
               </div>
             </div>
           </div>
@@ -285,11 +287,11 @@ export function TidyHeader({
           <div className={`abilities-container${abilityLayout ? ` ${abilityLayout}` : ''}${ctx.abilities.length > 6 ? ' abilities-overflow' : ''}`}>
             <div className="abilities-container-inner">
             <div className="ac-container flexcol aux-config">
-              <div
+              <TidyTooltip content="Classe de Armadura — clique para ver a conta" renderTrigger={trigger => <div {...trigger}
                 className="shield pointer"
                 role="button"
                 tabIndex={0}
-                title="Classe de Armadura — clique para ver a conta"
+                aria-label={`Classe de Armadura: ${sheet.ac.total}`}
                 onClick={() => {
                   setDetail({ title: 'Classe de Armadura', stat: sheet.ac, signedTotal: false });
                 }}
@@ -302,7 +304,7 @@ export function TidyHeader({
               >
                 <span className="ac-value color-text-default">{sheet.ac.total}</span>
                 <span className="ac-label font-label-medium color-text-gold">CA</span>
-              </div>
+              </div>} />
               <div className="ability-labels flexcol">
                 <span className="label font-label-medium color-text-gold">{swapAbilityScoreAndBonus ? 'Mod.' : 'Valor'}</span>
                 <span className="divider" />
@@ -319,10 +321,11 @@ export function TidyHeader({
 
             {/* Initiative & Concentration Column */}
             <div className="ability initiative flexcol aux-config">
-              <div className={`initiative-score-container${Number(ctx.initiative.value) >= 10 ? ' double-digit' : ''}`} title="Iniciativa — clique para rolar, clique direito para ver a conta">
-                <button
+              <div className={`initiative-score-container${Number(ctx.initiative.value) >= 10 ? ' double-digit' : ''}`}>
+                <TooltipButton
                   type="button"
                   className="ability-roll-button button-borderless"
+                  aria-label="Iniciativa" title="Iniciativa — clique para rolar, clique direito para ver a conta"
                   disabled={!canEdit}
                   onClick={() => {
                     actions.rollInitiative();
@@ -337,7 +340,7 @@ export function TidyHeader({
                     <span className="modifier color-text-lightest">{ctx.initiative.sign}</span>
                     <span className="bonus color-text-default">{ctx.initiative.value}</span>
                   </span>
-                </button>
+                </TooltipButton>
               </div>
 
               <div className="concentration flexcol aux-config">
@@ -353,7 +356,7 @@ export function TidyHeader({
                   <span className="modifier font-label-medium color-text-lightest">{ctx.concentrationSave.sign}</span>
                   <span className="value font-data-medium color-text-default">{ctx.concentrationSave.value}</span>
                 </div>
-                <button
+                <TooltipButton
                   type="button"
                   className="unbutton concentration-roll-button"
                   disabled={!canEdit}
@@ -363,7 +366,7 @@ export function TidyHeader({
                   }}
                 >
                   <span className="label font-label-medium color-text-gold">Concentração</span>
-                </button>
+                </TooltipButton>
               </div>
             </div>
             </div>
@@ -388,7 +391,7 @@ export function TidyHeader({
                 {[0, 1, 2].map((i) => {
                   const filled = character.deathSaves.failures >= i + 1;
                   return (
-                    <button
+                    <TooltipButton
                       key={`fail-${i}`}
                       type="button"
                       aria-label="Falha na salvaguarda contra a morte"
@@ -402,12 +405,12 @@ export function TidyHeader({
                       }}
                     >
                       <i className="fas fa-skull" />
-                    </button>
+                    </TooltipButton>
                   );
                 })}
               </div>
 
-              {deathTray.canRoll ? <button
+              {deathTray.canRoll ? <TooltipButton
                 type="button"
                 aria-label="Rolar salvaguarda contra a morte"
                 title={deathTray.hint}
@@ -416,7 +419,7 @@ export function TidyHeader({
                 onClick={() => { if (deathTray.canRoll) actions.rollDeathSave(); }}
               >
                 <i className="fas fa-dice-d20" aria-hidden="true" />
-              </button> : <span className="death-tray-status font-label-medium" title={deathTray.hint}>
+              </TooltipButton> : <span className="death-tray-status font-label-medium" title={deathTray.hint}>
                 {deathTray.label}
               </span>}
 
@@ -424,7 +427,7 @@ export function TidyHeader({
                 {[0, 1, 2].map((i) => {
                   const filled = character.deathSaves.successes >= i + 1;
                   return (
-                    <button
+                    <TooltipButton
                       key={`succ-${i}`}
                       type="button"
                       aria-label="Sucesso na salvaguarda contra a morte"
@@ -438,15 +441,15 @@ export function TidyHeader({
                       }}
                     >
                       <i className="fas fa-heart" />
-                    </button>
+                    </TooltipButton>
                   );
                 })}
               </div>
-              {canResetSaves && <button type="button" className="button button-borderless button-icon-only death-tray-reset"
+              {canResetSaves && <TooltipButton type="button" className="button button-borderless button-icon-only death-tray-reset"
                 aria-label="Zerar contagem de salvaguardas contra a morte" title="Zerar contagem"
                 onClick={() => { if (canResetSaves) void actions.resetDeathSaves(); }}>
                 <i className="fas fa-rotate-left" aria-hidden="true" />
-              </button>}
+              </TooltipButton>}
             </div>
           )}
 
@@ -460,7 +463,7 @@ export function TidyHeader({
               {exhaustionBarFocused && canEdit && ctx.api.config.showExhaustionBar ? (
                 <div className="exhaustion-bar flexrow">
                   {Array.from({ length: MAX_EXHAUSTION_LEVEL + 1 }, (_, i) => (
-                    <button
+                    <TooltipButton
                       key={i}
                       type="button"
                       aria-label={`Exaustão nível ${i}`}
@@ -473,9 +476,9 @@ export function TidyHeader({
                       }}
                     >
                       {i}
-                    </button>
+                    </TooltipButton>
                   ))}
-                  <button
+                  <TooltipButton
                     type="button"
                     aria-label="Fechar barra de exaustão"
                     className="button button-borderless button-icon-only button-config"
@@ -484,7 +487,7 @@ export function TidyHeader({
                     }}
                   >
                     <i className="fas fa-times" />
-                  </button>
+                  </TooltipButton>
                 </div>
               ) : (
                 <>
@@ -492,7 +495,7 @@ export function TidyHeader({
 
                   {ctx.api.config.showExhaustionBar && (canEdit || ctx.exhaustion > 0) && (
                     <div className={`exhaustion${ctx.exhaustion > 0 ? ' exhausted' : ''}`}>
-                      <button
+                      <TooltipButton
                         type="button"
                         className="button button-borderless button-icon-only"
                         aria-label="Exaustão"
@@ -504,13 +507,13 @@ export function TidyHeader({
                       >
                         <i className="fas fa-heart-pulse" />
                         <span className="value">{ctx.exhaustion}</span>
-                      </button>
+                      </TooltipButton>
                     </div>
                   )}
 
                   {ctx.api.config.showDeathSavesToggle && (
                     <div className={`death-saves aux-config${deathTray.dying ? ' dying' : ''}`}>
-                      <button type="button"
+                      <TooltipButton type="button"
                         className={`button button-borderless button-icon-only button-death-saves${actorIsDead ? ' dead' : ''}`}
                         aria-expanded={ctx.showDeathSaves}
                         aria-controls={ctx.showDeathSaves ? deathSavesId : undefined}
@@ -519,7 +522,7 @@ export function TidyHeader({
                         onClick={() => ctx.setShowDeathSaves(!ctx.showDeathSaves)}
                       >
                         <i className="fas fa-skull" aria-hidden="true" />
-                      </button>
+                      </TooltipButton>
                     </div>
                   )}
                 </>
