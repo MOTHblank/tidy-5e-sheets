@@ -70,7 +70,7 @@ function SheetSettingsInstance({ doc,sheetTitle,onClose,api=tidy5eProjetoRpgApi,
       else setThemeChoice({kind:'import',options});
     }catch{if(request===generation.current&&currentPane.current==='theme')setError('Não foi possível ler o arquivo.');}
   };
-  const defaults=tidyThemeEngine.getSheetThemeSettings({doc,settingsOverride:{}});
+  const defaults=tidyThemeEngine.getSheetThemeSettings({doc,settingsOverride:{},inheritEmbedded:settings.applyThemeToEmbeddedDocuments});
   const target={ documentName:doc.documentName??'Actor',type:doc.type??'character',id:doc.id };
   const choices=tabs??settingsTabsFor(target,api);
   const actor=target.documentName==='Actor'&&target.type==='character'&&characterContext?.character.id===doc.id ? characterContext : undefined;
@@ -84,7 +84,7 @@ function SheetSettingsInstance({ doc,sheetTitle,onClose,api=tidy5eProjetoRpgApi,
   const save=()=>{
     if(!validThemeDraft(draft)){setError('Revise as cores e os caminhos de imagens.');return;}
     if(!Object.keys(draft).length)tidyThemeEngine.clearSheetThemeSettings(doc);
-    else tidyThemeEngine.saveSheetThemeSettings(doc,validateThemeSettings(draft));
+    else tidyThemeEngine.saveSheetThemeSettings(doc,validateThemeSettings(draft),settings.applyThemeToEmbeddedDocuments);
     invalidateImport();onClose();
   };
   return <DocumentSheetDialog dialogClass="tidy-sheet-settings" title="Configurações da Ficha" subtitle={sheetTitle} iconClass="fas fa-palette"
@@ -119,7 +119,7 @@ function SheetSettingsInstance({ doc,sheetTitle,onClose,api=tidy5eProjetoRpgApi,
             }}><i className="fa-solid fa-file-export" aria-hidden="true" /> Exportar</button>
           </div>
           <ThemeSettingsEditor draft={draft} defaults={defaults} onChange={changeDraft} showActor={target.documentName==='Actor'} showItem={target.documentName==='Item'} />
-          <button type="button" className="button button-secondary" onClick={()=>changeDraft({})}><i className="fas fa-rotate-left" /> Restaurar padrão da mesa</button>
+          <button type="button" className="button button-secondary" onClick={()=>changeDraft({})}><i className="fas fa-rotate-left" /> Restaurar aparência herdada</button>
           {error&&<p role="alert">{error}</p>}
         </div>}
         {pane==='tabs'&&<TabConfigurationEditor target={target} tabs={choices}/>}

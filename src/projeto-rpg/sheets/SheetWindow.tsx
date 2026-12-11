@@ -7,6 +7,7 @@ import type { SheetConfigurationTarget } from '../settings/sheet-configuration';
 import type { ProjetoRpgHeaderControl } from '../ProjetoRpgTidyApi';
 import { TidyContextMenuBoundary } from '../context-menu/FloatingContextMenu';
 import type { TidyTheme } from '../types';
+import type { ThemeDocumentTarget } from '../theme/types';
 import { themeScopeAttribute } from '../persistence-scope';
 import { useTidySettingsStore } from '../settings/store';
 
@@ -17,6 +18,7 @@ export interface SheetWindowProps {
   itemLayout?: boolean;
   /** Optional document ID for per-sheet Theme 3.0 CSS custom properties. */
   sheetId?: string;
+  themeTarget?: ThemeDocumentTarget;
   /** When true, omits the full-screen modal backdrop so the sheet fits inside a floating window manager. */
   floating?: boolean;
   title: string;
@@ -44,7 +46,7 @@ export interface SheetWindowProps {
 export function SheetWindow({
   sheetClass,
   itemLayout = false,
-  sheetId,
+  sheetId,themeTarget,
   floating = false,
   title,
   subtitle,
@@ -73,6 +75,7 @@ export function SheetWindow({
     <div
       className={`tidy5e-sheet application quadrone ${sheetClass}${itemLayout ? ' item-layout' : ''} themed ${theme}${floating ? ' floating' : ''}`}
       {...(sheetId ? { 'data-tidy-sheet-id': sheetId } : {})}
+      id={themeTarget?.sheetElementId}
       data-tidy-theme-scope={scope ? themeScopeAttribute(scope) : undefined}
       ref={root}
       data-tidy-window=""
@@ -100,7 +103,7 @@ export function SheetWindow({
 
           <div className="window-controls">
             <ConfiguredHeaderControls controls={headerControls} target={target} context={controlContext}/>
-            {target&&<SheetSettingsButton doc={{...target,id:sheetId!}} sheetTitle={title} controls={headerControls}/>}
+            {target&&<SheetSettingsButton doc={{...target,...themeTarget,id:sheetId!}} sheetTitle={title} controls={headerControls}/>}
 
             {extraHeaderActions}
 

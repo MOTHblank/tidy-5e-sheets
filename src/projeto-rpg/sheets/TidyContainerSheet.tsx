@@ -17,6 +17,8 @@ import { createDropZoneHandlers, type TidyDragPayload } from '../features/drag-a
 import type { Currency, TidyContainerItem, TidyContainerSheetData } from '../host-api';
 import { humanizeId } from '../labels';
 import { useTidyTheme } from '../theme/engine';
+import type { EmbeddedThemeParent } from '../theme/types';
+import { useId } from 'react';
 import { ContainerCapacityTooltip } from '../tooltips/QuadroneTooltips';
 import { TidyTooltip } from '../tooltips/TooltipPortal';
 import type { TidyTheme } from '../types';
@@ -27,6 +29,8 @@ import { useTidySettings, useTidySettingsStore } from '../settings/store';
 import { containerCurrencyEditResult, type ContainerCurrencyDraft } from './container-currency';
 
 export interface TidyContainerSheetProps {
+  /** Explicit Host-confirmed parent for embedded appearance. */
+  themeParent?: EmbeddedThemeParent;
   container: TidyContainerSheetData;
   canEdit?: boolean;
   onRemoveItem?: (itemId: string) => void;
@@ -62,7 +66,7 @@ export function TidyContainerSheet(props: TidyContainerSheetProps) {
 }
 
 function ContainerSheetInstance({
-  container,
+  container,themeParent,
   canEdit = false,
   onRemoveItem,
   onOpenItem,
@@ -116,7 +120,9 @@ function ContainerSheetInstance({
   const [dragOver, setDragOver] = useState(false);
   useDragCancellation(()=>setDragOver(false));
   const { openMenu, closeMenu } = useTidyContextMenu();
-  useTidyTheme({ id: container.id, documentName: 'Item', type: 'container' });
+  const sheetElementId=useId();
+  const themeTarget={id:container.id,documentName:'Item',type:'container',parent:themeParent,sheetElementId};
+  useTidyTheme(themeTarget);
 
   const allSections = containerInventorySections(container.items);
   const searching = controls.search.trim() !== '';
@@ -199,6 +205,7 @@ function ContainerSheetInstance({
       itemLayout
       sheetClass="container item"
       sheetId={container.id}
+      themeTarget={themeTarget}
       title={container.name}
       subtitle="Recipiente"
       iconClass="fas fa-backpack"
