@@ -19,6 +19,8 @@ import { TidyPersistentTab, tabPanelAttributes } from '../components/TidyPersist
 import { useTidySettings, useTidySettingsStore } from '../settings/store';
 import { RowActionsColumn } from '../components/RowActionsColumn';
 import { GroupStatisticsSidebar } from './GroupStatisticsSidebar';
+import type { GroupRollRequest, GroupRollTarget } from './group-rolls';
+import { GroupRollDialog } from './GroupRollDialog';
 import { GroupInventoryTab } from './GroupInventoryTab';
 import { GroupBastionsTab, type GroupBastionActions } from './GroupBastionsTab';
 import { GroupHeader, GroupDescriptionTab, type GroupPresentationActions } from './GroupPresentation';
@@ -33,6 +35,7 @@ export interface TidyGroupSheetProps {
   supportsBastions?: boolean;
   bastionActions?: GroupBastionActions;
   presentationActions?: GroupPresentationActions;
+  onGroupRoll?: (request: GroupRollRequest) => Promise<string | null>;
   memberPanel?: ReactNode;
   inventoryPanel?: ReactNode;
   floating?: boolean;
@@ -61,6 +64,7 @@ function GroupSheetInstance({
   supportsBastions = true,
   bastionActions,
   presentationActions,
+  onGroupRoll,
   memberPanel,
   inventoryPanel,
   floating = false,
@@ -74,6 +78,7 @@ function GroupSheetInstance({
   const restLock = useRef(false);
   const themeSettings = useTidyTheme({ id: group.id, documentName: 'Actor', type: 'group' });
   const [unlocked, setUnlocked] = useState(false);
+  const [rollTarget, setRollTarget] = useState<GroupRollTarget | null>(null);
   const canEditPresentation = isGm && !!presentationActions && Number.isSafeInteger(group.revision);
 
   const characterIds = group.members.filter((m) => groupMemberKind(m) === 'character').map((m) => m.id);
@@ -149,7 +154,8 @@ function GroupSheetInstance({
           <div className={tabSelection.contentsClass} style={tabSelection.contentsStyle}>
             <TidyPersistentTab active={tabSelection.isTabActive('members')} available={tabSelection.isTabAvailable('members')}>
               <div {...tabPanelAttributes('members', tabSelection.isTabActive('members'), 'tidy-tab members')}>
-                <GroupStatisticsSidebar members={group.members} emphasizedId={tabSelection.isTabActive('members') ? emphasizedMemberId : undefined} theme={theme} />
+                <GroupStatisticsSidebar members={group.members} emphasizedId={tabSelection.isTabActive('members') ? emphasizedMemberId : undefined} theme={theme} onRoll={isGm && onGroupRoll && Number.isSafeInteger(group.revision) ? setRollTarget : undefined} />
+                {isGm && onGroupRoll && rollTarget && tabSelection.isTabActive('members') && <GroupRollDialog key={JSON.stringify(rollTarget)} group={group} target={rollTarget} onRoll={onGroupRoll} onClose={() => setRollTarget(null)} />}
                 <div className="tab-right-column">
                   <GroupMemberTables members={group.members} theme={theme} isGm={isGm}
                     onOpenMember={onOpenMember} onRemoveMember={onRemoveMember} onEmphasize={setEmphasizedMemberId} />

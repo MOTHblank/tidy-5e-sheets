@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { eligibleGroupRollMembers, type GroupRollTarget } from './group-rolls';
 import type { TidyGroupMember } from '../host-api';
 import type { TidyTheme } from '../types';
 import { ABILITIES, ABILITY_LABEL, SKILLS, SKILL_LABEL, signed } from '../labels';
@@ -25,10 +26,11 @@ function completeness(known: number, total: number) {
 }
 
 /** GroupAbilities.svelte and GroupSkills.svelte at f4e01c7. No simulated rolls. */
-export function GroupStatisticsSidebar({ members, emphasizedId, theme }: {
+export function GroupStatisticsSidebar({ members, emphasizedId, theme, onRoll }: {
   members: readonly TidyGroupMember[];
   emphasizedId?: string;
   theme: TidyTheme;
+  onRoll?: (target: GroupRollTarget) => void;
 }) {
   const [abilityView, setAbilityView] = useState<'abilities' | 'saves'>('abilities');
   const [expanded, setExpanded] = useState(false);
@@ -56,10 +58,12 @@ export function GroupStatisticsSidebar({ members, emphasizedId, theme }: {
           const range = groupExtremes(entries.map(entry => entry.total));
           const ability = specific ? individual?.ability : entries.find(entry => entry.ability !== undefined)?.ability;
           const consistentAbility = ability && (specific || entries.every(entry => entry.ability === undefined || entry.ability === ability)) ? ability : undefined;
+          const target: GroupRollTarget = { kind: 'skill', skill: key };
+          const canRoll = !!onRoll && eligibleGroupRollMembers(members, target).length > 0;
           return <li key={key} className={'skill-list-item' + groupProficiencyClass(individual?.proficient)} data-key={key} data-tidy-sheet-part="skill-container" data-tooltip-direction="RIGHT">
             <span className="skill-ability font-label-medium">{consistentAbility ? ABILITY_LABEL[consistentAbility].short : '—'}</span>
             <TidyTooltip theme={theme} content={<GroupSkillTooltip skillLabel={SKILL_LABEL[key]} members={entries} />}>
-              <span tabIndex={0} className="button button-borderless use-ability-roll-button skill" title={completeness(range.known, range.total)}>{SKILL_LABEL[key]}</span>
+              {canRoll ? <button type="button" className="button button-borderless use-ability-roll-button skill" data-tidy-sheet-part="skill-roller" onClick={() => onRoll?.(target)}>{SKILL_LABEL[key]}</button> : <span tabIndex={0} className="button button-borderless use-ability-roll-button skill" title={completeness(range.known, range.total)}>{SKILL_LABEL[key]}</span>}
             </TidyTooltip>
             <Measure kind="skill" modifier value={specific ? individual?.total : range.high} />
             <Measure kind="skill" modifier={!specific} value={specific ? individual?.passive : range.low} />
@@ -82,9 +86,11 @@ export function GroupStatisticsSidebar({ members, emphasizedId, theme }: {
           const entries = visible.map(member => ({ id: member.id, name: member.name, image: member.image, ...member.abilities?.[key] }));
           const individual = emphasized?.abilities?.[key];
           const range = groupExtremes(entries.map(entry => saves ? entry.save : entry.mod));
+          const target: GroupRollTarget = { kind: saves ? 'save' : 'ability', ability: key };
+          const canRoll = !!onRoll && eligibleGroupRollMembers(members, target).length > 0;
           return <li key={key} className={'ability-list-item' + groupProficiencyClass(saves ? individual?.proficient : undefined)} data-key={key} data-tidy-sheet-part="ability-container" data-tooltip-direction="RIGHT">
             <TidyTooltip theme={theme} content={<GroupAbilityTooltip abilityLabel={ABILITY_LABEL[key].long} members={entries} />}>
-              <span tabIndex={0} className={`button button-borderless use-ability-roll-button ability${saves ? ' saving-throw' : ''}`} title={completeness(range.known, range.total)}>{ABILITY_LABEL[key].long}</span>
+              {canRoll ? <button type="button" className={`button button-borderless use-ability-roll-button ability${saves ? ' saving-throw' : ''}`} data-tidy-sheet-part={saves ? 'ability-save-roller' : 'ability-roller'} onClick={() => onRoll?.(target)}>{ABILITY_LABEL[key].long}</button> : <span tabIndex={0} className={`button button-borderless use-ability-roll-button ability${saves ? ' saving-throw' : ''}`} title={completeness(range.known, range.total)}>{ABILITY_LABEL[key].long}</span>}
             </TidyTooltip>
             <Measure kind="ability" modifier value={specific ? saves ? individual?.save : individual?.mod : range.high} />
             {(!specific || !saves) && <Measure kind="ability" modifier={!specific} value={specific ? individual?.score : range.low} />}
