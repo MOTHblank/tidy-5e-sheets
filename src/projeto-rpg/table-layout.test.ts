@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { actionPartition, emptyTableLayout, orderedEntries, parseTableLayout, sectionDomain } from './features/table-layout';
+import { actionPartition, emptyTableLayout, mergeLayoutOrder, orderedEntries, parseTableLayout, sectionDomain } from './features/table-layout';
 describe('local tab layout partitions', () => {
   it('preserves defaults for new entries, removes hidden entries, and ignores stale IDs', () => {
     const rows = [{key:'a'},{key:'b'},{key:'c'},{key:'new'}];
@@ -16,4 +16,8 @@ describe('local tab layout partitions', () => {
     expect(sectionDomain('spell:level:0')).toBe('spell');
     expect(sectionDomain('inventory:weapon')).toBe('inventory');
   });
+});
+
+it('preserves unavailable layout IDs when the supplied order changes', () => {
+  expect(mergeLayoutOrder(['b','a'], ['a','missing','b','missing'])).toEqual(['b','a','missing']);
 });
