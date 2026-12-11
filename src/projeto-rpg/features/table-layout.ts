@@ -65,7 +65,7 @@ export const COLUMN_OPTIONS: Record<TableDomain, LayoutEntry[]> = {
   inventory: [{key:'quantity',label:'Quantidade'},{key:'weight',label:'Peso'},{key:'uses',label:'Usos'}],
   container: [{key:'quantity',label:'Quantidade'},{key:'weight',label:'Peso'}],
   spell: [{key:'components',label:'Componentes'},{key:'school',label:'Escola'},{key:'castingTime',label:'Tempo'},{key:'target',label:'Alvo'},{key:'range',label:'Alcance'},{key:'roll',label:'Rolagem'}],
-  feature: [{key:'roll',label:'Acerto / CD'},{key:'uses',label:'Usos'},{key:'damage',label:'Dano'},{key:'range',label:'Alcance'},{key:'activation',label:'Ativação'},{key:'cost',label:'Custo'}],
+  feature: [{key:'roll',label:'Acerto / CD'},{key:'uses',label:'Usos'},{key:'damage',label:'Dano'},{key:'range',label:'Alcance'},{key:'activation',label:'Ativação / Tempo'},{key:'recovery',label:'Recuperação'},{key:'cost',label:'Custo'}],
 };
 export const ACTION_LABELS: Record<string, string> = {
   section:'Escolher seção', favorite:'Favorito', inspect:'Inspecionar', read:'Ler pergaminho', use:'Usar', equip:'Equipar', attune:'Sintonizar', remove:'Remover',

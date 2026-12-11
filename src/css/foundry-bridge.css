@@ -1660,3 +1660,11 @@
   overflow: auto;
   margin-block: var(--t5e-size-2x);
 }
+
+/* Distinct feature activities use parallel rows in compact metadata cells. */
+.tidy5e-sheet .tidy-feature-metadata {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  text-align: center;
+}

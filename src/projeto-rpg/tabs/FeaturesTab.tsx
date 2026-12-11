@@ -5,17 +5,23 @@ import { RowActionsColumn } from '../components/RowActionsColumn';
 import { resolveRowActions, getRowActionWidthRems, FEATURE_ROW_ACTIONS } from '../features/row-actions';
 import { SheetPins } from '../components/SheetPins';
 import { useRef, useState } from 'react';
-import { FEATURE_CATEGORIES, featureCategory, featureActivityRows, activitiesForFeature, mayOpenFeatureActivity, progressionForFeatureSection, type FeatureCategory } from '../features/feature-presentation';
+import { FEATURE_CATEGORIES, featureCategory, featureActivityRows, featureColumnCells, isWildShapeFeature, hasUniqueActivityOwner, activitiesForFeature, mayOpenFeatureActivity, progressionForFeatureSection, type FeatureCategory } from '../features/feature-presentation';
 import { humanizeId } from '../labels';
 import { FavoriteAction, ItemsActionBar, TidyItemRow, TidyItemTable, matchesItem, sortItems, useItemTableControls, type ItemTableControls, type ItemColumn } from '../components/TidyItemTable';
 import type { TidyCharacterContext } from '../types';
 type Feature = TidyCharacterContext['sheet']['features'][number];
+const FEATURE_COLUMNS: readonly ItemColumn[] = [
+  { key: 'uses', label: 'Usos', widthRems: 4, priority: 3 },
+  { key: 'activation', label: 'Tempo', widthRems: 4, priority: 2 },
+  { key: 'recovery', label: 'Recuperação', widthRems: 6, priority: 1 },
+];
 const ACTIVITY_COLUMNS: readonly ItemColumn[] = [
   { key: 'activation', label: 'Ativação', widthRems: 5, priority: 2 },
   { key: 'uses', label: 'Usos', widthRems: 4, priority: 3 },
   { key: 'cost', label: 'Custo', widthRems: 5, priority: 1 },
 ];
 export function featureSections(ctx: TidyCharacterContext, controls: ItemTableControls, category: FeatureCategory | 'all' = 'all') {
+  const activities = controls.tab === 'features' && controls.search.trim() ? featureActivityRows(ctx.sheet.featureUses, ctx.sheet.resources, ctx.character.resourcesSpent) : [];
   const grouped = new Map<string, { key: string; title: string; rows: Feature[] }>();
   for (const entry of ctx.sheet.features) {
     if (category !== 'all' && featureCategory(entry.source, ctx.sheet) !== category) continue;
@@ -29,7 +35,7 @@ export function featureSections(ctx: TidyCharacterContext, controls: ItemTableCo
   if (ctx.sheet.speciesId) priority.push(ctx.sheet.speciesId);
   const rank = (key: string) => { const index = priority.indexOf(key.slice('feature:'.length)); return index < 0 ? Infinity : index; };
   return appendGlobalSections(applyCustomSections([...grouped.values()].sort((a,b) => rank(a.key) - rank(b.key)), 'feature', controls.customSections.assignments, entry => 'feature:' + entry.source.id + ':' + entry.feature.id).map(section => ({
-    ...section, rows: sortItems(section.rows.filter(entry => matchesItem(controls.search, entry.feature.name, entry.source.name, section.title)), controls.sort, entry => entry.feature.name),
+    ...section, rows: sortItems(section.rows.filter(entry => matchesItem(controls.search, entry.feature.name, entry.source.name, section.title, ...activitiesForFeature(activities, entry.source, entry.feature.id).flatMap(activity => [activity.name, activity.activation ?? '', activity.resource ?? '']))), controls.sort, entry => entry.feature.name),
   })).filter(section=>section.rows.length),'feature',controls.emptyGlobalSections,category==='all'&&!controls.search.trim());
 }
 function isFeatureShortRest(ctx: TidyCharacterContext): boolean {
@@ -53,11 +59,12 @@ export function FeatureTables({ ctx, controls, sections }: { ctx: TidyCharacterC
   const [activeKey, setActiveKey] = useState<string | null>(null);
   const panelActive = useTabPanelActive();
   const hasControls = panelActive && ctx.canEdit && !!ctx.slots.featureActivityOptions;
-  const available = featureActivityRows(ctx.sheet.featureUses, ctx.sheet.resources, ctx.character.resourcesSpent)
-    .filter(row => mayOpenFeatureActivity(row, isFeatureShortRest(ctx)));
+  const showMetadata = controls.tab === 'features';
+  const allActivities = featureActivityRows(ctx.sheet.featureUses, ctx.sheet.resources, ctx.character.resourcesSpent);
+  const available = allActivities.filter(row => mayOpenFeatureActivity(row, isFeatureShortRest(ctx)));
   const optionsFor = (entry: Feature) => {
     const activityIds = activitiesForFeature(available, entry.source, entry.feature.id).map(row => row.id);
-    const wildShape = entry.source.kind === 'class' && entry.source.id === 'druid' && entry.feature.id === 'wild_shape' &&
+    const wildShape = isWildShapeFeature(entry.source, entry.feature.id) &&
       (ctx.slots.canOpenWildShape?.(ctx) ?? false);
     return { activityIds, wildShape };
   };
@@ -75,7 +82,7 @@ export function FeatureTables({ ctx, controls, sections }: { ctx: TidyCharacterC
       ? progressionForFeatureSection(section, ctx.sheetView.progressionSources) : undefined;
     return <TidyItemTable key={section.key} sectionKey={section.key} title={section.title} rows={section.rows}
     headerEnd={progression && <button type="button" className="button button-borderless button-icon-only" title="Abrir progressão" aria-label={'Configurar ' + section.title} onClick={() => { if (ctx.canEdit && ctx.unlocked) ctx.openProgression?.(progression); }}><i className="fas fa-cog" aria-hidden="true" /></button>}
-    controls={controls} actionWidthRems={actionWidth} renderRow={(entry, _visible, index) => {
+    controls={controls} columns={showMetadata ? FEATURE_COLUMNS : []} actionWidthRems={actionWidth} renderRow={(entry, columns, index) => {
       const favKey = 'feature:' + entry.source.id + ':' + entry.feature.id;
       const duplicate = section.rows.filter(row => row.source.id === entry.source.id && row.feature.id === entry.feature.id).length > 1;
       const key = duplicate ? favKey + ':' + index : favKey;
@@ -84,13 +91,22 @@ export function FeatureTables({ ctx, controls, sections }: { ctx: TidyCharacterC
       const { activityIds, wildShape } = optionsFor(entry);
       const canUse = hasControls && !duplicate && (activityIds.length > 0 || wildShape);
       const useOpen = canUse && activeKey === featureKey;
+      const metadata = showMetadata && !duplicate ? activitiesForFeature(allActivities, entry.source, entry.feature.id) : [];
+      const wildShapeMetadata = showMetadata && !duplicate && isWildShapeFeature(entry.source, entry.feature.id);
+      const cell = (column: string) => {
+        if (column !== 'uses' && column !== 'activation' && column !== 'recovery') return undefined;
+        const cells = featureColumnCells(column === 'activation' ? 'time' : column, metadata, wildShapeMetadata, ctx.sheet.resources, ctx.character.resourcesSpent);
+        return cells.length ? <span className="tidy-feature-metadata">
+          {cells.map((value, idx) => <span key={idx} title={value.title} aria-label={value.label + ' · ' + value.title}>{value.label}</span>)}
+        </span> : <span className="color-text-disabled">—</span>;
+      };
 
       const toggle = () => setExpanded(previous => { const next = new Set(previous); if (next.has(key)) next.delete(key); else next.add(key); return next; });
       return <TidyItemRow key={key} id={key} kind="feat" name={entry.feature.name} icon="feature" subtitle={entry.source.name}
         expanded={open} onExpand={toggle} iconExpands={false}
         onUse={canUse ? () => setActiveKey(previous => previous === featureKey ? null : featureKey) : undefined}
         useLabel={`Opções de ${entry.feature.name}`} useExpanded={useOpen} useIcon="fas fa-bolt"
-        actionWidthRems={actionWidth} summary={entry.feature.description}
+        columns={columns} cell={cell} actionWidthRems={actionWidth} summary={entry.feature.description}
         afterRow={useOpen && <InlineFeatureOptions key={JSON.stringify([featureKey, activityIds, wildShape])} ctx={ctx}
           title={entry.feature.name} activityIds={activityIds} wildShape={wildShape} onClose={() => setActiveKey(null)} />}
         actions={<RowActionsColumn keys={rowKeys} renderers={{
@@ -108,7 +124,9 @@ export function FeaturesTab({ ctx }: { ctx: TidyCharacterContext }) {
   const [category, setCategory] = useState<FeatureCategory | 'all'>('all');
   const buildPanel = useRef<HTMLDivElement>(null);
   const sections = featureSections(ctx, controls, category);
-  const activities = featureActivityRows(sheet.featureUses, sheet.resources, ctx.character.resourcesSpent).filter(row =>
+  const extraActivities = featureActivityRows(sheet.featureUses, sheet.resources, ctx.character.resourcesSpent)
+    .filter(row => !hasUniqueActivityOwner(row, sheet.features));
+  const activities = extraActivities.filter(row =>
     (category === 'all' || featureCategory(row.source, sheet) === category) && matchesItem(controls.search, row.name, row.source.name, row.activation ?? '', row.resource ?? ''));
   const activityKey = 'feature:host-activities';
   const [selectedActivity, setSelectedActivity] = useState<string | null>(null);
@@ -124,7 +142,7 @@ export function FeaturesTab({ ctx }: { ctx: TidyCharacterContext }) {
   const pending = sheet.pending ?? [];
   const issues = sheet.issues ?? [];
   return <div {...panel}>
-    <ItemsActionBar controls={controls} sectionKeys={[...sections.map(section => section.key), ...(activities.length ? [activityKey] : [])]} configSections={[...featureSections(ctx, {...controls, search:''}).map(section => ({key:section.key,label:section.title})), ...(sheet.featureUses?.length ? [{ key: activityKey, label: 'Atividades de características' }] : [])]} placeholder="Filtrar características e talentos…">
+    <ItemsActionBar controls={controls} sectionKeys={[...sections.map(section => section.key), ...(activities.length ? [activityKey] : [])]} configSections={[...featureSections(ctx, {...controls, search:''}).map(section => ({key:section.key,label:section.title})), ...(extraActivities.length ? [{ key: activityKey, label: 'Atividades de características' }] : [])]} placeholder="Filtrar características e talentos…">
       <select className="flexshrink" aria-label="Origem das características" value={category} onChange={event => { const next = FEATURE_CATEGORIES.find(entry => entry.key === event.target.value); setCategory(next?.key ?? 'all'); }}>
         <option value="all">Todas as origens</option>
         {FEATURE_CATEGORIES.filter(entry => availableCategories.has(entry.key) || category === entry.key).map(entry => <option key={entry.key} value={entry.key}>{entry.label}</option>)}
