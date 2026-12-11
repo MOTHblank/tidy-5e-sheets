@@ -11,6 +11,8 @@ export interface TidyTooltipProps {
     accessibleDescription?: string;
     /** Opt in only when the default wrapper contains no focusable controls. */
     focusable?: boolean;
+    /** Keep a caller-owned DOM ref synchronized with the actual trigger. */
+    onAnchorChange?: (element: HTMLElement | null) => void;
     children: ReactNode;
 }
 type TooltipProps = (TidyTooltipProps & {
@@ -27,5 +29,5 @@ export declare function getTooltipPosition(trigger: Pick<DOMRect, 'left' | 'top'
 /**
  * Portal-rendered Quadrone tooltip with hover/focus triggers and viewport clamping.
  */
-export declare function TidyTooltip({ content, theme, delayMs, disabled, accessibleDescription, focusable, children, renderTrigger, }: TooltipProps): import("react").JSX.Element;
+export declare function TidyTooltip({ content, theme, delayMs, disabled, accessibleDescription, focusable, onAnchorChange, children, renderTrigger, }: TooltipProps): import("react").JSX.Element;
 export {};
