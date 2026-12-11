@@ -1,6 +1,7 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { ITEM_DETAIL_GROUPS, ITEM_SUBTYPE_FIELDS, physicalDetailRows } from './sheets/item/ItemSubtypeDetails';
 
 const source = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
@@ -73,4 +74,22 @@ it('renders projected weapon, equipment and spell details in Quadrone form group
   expect(details).toContain('(importado)');
   expect(details).toContain('Dados adicionais');
   expect(details).not.toContain('rgba(0, 0, 0, 0.22)');
+});
+
+
+it.each(['weapon', 'equipment', 'spell', 'consumable', 'feat', 'tool', 'loot'] as const)('groups every projected %s field exactly once', subtype => {
+  const groups = ITEM_DETAIL_GROUPS[subtype] ?? [];
+  const keys = groups.flatMap(group => group.keys);
+  expect([...keys].sort()).toEqual(ITEM_SUBTYPE_FIELDS[subtype].map(field => field.key).sort());
+  expect(new Set(keys).size).toBe(keys.length);
+  for (const group of groups) {
+    expect(group.split?.keys.every(key => group.keys.includes(key)) ?? true).toBe(true);
+  }
+});
+
+it('preserves authoritative zero and unknown physical metadata without enabling instance edits', () => {
+  expect(physicalDetailRows('consumable', { quantity: 0, weight: 0, price: { value: 0, denomination: 'gp' } }).map(row => row.value)).toEqual(['0', '0 lb', '0 gp', '—']);
+  expect(physicalDetailRows('loot', {}).map(row => row.value)).toEqual(['—', '—', '—', '—']);
+  expect(physicalDetailRows('feat', { quantity: 2 })).toEqual([]);
+  expect(source('./sheets/item/ItemSubtypeDetails.tsx')).toContain('data-tidy-sheet-part="physical-item-summary" disabled');
 });

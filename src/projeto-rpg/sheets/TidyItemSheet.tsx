@@ -317,6 +317,7 @@ function ItemSheetInstance({
                 <div className="tab-content">
                   <ItemSubtypeDetails
                     subtype={item.subtype}
+                    physicalSummary={item}
                     details={item.details ?? {}}
                     editable={unlocked && canEdit && onChange !== undefined}
                     onChangeDetail={
