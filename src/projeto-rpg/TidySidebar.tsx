@@ -133,7 +133,7 @@ export function CharacterSkillsCards({ ctx, showFiligree = false, visible = true
                   {proficiencies.tools.map((tool) => {
                     const reference = toolReference(tool, sheetView.inventoryDetails);
                     return <TidyTooltip key={tool.id} disabled={!visible || !toolReferences} content={<section><h3>{nameOf(tool.id, names)}</h3><p style={{ whiteSpace: 'pre-line' }}>{reference}</p></section>}
-                      accessibleDescription={reference} renderTrigger={trigger => <li {...trigger} className="aux-config" data-key={tool.id} data-tooltip-direction="RIGHT" tabIndex={visible && toolReferences ? 0 : undefined}>
+                      renderTrigger={trigger => <li {...trigger} className="aux-config" data-key={tool.id} data-tooltip-direction="RIGHT" tabIndex={visible && toolReferences ? 0 : undefined} aria-label={visible && toolReferences ? `${nameOf(tool.id, names)}: ${reference}` : undefined}>
                       <ProficiencyIndicator value={proficiencyValue(tool.level)} name={nameOf(tool.id, names)} />
                       <span className="skill-ability font-label-medium color-text-gold-emphasis" title="Atributo de ferramenta não disponibilizado pelo Host" aria-label="Atributo desconhecido">—</span>
                       <button type="button" disabled className="button button-borderless use-ability-roll-button" data-tidy-sheet-part="tool-roller"
