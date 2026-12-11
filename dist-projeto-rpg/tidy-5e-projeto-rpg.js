@@ -8955,8 +8955,8 @@ function nc(e) {
 		onSelect: e.onToggleFavorite
 	}), e.onUse && t.push({
 		id: "use",
-		label: "Usar / ativar",
-		icon: "fas fa-dice-d20",
+		label: e.useLabel ?? "Usar / ativar",
+		icon: e.useIcon ?? "fas fa-dice-d20",
 		group: "action",
 		onSelect: e.onUse
 	}), e.canEdit && e.onChooseSection && t.push({
@@ -12687,7 +12687,7 @@ function Ml(e) {
 	return e.level === 0 ? {
 		className: "cannot-prepare",
 		label: "Truque",
-		icon: "fa-wand-sparkles"
+		icon: "fa-feather-pointed"
 	} : e.prepared === !0 ? {
 		className: "can-prepare prepared",
 		label: "Preparada",
@@ -13156,8 +13156,9 @@ var Cu = {
 	attack: "Atacar",
 	damage: "Rolar dano",
 	critical: "Rolar dano crítico",
-	cast: "Conjurar",
-	prepare: "Preparar magia"
+	cast: "Opções de conjuração",
+	prepare: "Preparar magia",
+	menu: "Menu da magia"
 };
 function Eu(e, t) {
 	return [.../* @__PURE__ */ new Set([...e, ...t])];
@@ -13233,7 +13234,11 @@ var Au = [
 		key: "cast",
 		condition: (e) => e.cast
 	},
-	{ key: "section" }
+	{ key: "section" },
+	{
+		key: "menu",
+		condition: (e) => e.menu === !0
+	}
 ], Pu = {
 	attack: ju.map(({ key: e }) => ({
 		key: e,
@@ -19769,7 +19774,8 @@ function Gp({ ctx: e, controls: t, sections: n, castingRowKey: r, onCastRow: i, 
 		})]
 	}), M = (e, n) => t.actionKeys("spell", Du(Nu, {
 		cast: sf(n, c, !!l.castSpellForm, h.canCast),
-		prepare: !!(a && Al(e.key, n))
+		prepare: !!(a && Al(e.key, n)),
+		menu: m && u
 	}));
 	return /* @__PURE__ */ v(g, { children: [
 		w && /* @__PURE__ */ _("div", {
@@ -19845,7 +19851,27 @@ function Gp({ ctx: e, controls: t, sections: n, castingRowKey: r, onCastRow: i, 
 					}, R = () => e.setDetail({
 						title: y.name,
 						text: D ?? "Descrição não disponibilizada pelo Host."
-					});
+					}), z = m && u ? (t) => {
+						I() && d(t, [...nc({
+							canEdit: c && u,
+							onUse: N ? () => {
+								let e = I();
+								e && sf(y, e.ctx.canEdit, !!e.ctx.slots.castSpellForm, e.ctx.sheet.spellcasting.canCast) && N();
+							} : void 0,
+							useLabel: "Opções de conjuração",
+							useIcon: "fa-solid fa-wand-sparkles",
+							onInspect: () => {
+								I() && R();
+							},
+							prepared: k ? a?.selected.has(y.id) : void 0,
+							onTogglePrepare: k && a && !a.disabled(y.id) ? L : void 0,
+							isFavorite: e.favorites.has("spell:" + y.id),
+							onToggleFavorite: () => {
+								let t = I(), n = "spell:" + y.id;
+								t && t.ctx.favorites.has(n) === e.favorites.has(n) && t.ctx.toggleFavorite(n);
+							}
+						}), ...C.menu], e.theme);
+					} : void 0;
 					return /* @__PURE__ */ _(Qu, {
 						id: y.id,
 						kind: "spell",
@@ -19868,23 +19894,7 @@ function Gp({ ctx: e, controls: t, sections: n, castingRowKey: r, onCastRow: i, 
 							title: O.label,
 							"aria-label": O.label
 						}),
-						onContextMenu: m && u ? (t) => d(t, [...nc({
-							canEdit: c && u,
-							onUse: N ? () => {
-								let e = I();
-								e && sf(y, e.ctx.canEdit, !!e.ctx.slots.castSpellForm, e.ctx.sheet.spellcasting.canCast) && N();
-							} : void 0,
-							onInspect: () => {
-								I() && R();
-							},
-							prepared: k ? a?.selected.has(y.id) : void 0,
-							onTogglePrepare: k && a && !a.disabled(y.id) ? L : void 0,
-							isFavorite: e.favorites.has("spell:" + y.id),
-							onToggleFavorite: () => {
-								let t = I(), n = "spell:" + y.id;
-								t && t.ctx.favorites.has(n) === e.favorites.has(n) && t.ctx.toggleFavorite(n);
-							}
-						}), ...C.menu], e.theme) : void 0,
+						onContextMenu: z,
 						cell: (e) => {
 							let t = Ip.find((t) => t.key === e)?.key;
 							return t ? /* @__PURE__ */ _(Bp, {
@@ -19921,7 +19931,7 @@ function Gp({ ctx: e, controls: t, sections: n, castingRowKey: r, onCastRow: i, 
 									},
 									children: /* @__PURE__ */ _("i", {
 										"aria-hidden": "true",
-										className: `spell-row-icon method-spell can-prepare fa-solid fa-book ${a.selected.has(y.id) ? "prepared" : "unprepared"}`
+										className: `spell-row-icon method-spell can-prepare fa-solid ${a.selected.has(y.id) ? "fa-book prepared" : "fa-book-open unprepared"}`
 									})
 								}),
 								section: () => /* @__PURE__ */ _(Jd, {
@@ -19939,8 +19949,24 @@ function Gp({ ctx: e, controls: t, sections: n, castingRowKey: r, onCastRow: i, 
 									disabled: !N,
 									"aria-expanded": P,
 									"aria-label": `Opções de conjuração: ${y.name}`,
+									title: "Opções de conjuração",
 									onClick: N,
-									children: /* @__PURE__ */ _("i", { className: "fas fa-wand-sparkles" })
+									children: /* @__PURE__ */ _("i", {
+										className: "fas fa-wand-sparkles",
+										"aria-hidden": "true"
+									})
+								}),
+								menu: () => z && /* @__PURE__ */ _("button", {
+									type: "button",
+									className: "tidy-table-button button button-borderless button-icon-only",
+									"aria-label": `Menu da magia: ${y.name}`,
+									title: "Menu da magia",
+									"aria-haspopup": "menu",
+									onClick: z,
+									children: /* @__PURE__ */ _("i", {
+										className: "fa-solid fa-ellipsis-vertical",
+										"aria-hidden": "true"
+									})
 								})
 							}
 						}), /* @__PURE__ */ _(xf, { actions: C.inline })] })

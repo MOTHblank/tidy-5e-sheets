@@ -22,4 +22,5 @@ export declare const FEATURE_ROW_ACTIONS: readonly RowActionDefinition<undefined
 export declare const SPELL_ROW_ACTIONS: readonly RowActionDefinition<{
     cast: boolean;
     prepare: boolean;
+    menu?: boolean;
 }>[];

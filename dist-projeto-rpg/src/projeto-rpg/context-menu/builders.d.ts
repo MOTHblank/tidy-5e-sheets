@@ -13,6 +13,8 @@ export declare function buildItemContextMenu(params: {
     isFavorite?: boolean;
     isPinned?: boolean;
     onUse?: (() => void) | undefined;
+    useLabel?: string;
+    useIcon?: string;
     onInspect?: (() => void) | undefined;
     onEdit?: (() => void) | undefined;
     onToggleEquip?: (() => void) | undefined;
